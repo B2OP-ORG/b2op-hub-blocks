@@ -58,7 +58,9 @@ describe("workspaceToPython", () => {
     expect(py).not.toContain("b2op-hub-blocks");
     expect(py.startsWith("import hub, lpf2")).toBe(true);
     expect(py).toContain("from lpf2 import devices");
-    expect(py).toContain("dev_a.startPower(50)");
+    expect(py).toContain("motor_a = hub.ports.A.device(devices.encoder_motor)");
+    expect(py).toContain("motor_a.startPower(50)");
+    expect(py).not.toContain("raise");
     expect(py).not.toContain("def setup():");
     expect(py).not.toContain('@on("setup")');
   });
@@ -108,11 +110,11 @@ describe("workspaceToPython", () => {
       }),
     );
     const py = workspaceToPython(ws);
-    const occurrences = py.match(/dev_c = hub\.ports\.C\.device\(\)/g) ?? [];
+    const occurrences = py.match(/distance_sensor_c = hub\.ports\.C\.device\(devices\.distance_sensor\)/g) ?? [];
     expect(occurrences.length).toBe(1);
   });
 
-  it("warns on port-kind collision", () => {
+  it("gives each device kind on a port its own handle", () => {
     const ws = makeWorkspace(
       underProgramHat({
         type: "text_print",
@@ -126,7 +128,10 @@ describe("workspaceToPython", () => {
       }),
     );
     const py = workspaceToPython(ws);
-    expect(py).toMatch(/# WARN: port A used as color_sensor and distance_sensor/);
+    expect(py).toContain("color_sensor_a = hub.ports.A.device(devices.color_sensor)");
+    expect(py).toContain("distance_sensor_a = hub.ports.A.device(devices.distance_sensor)");
+    expect(py).toContain("print(color_sensor_a.getColorIdx())");
+    expect(py).toContain("print(distance_sensor_a.getDistance())");
   });
 
   it("emits time.sleep() for hub_wait", () => {
@@ -171,7 +176,7 @@ describe("workspaceToPython", () => {
       }),
     );
     const py = workspaceToPython(ws);
-    expect(py).toContain("hub.led.setColorIdx(dev_a.getColorIdx())");
+    expect(py).toContain("hub.led.setColorIdx(color_sensor_a.getColorIdx())");
   });
 
   it("migrates the old dropdown hub_led_color", () => {
@@ -229,8 +234,8 @@ describe("workspaceToPython", () => {
       }),
     );
     const py = workspaceToPython(ws);
-    expect(py).toContain("isinstance(dev_a, devices.encoder_motor)");
-    expect(py).toContain("dev_a.setAccTime(500, 1)");
+    expect(py).toContain("motor_a = hub.ports.A.device(devices.encoder_motor)");
+    expect(py).toContain("motor_a.setAccTime(500, 1)");
   });
 
   it("emits basic_motor_power via typed-device startPower", () => {
@@ -242,8 +247,8 @@ describe("workspaceToPython", () => {
       }),
     );
     const py = workspaceToPython(ws);
-    expect(py).toContain("isinstance(dev_b, devices.basic_motor)");
-    expect(py).toContain("dev_b.startPower(75)");
+    expect(py).toContain("basic_motor_b = hub.ports.B.device(devices.basic_motor)");
+    expect(py).toContain("basic_motor_b.startPower(75)");
   });
 
   it("indents generated blocks with 4 spaces", () => {

@@ -64,6 +64,21 @@ while True:
 
 Use `port.isDeviceConnected()` if you want to know whether it's plugged in right now. The *Motor replug* example in the Examples tab shows a full program.
 
+## Ask for one kind of device
+
+Give `device()` a class to get a handle for that kind of device, whatever is plugged in right now:
+
+```python
+from lpf2 import devices
+
+motor = hub.ports.A.device(devices.encoder_motor)
+while True:
+    motor.startSpeed(50)   # runs only while an encoder motor is on port A
+    time.sleep_ms(100)
+```
+
+You always get that class back, never `None`. It works while a device of that kind is plugged in and quietly does nothing otherwise — nothing plugged in yet, unplugged, or a different kind of device. Plug the right kind in, even after something else was there, and the same handle works again. Programs made with blocks use this, so a wrong device never stops them. The *Typed device handle* example shows it.
+
 ## Older motors (EV3)
 
 LEGO MINDSTORMS EV3 motors don't tell the hub what they are. Tell the port yourself:

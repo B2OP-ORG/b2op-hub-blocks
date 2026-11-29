@@ -2,7 +2,8 @@ import { describe, expect, it, beforeEach } from "vitest";
 import * as Blockly from "blockly/core";
 import { registerAllBlocks } from "../src/blocks";
 import { workspaceToPython } from "../src/codegen/pythonGen";
-import { checkTranslation, workspaceFromPython } from "../src/codegen/translate";
+import { checkTranslation } from "../src/codegen/translate";
+import { workspaceFromPython } from "../src/codegen/pythonToBlocks";
 import { remoteFlyout } from "../src/blocks/toolbox";
 import { migrateWorkspaceState } from "../src/blocks/migrate";
 import { RemoteType } from "../src/device/protocol";
@@ -280,7 +281,7 @@ describe("typed remote reporters", () => {
     const t = await checkTranslation(src);
     expect(t.hasRaw).toBe(false);
     expect(t.roundTripOk).toBe(true);
-    const ws = workspaceFromPython(src) as { blocks: { blocks: { inputs: { DO: { block: object } } }[] } };
+    const ws = workspaceFromPython(src).workspace as { blocks: { blocks: { inputs: { DO: { block: object } } }[] } };
     expect(JSON.stringify(ws)).toContain('"remote_get_bool"');
     expect(JSON.stringify(ws)).toContain('"remote_get_text"');
     const migrated = JSON.stringify(migrateWorkspaceState(prog({ type: "text_print", inputs: { TEXT: { block: { type: "remote_get", fields: { NAME: "lamp" } } } } })));

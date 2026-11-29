@@ -3,7 +3,8 @@ import * as Blockly from "blockly/core";
 import { registerAllBlocks } from "../src/blocks";
 import { workspaceToPython } from "../src/codegen/pythonGen";
 import { pythonToBlocks } from "../src/codegen/pythonToBlocks";
-import { checkTranslation, workspaceFromPython } from "../src/codegen/translate";
+import { checkTranslation } from "../src/codegen/translate";
+import { workspaceFromPython } from "../src/codegen/pythonToBlocks";
 
 beforeEach(() => registerAllBlocks());
 
@@ -147,7 +148,7 @@ describe("repeat forever ← Python", () => {
 
   it("puts both hats in the workspace", () => {
     const py = workspaceToPython(ws({ type: "hub_poweroff" }, reset()));
-    const state = workspaceFromPython(py) as { blocks: { blocks: Spec[] } };
+    const state = workspaceFromPython(py).workspace as { blocks: { blocks: Spec[] } };
     expect(state.blocks.blocks.map((b) => b.type)).toEqual(["when_program_starts", "program_forever"]);
   });
 });

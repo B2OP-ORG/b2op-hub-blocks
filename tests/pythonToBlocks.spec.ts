@@ -1,17 +1,34 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import * as Blockly from "blockly/core";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { registerAllBlocks } from "../src/blocks";
 import { workspaceToPython } from "../src/codegen/pythonGen";
-import { pythonToBlocks, type BlockSpec } from "../src/codegen/pythonToBlocks";
-import { samePython } from "../src/codegen/translate";
-
-const VH = "# b2op-hub-blocks v2.0.0";
+import {
+  type BlockSpec,
+  generate,
+  isBoilerplate,
+  pythonToBlocks,
+  translationHasRaw,
+  translationToWorkspace,
+} from "../src/codegen/pythonToBlocks";
+import { walkSpecs } from "../src/codegen/pythonToBlocks/helpers";
+import { parsePython } from "../src/codegen/pythonToBlocks/parser";
+import { getTemplates } from "../src/codegen/pythonToBlocks/templates";
+import { checkTranslation, sameProgram, samePython } from "../src/codegen/translate";
+import { setRemoteSymbols } from "../src/remote/registry";
+import { setScenes } from "../src/scene/registry";
+import { RemoteType } from "../src/device/protocol";
 
 function translate(source: string): BlockSpec | undefined {
   return pythonToBlocks(source).main;
 }
 
-beforeEach(() => registerAllBlocks());
+beforeEach(() => {
+  registerAllBlocks();
+  setRemoteSymbols([]);
+  setScenes([]);
+});
 
 function underHat(chain: BlockSpec | undefined): object {
   const hat: Record<string, unknown> = { type: "when_program_starts" };
@@ -28,366 +45,253 @@ function makeWorkspace(state: object): Blockly.Workspace {
 /** Collect block types along the `.next` chain. */
 function chainTypes(spec: BlockSpec | undefined): string[] {
   const out: string[] = [];
-  let cur: BlockSpec | undefined = spec;
-  while (cur) {
-    out.push(cur.type);
-    cur = cur.next?.block;
-  }
+  for (let cur = spec; cur; cur = cur.next?.block) out.push(cur.type);
   return out;
 }
 
-/** Round-trip: workspace → python → blocks → python. Both python outputs
- *  should be identical for pure hub/motor/sensor content (no ID-dependent
- *  LVGL widget names). */
+function allTypes(spec: BlockSpec | undefined): string[] {
+  return [...walkSpecs(spec)].map((b) => b.type);
+}
+
+/** Round-trip: workspace → python → blocks → python. */
 function roundTrip(chain: BlockSpec): { first: string; second: string } {
   const ws1 = makeWorkspace(underHat(chain));
   const first = workspaceToPython(ws1);
-  const converted = translate(first);
-  const ws2 = makeWorkspace(underHat(converted));
+  const ws2 = makeWorkspace(underHat(translate(first)));
   const second = workspaceToPython(ws2);
   return { first, second };
 }
 
-describe("pythonToBlocks", () => {
-  it("returns undefined for empty source", () => {
-    expect(translate("")).toBeUndefined();
-    expect(translate("\n\n\n")).toBeUndefined();
+function regen(source: string): string {
+  return generate(translationToWorkspace(pythonToBlocks(source)));
+}
+
+describe("parser", () => {
+  it("keeps statements it can't model as Raw, with their blocks", () => {
+    const src = "class A:\n    # c\n    x = 1\ny = 2\n";
+    const m = parsePython(src);
+    expect(m.body.map((s) => s.kind)).toEqual(["Raw", "Assign"]);
   });
 
-  it("translates Python without a version tag", () => {
-    const chain = translate("import hub\n\nhub.imu.reset()\n");
-    expect(chain?.type).toBe("hub_imu_reset");
+  it("collects comments above and after statements", () => {
+    const m = parsePython("# above\nx = 1  # after\n# end\n");
+    expect(m.body[0].comments).toEqual(["above"]);
+    expect(m.body[0].trailing).toBe("after");
+    expect(m.body[1]).toMatchObject({ kind: "Comment", comments: ["end"] });
   });
 
-  it("skips the version tag older editors wrote", () => {
-    expect(translate(`${VH}\nhub.imu.reset()\n`)?.type).toBe("hub_imu_reset");
-    expect(samePython(`${VH}\nhub.imu.reset()\n`, "hub.imu.reset()\n")).toBe(true);
+  it("makes a statement raw when a comment sits inside its expression", () => {
+    expect(parsePython("z = (1 +  # inner\n     2)\n").body[0].kind).toBe("Raw");
   });
 
-  it("skips import preamble after version header", () => {
-    const src = `${VH}\nimport hub, lpf2\nfrom lpf2 import devices\n`;
-    const chain = translate(src);
-    expect(chain).toBeUndefined();
+  it("parses for targets without treating `in` as a comparison", () => {
+    const s = parsePython("for i in range(3):\n    pass\n").body[0];
+    expect(s.kind).toBe("For");
+  });
+});
+
+describe("all blocks round-trip", () => {
+  /** A value for an input of `check`. */
+  function sample(check: string[] | null): object {
+    if (check?.includes("Array")) return { type: "variables_get", fields: { VAR: { id: "L" } } };
+    if (check?.includes("Boolean") && !check.includes("Number")) return { type: "logic_boolean", fields: { BOOL: "TRUE" } };
+    if (check?.includes("String") && !check.includes("Number")) return { type: "text", fields: { TEXT: "hi" } };
+    return { type: "math_number", fields: { NUM: 7 } };
+  }
+
+  it("translates every generator pattern back to the same block without raw code", () => {
+    const sym = (name: string, type: RemoteType, id: number, role = "control") => ({ name, type, id, role }) as never;
+    setRemoteSymbols([sym("speed", RemoteType.Int, 0), sym("lamp", RemoteType.Bool, 1), sym("msg", RemoteType.Str, 2), sym("out", RemoteType.Float, 3, "indicator")]);
+    const kinds = ["label", "bar", "arc", "led", "qrcode", "chart", "button", "list", "roller", "dropdown", "slider", "checkbox", "switch", "tabview", "textarea", "panel"];
+    setScenes([{ module: "menu", fileId: "menu.py", path: "menu.py", widgets: kinds.map((k, i) => ({ name: `${k}${i}`, kind: k })) } as never]);
+    const failures: string[] = [];
+    const templates = getTemplates().templates;
+    expect(templates.length).toBeGreaterThan(300);
+    for (const t of templates) {
+      const inputs: Record<string, unknown> = {};
+      for (const info of t.valueInputs.values()) inputs[info.input] = { block: sample(info.check) };
+      for (const name of t.stmtInputs) inputs[name] = { block: { type: "hub_imu_reset" } };
+      const fields: Record<string, unknown> = { ...t.fields };
+      for (const [f, k] of t.fieldCaptures) fields[f] = k === "variable" ? { id: "v" } : k === "number" ? 3 : "abc";
+      const block: Record<string, unknown> = { type: t.type, fields, inputs };
+      if (t.extraState !== undefined) block.extraState = t.extraState;
+      const body = t.expr ? { type: "text_print", inputs: { TEXT: { block } } } : block;
+      const py = generate({ ...underHat(body as BlockSpec), variables: [{ name: "L", id: "L" }, { name: "v", id: "v" }] });
+      const tr = pythonToBlocks(py);
+      const back = generate(translationToWorkspace(tr));
+      if (translationHasRaw(tr) || !samePython(back, py)) failures.push(`${t.type} ${JSON.stringify(t.fields)}\n${py}---\n${back}`);
+    }
+    expect(failures).toEqual([]);
+  });
+});
+
+describe("examples", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((f) => {
+      const p = join(dir, f);
+      return statSync(p).isDirectory() ? files(p) : p.endsWith(".py") ? [p] : [];
+    });
+
+  it("translates every example without losing code", () => {
+    const lossy: string[] = [];
+    for (const f of files("public/examples")) {
+      const src = readFileSync(f, "utf8");
+      const out = regen(src);
+      // Programs with functions differ by Blockly's `global` lines and
+      // renamed handlers, device aliases by the handle's name: compare the
+      // others structurally.
+      if (/^\s*def |^@|\.device\(devices\./m.test(src)) continue;
+      if (!sameProgram(out, src, isBoilerplate)) lossy.push(f);
+    }
+    expect(lossy).toEqual([]);
+  });
+});
+
+describe("device handles", () => {
+  it("translates generated typed handles", () => {
+    const src = "import hub, lpf2\nfrom lpf2 import devices\nmotor_a = hub.ports.A.device(devices.encoder_motor)\nmotor_a.startPower(50)\n";
+    expect(chainTypes(translate(src))).toEqual(["motor_start_power"]);
+    expect(samePython(regen(src), src)).toBe(true);
   });
 
-  it("recognizes hub_led_color", () => {
-    const src = `${VH}\nimport hub, lpf2\n\nhub.led.setColorIdx(lpf2.color.RED)\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("hub_led_color");
-    expect(chain?.inputs?.COLOR.shadow?.type).toBe("color_literal");
-    expect(chain?.inputs?.COLOR.shadow?.fields?.COLOR).toBe("RED");
-  });
-
-  it("recognizes hub_led_color with a reporter", () => {
-    const src = `${VH}
-import hub, lpf2
-
-hub.led.setColorIdx(x)
-`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("hub_led_color");
-    expect(chain?.inputs?.COLOR.block?.type).toBe("variables_get");
-    expect(chain?.inputs?.COLOR.shadow?.type).toBe("color_literal");
-  });
-
-  it("recognizes hub_led_rgb with numeric literals", () => {
-    const src = `${VH}\nhub.led.setColor(10, 20, 30)\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("hub_led_rgb");
-    expect(chain?.inputs?.R.shadow?.fields?.NUM).toBe("10");
-    expect(chain?.inputs?.G.shadow?.fields?.NUM).toBe("20");
-    expect(chain?.inputs?.B.shadow?.fields?.NUM).toBe("30");
-  });
-
-  it("recognizes bare hub statement blocks", () => {
-    const src = `${VH}\nhub.imu.reset()\nhub.stop_callbacks()\nhub.powerOff()\n`;
-    expect(chainTypes(translate(src))).toEqual(["hub_imu_reset", "hub_stop_callbacks", "hub_poweroff"]);
-  });
-
-  it("wraps unknown code in a raw_python block", () => {
-    const src = `${VH}\nsome_var = compute(other_var)\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("raw_python");
-    expect(chain?.data).toBe("some_var = compute(other_var)");
-  });
-
-  it("intersperses raw blocks between recognized ones", () => {
+  it("migrates the older isinstance / raise TypeError setup", () => {
     const src = [
-      VH,
-      "hub.imu.reset()",
-      "weird_call_no_known_form(1, 2, 3)",
-      "hub.powerOff()",
-      "",
-    ].join("\n");
-    const types = chainTypes(translate(src));
-    expect(types).toEqual(["hub_imu_reset", "raw_python", "hub_poweroff"]);
-  });
-
-  it("recognizes motor block after typed-device setup", () => {
-    const src = [
-      VH,
       "import hub, lpf2",
       "from lpf2 import devices",
       "dev_a = hub.ports.A.device()",
-      "if not isinstance(dev_a, devices.motor):",
+      "if not isinstance(dev_a, devices.encoder_motor):",
       '    raise TypeError("Port A: expected motor")',
       "dev_a.startPower(50)",
       "",
     ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("motor_start_power");
-    expect(chain?.fields?.PORT).toBe("A");
-    expect(chain?.inputs?.POWER.shadow?.fields?.NUM).toBe("50");
+    expect(chainTypes(translate(src))).toEqual(["motor_start_power"]);
+    expect(regen(src)).not.toContain("raise");
+    expect(regen(src)).toContain("motor_a.startPower(50)");
   });
 
-  it("recognizes motor_stop when startPower(0)", () => {
-    const src = [
-      VH,
-      "dev_b = hub.ports.B.device()",
-      "if not isinstance(dev_b, devices.motor):",
-      '    raise TypeError("Port B: expected motor")',
-      "dev_b.startPower(0)",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("motor_stop");
-    expect(chain?.fields?.PORT).toBe("B");
+  it("follows user aliases of a typed handle", () => {
+    const src = "import hub\nfrom lpf2 import devices\nm = hub.ports.B.device(devices.distance_sensor)\nprint(m.getDistance())\n";
+    const main = translate(src);
+    expect(allTypes(main)).toContain("distance_get");
+    expect(regen(src)).not.toContain("m = ");
   });
 
-  it("recognizes basic_motor_power via basic_motor kind", () => {
-    const src = [
-      VH,
-      "dev_c = hub.ports.C.device()",
-      "if not isinstance(dev_c, devices.basic_motor):",
-      '    raise TypeError("Port C: expected basic_motor")',
-      "dev_c.startPower(75)",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("basic_motor_power");
-    expect(chain?.fields?.PORT).toBe("C");
-    expect(chain?.inputs?.POWER.shadow?.fields?.NUM).toBe("75");
+  it("keeps an alias that raw code still uses", () => {
+    const src = "import hub\nfrom lpf2 import devices\nm = hub.ports.A.device(devices.encoder_motor)\nm.startPower(10)\nprint(m.name())\n";
+    const out = regen(src);
+    expect(out).toContain("m = hub.ports.A.device(devices.encoder_motor)");
+    expect(out).toContain("motor_a.startPower(10)");
+  });
+});
+
+describe("imports", () => {
+  it("keeps imports no block provides as import blocks", () => {
+    const src = "import ticker\nfrom machine import Pin\nimport hub, lpf2\nhub.imu.reset()\np = Pin(5)\n";
+    const main = translate(src);
+    expect(chainTypes(main).slice(0, 2)).toEqual(["python_import", "python_import"]);
+    const out = regen(src);
+    expect(out).toContain("import ticker");
+    expect(out).toContain("from machine import Pin");
+    expect(out.match(/import hub, lpf2/g)?.length).toBe(1);
   });
 
-  it("recognizes color_set_light after color_sensor setup", () => {
-    const src = [
-      VH,
-      "dev_d = hub.ports.D.device()",
-      "if not isinstance(dev_d, devices.color_sensor):",
-      '    raise TypeError("Port D: expected color_sensor")',
-      "dev_d.setLight(10, 20, 30)",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("color_set_light");
-    expect(chain?.fields?.PORT).toBe("D");
-    expect(chain?.inputs?.L2.shadow?.fields?.NUM).toBe("20");
+  it("matches blocks through import aliases and drops the redundant alias", () => {
+    const src = "import time as t\nfrom time import sleep\nfrom lpf2 import color\nimport hub\nhub.led.setColorIdx(color.RED)\nt.sleep(1)\nsleep(2)\n";
+    expect(chainTypes(translate(src))).toEqual(["hub_led_color", "hub_wait", "hub_wait"]);
+    const out = regen(src);
+    expect(out).not.toMatch(/as t|from time|from lpf2 import color/);
   });
 
-  it("recognizes distance_set_light (4-arg setLight) after distance_sensor setup", () => {
-    const src = [
-      VH,
-      "dev_a = hub.ports.A.device()",
-      "if not isinstance(dev_a, devices.distance_sensor):",
-      '    raise TypeError("Port A: expected distance_sensor")',
-      "dev_a.setLight(10, 20, 30, 40)",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("distance_set_light");
-    expect(chain?.inputs?.L4.shadow?.fields?.NUM).toBe("40");
+  it("keeps an alias import raw code uses", () => {
+    const src = "import time as t\nt.sleep(1)\nt.sleep_ms(5)\n";
+    const out = regen(src);
+    expect(out).toContain("import time as t");
+    expect(out).toContain("time.sleep(1)");
+    expect(out).toContain("t.sleep_ms(5)");
   });
 
-  it("preserves setup group when device also has untranslatable use", () => {
-    const src = [
-      VH,
-      "dev_a = hub.ports.A.device()",
-      "if not isinstance(dev_a, devices.color_sensor):",
-      '    raise TypeError("Port A: expected color_sensor")',
-      "dev_a.setMode(devices.color_sensor.MODE_COLOR)",
-      "print(dev_a.getColorIdx())",
-      "dev_a.setLight(1, 2, 3)",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("raw_python");
-    expect(chain?.data).toContain("dev_a = hub.ports.A.device()");
-    expect(chain?.data).toContain("print(dev_a.getColorIdx())");
-    expect(chain?.data).toContain("dev_a.setLight(1, 2, 3)");
+  it("keeps a variable declaration only raw code uses", () => {
+    const out = regen("x = None\nprint(x[1:2:3])\n");
+    expect(out).toContain("x = None");
   });
+});
 
-  it("independent ports: keeps raw for one, translates the other", () => {
-    const src = [
-      VH,
-      // Port A: untranslatable use — must stay raw
-      "dev_a = hub.ports.A.device()",
-      "if not isinstance(dev_a, devices.color_sensor):",
-      '    raise TypeError("Port A: expected color_sensor")',
-      "print(dev_a.getColorIdx())",
-      // Port B: clean motor use — translates
-      "dev_b = hub.ports.B.device()",
-      "if not isinstance(dev_b, devices.motor):",
-      '    raise TypeError("Port B: expected motor")',
-      "dev_b.startSpeed(60)",
-    ].join("\n");
-    const types = chainTypes(translate(src));
-    expect(types).toContain("raw_python");
+describe("statements and expressions", () => {
+  it("puts unknown values in raw value blocks inside real blocks", () => {
+    const src = "import hub, lpf2\nfrom lpf2 import devices\nmotor_a = hub.ports.A.device(devices.encoder_motor)\nmotor_a.startSpeed(f(x) + 1)\n";
+    const types = allTypes(translate(src));
     expect(types).toContain("motor_start_speed");
+    expect(types).toContain("raw_python_expr");
   });
 
-  it("recognizes motor_set_acc_time with profile", () => {
-    const src = [
-      VH,
-      "dev_a = hub.ports.A.device()",
-      "if not isinstance(dev_a, devices.motor):",
-      '    raise TypeError("Port A: expected motor")',
-      "dev_a.setAccTime(500, 1)",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("motor_set_acc_time");
-    expect(chain?.fields?.PROFILE).toBe("1");
-    expect(chain?.inputs?.MS.shadow?.fields?.NUM).toBe("500");
+  it("keeps unparsable statements raw and translates the rest", () => {
+    const src = "import hub\ntry:\n    hub.imu.reset()\nexcept Exception:\n    pass\nhub.imu.reset()\n";
+    expect(chainTypes(translate(src)).slice(-2)).toEqual(["raw_python", "hub_imu_reset"]);
+    expect(regen(src)).toContain("try:\n    hub.imu.reset()\nexcept Exception:\n    pass");
   });
 
-  it("recognizes hub_log_level and hub_lcd_backlight", () => {
-    const src = `${VH}\nhub.log.setLevel(2)\nhub.lcd.on()\n`;
-    const types = chainTypes(translate(src));
-    expect(types).toEqual(["hub_log_level", "hub_lcd_backlight"]);
+  it("keeps comments as block comments", async () => {
+    const src = "import hub, lpf2\n# reset first\nhub.imu.reset()\n";
+    const main = translate(src);
+    expect(main?.icons?.comment?.text).toBe("reset first");
+    expect((await checkTranslation(src)).roundTripOk).toBe(true);
   });
 
-  it("translates simple assignment to variables_set", () => {
-    const src = `${VH}\nx = 42\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("variables_set");
-    const varField = chain?.fields?.VAR as { id: string };
-    expect(varField.id).toBe("x");
-    expect(chain?.inputs?.VALUE.block?.type).toBe("math_number");
+  it("translates if / elif / else", () => {
+    const src = "x = 1\nif x > 1:\n    print('a')\nelif x < 0:\n    print('b')\nelse:\n    print('c')\n";
+    const ifBlock = translate(src)!.next!.block;
+    expect(ifBlock.type).toBe("controls_if");
+    expect(ifBlock.extraState).toEqual({ elseIfCount: 1, hasElse: true });
+    expect(samePython(regen(src), src)).toBe(true);
   });
 
-  it("translates print(...) to text_print", () => {
-    const src = `${VH}\nprint("hi")\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("text_print");
-    expect(chain?.inputs?.TEXT.block?.type).toBe("text");
-    expect(chain?.inputs?.TEXT.block?.fields?.TEXT).toBe("hi");
+  it("translates for loops: literal ranges, repeat, for each", () => {
+    expect(translate("for i in range(1, 11):\n    print(i)\n")?.type).toBe("controls_for");
+    expect(translate("for count in range(5):\n    print(1)\n")?.type).toBe("controls_repeat_ext");
+    const each = translate("n = 3\nfor i in range(n):\n    print(i)\n")!.next!.block;
+    expect(each.type).toBe("controls_forEach");
+    expect(samePython(regen("n = 3\nfor i in range(n):\n    print(i)\n"), "n = 3\nfor i in range(n):\n    print(i)\n")).toBe(true);
   });
 
-  it("translates arithmetic expressions with precedence", () => {
-    const src = `${VH}\nx = 1 + 2 * 3\n`;
-    const chain = translate(src);
-    const add = chain?.inputs?.VALUE.block;
-    expect(add?.type).toBe("math_arithmetic");
-    expect(add?.fields?.OP).toBe("ADD");
-    expect(add?.inputs?.A.block?.type).toBe("math_number");
-    const mul = add?.inputs?.B.block;
-    expect(mul?.type).toBe("math_arithmetic");
-    expect(mul?.fields?.OP).toBe("MULTIPLY");
+  it("translates functions to procedures", () => {
+    const src = "def double(v):\n    return v * 2\n\n\nprint(double(3))\n";
+    const t = pythonToBlocks(src);
+    expect(t.procedures.map((p) => p.type)).toEqual(["procedures_defreturn"]);
+    expect(allTypes(t.main)).toContain("procedures_callreturn");
   });
 
-  it("translates comparison + boolean ops", () => {
-    const src = `${VH}\nx = a > 0 and b < 10\n`;
-    const chain = translate(src);
-    const val = chain?.inputs?.VALUE.block;
-    expect(val?.type).toBe("logic_operation");
-    expect(val?.fields?.OP).toBe("AND");
-    expect(val?.inputs?.A.block?.type).toBe("logic_compare");
-    expect(val?.inputs?.A.block?.fields?.OP).toBe("GT");
-    expect(val?.inputs?.B.block?.fields?.OP).toBe("LT");
+  it("keeps a button handler's locals local", () => {
+    const src = "import hub\n@hub.buttons.on(\"up\")\ndef up():\n    n = 0\n    print(n)\n\n\n@hub.buttons.on(\"down\")\ndef down():\n    n = 1\n";
+    const out = regen(src);
+    expect(out).not.toMatch(/global .*\bn\b/);
+    expect(out).not.toMatch(/^n = None/m);
   });
 
-  it("translates not / logic_negate", () => {
-    const src = `${VH}\nx = not True\n`;
-    const chain = translate(src);
-    const val = chain?.inputs?.VALUE.block;
-    expect(val?.type).toBe("logic_negate");
-    expect(val?.inputs?.BOOL.block?.type).toBe("logic_boolean");
-    expect(val?.inputs?.BOOL.block?.fields?.BOOL).toBe("TRUE");
+  it("drops a redundant global statement in a handler", () => {
+    const src = "import hub\nflag = False\n@hub.buttons.on(\"center\")\ndef stop():\n    print(1)\n    global flag\n    flag = True\n";
+    expect(regen(src).match(/global/g)?.length).toBe(1);
   });
 
-  it("translates modulo and power", () => {
-    const src = `${VH}\nx = a % b\ny = a ** 2\n`;
-    const chain = translate(src);
-    expect(chain?.inputs?.VALUE.block?.type).toBe("math_modulo");
-    const next = chain?.next?.block;
-    const pow = next?.inputs?.VALUE.block;
-    expect(pow?.type).toBe("math_arithmetic");
-    expect(pow?.fields?.OP).toBe("POWER");
+  it("marks loops without a screen update when the blocks use LVGL", () => {
+    const src = "import hub, lpf2\nimport lvgl as lv\n_scr = lv.screen_active()\n_scr.clean()\nwhile not hub.buttons.center():\n    hub.imu.reset()\n";
+    const loop = translate(src)!.next!.block;
+    expect(loop.type).toBe("controls_whileUntil");
+    expect(chainTypes(loop.inputs!.DO.block)).toEqual(["hub_imu_reset", "lvgl_no_screen_update"]);
+    expect(regen(src)).not.toContain("timer_handler");
   });
 
-  it("translates list literal", () => {
-    const src = `${VH}\nx = [1, 2, 3]\n`;
-    const chain = translate(src);
-    const list = chain?.inputs?.VALUE?.block;
-    expect(list?.type).toBe("lists_create_with");
-    expect((list?.extraState as { itemCount: number } | undefined)?.itemCount).toBe(3);
-    expect(list?.inputs?.ADD0.block?.fields?.NUM).toBe("1");
-    expect(list?.inputs?.ADD2.block?.fields?.NUM).toBe("3");
+  it("translates list indexes the generator folds (1-based → 0-based)", () => {
+    const src = "L = [1, 2, 3]\nprint(L[6])\n";
+    expect(translationHasRaw(pythonToBlocks(src))).toBe(false);
+    expect(samePython(regen(src), src)).toBe(true);
   });
 
-  it("translates len() to lists_length", () => {
-    const src = `${VH}\nn = len(items)\n`;
-    const chain = translate(src);
-    expect(chain?.inputs?.VALUE.block?.type).toBe("lists_length");
+  it("ignores the version tag older editors wrote", () => {
+    expect(chainTypes(translate("# b2op-hub-blocks v2.0.0\nimport hub, lpf2\nhub.exit()\n"))).toEqual(["hub_quit"]);
   });
 
-  it("translates unary minus via math_single NEG", () => {
-    const src = `${VH}\nx = -a\n`;
-    const chain = translate(src);
-    const val = chain?.inputs?.VALUE.block;
-    expect(val?.type).toBe("math_single");
-    expect(val?.fields?.OP).toBe("NEG");
-  });
-
-  it("translates if/elif/else with extraState", () => {
-    const src = [
-      VH,
-      "if x > 0:",
-      "    y = 1",
-      "elif x < 0:",
-      "    y = -1",
-      "else:",
-      "    y = 0",
-    ].join("\n");
-    const chain = translate(src);
-    expect(chain?.type).toBe("controls_if");
-    const es = chain?.extraState as { elseIfCount: number; hasElse: boolean };
-    expect(es.elseIfCount).toBe(1);
-    expect(es.hasElse).toBe(true);
-    expect(chain?.inputs?.IF0.block?.type).toBe("logic_compare");
-    expect(chain?.inputs?.DO0.block?.type).toBe("variables_set");
-    expect(chain?.inputs?.IF1.block?.fields?.OP).toBe("LT");
-    expect(chain?.inputs?.ELSE.block?.type).toBe("variables_set");
-  });
-
-  it("translates while loop", () => {
-    const src = `${VH}\nwhile x < 10:\n    x = x + 1\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("controls_whileUntil");
-    expect(chain?.fields?.MODE).toBe("WHILE");
-    expect(chain?.inputs?.BOOL.block?.type).toBe("logic_compare");
-    expect(chain?.inputs?.DO.block?.type).toBe("variables_set");
-  });
-
-  it("translates for range(N) to controls_repeat_ext", () => {
-    const src = `${VH}\nfor i in range(5):\n    print(i)\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("controls_repeat_ext");
-    expect(chain?.inputs?.TIMES.block?.fields?.NUM).toBe("5");
-    expect(chain?.inputs?.DO.block?.type).toBe("text_print");
-  });
-
-  it("translates for range(A, B) to controls_for with inclusive TO", () => {
-    const src = `${VH}\nfor i in range(1, 10):\n    print(i)\n`;
-    const chain = translate(src);
-    expect(chain?.type).toBe("controls_for");
-    expect(chain?.inputs?.FROM.block?.fields?.NUM).toBe("1");
-    const to = chain?.inputs?.TO.block;
-    expect(to?.type).toBe("math_arithmetic");
-    expect(to?.fields?.OP).toBe("MINUS");
-    expect(to?.inputs?.A.block?.fields?.NUM).toBe("10");
-    expect(to?.inputs?.B.block?.fields?.NUM).toBe("1");
-  });
-
-  it("declares variables encountered in the source", () => {
-    const src = `${VH}\nx = 5\ny = x + 1\n`;
-    const result = pythonToBlocks(src);
-    const varNames = result.variables.map((v) => v.name).sort();
-    expect(varNames).toEqual(["x", "y"]);
+  it("returns undefined main for empty source", () => {
+    expect(translate("")).toBeUndefined();
   });
 });
 

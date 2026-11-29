@@ -1,7 +1,7 @@
 import type { Block, Workspace } from "blockly";
 import { pythonGenerator } from "blockly/python";
 import { registerAllBlocks } from "../blocks";
-import { needsTime, resetSetup } from "../blocks/setup";
+import { DEVICE_VAR_NAMES, needsTime } from "../blocks/setup";
 import { finishLoopBody, stripNoScreenUpdate } from "../blocks/generators/loops";
 import { resetRemoteGen } from "../blocks/generators/remote";
 import { resetLvglGen } from "../blocks/generators/lvgl";
@@ -10,6 +10,10 @@ import { splitWidgetRef } from "../blocks/defs/scene";
 import { findSceneWidget, sceneList } from "../scene/registry";
 
 registerAllBlocks();
+// Device handles are module-level names: keep user variables from shadowing them.
+pythonGenerator.addReservedWords(DEVICE_VAR_NAMES.join(","));
+// Block comments are emitted as-is (Python → Blocks keeps source comments on blocks).
+pythonGenerator.COMMENT_WRAP = 10000;
 
 const DEFS_SEPARATOR = "\n\n\n";
 /** Scene module names already added to the generator's reserved words (it only appends). */
@@ -55,7 +59,6 @@ function lastStatement(first: Block): Block | null {
  * An empty workspace gives "".
  */
 export function workspaceToPython(workspace: Workspace): string {
-  resetSetup();
   resetRemoteGen();
   resetLvglGen();
   const gen = pythonGenerator;
@@ -144,11 +147,14 @@ export function workspaceToPython(workspace: Workspace): string {
   if (preamble) parts.push(preamble);
   if (body) parts.push(body);
   if (!parts.length) return "";
-  return parts
-    .join("\n\n")
-    .replace(/^from numbers import Number\n/gm, "")
-    .replace(/isinstance\(([^,]+),\s*Number\)/g, "isinstance($1, (int, float))")
-    + "\n";
+  return postProcess(parts.join("\n\n")) + "\n";
+}
+
+/** MicroPython has no `numbers` module: Blockly's `Number` checks become `(int, float)`. */
+export function postProcess(code: string): string {
+  return code
+    .replace(/^from numbers import Number\n?/gm, "")
+    .replace(/isinstance\(([^,]+),\s*Number\)/g, "isinstance($1, (int, float))");
 }
 
 /**

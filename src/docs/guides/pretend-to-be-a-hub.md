@@ -21,6 +21,8 @@ emu.start()
 
 ::: api lpf2.hub_emulation.attachPort
 
+The emulation keeps attached ports alive while it runs, so you don't need your own variables for them.
+
 ::: api lpf2.hub_emulation.setUseBuiltInDevices
 
 ## While it runs

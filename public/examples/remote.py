@@ -79,6 +79,8 @@ while not _done:
             _show("Port A missing")
             raise ValueError("Port A not found.")
         if A.isDeviceConnected():
+            # Kept across Bluetooth drops: silent while disconnected, works
+            # again once the hub reconnects with the same sensor.
             _dev = A.device()
             _show("Wait CYAN")
         else:

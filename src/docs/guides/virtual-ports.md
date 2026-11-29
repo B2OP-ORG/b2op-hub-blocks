@@ -43,8 +43,10 @@ motor = MyMotor(d)
 port.attachDevice(motor)
 ```
 
-Now `port` behaves like a real port with a motor on it. To report a sensor value:
+Now `port` behaves like a real port with a motor on it. `attachDevice` works like plugging the device in, and `detachDevice` like unplugging it. To report a sensor value:
 
 ::: api lpf2.virtual.device.setModeData
 
-> **Note:** Keep `port`, `motor` and `d` in variables for as long as you use them.
+`port.device()` gives you the normal LEGO device object for your pretend device (for example a `basic_motor`), not `motor` itself — use it like any real device.
+
+> **Note:** Once attached, the port keeps your device alive, and [hub emulation](doc:guide:pretend-to-be-a-hub) keeps attached ports alive. Your subclass's functions (like `startPower` above) only run while its object exists, so if you create objects without attaching them right away, keep them in variables.

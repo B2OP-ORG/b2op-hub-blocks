@@ -34,6 +34,10 @@ if port is not None:
 
 Port numbers depend on the kind of hub — see [Port numbers](doc:api:lpf2.port_num).
 
+## If the connection drops
+
+Keep the port (and devices from `port.device()`) as long as you like. While the Bluetooth link is down, the port shows no device and its devices quietly do nothing. When the other hub reconnects with the same devices, the same objects work again — no need to ask for them again.
+
 ## More
 
 ```python

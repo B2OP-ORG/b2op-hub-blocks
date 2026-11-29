@@ -47,6 +47,23 @@ if isinstance(dev, devices.encoder_motor):
 
 The hub keeps every port up to date many times per second. Your program just reads the latest values whenever it wants.
 
+## Unplugging and plugging back in
+
+A device object follows its port, so you only need to call `device()` once:
+
+- **Unplugged** — the object quietly does nothing. Commands are ignored and readings return `0`. No error. (`port.device()` gives `None` meanwhile.)
+- **Plugged back in** with the same kind of device — even a different motor of the same kind — the **same object** works again.
+- **A different kind of device** plugged in (say a sensor where the motor was) — the old object stays quiet for good. Call `device()` again to get the new one.
+
+```python
+motor = hub.ports.A.device()
+while True:
+    motor.startPower(50)   # ignored while unplugged, runs after re-plug
+    time.sleep_ms(100)
+```
+
+Use `port.isDeviceConnected()` if you want to know whether it's plugged in right now. The *Motor replug* example in the Examples tab shows a full program.
+
 ## Older motors (EV3)
 
 LEGO MINDSTORMS EV3 motors don't tell the hub what they are. Tell the port yourself:

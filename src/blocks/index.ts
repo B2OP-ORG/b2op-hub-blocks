@@ -24,6 +24,7 @@ import { registerRemoteGenerators } from "./generators/remote";
 import { registerSceneGenerators } from "./generators/scene";
 import { registerLoopSleepOverrides } from "./generators/loops";
 import { registerTextGenerators, relaxTextInputs } from "./generators/text";
+import { registerVariableGenerators } from "./generators/variables";
 
 let registered = false;
 
@@ -71,6 +72,7 @@ export function registerAllBlocks(): void {
   registerSceneGenerators(pythonGenerator);
   registerLoopSleepOverrides(pythonGenerator);
   registerTextGenerators(pythonGenerator);
+  registerVariableGenerators(pythonGenerator);
 }
 
 export { pythonGenerator };

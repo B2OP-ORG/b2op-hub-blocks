@@ -10,12 +10,16 @@ export interface BlockSpec {
 
 export interface ButtonHat {
   btn: string;
+  /** Hat block data: JSON `{ name, locals }` (source function name and local variables). */
+  data?: string;
   chain: BlockSpec | undefined;
 }
 
 export interface SceneHat {
   /** `module.widget` reference. */
   widget: string;
+  /** Hat block data: JSON `{ name, locals }` (source function name and local variables). */
+  data?: string;
   chain: BlockSpec | undefined;
 }
 

@@ -3,6 +3,7 @@
 // procedures, literals and variables are built here. Anything without a
 // block equivalent is kept verbatim in a raw block, so nothing is lost.
 
+import { AUG_ASSIGN } from "../../blocks/generators/variables";
 import { DEVICE_CLASS, DEVICE_VAR_NAMES, type DeviceKind, type Port, devVar } from "../../blocks/setup";
 import { findSceneWidget, sceneList } from "../../scene/registry";
 import { eventArgs } from "../../scene/model";
@@ -38,10 +39,10 @@ export interface Ctx {
   variableNames: Set<string>;
   /** Workspace variables in use. */
   vars: Set<string>;
-  /** Names local to the function being translated (they can't be workspace variables there). */
-  scoped: Set<string>;
-  /** Function name → its local names that must stay local. */
+  /** Function name → its local variables. */
   fnLocals: Map<string, Set<string>>;
+  /** `global` names declared in the function being translated (null at module level). */
+  globals: Set<string> | null;
   procs: Map<string, Proc>;
   /** Identifier → occurrences in the whole source. */
   nameCounts: Map<string, number>;
@@ -171,8 +172,8 @@ export function translateModule(mod: Module): ModuleTranslation {
     env: { aliases, modAliases, source: src },
     variableNames,
     vars: new Set(),
-    scoped: new Set(),
-    fnLocals: functionLocals(body, src, procs),
+    globals: null,
+    fnLocals: functionLocals(body),
     procs,
     nameCounts,
     loopFixes: [],
@@ -318,56 +319,57 @@ function legacyGuard(s: Stmt, src: string): { name: string; kind: DeviceKind } |
 }
 
 function isVar(ctx: Ctx, name: string): boolean {
-  return ctx.variableNames.has(name) && !ctx.scoped.has(name);
-}
-
-/** Translate a function body with its locals kept local. */
-function inFunction<T>(ctx: Ctx, name: string, f: () => T): T {
-  const outer = ctx.scoped;
-  ctx.scoped = ctx.fnLocals.get(name) ?? new Set();
-  try {
-    return f();
-  } finally {
-    ctx.scoped = outer;
-  }
+  return ctx.variableNames.has(name);
 }
 
 /**
- * Locals of each top-level function that must stay local. Blockly makes every
- * variable global, which is only harmless for a name no other code uses, in
- * a procedure that isn't recursive; button / scene handlers run in their own
- * threads (and may run twice at once), so their locals always stay local.
+ * A function's body. The generator declares `global` for the variables its
+ * blocks assign, except the function's locals (kept on the hat / procedure
+ * block, see functionData); a source `global` naming anything else
+ * (assigned only in raw code) is kept as a raw line at the top.
  */
-function functionLocals(body: Stmt[], src: string, procs: Map<string, Proc>): Map<string, Set<string>> {
-  const scopesOf = new Map<string, Set<string>>();
-  const see = (name: string, scope: string) => {
-    let set = scopesOf.get(name);
-    if (!set) scopesOf.set(name, (set = new Set()));
-    set.add(scope);
-  };
-  const visit = (node: unknown, scope: string) => {
-    if (Array.isArray(node)) { node.forEach((n) => visit(n, scope)); return; }
-    if (!node || typeof node !== "object") return;
-    const o = node as Record<string, unknown>;
-    if (o.kind === "Name") see(o.id as string, scope);
-    if (o.kind === "Raw" || o.kind === "Opaque") {
-      for (const t of tokenize(src.slice(o.start as number, o.end as number))) if (t.type === "NAME") see(t.value, scope);
-      return;
+function functionBody(ctx: Ctx, stmts: Stmt[]): BlockSpec | undefined {
+  const outer = ctx.globals;
+  ctx.globals = new Set();
+  try {
+    const c = translateBody(stmts, ctx);
+    const written = new Set<string>();
+    for (const b of walkSpecs(c)) {
+      if (b.type === "variables_get" || b.type === "raw_python") continue;
+      for (const v of Object.values(b.fields ?? {})) {
+        if (v && typeof v === "object" && typeof (v as { id?: unknown }).id === "string") written.add((v as { id: string }).id);
+      }
     }
-    if (o.kind === "FunctionDef" || o.kind === "Global") for (const n of (o.params ?? o.names) as string[]) see(n, scope);
-    for (const [k, v] of Object.entries(o)) if (k !== "comments" && v && typeof v === "object") visit(v, scope);
-  };
-  const defs = body.filter((s): s is Stmt & { kind: "FunctionDef" } => s.kind === "FunctionDef");
-  for (const s of body) {
-    if (s.kind === "FunctionDef") visit(s.decorators, "<module>");
-    else visit(s, "<module>");
+    const rest = [...ctx.globals].filter((n) => !written.has(n));
+    if (!rest.length) return c;
+    const g: BlockSpec = { type: "raw_python", data: `global ${rest.join(", ")}` };
+    if (c?.type === "raw_python" && !c.icons) {
+      c.data = `${g.data}\n${c.data}`;
+      return c;
+    }
+    return chain(c ? [g, c] : [g]);
+  } finally {
+    ctx.globals = outer;
   }
-  for (const d of defs) {
-    visit(d.body, d.name);
-    d.params.forEach((p) => see(p, d.name));
-  }
+}
+
+/** Hat / procedure `data`: the source function name and its local variables. */
+function functionData(ctx: Ctx, def: Stmt & { kind: "FunctionDef" }, withName: boolean): string | undefined {
+  const locals = [...(ctx.fnLocals.get(def.name) ?? [])].filter((n) => ctx.vars.has(n));
+  if (!withName && !locals.length) return undefined;
+  return JSON.stringify({ ...(withName ? { name: def.name } : {}), ...(locals.length ? { locals } : {}) });
+}
+
+/**
+ * Local variables of each top-level function: names it assigns without a
+ * `global` declaration (parameters aside). They become workspace variables
+ * like any other, but the function keeps them local (no `global` for them),
+ * exactly as in the source.
+ */
+function functionLocals(body: Stmt[]): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
-  for (const d of defs) {
+  for (const d of body) {
+    if (d.kind !== "FunctionDef") continue;
     const declared = new Set<string>();
     const assigned = new Set<string>();
     const add = (e: Expr) => {
@@ -380,30 +382,8 @@ function functionLocals(body: Stmt[], src: string, procs: Map<string, Proc>): Ma
       else if (s.kind === "AugAssign") add(s.target);
       else if (s.kind === "For") add(s.target);
     }
-    const recursive = [...walkStmts(d.body)].some((s) => s.kind !== "Raw" && dumpCalls(s).has(d.name));
-    const promotable = procs.has(d.name) && !recursive;
-    const locals = new Set<string>();
-    for (const n of assigned) {
-      if (declared.has(n) || d.params.includes(n)) continue;
-      if (promotable && scopesOf.get(n)?.size === 1) continue;
-      locals.add(n);
-    }
-    out.set(d.name, locals);
+    out.set(d.name, new Set([...assigned].filter((n) => !declared.has(n) && !d.params.includes(n))));
   }
-  return out;
-}
-
-/** Names called in a statement (direct `name(...)` calls). */
-function dumpCalls(s: Stmt): Set<string> {
-  const out = new Set<string>();
-  const visit = (node: unknown) => {
-    if (Array.isArray(node)) { node.forEach(visit); return; }
-    if (!node || typeof node !== "object") return;
-    const o = node as Record<string, unknown>;
-    if (o.kind === "Call" && (o.func as Expr).kind === "Name") out.add(((o.func as Expr) as Expr & { kind: "Name" }).id);
-    for (const [k, v] of Object.entries(o)) if (k !== "body" && k !== "orelse" && v && typeof v === "object") visit(v);
-  };
-  visit(s);
   return out;
 }
 
@@ -463,13 +443,6 @@ function hasScreenUpdate(body: Stmt[]): boolean {
   return body.some((s) => isCall(s, "lv", "timer_handler"));
 }
 
-/** Body without the generator's leading `global ...` line. */
-function stripGlobals(body: Stmt[]): Stmt[] {
-  const i = body.findIndex((s) => s.kind !== "Comment");
-  if (i >= 0 && body[i].kind === "Global" && !body[i].comments.length && !body[i].trailing) return body.filter((_, k) => k !== i);
-  return body;
-}
-
 function buttonHat(def: Stmt & { kind: "FunctionDef" }, ctx: Ctx): ButtonHat | null {
   if (def.decorators.length !== 1 || def.params.length) return null;
   const d = def.decorators[0];
@@ -479,29 +452,29 @@ function buttonHat(def: Stmt & { kind: "FunctionDef" }, ctx: Ctx): ButtonHat | n
       f.value.value.kind !== "Name" || f.value.value.id !== "hub") return null;
   const btn = d.args[0].value;
   // The generator renames the handler: only when nothing else refers to it.
-  if (!BUTTONS.has(btn) || (ctx.nameCounts.get(def.name) ?? 0) > 1) return null;
-  const c = inFunction(ctx, def.name, () => translateBody(stripGlobals(def.body), ctx));
-  return { btn, chain: withComments(c, def.comments, def.trailing) };
+  if (!BUTTONS.has(btn)) return null;
+  const c = functionBody(ctx, def.body);
+  return { btn, data: functionData(ctx, def, true), chain: withComments(c, def.comments, def.trailing) };
 }
 
 function sceneHat(def: Stmt & { kind: "FunctionDef" }, module: string, widget: string, ctx: Ctx): SceneHat | null {
   const kind = findSceneWidget(module, widget)?.kind;
-  if (!kind || def.decorators.length || (ctx.nameCounts.get(def.name) ?? 0) > 2) return null;
+  if (!kind || def.decorators.length) return null;
   const expected = eventArgs(kind).map((a) => `ev_${a}`);
   if (def.params.join() !== expected.join()) return null;
-  let body = stripGlobals(def.body);
+  let body = def.body;
   // Prelude lines defining the event reporters this widget doesn't pass.
   body = body.filter((s) => !(s.kind === "Assign" && s.targets.length === 1 && s.targets[0].kind === "Name" &&
     /^ev_(index|text|value)$/.test(s.targets[0].id) && !expected.includes(s.targets[0].id)));
-  const c = inFunction(ctx, def.name, () => translateBody(body, ctx));
-  return { widget: `${module}.${widget}`, chain: withComments(c, def.comments, def.trailing) };
+  const c = functionBody(ctx, body);
+  return { widget: `${module}.${widget}`, data: functionData(ctx, def, true), chain: withComments(c, def.comments, def.trailing) };
 }
 
 function procedure(def: Stmt & { kind: "FunctionDef" }, ctx: Ctx): BlockSpec | null {
   const p = ctx.procs.get(def.name)!;
   if (p.params.some((n) => !ctx.variableNames.has(n))) return null;
   for (const n of p.params) ctx.vars.add(n);
-  let body = stripGlobals(def.body);
+  let body = def.body;
   const spec: BlockSpec = {
     type: p.returns ? "procedures_defreturn" : "procedures_defnoreturn",
     fields: { NAME: def.name },
@@ -512,11 +485,13 @@ function procedure(def: Stmt & { kind: "FunctionDef" }, ctx: Ctx): BlockSpec | n
     const i = lastIndex(body, (s) => s.kind !== "Comment");
     const ret = body[i] as Stmt & { kind: "Return" };
     body = body.filter((_, k) => k !== i);
-    spec.inputs!.RETURN = valueInput(inFunction(ctx, def.name, () => translateExpr(ret.value!, ctx)));
+    spec.inputs!.RETURN = valueInput(translateExpr(ret.value!, ctx));
   }
-  const c = inFunction(ctx, def.name, () => translateBody(body, ctx));
+  const c = functionBody(ctx, body);
   if (c) spec.inputs!.STACK = { block: c };
   if (!spec.extraState) delete spec.extraState;
+  const data = functionData(ctx, def, false);
+  if (data) spec.data = data;
   return withComments(spec, def.comments, def.trailing)!;
 }
 
@@ -579,9 +554,10 @@ export function translateBody(stmts: Stmt[], ctx: Ctx): BlockSpec | undefined {
 function translateStmt(s: Stmt, ctx: Ctx): BlockSpec | null {
   switch (s.kind) {
     case "Global":
-      // Blockly makes every variable global in every function it writes.
+      // The generator writes the `global` a function needs (see functionBody);
+      // at module level it does nothing.
       if (s.names.every((n) => ctx.variableNames.has(n)) && !s.comments.length && s.trailing === undefined) {
-        for (const n of s.names) ctx.vars.add(n);
+        for (const n of s.names) ctx.globals?.add(n);
         return null;
       }
       return rawStmt(s, ctx);
@@ -620,7 +596,7 @@ function translateStmt(s: Stmt, ctx: Ctx): BlockSpec | null {
       const value: BlockSpec = s.op === "%"
         ? { type: "math_modulo", inputs: { DIVIDEND: { block: get }, DIVISOR: valueInput(rhs) } }
         : { type: "math_arithmetic", fields: { OP: ops[s.op] }, inputs: { A: { block: get }, B: valueInput(rhs) } };
-      return { type: "variables_set", fields: { VAR: { id: s.target.id } }, inputs: { VALUE: { block: value } } };
+      return { type: "variables_set", data: AUG_ASSIGN, fields: { VAR: { id: s.target.id } }, inputs: { VALUE: { block: value } } };
     }
     case "If": return tryStmtTemplates([s], ctx, false)?.spec ?? translateIf(s, ctx);
     case "While": {
@@ -746,7 +722,7 @@ function tryStmtTemplates(ss: Stmt[], ctx: Ctx, multi: boolean): { spec: BlockSp
     if (!localsFree(m, ss.slice(0, n), ctx)) continue;
     const built = fromTemplate(m.tpl, m.b, ctx);
     if (!built || !built.ok) continue;
-    const rank = [-n, rawCount(built.spec), built.exact ? 0 : 1, i];
+    const rank = [-n, built.exact ? 0 : 1, rawCount(built.spec), i];
     if (!best || less(rank, best.rank)) best = { spec: built.spec, count: n, rank };
   }
   return best && { spec: best.spec, count: best.count };
@@ -837,14 +813,15 @@ function translateExprUncached(e: Expr, ctx: Ctx): Built {
   }
   const cands: Template[] = [];
   for (const k of lookupKeys(exprSig(e))) cands.push(...(ctx.tpl.index.get(`E|${k}`) ?? []));
-  // Prefer the match leaving the least code raw, then one whose inputs all
-  // fit, then one the generator writes back exactly; ties keep the
-  // matcher's order (toolbox blocks, then the most specific pattern).
+  // Prefer a match the generator writes back exactly (anything else changes
+  // the code), then the one leaving the least code raw, then one whose
+  // inputs all fit; ties keep the matcher's order (toolbox blocks, then the
+  // most specific pattern).
   let best: { res: Built; rank: number[] } | null = null;
   for (const [i, m] of matchExprAll(cands, e, ctx.env).entries()) {
     const built = fromTemplate(m.tpl, m.b, ctx);
     if (!built) continue;
-    const rank = [rawCount(built.spec), built.ok ? 0 : 1, built.exact ? 0 : 1, i];
+    const rank = [built.exact ? 0 : 1, rawCount(built.spec), built.ok ? 0 : 1, i];
     if (!best || less(rank, best.rank)) best = { res: { spec: built.spec, check: m.tpl.outputCheck }, rank };
   }
   return best?.res ?? rawExpr(e, ctx);

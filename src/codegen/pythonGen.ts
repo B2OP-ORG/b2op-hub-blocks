@@ -1,3 +1,4 @@
+import * as Blockly from "blockly/core";
 import type { Block, Workspace } from "blockly";
 import { pythonGenerator } from "blockly/python";
 import { registerAllBlocks } from "../blocks";
@@ -70,17 +71,30 @@ export function workspaceToPython(workspace: Workspace): string {
   }
   gen.init(workspace);
 
-  for (const top of workspace.getTopBlocks(true)) {
-    if (PROC_TYPES.has(top.type)) gen.blockToCode(top);
-  }
-
   const allVarNames = workspace.getVariableMap().getAllVariables().map((v) => gen.getVariableName(v.getId()));
-  const globalDecl = allVarNames.length ? `global ${allVarNames.join(", ")}\n` : "";
+  const procNames = new Set<string>();
+  for (const top of workspace.getTopBlocks(true)) {
+    if (!PROC_TYPES.has(top.type)) continue;
+    gen.blockToCode(top);
+    const name = gen.getProcedureName(top.getFieldValue("NAME"));
+    procNames.add(name);
+    patchProcedureGlobals(top, name);
+  }
 
   const mainBodies: string[] = [];
   const buttonDefs: string[] = [];
   const buttonCounts: Record<string, number> = {};
   const handlerNames = new Set<string>();
+  /** Handler name: the one the hat remembers (from Python → Blocks) if free, else `fallback`. */
+  const handlerName = (top: Block, fallback: () => string): string => {
+    const wanted = functionInfo(top).name ?? "";
+    const free = (n: string) => !handlerNames.has(n) && !procNames.has(n) && !allVarNames.includes(n) && !PY_KEYWORDS.has(n);
+    let name = IDENT_RE.test(wanted) && free(wanted) ? wanted : fallback();
+    const base = name;
+    for (let n = 2; !free(name); n++) name = `${base}_${n}`;
+    handlerNames.add(name);
+    return name;
+  };
   const foreverChildren: Block[] = [];
   let hasForever = false;
 
@@ -104,9 +118,8 @@ export function workspaceToPython(workspace: Workspace): string {
       const code = child ? gen.blockToCode(child) : "";
       const body = Array.isArray(code) ? code[0] : code;
       const n = (buttonCounts[btn] = (buttonCounts[btn] ?? 0) + 1);
-      const suffix = n === 1 ? "" : `_${n}`;
-      const name = `_on_btn_${btn}${suffix}`;
-      buttonDefs.push(`@hub.buttons.on("${btn}")\ndef ${name}():\n${indentBody(globalDecl + body)}`);
+      const name = handlerName(top, () => `_on_btn_${btn}${n === 1 ? "" : `_${n}`}`);
+      buttonDefs.push(`@hub.buttons.on("${btn}")\ndef ${name}():\n${indentBody(globalLine(child, functionInfo(top).locals) + body)}`);
     } else if (top.type === SCENE_HAT) {
       const [module, widget] = splitWidgetRef(top.getFieldValue("WIDGET") ?? "");
       // Deleted / not yet created widget: no handler at all.
@@ -117,11 +130,8 @@ export function workspaceToPython(workspace: Workspace): string {
       const code = child ? gen.blockToCode(child) : "";
       const body = Array.isArray(code) ? code[0] : code;
       const { params, prelude } = eventParams(kind, body);
-      const base = `_on_${module.split(".").join("_")}_${widget}`;
-      let name = base;
-      for (let n = 2; handlerNames.has(name); n++) name = `${base}_${n}`;
-      handlerNames.add(name);
-      buttonDefs.push(`def ${name}(${params}):\n${indentBody(globalDecl + prelude + body)}\n\n\n${module}.on("${widget}", ${name})`);
+      const name = handlerName(top, () => `_on_${module.split(".").join("_")}_${widget}`);
+      buttonDefs.push(`def ${name}(${params}):\n${indentBody(globalLine(child, functionInfo(top).locals) + prelude + body)}\n\n\n${module}.on("${widget}", ${name})`);
     }
   }
 
@@ -155,6 +165,76 @@ export function postProcess(code: string): string {
   return code
     .replace(/^from numbers import Number\n?/gm, "")
     .replace(/isinstance\(([^,]+),\s*Number\)/g, "isinstance($1, (int, float))");
+}
+
+const IDENT_RE = /^[A-Za-z_]\w*$/;
+const PY_KEYWORDS = new Set([
+  "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif",
+  "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not", "or",
+  "pass", "raise", "return", "try", "while", "with", "yield",
+]);
+
+/**
+ * Variables the blocks under `first` assign (variable fields of any block but
+ * a plain read). Every variable is global in a blocks program, and Python
+ * only needs `global` for the names a function assigns.
+ */
+function assignedVars(first: Block | null, exclude: string[]): string[] {
+  const out: string[] = [];
+  for (let b = first; b; b = b.getNextBlock()) {
+    for (const d of b.getDescendants(false)) {
+      if (d.type === "variables_get" || d.type === "raw_python" || !d.isEnabled()) continue;
+      for (const input of d.inputList) {
+        for (const f of input.fieldRow) {
+          if (!(f instanceof Blockly.FieldVariable)) continue;
+          const name = pythonGenerator.getVariableName(f.getValue() ?? "");
+          if (!out.includes(name) && !exclude.includes(name)) out.push(name);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * What a hat / procedure block remembers from Python → Blocks: the source
+ * function name and the variables that were local to it (JSON in `data`).
+ */
+function functionInfo(block: Block): { name?: string; locals: string[] } {
+  const data = typeof block.data === "string" ? block.data : "";
+  if (!data.startsWith("{")) return { locals: [] };
+  try {
+    const o = JSON.parse(data) as { name?: unknown; locals?: unknown };
+    return {
+      name: typeof o.name === "string" ? o.name : undefined,
+      locals: Array.isArray(o.locals) ? o.locals.filter((n): n is string => typeof n === "string") : [],
+    };
+  } catch {
+    return { locals: [] };
+  }
+}
+
+function globalLine(first: Block | null, exclude: string[]): string {
+  const names = assignedVars(first, exclude);
+  return names.length ? `global ${names.join(", ")}\n` : "";
+}
+
+/** Replace the `global` line Blockly writes into a procedure (every variable) with the assigned ones. */
+function patchProcedureGlobals(block: Block, name: string): void {
+  const defs = (pythonGenerator as unknown as { definitions_: Record<string, string> }).definitions_;
+  const key = `%${name}`;
+  const code = defs[key];
+  if (!code) return;
+  const indent = pythonGenerator.INDENT;
+  const params = (block as Block & { getVars(): string[] }).getVars().map((v) => pythonGenerator.getVariableName(
+    block.workspace.getVariableMap().getVariable(v)?.getId() ?? v));
+  const line = globalLine(block.getInputTargetBlock("STACK"), [...params, ...functionInfo(block).locals]);
+  const lines = code.split("\n");
+  const defAt = lines.findIndex((l) => l.startsWith(`def ${name}(`));
+  if (defAt < 0) return;
+  const hasGlobal = lines[defAt + 1]?.startsWith(`${indent}global `);
+  lines.splice(defAt + 1, hasGlobal ? 1 : 0, ...(line ? [indent + line.trimEnd()] : []));
+  defs[key] = lines.join("\n");
 }
 
 /**

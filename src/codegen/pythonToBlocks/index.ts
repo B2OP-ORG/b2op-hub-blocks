@@ -137,11 +137,11 @@ export function translationToWorkspace(t: Translation): Record<string, unknown> 
   if (t.forever) hat("program_forever", 40, y, t.forever.chain);
   y = 40;
   for (const h of t.buttonHats) {
-    hat("on_button_pressed", 420, y, h.chain, { fields: { BTN: h.btn } });
+    hat("on_button_pressed", 420, y, h.chain, { fields: { BTN: h.btn }, ...(h.data ? { data: h.data } : {}) });
     y += 80 + blockCount(h.chain) * 40;
   }
   for (const h of t.sceneHats) {
-    hat("scene_on_event", 420, y, h.chain, { fields: { WIDGET: h.widget } });
+    hat("scene_on_event", 420, y, h.chain, { fields: { WIDGET: h.widget }, ...(h.data ? { data: h.data } : {}) });
     y += 80 + blockCount(h.chain) * 40;
   }
   y = 40;

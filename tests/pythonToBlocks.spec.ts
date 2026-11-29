@@ -137,10 +137,8 @@ describe("examples", () => {
     for (const f of files("public/examples")) {
       const src = readFileSync(f, "utf8");
       const out = regen(src);
-      // Programs with functions differ by Blockly's `global` lines and
-      // renamed handlers, device aliases by the handle's name: compare the
-      // others structurally.
-      if (/^\s*def |^@|\.device\(devices\./m.test(src)) continue;
+      // Device aliases come back under the handle's name: compare the others.
+      if (/\.device\(devices\./m.test(src)) continue;
       if (!sameProgram(out, src, isBoilerplate)) lossy.push(f);
     }
     expect(lossy).toEqual([]);
@@ -260,11 +258,58 @@ describe("statements and expressions", () => {
     expect(allTypes(t.main)).toContain("procedures_callreturn");
   });
 
-  it("keeps a button handler's locals local", () => {
+  it("keeps a button handler's locals local, as variables", async () => {
     const src = "import hub\n@hub.buttons.on(\"up\")\ndef up():\n    n = 0\n    print(n)\n\n\n@hub.buttons.on(\"down\")\ndef down():\n    n = 1\n";
+    const t = pythonToBlocks(src);
+    expect(t.buttonHats.map((h) => allTypes(h.chain)[0])).toEqual(["variables_set", "variables_set"]);
     const out = regen(src);
-    expect(out).not.toMatch(/global .*\bn\b/);
-    expect(out).not.toMatch(/^n = None/m);
+    expect(out).not.toMatch(/global/);
+    expect((await checkTranslation(src)).roundTripOk).toBe(true);
+  });
+
+  it("round-trips button handlers with their names, globals and position", async () => {
+    const src = [
+      "import hub",
+      "count = 0",
+      "",
+      "@hub.buttons.on(\"center\")",
+      "def on_press():",
+      "    global count",
+      "    count += 1",
+      "    step = count * 2",
+      "    print(step)",
+      "",
+      "print(count)",
+      "",
+    ].join("\n");
+    const out = regen(src);
+    expect(out).toContain("def on_press():");
+    expect(out).toMatch(/global count\n/);
+    expect(out).toContain("count += 1");
+    expect((await checkTranslation(src)).roundTripOk).toBe(true);
+  });
+
+  it("round-trips procedures with locals and globals", async () => {
+    const src = [
+      "total = 0",
+      "",
+      "def add(v):",
+      "    global total",
+      "    doubled = v * 2",
+      "    total = total + doubled",
+      "    return doubled",
+      "",
+      "print(add(3))",
+      "",
+    ].join("\n");
+    const t = pythonToBlocks(src);
+    expect(t.procedures[0].data).toBe(JSON.stringify({ locals: ["doubled"] }));
+    expect((await checkTranslation(src)).roundTripOk).toBe(true);
+  });
+
+  it("keeps a global only raw code assigns", () => {
+    const src = "import hub\nx = 0\n@hub.buttons.on(\"up\")\ndef up():\n    global x\n    try:\n        x = 1\n    except Exception:\n        pass\n";
+    expect(regen(src)).toMatch(/def up\(\):\n    global x\n    try:/);
   });
 
   it("drops a redundant global statement in a handler", () => {

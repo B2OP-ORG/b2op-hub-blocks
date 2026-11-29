@@ -335,13 +335,21 @@ class Parser {
     const indent = this.lineIndent(startTok.start);
     let level = 0;
     let end = startTok.end;
+    const blockCols: number[] = [];
+    // Comment lines left of the block they sit in, at its end, belong to
+    // what follows (they are handed on as pending comments).
+    let tail: Tok[] = [];
+    const flush = () => {
+      for (const c of tail) end = Math.max(end, c.end);
+      tail = [];
+    };
     for (;;) {
       const t = this.toks[this.pos];
       if (t.type === "EOF") break;
-      if (t.type === "INDENT") { level++; this.pos++; continue; }
+      if (t.type === "INDENT") { level++; blockCols.push(t.col ?? 0); this.pos++; continue; }
       if (t.type === "DEDENT") {
         if (level === 0) break;
-        level--; this.pos++;
+        level--; blockCols.pop(); this.pos++;
         if (level === 0 && this.toks[this.pos]?.type !== "INDENT") break;
         continue;
       }
@@ -356,8 +364,14 @@ class Parser {
         }
         continue;
       }
+      if (t.type === "COMMENT" && t.own && level > 0 && (t.col ?? 0) < blockCols[blockCols.length - 1]) {
+        tail.push(t);
+        continue;
+      }
+      flush();
       end = Math.max(end, t.end);
     }
+    for (const c of tail) this.pending.push({ text: commentText(c.value), col: c.col ?? 0 });
     // `break` / `continue` in it that may leave an enclosing loop (not
     // nested in a loop of its own): a rough check, erring on "yes".
     const text = this.src.slice(startTok.start, end);

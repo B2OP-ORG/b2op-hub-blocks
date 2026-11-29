@@ -76,6 +76,11 @@ def _on_btn_center():
     hub.exit()
 ```
 
+A function only gets `global` for the variables its blocks assign (all
+variables are program-wide; Python needs the declaration only for
+assignment), minus its remembered locals. The same goes for procedures. A hat
+converted from Python keeps the source's function name when it is free.
+
 The C firmware layer calls these automatically on rising edge — no polling needed.
 
 ---
@@ -117,15 +122,19 @@ The goal is to keep every line: whatever has no block stays verbatim.
   (and the older `dev_a = hub.ports.A.device()` + `isinstance` / `raise
   TypeError` guard) translate to the typed handle; the original lines stay
   only if raw code still uses the alias.
-- **Scope.** Blockly makes every variable global. A function's local
-  variable becomes a workspace variable only when no other code uses that
-  name and the function is a non-recursive procedure; button / scene handlers
-  run in their own threads, so their locals always stay local (their
-  statements stay raw).
+- **Functions and scope.** Button / scene handlers and procedures keep their
+  source function name and local variables in the hat / procedure block's
+  `data` (JSON `{ "name": …, "locals": [...] }`). Locals are ordinary
+  workspace variables, but the generator never declares them `global` in that
+  function, so they stay local exactly as in the source (handlers run in
+  their own threads). A source `global` for a name only raw code assigns is
+  kept as a raw line. `x += v` is kept as `x += v` (`set` block marked
+  `data: "aug"`).
 - **Check.** The mode switch regenerates Python from the new blocks and
   compares structure (`samePython` / `sameProgram` in `codegen/translate.ts`):
-  parentheses, quoting, import order, extra generator boilerplate and extra
-  variable declarations don't count; comments and the source's own
+  parentheses, quoting, import order, extra generator boilerplate, extra
+  variable declarations, where top-level functions sit and `global`s for
+  names a function never assigns don't count; comments and the source's own
   declarations do.
 
 The version tag older editors wrote (`# b2op-hub-blocks v2.0.0`) is ignored.

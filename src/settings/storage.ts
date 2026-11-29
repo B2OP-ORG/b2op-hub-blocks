@@ -50,7 +50,7 @@ export function saveSidebarLayout(l: SidebarLayout): void {
   try { localStorage.setItem(KEY_SIDEBAR, JSON.stringify(l)); } catch { /* ignore */ }
 }
 
-// ── Python preview panel (per-browser UI state) ──────────────────────────────
+// ── Python preview panel (per-browser UI state, per editor type) ─────────────
 
 export interface PythonPreviewLayout {
   open: boolean;
@@ -58,29 +58,42 @@ export interface PythonPreviewLayout {
   width: number;
 }
 
+/** Editors with a Python preview panel; each keeps its own panel state. */
+export type PythonPanelKind = "blocks" | "scene";
+export type PythonPreviewLayouts = Record<PythonPanelKind, PythonPreviewLayout>;
+
 const KEY_PY_PREVIEW = "b2op.pythonPreview";
 /** Older drawer size: a number, 0 = closed. */
 const KEY_PY_PREVIEW_OLD = "drawer.python";
 export const DEFAULT_PY_PREVIEW_WIDTH = 360;
 
-export function loadPythonPreview(): PythonPreviewLayout {
+function parseLayout(p: unknown, def: PythonPreviewLayout): PythonPreviewLayout {
+  if (!p || typeof p !== "object") return def;
+  const l = p as Partial<PythonPreviewLayout>;
+  return {
+    open: typeof l.open === "boolean" ? l.open : def.open,
+    width: typeof l.width === "number" && Number.isFinite(l.width) && l.width > 0 ? l.width : def.width,
+  };
+}
+
+export function loadPythonPreview(): PythonPreviewLayouts {
   const def: PythonPreviewLayout = { open: false, width: DEFAULT_PY_PREVIEW_WIDTH };
+  const both = (l: PythonPreviewLayout): PythonPreviewLayouts => ({ blocks: { ...l }, scene: { ...l } });
   try {
     const raw = localStorage.getItem(KEY_PY_PREVIEW);
     if (raw) {
-      const p = JSON.parse(raw) as Partial<PythonPreviewLayout>;
-      return {
-        open: typeof p.open === "boolean" ? p.open : def.open,
-        width: typeof p.width === "number" && Number.isFinite(p.width) && p.width > 0 ? p.width : def.width,
-      };
+      const p = JSON.parse(raw) as Record<string, unknown>;
+      // Older format: one layout shared by all editors.
+      if (p && ("open" in p || "width" in p)) return both(parseLayout(p, def));
+      return { blocks: parseLayout(p?.blocks, def), scene: parseLayout(p?.scene, def) };
     }
     const old = Number(localStorage.getItem(KEY_PY_PREVIEW_OLD));
-    if (Number.isFinite(old) && old > 0) return { open: true, width: old };
+    if (Number.isFinite(old) && old > 0) return both({ open: true, width: old });
   } catch { /* corrupt / unavailable storage */ }
-  return def;
+  return both(def);
 }
 
-export function savePythonPreview(l: PythonPreviewLayout): void {
+export function savePythonPreview(l: PythonPreviewLayouts): void {
   try { localStorage.setItem(KEY_PY_PREVIEW, JSON.stringify(l)); } catch { /* ignore */ }
 }
 

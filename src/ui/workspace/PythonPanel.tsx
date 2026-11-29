@@ -1,5 +1,5 @@
 import { useApp } from "../../state/store";
-import { DEFAULT_PY_PREVIEW_WIDTH } from "../../settings/storage";
+import { DEFAULT_PY_PREVIEW_WIDTH, type PythonPanelKind } from "../../settings/storage";
 import { useResizeDrag } from "../hooks/useResizeDrag";
 import styles from "./PythonPanel.module.css";
 
@@ -10,11 +10,12 @@ const maxWidth = () => Math.max(CLOSE_BELOW, Math.round(window.innerWidth * 0.7)
 /**
  * Read-only Python panel on the right of the blocks / scene editor. The 3px
  * separator resizes it (drag it shut to close, out again to open; double-click
- * toggles); the header has a toggle too. State: store `pyPanel`.
+ * toggles); the tab context menu has a toggle too. State: store `pyPanel[kind]`,
+ * kept separately per editor type.
  */
-export function PythonPanel({ children }: { children: React.ReactNode }) {
-  const { open, width } = useApp((s) => s.pyPanel);
-  const setPyPanel = useApp((s) => s.setPyPanel);
+export function PythonPanel({ kind, children }: { kind: PythonPanelKind; children: React.ReactNode }) {
+  const { open, width } = useApp((s) => s.pyPanel[kind]);
+  const setPyPanel = useApp((s) => s.setPyPanel).bind(null, kind);
 
   const resize = useResizeDrag({
     axis: "x",

@@ -14,7 +14,7 @@ import { InlineInput } from "../components/InlineInput";
 import { useDeviceAvailability } from "../hooks/useDeviceAvailability";
 import { useInlineRename } from "../hooks/useInlineRename";
 import { fileModeMenuItem } from "../editor/modeSwitch";
-import { fileHasPythonPanel } from "./pythonPanel";
+import { pythonPanelKind } from "./pythonPanel";
 import { EditorTab, TabLabel } from "./EditorTab";
 import { FileIcon } from "../sidebar/FileIcon";
 
@@ -77,7 +77,7 @@ export function TabBar() {
   const deviceName = useApp((s) => s.deviceName);
   const openFile = useApp((s) => s.openFile);
   const closeFile = useApp((s) => s.closeFile);
-  const pyOpen = useApp((s) => s.pyPanel.open);
+  const pyPanel = useApp((s) => s.pyPanel);
   const extraTabs = useApp((s) => s.extraTabs);
   const activeExtraTab = useApp((s) => s.activeExtraTab);
   const { canDevice, deviceHint } = useDeviceAvailability();
@@ -97,15 +97,18 @@ export function TabBar() {
   const tabMenu = (e: React.MouseEvent, id: string) => {
     const f = mfp.files.find((x) => x.id === id);
     if (!f) return;
-    // The preview panel is shared by all editors; showing it from a background tab opens that tab too.
+    // Panel state is per editor type (blocks / scene); showing it from a background tab opens that tab too.
+    const pyKind = pythonPanelKind(f);
+    const pyOpen = pyKind ? pyPanel[pyKind].open : false;
     const togglePython = () => {
+      if (!pyKind) return;
       const st = useApp.getState();
       if (!pyOpen && (st.activeFileId !== id || st.activeExtraTab)) st.openFile(id);
-      st.setPyPanel({ open: !pyOpen });
+      st.setPyPanel(pyKind, { open: !pyOpen });
     };
     openContextMenu(e, [
       fileModeMenuItem(f),
-      fileHasPythonPanel(f) && { label: pyOpen ? "Hide Python preview" : "Show Python preview", icon: <FileCode size={13} />, onSelect: togglePython },
+      pyKind && { label: pyOpen ? "Hide Python preview" : "Show Python preview", icon: <FileCode size={13} />, onSelect: togglePython },
       "separator",
       !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: "Run this file", icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(id) },
       { label: "Upload this file", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(id) },

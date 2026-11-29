@@ -99,6 +99,8 @@ async function pythonToBlocksSwitch(fileId: string, content: string): Promise<vo
   // The file carries saved blocks: offer to load them or regenerate from the Python.
   const [savedPython, gen] = await Promise.all([pythonFromWorkspace(saved), checkTranslation(body)]);
   const pythonEdited = !samePython(savedPython, body);
+  // Nothing to decide: the saved blocks are the Python, and it translates back cleanly.
+  if (!pythonEdited && gen.roundTripOk) { set(saved, savedPython); return; }
   const choice = await showChoice(
     "Switch to Blocks",
     <>

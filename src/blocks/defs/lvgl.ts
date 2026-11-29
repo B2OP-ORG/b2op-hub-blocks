@@ -81,7 +81,15 @@ export const LVGL_BLOCKS = [
     previousStatement: null,
     nextStatement: null,
     colour: 280,
-    tooltip: "Process LVGL events and refresh the display. Add inside a loop. Auto-added to loop bodies in generated Python.",
+    tooltip: "Redraw the screen and handle button presses for scenes. The screen only changes when this runs. Loops (and 'repeat forever') already do it at the end of every round when the program uses the screen; use it to update the screen in the middle of a round.",
+  },
+  {
+    type: "lvgl_no_screen_update",
+    message0: "don't update screen in this loop",
+    previousStatement: null,
+    nextStatement: null,
+    colour: 280,
+    tooltip: "Put this directly inside a loop (or 'repeat forever') to stop it updating the screen at the end of every round. Loops inside it still update the screen. Use 'update screen' to update it yourself.",
   },
   {
     type: "lvgl_hex_color",

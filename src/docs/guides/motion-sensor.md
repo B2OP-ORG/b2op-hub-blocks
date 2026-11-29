@@ -16,6 +16,8 @@ while True:
 
 All three are angles in degrees between -180 and 180.
 
+Depending on the hub version, the motion chip is a BNO085, a BNO055 (hub v1.1.0) or an LSM6DSL. All work the same way in your code. The BNO chips have a built-in compass, so yaw stays put; on the LSM6DSL yaw slowly drifts over time.
+
 ## Wait until it's ready
 
 Right after starting, keep the hub still for about two seconds:

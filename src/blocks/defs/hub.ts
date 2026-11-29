@@ -42,7 +42,17 @@ export const EVENT_BLOCKS = [
       { type: "input_statement", name: "DO" },
     ],
     colour: 45,
-    tooltip: "Runs once when program starts. Use 'repeat while true' inside for a continuous loop.",
+    tooltip: "Runs once when the program starts, before 'repeat forever'. Put setup here: show a scene, reset the motion sensor, set starting values.",
+  },
+  {
+    type: "program_forever",
+    message0: "repeat forever %1 %2",
+    args0: [
+      { type: "input_dummy" },
+      { type: "input_statement", name: "DO" },
+    ],
+    colour: 45,
+    tooltip: "Runs again and again after 'when program starts' has finished, until the program is stopped. A short pause (10 ms) is added after each round unless the last block is a 'wait'.",
   },
   {
     type: "hub_wait",

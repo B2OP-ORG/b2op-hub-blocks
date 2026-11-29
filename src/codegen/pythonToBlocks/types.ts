@@ -1,5 +1,3 @@
-import { DEVICE_CLASS, type DeviceKind } from "../../blocks/setup";
-
 export interface BlockSpec {
   type: string;
   fields?: Record<string, unknown>;
@@ -7,31 +5,31 @@ export interface BlockSpec {
   data?: string;
   extraState?: unknown;
   next?: { block: BlockSpec };
+  icons?: { comment?: { text: string; pinned: boolean; height?: number; width?: number } };
 }
 
 export interface ButtonHat {
   btn: string;
+  /** Hat block data: JSON `{ name, locals }` (source function name and local variables). */
+  data?: string;
+  chain: BlockSpec | undefined;
+}
+
+export interface SceneHat {
+  /** `module.widget` reference. */
+  widget: string;
+  /** Hat block data: JSON `{ name, locals }` (source function name and local variables). */
+  data?: string;
   chain: BlockSpec | undefined;
 }
 
 export interface Translation {
   main: BlockSpec | undefined;
+  /** `repeat forever` hat (its body chain may be empty), when the code ends in one. */
+  forever?: { chain: BlockSpec | undefined };
   buttonHats: ButtonHat[];
+  sceneHats: SceneHat[];
+  /** Procedure definition blocks (top-level). */
+  procedures: BlockSpec[];
   variables: { name: string; id: string }[];
 }
-
-export const COLOR_NAMES = new Set([
-  "BLACK", "PINK", "PURPLE", "BLUE", "LIGHTBLUE", "CYAN",
-  "GREEN", "YELLOW", "ORANGE", "RED", "WHITE", "NONE",
-]);
-export const LOG_LEVELS = new Set(["0", "1", "2", "3"]);
-export const ACCEL_PROFILES = new Set(["0", "1"]);
-
-export type { DeviceKind };
-
-export const DEVICE_KINDS = new Set(Object.keys(DEVICE_CLASS) as DeviceKind[]);
-
-/** Reverse of DEVICE_CLASS: MicroPython class name → internal DeviceKind slug. */
-export const CLASS_TO_KIND: Record<string, DeviceKind> = Object.fromEntries(
-  Object.entries(DEVICE_CLASS).map(([kind, cls]) => [cls, kind as DeviceKind]),
-);

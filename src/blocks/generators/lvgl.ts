@@ -1,6 +1,7 @@
 import { Names, type Block } from "blockly";
 import { Order, type PythonGenerator } from "blockly/python";
 import { needsLvgl } from "../setup";
+import { NO_SCREEN_UPDATE } from "./loops";
 
 // Per-generation-pass naming state: block id → variable, prefix → next index.
 const names = new Map<string, string>();
@@ -140,6 +141,9 @@ export function registerLvglGenerators(gen: PythonGenerator): void {
     needsLvgl(gen);
     return `lv.timer_handler()\n`;
   };
+
+  // Marker only: the enclosing loop drops it and skips its screen update.
+  gen.forBlock["lvgl_no_screen_update"] = () => `${NO_SCREEN_UPDATE}\n`;
 
   gen.forBlock["lvgl_hex_color"] = (block: Block) => {
     const hex = block.getFieldValue("HEX").replace(/^#/, "").replace(/^0x/i, "");

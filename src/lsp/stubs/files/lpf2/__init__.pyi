@@ -9,7 +9,7 @@ and :mod:`~lpf2.device_type`.
 """
 
 from __future__ import annotations
-from typing import Optional, Sequence, Union
+from typing import Optional, Sequence, Type, TypeVar, Union, overload
 from lpf2 import port_num as port_num
 from lpf2 import hub_type as hub_type
 from lpf2 import hub_property as hub_property
@@ -22,6 +22,8 @@ from lpf2 import local as local
 from lpf2 import virtual as virtual
 from lpf2 import devices as devices
 from lpf2 import port_expander as port_expander
+
+_D = TypeVar("_D")
 from typing import Callable
 
 class battery:
@@ -234,11 +236,13 @@ class port:
     def isDisabled(self) -> bool:
         """``True`` while the port is switched off with :meth:`disable`."""
         ...
+    @overload
     def device(self) -> Union[
         devices.basic_motor,
         devices.encoder_motor,
         devices.color_sensor,
         devices.distance_sensor,
+        devices.color_distance_sensor,
         devices.port_expander,
         devices.hub_led,
         devices.accelerometer,
@@ -251,6 +255,28 @@ class port:
         :class:`~lpf2.devices.encoder_motor` or a
         :class:`~lpf2.devices.color_sensor` — each with its own handy
         functions.
+
+        The object follows the port: while the device is unplugged it
+        quietly does nothing (no error: commands are ignored, readings
+        return ``0``), and when you plug the same kind of device back in it
+        works again — no need to call ``device()`` again. Only if you plug
+        in a different kind of device does it stop for good; then call
+        ``device()`` to get the new one.
+
+        Pass a class to get a handle that never stops: see the other form.
+        """
+        ...
+    @overload
+    def device(self, cls: Type[_D]) -> _D:
+        """A handle for a ``cls`` device on this port, whatever is plugged in right now.
+
+        ``cls`` is a class from :mod:`lpf2.devices`, e.g.
+        ``port.device(devices.encoder_motor)``. You always get a ``cls``
+        object, never ``None``. It works while a device of that kind is
+        plugged in and quietly does nothing otherwise (commands are
+        ignored, readings return ``0``): nothing plugged in, unplugged, or
+        a different kind of device. Plug in the right kind — even after
+        something else was there — and the same handle works again.
         """
         ...
     def writeData(self, mode: int, buf: bytes) -> int:
@@ -458,6 +484,11 @@ class hub:
 
         Port numbers depend on the hub type — see :mod:`lpf2.port_num`, e.g.
         ``lpf2.port_num.poweredup.A``. The port works like ``hub.ports.A``.
+
+        Keep the port as long as you like. If the Bluetooth link drops, the
+        port shows no device and its device objects do nothing; when the
+        other hub reconnects with the same devices, the same objects work
+        again. After this ``hub`` object is gone the port does nothing.
         """
         ...
     def setPortMode(self, port_num: int, mode: int, delta: int, notify: bool = True) -> int:
@@ -517,6 +548,7 @@ class hub_emulation:
     def attachPort(self, port_num: int, p: port) -> None:
         """Let the app use port ``p`` as port number ``port_num`` (0 = A, 1 = B, …).
 
-        Keep ``p`` in a variable for as long as the emulation runs.
+        The emulation keeps ``p`` alive for as long as it runs; you don't
+        need your own reference.
         """
         ...

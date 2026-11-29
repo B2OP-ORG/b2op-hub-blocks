@@ -29,9 +29,15 @@ export function Workspace() {
   const activeFile = useApp((s) => s.mfp.files.find((f) => f.id === s.activeFileId));
   const editorSettings = useApp((s) => s.editorSettings);
   const extraTab = useApp((s) => (s.activeExtraTab ? s.extraTabs.find((t) => t.id === s.activeExtraTab) : undefined));
-  const pyPanel = useApp((s) => s.pyPanel);
-  const pySize = pyPanel.open ? pyPanel.width : 0;
+  const pyPanels = useApp((s) => s.pyPanel);
   const [conSize, setConSize] = useState(0);
+
+  const isScene = !extraTab && !!activeFile && isSceneFile(activeFile);
+  const isBlocks = !extraTab && !!activeFile && !activeFile.asset && !isRemoteFile(activeFile.name) && !isScene && project.type === "blocks";
+  // The Python panel's state is kept per editor type.
+  const pyKind = isScene ? "scene" : isBlocks ? "blocks" : null;
+  const pyPanel = pyKind ? pyPanels[pyKind] : null;
+  const pySize = pyPanel?.open ? pyPanel.width : 0;
 
   const onBlockChange = useCallback(
     (state: unknown, python: string) => {
@@ -102,9 +108,6 @@ export function Workspace() {
     );
   }
 
-  const isScene = !extraTab && !!activeFile && isSceneFile(activeFile);
-  const isBlocks = !extraTab && !!activeFile && !isRemoteFile(activeFile.name) && !isScene && project.type === "blocks";
-
   return (
     <div
       style={{
@@ -118,10 +121,10 @@ export function Workspace() {
       <div ref={setEditorArea} style={{ background: isBlocks ? "#ffffff" : p.surface, overflow: "hidden", minWidth: 0, minHeight: 0 }}>
         {editor}
       </div>
-      {(isBlocks || isScene) && activeFile && (
+      {pyKind && activeFile && (
         <div style={{ gridRow: "1 / span 2", gridColumn: 2, minWidth: 0, minHeight: 0 }}>
           {/* Shows the whole file as stored/uploaded: blocks/scene header line + generated Python. */}
-          <PythonPanel>
+          <PythonPanel key={pyKind} kind={pyKind}>
             <Suspense fallback={null}>
               <MonacoView value={activeFile.content} readOnly lspUri={lspUri} />
             </Suspense>

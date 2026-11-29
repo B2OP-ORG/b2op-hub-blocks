@@ -18,7 +18,7 @@ else:
 
 ::: api lpf2.port.device
 
-The object you get from `device()` has functions that fit that device — see [Motors](doc:guide:motors) and [Sensors](doc:guide:sensors).
+The object you get from `device()` has functions that fit that device — see [Motors](doc:guide:motors) and [Sensors](doc:guide:sensors). It keeps working after you unplug and re-plug the device — see [Unplugging and plugging back in](doc:guide:lego-devices).
 
 ## Which kind of device is it?
 

@@ -4,6 +4,7 @@ import { needsLpf2, needsTime } from "../setup";
 
 export function registerHubGenerators(gen: PythonGenerator): void {
   gen.forBlock["when_program_starts"] = () => "";
+  gen.forBlock["program_forever"] = () => "";
   gen.forBlock["on_button_pressed"] = () => "";
 
   gen.forBlock["hub_wait"] = (block: Block) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MockTransport } from "../src/device/sim/mockHub";
 import { DeviceClient } from "../src/device/deviceClient";
+import { UploadError } from "../src/device/protocol/paths";
 
 async function makeClient(opts?: Parameters<typeof MockTransport>[0]) {
   const transport = new MockTransport(opts);
@@ -35,12 +36,14 @@ describe("MockTransport + DeviceClient (HubProtocol)", () => {
     await client.disconnect();
   });
 
-  it("rejects forbidden paths client-side", async () => {
-    const { client } = await makeClient();
+  it("rejects root paths client-side unless allowed", async () => {
+    const { client, transport } = await makeClient();
     const bytes = new TextEncoder().encode("x");
     await expect(
-      client.upload("/main.py", bytes, { policy: { allowRoot: true }, autoRun: false }),
-    ).rejects.toThrow(/forbidden/i);
+      client.upload("/main.py", bytes, { policy: { allowRoot: false }, autoRun: false }),
+    ).rejects.toThrow(UploadError);
+    await client.upload("/main.py", bytes, { policy: { allowRoot: true }, autoRun: false });
+    expect(transport.files["/main.py"].length).toBe(1);
     await client.disconnect();
   });
 

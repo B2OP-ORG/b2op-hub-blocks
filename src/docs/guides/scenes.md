@@ -15,10 +15,12 @@ Right-click in the file explorer and pick **New scene (screen layout)…**, or p
 
 ## Use a scene from blocks
 
-The *Scenes* category has blocks for your scenes: **show scene**, **set text of …**, **set value of …**, **when … is used** and more. The screen only updates (and button events only arrive) while the program keeps running, so put your work in a loop:
+The *Scenes* category has blocks for your scenes: **show scene**, **set text of …**, **set value of …**, **when … is used** and more. The screen only updates (and button events only arrive) while your program updates it, so:
 
-1. **show scene** `menu`
-2. **repeat while** `true` (the loop keeps the screen updating for you)
+1. **when program starts** → **show scene** `menu`
+2. **repeat forever** → whatever should keep happening, like **set text of …**. Every round ends with a screen update, added for you.
+
+Don't want that update in a loop? Put **don't update screen in this loop** in it and use **update screen** where you want it — see [Screen](doc:guide:screen).
 
 ## Use a scene from Python
 
@@ -40,6 +42,8 @@ while True:
     lv.timer_handler()
     time.sleep_ms(5)
 ```
+
+The `while True` loop with `lv.timer_handler()` is required: without it the scene never appears and `on(...)` callbacks never run.
 
 Every widget is a normal LVGL object (`menu.label0` is an `lv.label`), so everything in the LVGL documentation works on it. The module also has:
 

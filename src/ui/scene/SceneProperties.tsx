@@ -14,7 +14,7 @@ export function SceneProperties({ doc, module, onChange }: { doc: SceneDoc; modu
       <CodeUsage code={[`import ${module}`, `${module}.show()`, ...(events[0] ? [`${module}.on("${events[0].name}", my_function)`] : [])].join("\n")} />
       {nested && <div style={{ color: p.warnText, fontSize: 12 }}>This scene is in a folder. If <code>import {module}</code> fails on the hub, move it to the project's top level.</div>}
       <div style={{ fontSize: 12, color: p.dimText, lineHeight: 1.5 }}>
-        Keep calling <code>lv.timer_handler()</code> (loops in blocks do it for you) so the screen updates and button events arrive.
+        Your program updates the screen: nothing changes on it and no button events arrive unless it keeps calling <code>lv.timer_handler()</code>. In blocks, loops and <b>repeat forever</b> do that at the end of every round.
         On the hub: ↑ ↓ move the focus, center presses / starts editing, left stops editing.
       </div>
     </PropertyPanel>

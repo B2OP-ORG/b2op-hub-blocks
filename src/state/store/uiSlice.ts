@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import { SIDEBAR_TAB_IDS, type SidebarTabId } from "../../settings/editorSettings";
-import { loadPythonPreview, loadSidebarLayout, savePythonPreview, saveSidebarLayout, type PythonPreviewLayout } from "../../settings/storage";
+import { loadPythonPreview, loadSidebarLayout, savePythonPreview, saveSidebarLayout, type PythonPanelKind, type PythonPreviewLayout, type PythonPreviewLayouts } from "../../settings/storage";
 import { reorder } from "./helpers";
 import { EXAMPLE_PREVIEW_ID, type AppState, type ExtraTab } from "./types";
 
@@ -15,9 +15,9 @@ export interface UiSlice {
   setSidebarCollapsed: (v: boolean) => void;
   setSidebarWidth: (w: number) => void;
 
-  /** Read-only Python panel right of the blocks / scene editor. */
-  pyPanel: PythonPreviewLayout;
-  setPyPanel: (patch: Partial<PythonPreviewLayout>) => void;
+  /** Read-only Python panel right of the blocks / scene editor; one state per editor type. */
+  pyPanel: PythonPreviewLayouts;
+  setPyPanel: (kind: PythonPanelKind, patch: Partial<PythonPreviewLayout>) => void;
 
   // ── Extra (non-file) editor tabs: doc pages, example previews ───────────
   /** Session-only; not stored in the project. */
@@ -51,8 +51,9 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
     setSidebarWidth: (sidebarWidth) => { set({ sidebarWidth }); saveLayout(); },
 
     pyPanel: loadPythonPreview(),
-    setPyPanel: (patch) => {
-      const pyPanel = { ...get().pyPanel, ...patch };
+    setPyPanel: (kind, patch) => {
+      const cur = get().pyPanel;
+      const pyPanel = { ...cur, [kind]: { ...cur[kind], ...patch } };
       set({ pyPanel });
       savePythonPreview(pyPanel);
     },

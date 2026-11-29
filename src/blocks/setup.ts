@@ -17,14 +17,21 @@ export const DEVICE_CLASS: Record<DeviceKind, string> = {
   color_distance_sensor: "color_distance_sensor",
 };
 
-/** Metadata registered per port during generator dispatch. */
-interface Registration {
-  kind: DeviceKind;
-  /** Extra one-liners appended after the isinstance guard (e.g. setMode). */
-  extras: Set<string>;
-  /** Collision — a second block requested a different kind on this port. */
-  collidedWith?: DeviceKind;
-}
+/** Variable-name prefix of each kind's device handle (`motor_a`, `color_sensor_b`, ...). */
+export const DEVICE_VAR_PREFIX: Record<DeviceKind, string> = {
+  motor: "motor",
+  basic_motor: "basic_motor",
+  color_sensor: "color_sensor",
+  distance_sensor: "distance_sensor",
+  color_distance_sensor: "color_distance_sensor",
+};
+
+export const PORTS: readonly Port[] = ["A", "B", "C", "D"];
+
+/** Every possible device handle name (reserved: user variables must not shadow them). */
+export const DEVICE_VAR_NAMES: readonly string[] = PORTS.flatMap((p) =>
+  (Object.keys(DEVICE_VAR_PREFIX) as DeviceKind[]).map((k) => devVar(p, k)),
+);
 
 const KEY_LPF2_IMPORT = "hub_lpf2_import";
 const KEY_DEVICES_IMPORT = "hub_devices_import";
@@ -32,12 +39,6 @@ const KEY_SETUP_PREFIX = "hub_setup_";
 const KEY_LVGL_IMPORT = "lvgl_import";
 const KEY_LVGL_SCR = "lvgl_scr";
 const KEY_TIME_IMPORT = "time_import";
-
-const state = new Map<Port, Registration>();
-
-export function resetSetup(): void {
-  state.clear();
-}
 
 export function needsLpf2(gen: PythonGenerator): void {
   (gen as unknown as { definitions_: Record<string, string> }).definitions_[KEY_LPF2_IMPORT] = "import hub, lpf2";
@@ -49,9 +50,11 @@ export function needsDevices(gen: PythonGenerator): void {
 }
 
 /**
- * LVGL setup. The firmware already runs LVGL when a program starts, so no
- * `hub.lcd.init()` (that would restart it). The import is its own definition
- * so Blockly's finish() hoists it with the other imports.
+ * LVGL setup. The firmware initialises LVGL (and clears the screen) before a
+ * program starts, so no `hub.lcd.init()` (that would restart it). Nothing
+ * redraws the screen during the program except its own `lv.timer_handler()`
+ * calls (loops add one, see generators/loops.ts). The import is its own
+ * definition so Blockly's finish() hoists it with the other imports.
  */
 export function needsLvgl(gen: PythonGenerator): void {
   needsLpf2(gen);
@@ -74,45 +77,20 @@ export function isLvglUsed(gen: PythonGenerator): boolean {
 }
 
 /**
- * Register a typed-device setup for `port` of `kind`. Idempotent per (port,kind).
- * Second call with a different kind on the same port keeps the first and marks
- * a collision (comment emitted, only the first kind's guard used).
- *
- * `extraSetupLine` (optional) is deduped-appended after the isinstance guard.
+ * Device handle for `kind` on `port`. The setup line is a typed handle from
+ * the firmware (`port.device(cls)`): it always exists and quietly does
+ * nothing (readings 0) unless a device of that kind is plugged in, so a
+ * wrong or missing device never stops the program, and plugging the right
+ * one in later just works. Different kinds on one port get separate handles.
  */
-export function registerDevice(
-  gen: PythonGenerator,
-  port: Port,
-  kind: DeviceKind,
-  extraSetupLine?: string,
-): string {
+export function registerDevice(gen: PythonGenerator, port: Port, kind: DeviceKind): string {
   needsDevices(gen);
-  let reg = state.get(port);
-  if (!reg) {
-    reg = { kind, extras: new Set() };
-    state.set(port, reg);
-  } else if (reg.kind !== kind && !reg.collidedWith) {
-    reg.collidedWith = kind;
-  }
-  if (extraSetupLine && reg.kind === kind) reg.extras.add(extraSetupLine);
-  emit(gen, port, reg);
-  return devVar(port);
+  const name = devVar(port, kind);
+  (gen as unknown as { definitions_: Record<string, string> }).definitions_[`${KEY_SETUP_PREFIX}${port}_${kind}`] =
+    `${name} = hub.ports.${port}.device(devices.${DEVICE_CLASS[kind]})`;
+  return name;
 }
 
-export function devVar(port: Port): string {
-  return `dev_${port.toLowerCase()}`;
-}
-
-function emit(gen: PythonGenerator, port: Port, reg: Registration): void {
-  const varName = devVar(port);
-  const lines: string[] = [];
-  if (reg.collidedWith) {
-    lines.push(`# WARN: port ${port} used as ${reg.kind} and ${reg.collidedWith}; keeping ${reg.kind}`);
-  }
-  const className = DEVICE_CLASS[reg.kind];
-  lines.push(`${varName} = hub.ports.${port}.device()`);
-  lines.push(`if not isinstance(${varName}, devices.${className}):`);
-  lines.push(`    raise TypeError(${JSON.stringify(`Port ${port}: expected ${reg.kind}`)})`);
-  for (const extra of reg.extras) lines.push(extra);
-  (gen as unknown as { definitions_: Record<string, string> }).definitions_[`${KEY_SETUP_PREFIX}${port}`] = lines.join("\n");
+export function devVar(port: Port, kind: DeviceKind): string {
+  return `${DEVICE_VAR_PREFIX[kind]}_${port.toLowerCase()}`;
 }

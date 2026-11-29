@@ -3,6 +3,7 @@ import * as Blockly from "blockly/core";
 import { registerAllBlocks } from "../src/blocks";
 import { workspaceToPython } from "../src/codegen/pythonGen";
 import { pythonToBlocks, type BlockSpec } from "../src/codegen/pythonToBlocks";
+import { samePython } from "../src/codegen/translate";
 
 const VH = "# b2op-hub-blocks v2.0.0";
 
@@ -53,9 +54,14 @@ describe("pythonToBlocks", () => {
     expect(translate("\n\n\n")).toBeUndefined();
   });
 
-  it("returns raw_python for source without version header", () => {
-    const chain = translate("hub.imu.reset()\n");
-    expect(chain?.type).toBe("raw_python");
+  it("translates Python without a version tag", () => {
+    const chain = translate("import hub\n\nhub.imu.reset()\n");
+    expect(chain?.type).toBe("hub_imu_reset");
+  });
+
+  it("skips the version tag older editors wrote", () => {
+    expect(translate(`${VH}\nhub.imu.reset()\n`)?.type).toBe("hub_imu_reset");
+    expect(samePython(`${VH}\nhub.imu.reset()\n`, "hub.imu.reset()\n")).toBe(true);
   });
 
   it("skips import preamble after version header", () => {

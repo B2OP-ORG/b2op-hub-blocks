@@ -29,20 +29,10 @@ export type { BlockSpec, ButtonHat, Translation } from "./types";
 // Main entry
 // ---------------------------------------------------------------------------
 
-const VERSION_RE = /^#\s*b2op-hub-blocks\s+v2\.\d+\.\d+\s*$/;
-
 export function pythonToBlocks(source: string): Translation {
   // The blocks header line is storage metadata, not program code.
   source = stripBlocksHeader(source);
   const lines = parseLines(source);
-
-  // Reject Python not tagged as b2op-hub-blocks v2.x — return as opaque raw block.
-  const firstText = lines.find((l) => l.text !== "")?.text ?? "";
-  if (!VERSION_RE.test(firstText)) {
-    const trimmed = source.trim();
-    const main = trimmed ? { type: "raw_python" as const, data: trimmed } : undefined;
-    return { main, buttonHats: [], variables: [] };
-  }
 
   const ctx: Ctx = {
     portKind: new Map(),
@@ -71,8 +61,10 @@ export function pythonToBlocks(source: string): Translation {
     mainGroups.push(g);
   }
 
+  const foreverBody = takeForeverLoop(mainGroups);
+  const foreverGroups = foreverBody ? bodyToGroups(foreverBody) : [];
   const btnHatBodyGroups: Group[][] = buttonHatGroups.map((h) => bodyToGroups(h.body));
-  const walkable = [...mainGroups, ...btnHatBodyGroups.flat()];
+  const walkable = [...mainGroups, ...foreverGroups, ...btnHatBodyGroups.flat()];
   const walkGroups = (gs: Group[], visit: (g: Group) => void) => {
     for (const g of gs) {
       visit(g);
@@ -94,13 +86,34 @@ export function pythonToBlocks(source: string): Translation {
   });
 
   const mainSpecs = translateGroups(mainGroups, ctx);
+  const forever = foreverBody ? { chain: chain(translateGroups(foreverGroups, ctx)) } : undefined;
   const buttonHats: ButtonHat[] = buttonHatGroups.map((h, i) => ({
     btn: h.btn,
     chain: chain(translateGroups(btnHatBodyGroups[i], ctx)),
   }));
 
   const variables = [...ctx.vars].map((name) => ({ name, id: name }));
-  return { main: chain(mainSpecs), buttonHats, variables };
+  return { main: chain(mainSpecs), forever, buttonHats, variables };
+}
+
+/**
+ * `repeat forever`: a final top-level `while True:` whose last statement
+ * pauses — the generator's `time.sleep_ms(10)` (dropped) or a `wait` block.
+ * Removes that group from `mainGroups` and returns its body, else null.
+ */
+function takeForeverLoop(mainGroups: Group[]): Line[] | null {
+  const loop = mainGroups[mainGroups.length - 1];
+  if (loop?.header.text !== "while True:") return null;
+  const code = loop.bodyLines.filter((l) => l.text !== "" && !l.text.startsWith("#"));
+  // `break` / `continue` need a real loop block around them.
+  if (code.some((l) => /^(break|continue)\b/.test(l.text))) return null;
+  const base = code[0]?.indent;
+  const tail = code.filter((l) => l.indent === base).pop();
+  if (!tail) return null;
+  const pause = tail.text === "time.sleep_ms(10)";
+  if (!pause && !/^time\.sleep\(.+\)$/.test(tail.text)) return null;
+  mainGroups.pop();
+  return pause ? loop.bodyLines.filter((l) => l !== tail) : loop.bodyLines;
 }
 
 function bodyToGroups(bodyLines: Line[]): Group[] {

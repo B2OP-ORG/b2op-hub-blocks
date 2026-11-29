@@ -49,9 +49,11 @@ export function needsDevices(gen: PythonGenerator): void {
 }
 
 /**
- * LVGL setup. The firmware already runs LVGL when a program starts, so no
- * `hub.lcd.init()` (that would restart it). The import is its own definition
- * so Blockly's finish() hoists it with the other imports.
+ * LVGL setup. The firmware initialises LVGL (and clears the screen) before a
+ * program starts, so no `hub.lcd.init()` (that would restart it). Nothing
+ * redraws the screen during the program except its own `lv.timer_handler()`
+ * calls (loops add one, see generators/loops.ts). The import is its own
+ * definition so Blockly's finish() hoists it with the other imports.
  */
 export function needsLvgl(gen: PythonGenerator): void {
   needsLpf2(gen);

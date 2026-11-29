@@ -70,9 +70,10 @@ describe("protocol.validatePath", () => {
     validatePath("/prog.py", { allowRoot: true });
   });
 
-  it("always rejects /main.py, /boot.py, /boot.mpy, /runner.py", () => {
+  it("treats /main.py and /boot.py like any other root file (no Python main app)", () => {
     for (const p of ["/main.py", "/boot.py", "/boot.mpy", "/runner.py"]) {
-      expect(() => validatePath(p, { allowRoot: true })).toThrow(/forbidden/i);
+      validatePath(p, { allowRoot: true });
+      expect(() => validatePath(p, { allowRoot: false })).toThrow(UploadError);
     }
   });
 });

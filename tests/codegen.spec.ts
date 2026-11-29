@@ -24,10 +24,9 @@ function makeWorkspace(state: object): Blockly.Workspace {
 }
 
 describe("workspaceToPython", () => {
-  it("emits only version header for empty workspace", () => {
+  it("emits nothing for empty workspace", () => {
     const ws = new Blockly.Workspace();
-    const py = workspaceToPython(ws);
-    expect(py.trim()).toBe("# b2op-hub-blocks v2.0.0");
+    expect(workspaceToPython(ws)).toBe("");
   });
 
   it("ignores blocks not attached to a hat", () => {
@@ -56,8 +55,8 @@ describe("workspaceToPython", () => {
       }),
     );
     const py = workspaceToPython(ws);
-    expect(py).toContain("# b2op-hub-blocks v2.0.0");
-    expect(py).toContain("import hub, lpf2");
+    expect(py).not.toContain("b2op-hub-blocks");
+    expect(py.startsWith("import hub, lpf2")).toBe(true);
     expect(py).toContain("from lpf2 import devices");
     expect(py).toContain("dev_a.startPower(50)");
     expect(py).not.toContain("def setup():");

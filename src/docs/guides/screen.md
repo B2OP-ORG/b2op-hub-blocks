@@ -18,7 +18,9 @@ For whole screen layouts, the scene editor is easier: see [Scenes](doc:guide:sce
 
 ## Drawing with LVGL
 
-To show text, buttons and pictures, use the `lvgl` module. It's ready as soon as your program starts. While your program runs, give it a moment to redraw by calling `lv.timer_handler()` in your loop:
+To show text, buttons and pictures, use the `lvgl` module. It's ready, with an empty screen, as soon as your program starts.
+
+**Updating the screen is your program's job.** Nothing redraws it in the background: whatever you change only appears when your program calls `lv.timer_handler()`, and that call is also what makes scene buttons react. Call it again and again, in your loop:
 
 ```python
 import lvgl as lv, time
@@ -32,7 +34,16 @@ while True:
     time.sleep_ms(5)
 ```
 
+If your program stops calling it — a long `time.sleep`, a loop without it, or the program has ended — the screen freezes on its last picture.
+
 The *Lcd* example in the Examples tab shows more.
+
+### In blocks
+
+- Once your program uses the screen (a *Screen* or *Scenes* block), every loop — and **repeat forever** — updates the screen at the end of each round.
+- **update screen** updates it right away, for example in the middle of a long round.
+- **don't update screen in this loop** turns the automatic update off for the loop it sits in (loops inside it still update). Use it when you want to decide yourself when the screen changes, with **update screen**.
+- A program with no loop never updates the screen after the first picture: add a **repeat forever**.
 
 ## Videos
 

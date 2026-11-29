@@ -15,6 +15,8 @@ hub.led.setColor(255, 0, 0)   # red light
 
 Connect your hub, then press **Run**. The light turns green, then red, and the program ends.
 
+Prefer blocks? A new blocks file has a **when program starts** block (runs once) and a **repeat forever** block (runs again and again after it). Snap blocks into them and press **Run** the same way.
+
 ## Two modules do (almost) everything
 
 - **`hub`** — everything built into the hub: [ports](doc:guide:ports), [light](doc:guide:light), [buttons](doc:guide:buttons), [motion sensor](doc:guide:motion-sensor), [screen](doc:guide:screen), [sound](doc:guide:sound) and [battery](doc:guide:battery).
@@ -38,7 +40,7 @@ The output appears in the **Console** at the bottom of the editor.
 
 ## Stopping a program
 
-- Programs end by themselves when they reach the last line.
+- Programs end by themselves when they reach the last line (a blocks program with **repeat forever** keeps going until you stop it).
 - Call `hub.exit()` to stop from anywhere in your code.
 - Hold the hub's **center button for 2 seconds** to stop any program.
 
@@ -49,5 +51,5 @@ The output appears in the **Console** at the bottom of the editor.
 ## Where next?
 
 - Look at the **Examples** tab for ready-made programs you can open and change.
-- [How programs run](doc:guide:program-lifecycle) explains loops, files and folders.
+- [How programs run](doc:guide:program-lifecycle) explains loops, files and folders, and what the hub does when it turns on.
 - Every function is listed in the **Reference** part of this Docs tab.

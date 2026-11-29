@@ -20,10 +20,14 @@ export function hasRawBlock(chainSpec: BlockSpec | undefined): boolean {
   return visit(chainSpec);
 }
 
+/** Version tag older editors wrote at the top of generated Python. */
+export const LEGACY_VERSION_TAG = /^#\s*b2op-hub-blocks\s+v\d/;
+
 export function normalizePython(src: string): string {
   return src
     .replace(/\r\n?/g, "\n")
     .split("\n")
+    .filter((l) => !LEGACY_VERSION_TAG.test(l))
     .map((l) => l.replace(/\s+$/, ""))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")

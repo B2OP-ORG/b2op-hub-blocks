@@ -13,7 +13,7 @@ export function DeviceSection() {
         (right-click Upload for "Upload all"). Run starts the project's <code>main.py</code>.
       </Note>
       <GroupTitle>File system access</GroupTitle>
-      <Row label="Allow access outside /sd/" help={<>Lets the SD card tab browse and upload to <code>/</code>. <code>/main.py</code>, <code>/boot.py</code>, <code>/boot.mpy</code> and <code>/runner.py</code> are always protected.</>}>
+      <Row label="Allow access outside /sd/" help={<>Lets the SD card tab browse and upload to <code>/</code>.</>}>
         <Toggle label="Allow root filesystem access" checked={settings.allowRoot} onChange={(v) => update({ allowRoot: v })} />
       </Row>
       <GroupTitle>Debugging</GroupTitle>

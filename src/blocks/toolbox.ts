@@ -85,6 +85,7 @@ export function sceneFlyout(): object[] {
   out.push({ ...block("scene_hide"), fields: { SCENE: first } });
   out.push({ ...block("scene_is_shown"), fields: { SCENE: first } });
   out.push(block("lvgl_update_screen"));
+  out.push(block("lvgl_no_screen_update"));
   if (!widgets.length) {
     out.push({ kind: "label", text: "Add widgets to a scene to change them from blocks." });
     return out;

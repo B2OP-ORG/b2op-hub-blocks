@@ -16,6 +16,8 @@ export interface ButtonHat {
 
 export interface Translation {
   main: BlockSpec | undefined;
+  /** `repeat forever` hat (its body chain may be empty), when the code ends in one. */
+  forever?: { chain: BlockSpec | undefined };
   buttonHats: ButtonHat[];
   variables: { name: string; id: string }[];
 }

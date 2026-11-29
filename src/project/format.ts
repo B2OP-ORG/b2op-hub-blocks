@@ -63,6 +63,7 @@ export function newBlocksProject(title = "Untitled"): BlocksProject {
         languageVersion: 0,
         blocks: [
           { type: "when_program_starts", x: 40, y: 40 },
+          { type: "program_forever", x: 40, y: 160 },
         ],
       },
     },

@@ -1,4 +1,5 @@
 import { parseExpr } from "./expr";
+import { LEGACY_VERSION_TAG } from "./helpers";
 import type { Group } from "./lines";
 import { type Ctx, REMOTE_DECL_RE, splitTopArgs } from "./translate";
 import { ACCEL_PROFILES, type BlockSpec, type DeviceKind, LOG_LEVELS } from "./types";
@@ -173,7 +174,7 @@ export function isPreambleBoilerplate(line: string): boolean {
   if (line === "pass") return true;
   if (/^import\s/.test(line)) return true;
   if (/^from\s/.test(line)) return true;
-  if (/^#\s*b2op-hub-blocks\s+v/.test(line)) return true;
+  if (LEGACY_VERSION_TAG.test(line)) return true;
   if (REMOTE_DECL_RE.test(line)) return true;
   if (line === "hub.lcd.init()") return true;
   if (line === "_scr = lv.screen_active()") return true;

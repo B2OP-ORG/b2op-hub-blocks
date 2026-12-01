@@ -26,6 +26,8 @@ npm run dev
 
 Open `http://localhost:5173` in Chrome or Edge.
 
+Projects are stored in this browser by default. On a shared computer, open a folder of your own instead (Projects tab → *Open workspace folder…*, e.g. on a USB stick; Chrome / Edge), use a guest session (nothing is stored until the tab closes), or remove everything with Settings → General → *Clear my data*. Every upload also puts the project's manifest on the hub, so a project can be opened again from the hub itself (Projects → *Open from hub…*).
+
 To connect a hub: open the **Devices** tab in the sidebar, click **Connect**, then choose **Bluetooth** or **USB** (or *Bluetooth: hub by name…* when many hubs are around). The hub must be running the B2OP firmware with `main.py` active. Several hubs can be connected at once; click one to make it the Run target, or give a project roles (Run ▾ → Configure roles) to run different files on different hubs.
 
 ## Build

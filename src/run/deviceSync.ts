@@ -5,7 +5,8 @@
 import { useApp, deviceLabel } from "../state/store";
 import type { FilesFacet } from "../device/drivers/types";
 import type { MultiFileProject, ProjectFile } from "../project/format";
-import { fileHash } from "../project/format";
+import { fileHash, hashContent } from "../project/format";
+import { MANIFEST_NAME, manifestOf, manifestText } from "../project/serialize";
 import { getAssetBytes } from "../project/assets";
 import { ancestorDirs } from "../project/paths";
 import { sanitizeFilename } from "../utils/sanitize";
@@ -159,8 +160,7 @@ export function changedFiles(p: MultiFileProject, deviceKey: string): ProjectFil
  */
 export async function syncProject(projectId: string, deviceKey: string, opts: SyncOptions): Promise<SyncResult> {
   const device = filesOf(deviceKey);
-  const st = useApp.getState();
-  const p = st.getProject(projectId);
+  const p = await useApp.getState().loadAnyProject(projectId);
   if (!p) throw new Error("Project not found.");
   if (syncing.has(deviceKey)) throw new Error("Another transfer to this hub is in progress.");
   syncing.add(deviceKey);
@@ -176,6 +176,17 @@ export async function syncProject(projectId: string, deviceKey: string, opts: Sy
 
     const startedAt = Date.now();
     let i = 0;
+    // The manifest (title, id, roles, modes, folders; no original images) travels
+    // with the project so "Open from hub" gets it back as it was.
+    if (!opts.onlyFileIds) {
+      const text = manifestText(manifestOf(p, { originals: false }));
+      const h = hashContent(text);
+      const done = useApp.getState().uploadsFor(projectId)[deviceKey]?.[MANIFEST_NAME];
+      if (opts.mode === "all" || done !== h) {
+        await uploadWithProgress(deviceKey, root + "/" + MANIFEST_NAME, new TextEncoder().encode(text), `Uploading ${MANIFEST_NAME}…`);
+        useApp.getState().recordUpload(projectId, deviceKey, { [MANIFEST_NAME]: h });
+      }
+    }
     for (const f of todo) {
       i++;
       const path = devicePathFor(p.title, f.name);
@@ -222,7 +233,7 @@ export function uploadTargets(p: MultiFileProject): string[] {
 
 /** Upload a project to the given devices (default: uploadTargets). Resolves to whether all succeeded. */
 export async function uploadProject(projectId: string, mode: "changed" | "all", deviceKeys?: string[]): Promise<boolean> {
-  const p = useApp.getState().getProject(projectId);
+  const p = await useApp.getState().loadAnyProject(projectId).catch(() => null);
   if (!p) return false;
   const keys = deviceKeys ?? uploadTargets(p);
   if (keys.length === 0) {

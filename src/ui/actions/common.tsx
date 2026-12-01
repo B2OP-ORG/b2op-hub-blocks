@@ -40,7 +40,7 @@ export function validateRelName(v: string): string | null {
  * Returns true = overwrite, false = keep both (rename), null = cancel.
  */
 async function resolveCollisions(projectId: string, names: string[]): Promise<boolean | null> {
-  const p = useApp.getState().getProject(projectId);
+  const p = await useApp.getState().loadAnyProject(projectId).catch(() => null);
   if (!p) return null;
   const existing = names.filter((n) => p.files.some((f) => f.name.toLowerCase() === n.toLowerCase()));
   if (existing.length === 0) return false;

@@ -28,6 +28,9 @@ export interface UiSlice {
   /** Console shows only this device's lines (null: all). REPL input goes to it (else the active device). */
   consoleDevice: string | null;
   setConsoleDevice: (key: string | null) => void;
+  /** Projects being moved / copied into a workspace (project id → what and where). */
+  projectOps: Record<string, { kind: "move" | "copy"; rootId: string }>;
+  setProjectOp: (id: string, op: { kind: "move" | "copy"; rootId: string } | null) => void;
   /** Roles editor of the active project. */
   showRoles: boolean;
   setShowRoles: (v: boolean) => void;
@@ -71,6 +74,13 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
     openFirmwarePage: (firmwarePage) => set({ firmwarePage }),
     consoleDevice: null,
     setConsoleDevice: (consoleDevice) => set({ consoleDevice }),
+    projectOps: {},
+    setProjectOp: (id, op) => set((s) => {
+      const projectOps = { ...s.projectOps };
+      if (op) projectOps[id] = op;
+      else delete projectOps[id];
+      return { projectOps };
+    }),
     showRoles: false,
     setShowRoles: (showRoles) => set({ showRoles }),
     inspectorPin: null,

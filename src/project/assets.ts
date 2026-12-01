@@ -123,3 +123,14 @@ export async function loadProjectAssets(files: readonly { asset?: { hash: string
 export async function storeAssets(assets: ReadonlyMap<string, Uint8Array>): Promise<void> {
   for (const [hash, bytes] of assets) await backend.put(hash, bytes);
 }
+
+/** Delete the whole image store (Clear my data). */
+export function deleteAssetDb(): Promise<void> {
+  dbPromise = null;
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls.clear();
+  return new Promise((resolve) => {
+    const r = indexedDB.deleteDatabase(DB_NAME);
+    r.onsuccess = r.onerror = r.onblocked = () => resolve();
+  });
+}

@@ -2,6 +2,7 @@ import type { AnyProject, MultiFileProject, ProjectFile } from "./format";
 import { parseProject, DEFAULT_SETTINGS, normalizeProject, withBlocksHeader } from "./format";
 import { sanitizeFilename } from "../utils/sanitize";
 import { newId } from "../utils/id";
+import type { ProjectSource } from "./backends/types";
 
 // ── Keys ──────────────────────────────────────────────────────────────────────
 
@@ -20,7 +21,10 @@ export interface ProjectMeta {
   id: string;
   title: string;
   updatedAt: string;
+  /** -1: not known yet (a folder project that wasn't opened). */
   fileCount: number;
+  /** Where it is stored (missing: this browser). */
+  source?: ProjectSource;
 }
 
 interface ProjectIndex {
@@ -29,8 +33,16 @@ interface ProjectIndex {
   projects: ProjectMeta[];
 }
 
-export function metaOf(p: MultiFileProject): ProjectMeta {
-  return { id: p.id, title: p.title, updatedAt: p.updatedAt, fileCount: p.files.length };
+export function metaOf(p: MultiFileProject, source?: ProjectSource): ProjectMeta {
+  return { id: p.id, title: p.title, updatedAt: p.updatedAt, fileCount: p.files.length, ...(source && source.kind !== "local" ? { source } : {}) };
+}
+
+/** Whether a project is stored in this browser's localStorage. */
+export const isLocalMeta = (m: ProjectMeta) => !m.source || m.source.kind === "local";
+
+/** Id of the project that was open last (may live in a folder on disk). */
+export function loadActiveProjectId(): string | null {
+  return readIndex()?.activeProjectId ?? null;
 }
 
 export interface LoadedWorkspace {
@@ -81,8 +93,9 @@ export function removeProject(id: string): void {
   try { localStorage.removeItem(projectKey(id)); } catch { /* ignore */ }
 }
 
+/** Store the index of this browser's projects (other metas in `projects` are left out) and the open project. */
 export function saveProjectIndex(projects: ProjectMeta[], activeProjectId: string): void {
-  writeIndex(projects, activeProjectId);
+  writeIndex(projects.filter(isLocalMeta).map(({ source: _s, ...m }) => m), activeProjectId);
 }
 
 /**

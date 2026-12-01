@@ -98,7 +98,7 @@ export const DEFAULT_MONACO_SETTINGS: MonacoSettings = {
   tabSize: 4,
   insertSpaces: true,
   detectIndentation: true,
-  wordWrap: "on",
+  wordWrap: "off",
   wordWrapColumn: 80,
   lineNumbers: "on",
   minimap: false,

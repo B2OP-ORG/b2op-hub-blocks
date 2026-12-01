@@ -103,7 +103,7 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
   const backgroundItems: MenuItem[] = [
     { label: "Upload files from computer…", icon: <Upload size={13} />, disabled, hint, onSelect: uploadFromComputer },
     { label: "New folder…", icon: <FolderPlus size={13} />, disabled, hint, onSelect: newFolder },
-    { label: "Load this folder as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", () => loadDeviceDirAsProject(key, cwd), false) },
+    { label: "Load this folder as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", async () => { await loadDeviceDirAsProject(key, cwd); }, false) },
     "separator",
     { label: "Refresh", icon: <RefreshCw size={13} />, disabled: !device || busy, onSelect: () => void refresh() },
   ];
@@ -121,7 +121,7 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
     if (e.isDir) {
       openContextMenu(ev, [
         { label: "Open", icon: <Folder size={13} />, onSelect: () => setCwd(path) },
-        { label: "Load as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", () => loadDeviceDirAsProject(key, path), false) },
+        { label: "Load as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", async () => { await loadDeviceDirAsProject(key, path); }, false) },
         ...common,
       ]);
     } else {

@@ -311,7 +311,8 @@ export function normalizeProject(raw: unknown): MultiFileProject | null {
     updatedAt: p.updatedAt ?? p.createdAt ?? now,
     settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
     files,
-    folders: Array.isArray(p.folders) ? p.folders.filter((x) => typeof x === "string") : [],
+    // ".b2op-originals" (editor data on disk) got in as a folder before: never a project folder.
+    folders: Array.isArray(p.folders) ? p.folders.filter((x) => typeof x === "string" && !/^\.b2op-originals(\/|$)/.test(x)) : [],
     openFileIds,
     activeFileId,
     targets: normalizeTargets(p.targets),

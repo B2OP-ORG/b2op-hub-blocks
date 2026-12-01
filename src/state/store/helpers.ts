@@ -3,7 +3,9 @@
 import type { StoreApi } from "zustand";
 import type { MultiFileProject } from "../../project/format";
 import { deriveProject } from "../../project/ops";
-import { loadProject, metaOf, saveProject, saveProjectIndex, type ProjectMeta } from "../../project/storage";
+import { metaOf, saveProjectIndex, type ProjectMeta } from "../../project/storage";
+import { loadFrom, loadNow, saveTo } from "../../project/backends/repo";
+import { LOCAL, type ProjectSource } from "../../project/backends/types";
 import type { AppState } from "./types";
 
 export type SetState = StoreApi<AppState>["setState"];
@@ -25,9 +27,15 @@ export function activate(mfp: MultiFileProject) {
   };
 }
 
-export function updateMeta(projects: ProjectMeta[], p: MultiFileProject): ProjectMeta[] {
-  const m = metaOf(p);
-  return projects.some((x) => x.id === p.id) ? projects.map((x) => (x.id === p.id ? m : x)) : [...projects, m];
+export function updateMeta(projects: ProjectMeta[], p: MultiFileProject, source?: ProjectSource): ProjectMeta[] {
+  const old = projects.find((x) => x.id === p.id);
+  const m = metaOf(p, source ?? old?.source);
+  return old ? projects.map((x) => (x.id === p.id ? m : x)) : [...projects, m];
+}
+
+/** Where a project is stored (this browser when unknown). */
+export function sourceIn(projects: ProjectMeta[], id: string): ProjectSource {
+  return projects.find((m) => m.id === id)?.source ?? LOCAL;
 }
 
 export function projectHelpers(set: SetState, get: GetState) {
@@ -38,14 +46,19 @@ export function projectHelpers(set: SetState, get: GetState) {
       return { ...s.mfp, openFileIds: s.openFileIds, activeFileId: s.activeFileId };
     },
 
-    /** Apply `fn` to a stored (non-active) project and save it. */
-    mutateStored: (id: string, fn: (p: MultiFileProject) => MultiFileProject) => {
-      const p = loadProject(id);
+    /**
+     * Apply `fn` to a stored (non-active) project and save it. Right away for
+     * this browser / guest projects; folder projects are read and written in
+     * the background (resolves when done).
+     */
+    mutateStored: async (id: string, fn: (p: MultiFileProject) => MultiFileProject): Promise<void> => {
+      const src = sourceIn(get().projects, id);
+      const p = loadNow(id, src) ?? await loadFrom(id, src);
       if (!p) return;
-      const next = fn(p);
-      saveProject(next);
+      const next = fn({ ...p, id });
+      saveTo(next, src);
       set((s) => ({ projects: updateMeta(s.projects, next) }));
-      saveProjectIndex(get().projects, get().mfp.id);
+      if (!get().guest) saveProjectIndex(get().projects, get().mfp.id);
     },
 
     /** Replace the active project and re-derive the active file view. */

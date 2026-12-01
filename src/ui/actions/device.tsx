@@ -1,13 +1,14 @@
 // Device → project: load files and folders from the hub's SD card.
 
-import { fileHash, newMultiFileProject } from "../../project/format";
+import { fileHash } from "../../project/format";
+import { MANIFEST_NAME, entriesToProject, parseManifest } from "../../project/serialize";
+import { sha256Hex, storeAssets } from "../../project/assets";
 import { devBaseName, devJoin, relJoin } from "../../project/paths";
 import { CancelledError, deviceRelPath, projectRoot } from "../../run/deviceSync";
-import { type NewFileInput, useApp } from "../../state/store";
+import { type NewProjectTarget, useApp } from "../../state/store";
 import { showAlert } from "../dialog";
 import { addFilesWithPrompt, fileInputFromBytes } from "./common";
-import { pickProject } from "./project";
-import { newId } from "../../utils/id";
+import { pickProject, pickSaveTarget } from "./project";
 
 // ── Device → project ─────────────────────────────────────────────────────────
 
@@ -67,13 +68,12 @@ export async function loadDeviceFileIntoPickedProject(deviceKey: string, path: s
   if (id) await loadDeviceFileIntoProject(deviceKey, path, id);
 }
 
-/** Recursively read an SD directory into a new project. */
-export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string): Promise<void> {
+/** Recursively read an SD directory into a new project (manifest: modes, folders, roles). Resolves to its id. */
+export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string, target?: NewProjectTarget): Promise<string | null> {
   const device = useApp.getState().devices[deviceKey]?.handle.files;
-  if (!device) return;
-  const files: NewFileInput[] = [];
-  const folders: string[] = [];
-  const skipped: string[] = [];
+  if (!device) return null;
+  const files = new Map<string, Uint8Array>();
+  const dirs: string[] = [];
   try {
     const walk = async (abs: string, rel: string): Promise<void> => {
       const entries = await device.ls(abs);
@@ -82,34 +82,31 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string)
         const childAbs = devJoin(abs, e.name);
         const childRel = relJoin(rel, e.name);
         if (e.isDir) {
-          folders.push(childRel);
+          if (e.name === "__pycache__") continue;
+          dirs.push(childRel);
           await walk(childAbs, childRel);
         } else {
-          const bytes = await readDeviceFile(deviceKey, childAbs);
-          const input = await fileInputFromBytes(childRel, bytes);
-          if (!input) skipped.push(childRel);
-          else files.push(input);
+          files.set(childRel, await readDeviceFile(deviceKey, childAbs));
         }
       }
     };
     await walk(dirPath, "");
   } catch (e) {
     await reportDeviceError("load folder", e, deviceKey);
-    return;
+    return null;
   }
 
-  const s = useApp.getState();
-  const title = s.uniqueProjectTitle(devBaseName(dirPath) || "Imported");
-  const base = newMultiFileProject(title);
-  const withIds = files.map((f) => ({ id: newId(), name: f.name, content: f.content, mode: f.mode, ...(f.asset ? { asset: f.asset } : {}) }));
-  const first = withIds.find((f) => f.name === "main.py") ?? withIds[0];
-  const id = s.importProject({
-    ...base,
-    files: withIds,
-    folders,
-    openFileIds: first ? [first.id] : [],
-    activeFileId: first?.id ?? "",
-  }, true);
+  const { project, skipped, assets } = await entriesToProject(files, devBaseName(dirPath) || "Imported", sha256Hex, { dirs });
+  await storeAssets(assets);
+  const where = target ?? await pickSaveTarget(`Save "${project.title}" in`);
+  if (!where) return null;
+  let id: string;
+  try {
+    id = await useApp.getState().importProject(project, true, where);
+  } catch (e) {
+    await showAlert("Couldn't save the project", (e as Error).message);
+    return null;
+  }
 
   // If the project maps back onto the same SD folder, its files are already in sync.
   const p = useApp.getState().getProject(id);
@@ -120,6 +117,27 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string)
   }
   useApp.getState().persist();
   useApp.getState().openSidebarTab("explorer");
-  useApp.getState().appendConsole("info", `[loaded ${dirPath} as project "${title}": ${files.length} file${files.length === 1 ? "" : "s"}]\n`, deviceKey);
+  useApp.getState().appendConsole("info", `[loaded ${dirPath} as project "${project.title}": ${project.files.length} file${project.files.length === 1 ? "" : "s"}]\n`, deviceKey);
   if (skipped.length) await showAlert("Some files were skipped", <>Not text or image files:<ul>{skipped.map((x) => <li key={x}><code>{x}</code></li>)}</ul></>);
+  return id;
+}
+
+/** Project folders on a device's SD card (folders under /sd holding a b2op-project.json). */
+export async function listHubProjects(deviceKey: string): Promise<{ path: string; title: string }[]> {
+  const device = useApp.getState().devices[deviceKey]?.handle.files;
+  if (!device) return [];
+  const out: { path: string; title: string }[] = [];
+  for (const e of await device.ls("/sd")) {
+    if (!e.isDir) continue;
+    const path = devJoin("/sd", e.name);
+    const inside = await device.ls(path).catch(() => []);
+    if (!inside.some((x) => !x.isDir && x.name === MANIFEST_NAME)) continue;
+    let title = e.name;
+    try {
+      const m = parseManifest(new TextEncoder().encode(await device.readFile(devJoin(path, MANIFEST_NAME))));
+      if (m?.title) title = m.title;
+    } catch { /* keep the folder name */ }
+    out.push({ path, title });
+  }
+  return out.sort((a, b) => a.title.localeCompare(b.title));
 }

@@ -1,4 +1,5 @@
 import type { DevicesSlice } from "./devicesSlice";
+import type { FoldersSlice } from "./foldersSlice";
 import type { FilesSlice } from "./filesSlice";
 import type { ProjectsSlice } from "./projectsSlice";
 import type { SettingsSlice } from "./settingsSlice";
@@ -36,4 +37,4 @@ export interface TransferState {
   fileCount?: number;
 }
 
-export type AppState = ProjectsSlice & FilesSlice & DevicesSlice & TargetsSlice & UiSlice & SettingsSlice;
+export type AppState = ProjectsSlice & FilesSlice & DevicesSlice & TargetsSlice & FoldersSlice & UiSlice & SettingsSlice;

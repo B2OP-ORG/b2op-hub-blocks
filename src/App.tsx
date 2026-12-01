@@ -6,7 +6,8 @@ import { Workspace } from "./ui/workspace/Workspace";
 import { SettingsModal } from "./ui/settings/SettingsModal";
 import { FirmwareUpdatePrompt } from "./ui/firmware/FirmwareUpdatePrompt";
 import { ContextMenuHost } from "./ui/components/ContextMenu";
-import { DialogHost, showAlert, showList } from "./ui/dialog";
+import { DialogHost, showAlert, showChoice, showList } from "./ui/dialog";
+import { setSaveErrorHandler } from "./project/backends/repo";
 import { TransferOverlay } from "./ui/workspace/TransferOverlay";
 import { useApp } from "./state/store";
 import { downloadProjectZip } from "./ui/actions";
@@ -43,7 +44,9 @@ setTimeout(() => {
 }, 5000);
 
 // Restore projects before the first render so nothing flashes the default project.
+// (A guest session starts with an empty in-memory project instead.)
 (() => {
+  if (useApp.getState().guest) return;
   const loaded = loadWorkspace();
   if (loaded) {
     const mfp = loaded.active;
@@ -58,6 +61,12 @@ setTimeout(() => {
     useApp.getState().persist();
   }
 })();
+// Folders on disk opened before (listed when the browser still allows access).
+void useApp.getState().restoreRoots();
+setSaveErrorHandler((title, err) => {
+  useApp.getState().appendConsole("err", `[save failed: ${title}: ${err.message}]\n`);
+  void showAlert(`Couldn't save "${title}"`, `${err.message} Your changes are still in the editor; reconnect the folder in the Projects tab, or download the project as .zip.`);
+});
 
 export default function App() {
   const showSettings = useApp((s) => s.showSettings);
@@ -91,11 +100,38 @@ export default function App() {
     };
     const id = setInterval(save, 2000);
     const onHide = () => { if (document.visibilityState === "hidden") save(); };
-    window.addEventListener("beforeunload", save);
+    const onUnload = (e: BeforeUnloadEvent) => {
+      save();
+      // A guest session's projects are gone with the tab: ask first.
+      if (useApp.getState().guest) e.preventDefault();
+    };
+    // Back in the window: notice edits made to the open folder project outside the editor.
+    let checking = false;
+    const onFocus = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const r = await useApp.getState().checkDiskChanges();
+        if (r === "reloaded") useApp.getState().appendConsole("info", "[project reloaded: its files changed on disk]\n");
+        if (r === "conflict") {
+          const c = await showChoice("Files changed on disk", "The open project's folder was changed outside the editor, and the editor has changes that aren't saved yet.", [
+            { value: "keep", label: "Keep the editor's version" },
+            { value: "reload", label: "Reload from disk", kind: "primary" },
+          ], "keep");
+          if (c === "reload") await useApp.getState().reloadFromDisk();
+          else useApp.getState().overwriteDisk();
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onHide);
     return () => {
       clearInterval(id);
-      window.removeEventListener("beforeunload", save);
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onHide);
     };
   }, []);

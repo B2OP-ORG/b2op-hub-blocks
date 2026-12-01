@@ -92,7 +92,8 @@ export class DeviceClient {
   }
 
   async connect(): Promise<void> {
-    await this.transport.connect();
+    // The driver registry connects the transport first (the chooser decides which driver).
+    if (!this.transport.connected) await this.transport.connect();
     // Two ping attempts — cold connects sometimes drop the first frame while
     // USB CDC state settles. Both failing is still non-fatal; caller can retry.
     let pinged = false;

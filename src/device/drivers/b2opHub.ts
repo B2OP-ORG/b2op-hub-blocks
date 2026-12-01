@@ -1,0 +1,181 @@
+// The B2OP hub driver: a thin adapter from the DeviceClient (hub protocol v1)
+// to a DeviceHandle with every facet the connected hub supports.
+
+import { DeviceClient, MAX_DEVICE_NAME_BYTES } from "../deviceClient";
+import { CmdId, ParseReply } from "../cmdHelpers";
+import { NUS_SERVICE, b2opBleFilters } from "../transport/ble";
+import { B2OP_HUB_PROFILE, profileFor, type BoardProfile } from "../boards";
+import { isDevBuild, isNewer } from "../fwVersion";
+import boardVersions from "../boardVersions.json";
+import type { Transport } from "../transport/types";
+import type {
+  DeviceDriver, DeviceHandle, DeviceIdentity, DriverOpenOptions, FirmwareFacet, LiveFacet, LivePoller,
+} from "./types";
+
+export const B2OP_DRIVER_ID = "b2op-hub";
+
+/** Newest firmware for a board model / revision when newer than `fw` (never for dev builds). */
+export function latestB2opFirmware(boardName: string, boardVersion: string, fw: string): string | null {
+  if (!boardName || !boardVersion || !fw || isDevBuild(fw)) return null;
+  const entry = (boardVersions as Record<string, Record<string, { latestFwVersion: string }>>)[boardName]?.[boardVersion];
+  return entry && isNewer(entry.latestFwVersion, fw) ? entry.latestFwVersion : null;
+}
+
+/** B2OP hub handle. `client` is for code not yet moved to facets; new code uses the facets. */
+export interface B2opHubHandle extends DeviceHandle {
+  readonly client: DeviceClient;
+}
+
+export function isB2opHandle(h: DeviceHandle | null | undefined): h is B2opHubHandle {
+  return !!h && h.driverId === B2OP_DRIVER_ID;
+}
+
+/**
+ * Live polling: buttons + orientation every round, port types (once) + values
+ * every 2nd round, battery every 20th.
+ */
+function livePoller(client: DeviceClient, profile: BoardProfile): LivePoller {
+  let tick = 0;
+  const types: Record<string, number> = {};
+  const queried = new Set<string>();
+  const sections = new Set(profile.liveSections);
+  return {
+    async poll(emit, alive) {
+      if (sections.has("buttons")) {
+        try {
+          const b = await client.cmd(CmdId.HUB_GET_BUTTONS);
+          if (alive()) emit({ buttons: ParseReply.hubGetButtons(b) });
+        } catch { /* ignore */ }
+      }
+      if (!alive()) return;
+      if (sections.has("orientation")) {
+        try {
+          const o = await client.cmd(CmdId.HUB_GET_ORIENTATION);
+          if (alive()) emit({ orientation: ParseReply.hubGetOrientation(o) });
+        } catch { /* ignore */ }
+      }
+      if (sections.has("ports") && tick % 2 === 0) {
+        for (const { name, idx } of profile.ports) {
+          if (!alive()) return;
+          if (!queried.has(name)) {
+            try {
+              const d = await client.cmd(CmdId.PORT_GET_DEVICE_TYPE, Uint8Array.of(idx));
+              types[name] = ParseReply.portGetDeviceType(d);
+              if (alive()) emit({ portTypes: { [name]: types[name] } });
+            } catch { /* ignore */ }
+            queried.add(name);
+          }
+          if (types[name]) {
+            try {
+              const d = await client.cmd(CmdId.PORT_GET_VALUE, Uint8Array.of(idx, 0, 0));
+              if (alive()) emit({ sensorValues: { [name]: ParseReply.portGetValue(d).filter(isFinite) } });
+            } catch { /* ignore */ }
+          }
+        }
+      }
+      if (sections.has("battery") && tick % 20 === 0 && alive()) {
+        try {
+          const b = ParseReply.hubGetBattery(await client.cmd(CmdId.HUB_GET_BATTERY));
+          if (alive()) emit({ battery: { mv: b.mv, pct: b.pct } });
+        } catch { /* ignore */ }
+      }
+      tick++;
+    },
+  };
+}
+
+async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): Promise<B2opHubHandle> {
+  const l = opts.listeners ?? {};
+  const client = new DeviceClient(transport, { bleEchoOverUsb: opts.bleEchoOverUsb });
+  // Wired before connect(): PROG_START / END and output sent during the
+  // handshake (ping / hello / mtu) must not be dropped.
+  let closing = false;
+  transport.onDisconnect(() => { if (!closing) l.onDisconnect?.(); });
+  client.setProgramStartSink((i) => l.onProgramStart?.(i));
+  client.setProgramEndSink((i) => l.onProgramEnd?.(i));
+  client.addStdoutSink((t) => l.onStdout?.(t));
+  client.addStderrSink((t) => l.onStderr?.(t));
+  client.setEchoSink((f) => l.onEcho?.(f));
+  client.setRemoteSink((ev) => l.onRemote?.(ev));
+  await client.connect();
+
+  const identity: DeviceIdentity = {
+    friendlyName: client.deviceName,
+    chipId: client.chipId,
+    transportName: transport.info.name,
+    transportId: transport.info.id,
+    model: { name: client.boardName, version: client.boardVersion, fw: client.fwVersion },
+    protocolVersion: client.protocolVersion,
+  };
+  // Unknown model names (simulator, prototypes) still speak the hub protocol: use the hub layout.
+  const profile = profileFor(client.boardName, client.boardVersion, B2OP_HUB_PROFILE);
+
+  const live: LiveFacet | undefined = profile
+    ? { sections: profile.liveSections, intervalMs: 100, createPoller: () => livePoller(client, profile) }
+    : undefined;
+  const firmware: FirmwareFacet = {
+    latestVersion: () => latestB2opFirmware(identity.model.name, identity.model.version, identity.model.fw),
+  };
+
+  return {
+    driverId: B2OP_DRIVER_ID,
+    transport,
+    identity,
+    profile,
+    client,
+    program: {
+      runFile: (path) => client.runFile(path),
+      stop: () => client.stop(),
+      exec: (code) => client.exec(code),
+      isRunning: () => client.isProgramRunning(),
+    },
+    files: {
+      ls: (path, o) => client.ls(path, o),
+      readFile: (path, o) => client.readFile(path, o),
+      readFileRaw: (path, o) => client.readFileRaw(path, o),
+      upload: (path, bytes, o) => client.upload(path, bytes, o),
+      mv: (src, dst) => client.mv(src, dst),
+      cp: (src, dst, o) => client.cp(src, dst, o),
+      rm: (path) => client.rm(path),
+      mkdir: (path) => client.mkdir(path),
+    },
+    live,
+    remote: client.supportsRemote
+      ? {
+          define: (defs) => client.remoteDefine(defs),
+          set: (entries, o) => client.remoteSet(entries, o),
+          clear: (ids) => client.remoteClear(ids),
+        }
+      : undefined,
+    naming: client.supportsCmd("HUB_SET_NAME")
+      ? {
+          maxBytes: MAX_DEVICE_NAME_BYTES,
+          setName: async (name) => {
+            const now = await client.setName(name);
+            identity.friendlyName = now;
+            return now;
+          },
+        }
+      : undefined,
+    firmware,
+    echo: client.supportsBleEcho ? { set: (on) => client.setBleEcho(on) } : undefined,
+    async disconnect() {
+      closing = true;
+      await client.disconnect();
+    },
+  };
+}
+
+export const b2opHubDriver: DeviceDriver = {
+  id: B2OP_DRIVER_ID,
+  label: "B2OP Hub",
+  transports: ["ble", "serial", "mock"],
+  bleFilters: ({ name }) => b2opBleFilters(name),
+  bleOptionalServices: [NUS_SERVICE],
+  // A picked BLE device carries no manufacturer data any more and the name is
+  // user-set; USB ids differ per board revision / USB mode. So claim anything
+  // other drivers don't (the handshake rejects non-hubs).
+  matches: () => true,
+  catchAll: true,
+  open: openB2opHub,
+};

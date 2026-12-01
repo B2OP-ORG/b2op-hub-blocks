@@ -1,6 +1,6 @@
 import { useApp } from "../../state/store";
 import { usePalette } from "../theme";
-import { PORTS, deviceColors, deviceName, portColor } from "./deviceInfo";
+import { deviceColors, deviceName, portColor } from "./deviceInfo";
 import { PanelSection } from "./PanelSection";
 
 /** Each port: attached device and its current value(s). */
@@ -8,9 +8,10 @@ export function PortsSection() {
   const c = deviceColors(usePalette());
   const sensorValues = useApp((s) => s.sensorValues);
   const deviceType = useApp((s) => s.deviceType);
+  const ports = useApp((s) => s.deviceHandle?.profile?.ports) ?? [];
   return (
     <PanelSection title="Ports" titleGap={8} last>
-      {PORTS.map(({ name }) => {
+      {ports.map(({ name }) => {
         const vals = sensorValues[name];
         const type = deviceType[name];
         const connected = type !== undefined && type !== 0;

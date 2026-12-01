@@ -1,11 +1,15 @@
 import type { StateCreator } from "zustand";
 import type { DeviceClient } from "../../device/deviceClient";
+import type { DeviceHandle } from "../../device/drivers/types";
 import type { AppState, ConnectionState, ConsoleEntry } from "./types";
 
 const MAX_CONSOLE = 500;
 
 /** Connection, console and live device readings. */
 export interface DeviceSlice {
+  /** The open device (driver handle with capability facets). */
+  deviceHandle: DeviceHandle | null;
+  /** B2OP protocol client of `deviceHandle`, for code not yet moved to facets. */
   device: DeviceClient | null;
   connection: ConnectionState;
   connectionError: string | null;
@@ -25,6 +29,7 @@ export interface DeviceSlice {
   deviceType: Record<string, number>;
 
   setDevice: (d: DeviceClient | null) => void;
+  setDeviceHandle: (h: DeviceHandle | null, client: DeviceClient | null) => void;
   setConnection: (s: ConnectionState, err?: string) => void;
   setRunning: (r: boolean) => void;
   appendConsole: (kind: ConsoleEntry["kind"], text: string) => void;
@@ -40,6 +45,7 @@ export interface DeviceSlice {
 }
 
 export const createDeviceSlice: StateCreator<AppState, [], [], DeviceSlice> = (set) => ({
+  deviceHandle: null,
   device: null,
   connection: "disconnected",
   connectionError: null,
@@ -57,7 +63,8 @@ export const createDeviceSlice: StateCreator<AppState, [], [], DeviceSlice> = (s
   sensorValues: {},
   deviceType: {},
 
-  setDevice: (device) => set({ device }),
+  setDevice: (device) => set(device ? { device } : { device, deviceHandle: null }),
+  setDeviceHandle: (deviceHandle, device) => set({ deviceHandle, device }),
   setConnection: (connection, err) => set({ connection, connectionError: err ?? null }),
   setBoardInfo: (boardName, boardVersion, fwVersion) => set({ boardName, boardVersion, fwVersion }),
   setDeviceName: (deviceName) => set({ deviceName }),

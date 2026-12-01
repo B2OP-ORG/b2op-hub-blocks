@@ -14,8 +14,6 @@ import { downloadProjectZip } from "./ui/actions";
 import { loadWorkspace, referencedAssetHashes } from "./project/storage";
 import { gcAssets } from "./project/assets";
 import { useApplyPaletteVars, usePalette } from "./ui/theme";
-import boardVersions from "./device/boardVersions.json";
-import { isNewer, isDevBuild } from "./device/fwVersion";
 import { startRemoteSync } from "./remote/sync";
 import { startRemoteSession } from "./remote/session";
 import { startAutoReload } from "./run/autoReload";
@@ -65,6 +63,7 @@ export default function App() {
   const activeFileId = useApp((s) => s.activeFileId);
   const projectId = useApp((s) => s.mfp.id);
   const connection = useApp((s) => s.connection);
+  const deviceHandle = useApp((s) => s.deviceHandle);
   const boardName = useApp((s) => s.boardName);
   const boardVersion = useApp((s) => s.boardVersion);
   const fwVersion = useApp((s) => s.fwVersion);
@@ -110,17 +109,14 @@ export default function App() {
 
   useEffect(() => {
     setUpdateInfo(null);
-    if (connection !== "connected" || !boardName || !boardVersion || !fwVersion) return;
-    if (isDevBuild(fwVersion)) return;
-    const entry = (boardVersions as Record<string, Record<string, { latestFwVersion: string }>>)[boardName]?.[boardVersion];
-    if (!entry) return;
-    const { latestFwVersion } = entry;
-    if (!isNewer(latestFwVersion, fwVersion)) return;
+    if (connection !== "connected" || !deviceHandle) return;
+    const latestFwVersion = deviceHandle.firmware?.latestVersion();
+    if (!latestFwVersion) return;
     setUpdateInfo({ latestFw: latestFwVersion });
     if (localStorage.getItem(SUPPRESS_KEY) !== "true") {
       setShowUpdatePrompt(true);
     }
-  }, [connection, boardName, boardVersion, fwVersion]);
+  }, [connection, deviceHandle]);
 
   return (
     <ErrorBoundary>

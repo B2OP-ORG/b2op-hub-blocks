@@ -1,19 +1,6 @@
-// Port list, LPF2 device type names and colours for the Device panel.
+// LPF2 device type names and colours for the Device panel (port lists: device/boards.ts).
 
-import { PORT_IDX, type PortIdx } from "../../device/cmdHelpers";
 import type { Palette } from "../theme";
-
-export const PORTS: Array<{ name: string; idx: PortIdx }> = [
-  { name: "A", idx: PORT_IDX.A },
-  { name: "B", idx: PORT_IDX.B },
-  { name: "C", idx: PORT_IDX.C },
-  { name: "D", idx: PORT_IDX.D },
-  { name: "E", idx: PORT_IDX.E },
-  { name: "F", idx: PORT_IDX.F },
-  { name: "LED", idx: PORT_IDX.LED },
-  { name: "Accel", idx: PORT_IDX.Accel },
-  { name: "Gyro", idx: PORT_IDX.Gyro },
-];
 
 const MOTORS = new Set([1, 2, 38, 39, 41, 46, 47, 48, 49, 75, 76, 100, 101]);
 const SENSORS = new Set([37, 43, 61, 62, 63]);

@@ -1,8 +1,5 @@
 import { useState } from "react";
-import { BleTransport } from "../../device/transport/ble";
-import { SerialTransport } from "../../device/transport/serial";
-import { MockTransport } from "../../device/sim/mockHub";
-import { DeviceClient } from "../../device/deviceClient";
+import { connectDevice, isB2opHandle, type DeviceHandle } from "../../device/drivers";
 import { formatEchoFrame } from "../../device/protocol";
 import { useApp } from "../../state/store";
 import { saveLastDeviceName } from "../../settings/storage";
@@ -10,10 +7,11 @@ import { applyRemoteEvent } from "../../remote/session";
 
 export type ConnectKind = "ble" | "serial" | "mock";
 
-/** Connect / disconnect / stop the hub, wiring the client's sinks into the store. */
+/** Connect / disconnect / stop the hub, wiring the device's events into the store. */
 export function useDeviceConnection() {
-  const device = useApp((s) => s.device);
+  const handle = useApp((s) => s.deviceHandle);
   const setDevice = useApp((s) => s.setDevice);
+  const setDeviceHandle = useApp((s) => s.setDeviceHandle);
   const setConnection = useApp((s) => s.setConnection);
   const setRunning = useApp((s) => s.setRunning);
   const setDeviceName = useApp((s) => s.setDeviceName);
@@ -23,60 +21,54 @@ export function useDeviceConnection() {
   const connect = async (kind: ConnectKind) => {
     setConnBusy(true);
     setConnection("connecting");
-    let client: DeviceClient | null = null;
     try {
-      const transport =
-        kind === "ble" ? new BleTransport()
-        : kind === "serial" ? new SerialTransport()
-        : new MockTransport();
-      client = new DeviceClient(transport, {
-        onBoardInfo: (info) => useApp.getState().setBoardInfo(info.boardName, info.boardVersion, info.fwVersion),
+      const h: DeviceHandle = await connectDevice({ kind }, {
         bleEchoOverUsb: () => useApp.getState().editorSettings.bleEchoOverUsb,
+        listeners: {
+          onDisconnect: () => {
+            setConnection("disconnected");
+            setDevice(null);
+            setRunning(false);
+            applyRemoteEvent({ op: "clear", ids: [] });
+            appendConsole("info", "[device disconnected]\n");
+          },
+          onProgramEnd: (info) => {
+            setRunning(false);
+            appendConsole(info.ok ? "info" : "err", `[program ${info.ok ? "ended" : "error"}${info.message ? ": " + info.message : ""}]\n`);
+          },
+          onProgramStart: (info) => {
+            setRunning(true);
+            appendConsole("info", `[program running: ${info.path}]\n`);
+          },
+          onStdout: (t) => appendConsole("out", t),
+          onStderr: (t) => appendConsole("err", t),
+          onEcho: (f) => appendConsole("info", formatEchoFrame(f) + "\n"),
+          onRemote: applyRemoteEvent,
+        },
       });
-      transport.onDisconnect(() => {
-        setConnection("disconnected");
-        setDevice(null);
-        setRunning(false);
-        applyRemoteEvent({ op: "clear", ids: [] });
-        appendConsole("info", "[device disconnected]\n");
-      });
-      // Sinks must be registered before connect() so PROG_START/END frames
-      // that arrive during the handshake (ping/hello/mtu) are not dropped.
-      client.setProgramEndSink((info) => {
-        setRunning(false);
-        appendConsole(info.ok ? "info" : "err", `[program ${info.ok ? "ended" : "error"}${info.message ? ": " + info.message : ""}]\n`);
-      });
-      client.setProgramStartSink((info) => {
-        setRunning(true);
-        appendConsole("info", `[program running: ${info.path}]\n`);
-      });
-      client.addStdoutSink((t) => appendConsole("out", t));
-      client.addStderrSink((t) => appendConsole("err", t));
-      client.setEchoSink((f) => appendConsole("info", formatEchoFrame(f) + "\n"));
-      client.setRemoteSink(applyRemoteEvent);
-      await client.connect();
-      setDevice(client);
+      const { model } = h.identity;
+      useApp.getState().setBoardInfo(model.name, model.version, model.fw);
+      setDeviceHandle(h, isB2opHandle(h) ? h.client : null);
       setConnection("connected");
-      setRunning(client.isProgramRunning());
-      // Friendly name from HELLO (1.3+), else the transport's name.
-      const name = client.deviceName || transport.info.name;
+      setRunning(h.program?.isRunning() ?? false);
+      // Friendly name from the device (B2OP 1.3+), else the transport's name.
+      const name = h.identity.friendlyName || h.identity.transportName;
       saveLastDeviceName(name);
       setDeviceName(name);
       appendConsole("info", `[connected: ${name}]\n`);
     } catch (e) {
       setConnection("error", (e as Error).message);
       appendConsole("err", `[connect failed: ${(e as Error).message}]\n`);
-      if (client) { try { await client.disconnect(); } catch { /* noop */ } }
     } finally {
       setConnBusy(false);
     }
   };
 
   const disconnect = async () => {
-    if (!device) return;
+    if (!handle) return;
     setConnBusy(true);
     try {
-      await device.disconnect();
+      await handle.disconnect();
       applyRemoteEvent({ op: "clear", ids: [] });
       setDevice(null);
       setConnection("disconnected");
@@ -87,10 +79,10 @@ export function useDeviceConnection() {
   };
 
   const stop = async () => {
-    if (!device) return;
+    if (!handle?.program) return;
     setConnBusy(true);
     try {
-      await device.stop();
+      await handle.program.stop();
       setRunning(false);
       appendConsole("info", "[stop]\n");
     } catch (e) {

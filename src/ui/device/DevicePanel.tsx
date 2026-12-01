@@ -5,14 +5,22 @@ import { ButtonsSection } from "./ButtonsSection";
 import { OrientationSection } from "./OrientationSection";
 import { PortsSection } from "./PortsSection";
 import { useDevicePolling } from "./useDevicePolling";
+import type { LiveSectionId } from "../../device/boards";
 
-/** Live readings from the connected hub (battery, buttons, orientation, ports); needs live mode. */
+const SECTIONS: Record<LiveSectionId, () => React.ReactNode> = {
+  battery: () => <BatterySection key="battery" />,
+  buttons: () => <ButtonsSection key="buttons" />,
+  orientation: () => <OrientationSection key="orientation" />,
+  ports: () => <PortsSection key="ports" />,
+};
+
+/** Live readings from the connected device (the sections its live facet fills); needs live mode. */
 export function DevicePanel() {
-  const device = useApp((s) => s.device);
+  const device = useApp((s) => s.deviceHandle);
   const liveMode = useApp((s) => s.project.settings.liveMode);
   const updateSettings = useApp((s) => s.updateSettings);
   const p = usePalette();
-  useDevicePolling(device, liveMode);
+  useDevicePolling(device?.live, liveMode);
 
   return (
     <div style={{
@@ -26,7 +34,7 @@ export function DevicePanel() {
         <div style={{ padding: 12, color: p.dimText }}>No hub connected.</div>
       )}
 
-      {device && !liveMode && (
+      {device?.live && !liveMode && (
         <div style={{ padding: 12, color: p.dimText, lineHeight: 1.5 }}>
           Live device data needs live mode.{" "}
           <button
@@ -39,12 +47,13 @@ export function DevicePanel() {
         </div>
       )}
 
-      {device && liveMode && (
+      {device && !device.live && (
+        <div style={{ padding: 12, color: p.dimText }}>This device has no live data.</div>
+      )}
+
+      {device?.live && liveMode && (
         <div style={{ flex: 1, overflowY: "auto" }}>
-          <BatterySection />
-          <ButtonsSection />
-          <OrientationSection />
-          <PortsSection />
+          {device.live.sections.map((id) => SECTIONS[id]())}
         </div>
       )}
     </div>

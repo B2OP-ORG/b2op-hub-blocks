@@ -63,6 +63,16 @@ export interface RemoteLayout {
   format: typeof LAYOUT_FORMAT;
   version: number;
   widgets: Widget[];
+  /**
+   * Project roles (ProjectTarget ids) whose devices get this controller.
+   * Missing / empty: every device that runs the project.
+   */
+  roles?: string[];
+}
+
+/** Whether a layout applies to a device playing `deviceRoles` (none: the device has no role). */
+export function layoutAppliesTo(l: Pick<RemoteLayout, "roles">, deviceRoles: readonly string[]): boolean {
+  return !l.roles?.length || l.roles.some((r) => deviceRoles.includes(r));
 }
 
 export const CONTROL_KINDS: ControlKind[] = ["slider", "switch", "button", "joystick", "text_input"];
@@ -114,7 +124,8 @@ export function parseLayout(content: string): RemoteLayout {
   const widgets = r.widgets.filter((w): w is Widget =>
     !!w && typeof w === "object" && typeof w.kind === "string" && w.kind in KIND_LABEL && typeof w.name === "string",
   ).map((w) => ({ ...defaultsFor(w.kind), ...w, uid: typeof w.uid === "string" && w.uid ? w.uid : newUid() }));
-  return { format: LAYOUT_FORMAT, version: LAYOUT_VERSION, widgets };
+  const roles = Array.isArray(r.roles) ? r.roles.filter((x): x is string => typeof x === "string") : [];
+  return { format: LAYOUT_FORMAT, version: LAYOUT_VERSION, widgets, ...(roles.length ? { roles } : {}) };
 }
 
 /** Parse, or null when the content is broken. */

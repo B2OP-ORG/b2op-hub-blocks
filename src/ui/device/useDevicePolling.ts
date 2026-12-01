@@ -1,32 +1,25 @@
 import { useEffect } from "react";
 import { useApp } from "../../state/store";
-import type { LiveFacet, LivePatch } from "../../device/drivers/types";
-
-/** Write one live reading into the store. */
-function applyLivePatch(p: LivePatch): void {
-  const s = useApp.getState();
-  if (p.battery) s.setBattery(p.battery.mv, p.battery.pct);
-  if (p.buttons) s.setButtonState(p.buttons);
-  if (p.orientation) s.setOrientation(p.orientation);
-  for (const [port, t] of Object.entries(p.portTypes ?? {})) s.setDeviceType(port, t);
-  for (const [port, v] of Object.entries(p.sensorValues ?? {})) s.setSensorValue(port, v);
-}
 
 /**
- * While live mode is on, run the device's live poller into the store: one
- * round, then `live.intervalMs` pause, until unmounted / disabled.
+ * While live mode is on, run a device's live poller into its session: one
+ * round, then `live.intervalMs` pause, until unmounted / disabled. Only the
+ * inspected device is polled (BLE bandwidth).
  */
-export function useDevicePolling(live: LiveFacet | undefined, liveMode: boolean) {
+export function useDevicePolling(deviceKey: string | null, liveMode: boolean) {
+  const live = useApp((s) => (deviceKey ? s.devices[deviceKey]?.handle.live : undefined));
   useEffect(() => {
-    if (!live || !liveMode) return;
+    if (!deviceKey || !live || !liveMode) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const poller = live.createPoller();
-    const isAlive = () => alive;
+    const isAlive = () => alive && !!useApp.getState().devices[deviceKey];
 
     async function loop() {
-      try { await poller.poll(applyLivePatch, isAlive); } catch { /* keep polling */ }
-      if (alive) timer = setTimeout(loop, live!.intervalMs);
+      try {
+        await poller.poll((patch) => useApp.getState().patchLive(deviceKey!, patch), isAlive);
+      } catch { /* keep polling */ }
+      if (isAlive()) timer = setTimeout(loop, live!.intervalMs);
     }
     void loop();
 
@@ -34,5 +27,5 @@ export function useDevicePolling(live: LiveFacet | undefined, liveMode: boolean)
       alive = false;
       clearTimeout(timer);
     };
-  }, [live, liveMode]);
+  }, [deviceKey, live, liveMode]);
 }

@@ -290,47 +290,59 @@ describe("typed remote reporters", () => {
 });
 
 describe("remote session messages", () => {
-  it("tracks program messages by id and finds them by name", async () => {
-    const { applyRemoteEvent, messageByName, useRemoteSession } = await import("../src/remote/session");
-    applyRemoteEvent({ op: "define", defs: [{ id: 3, type: RemoteType.Float, name: "level" }, { id: 4, type: RemoteType.Bool, name: "lamp" }] });
-    expect(messageByName(useRemoteSession.getState().messages, "level")?.value).toBe(0);
-    applyRemoteEvent({ op: "set", values: [{ id: 3, value: 42.5 }, { id: 9, value: 1 }] });
-    expect(messageByName(useRemoteSession.getState().messages, "level")?.value).toBe(42.5);
-    applyRemoteEvent({ op: "clear", ids: [3] });
-    expect(messageByName(useRemoteSession.getState().messages, "level")).toBeUndefined();
-    expect(messageByName(useRemoteSession.getState().messages, "lamp")?.value).toBe(false);
-    applyRemoteEvent({ op: "clear", ids: [] });
-    expect(useRemoteSession.getState().messages).toEqual({});
+  it("tracks program messages by id and finds them by name, per device", async () => {
+    const { applyRemoteEvent, messageByName, remoteOf, useRemoteSession } = await import("../src/remote/session");
+    const msgs = (k: string) => remoteOf(useRemoteSession.getState(), k).messages;
+    applyRemoteEvent("A", { op: "define", defs: [{ id: 3, type: RemoteType.Float, name: "level" }, { id: 4, type: RemoteType.Bool, name: "lamp" }] });
+    expect(messageByName(msgs("A"), "level")?.value).toBe(0);
+    applyRemoteEvent("A", { op: "set", values: [{ id: 3, value: 42.5 }, { id: 9, value: 1 }] });
+    expect(messageByName(msgs("A"), "level")?.value).toBe(42.5);
+    expect(msgs("B")).toEqual({}); // another device's table is separate
+    applyRemoteEvent("A", { op: "clear", ids: [3] });
+    expect(messageByName(msgs("A"), "level")).toBeUndefined();
+    expect(messageByName(msgs("A"), "lamp")?.value).toBe(false);
+    applyRemoteEvent("A", { op: "clear", ids: [] });
+    expect(msgs("A")).toEqual({});
   });
 
   it("moves a control the program set (same id space as messages)", async () => {
-    const { useApp } = await import("../src/state/store");
-    const { applyRemoteEvent, startRemoteSession, useRemoteSession } = await import("../src/remote/session");
+    const { useApp, EMPTY_LIVE } = await import("../src/state/store");
+    const { applyRemoteEvent, remoteOf, startRemoteSession, useRemoteSession } = await import("../src/remote/session");
     const l = layout("slider", "display");
-    const device = {
-      supportsRemote: true,
-      remoteClear: async () => {},
-      remoteDefine: async () => {},
-      remoteSet: async () => {},
+    const handle = {
+      identity: { friendlyName: "R", chipId: "R", transportName: "x", model: { name: "", version: "", fw: "" } },
+      remote: { clear: async () => {}, define: async () => {}, set: async () => {} },
     };
     const prev = useApp.getState();
+    const session = { key: "R", handle, kind: "mock", friendlyName: "R", running: false, busy: false, live: EMPTY_LIVE, latestFw: null, transfer: null, transferCancel: false, transferController: null };
     useApp.setState({
-      device: device as never,
-      mfp: { ...prev.mfp, files: [{ id: "r", name: DEFAULT_REMOTE_FILE, content: serializeLayout(l) }] } as never,
+      devices: { R: session as never }, deviceOrder: ["R"],
+      mfp: { ...prev.mfp, targets: [], files: [{ id: "r", name: DEFAULT_REMOTE_FILE, content: serializeLayout(l) }] } as never,
     });
+    const phase = () => remoteOf(useRemoteSession.getState(), "R").phase;
     try {
       startRemoteSession();
-      useApp.setState({ running: true }); // program seen running → attach
-      for (let i = 0; i < 5 && useRemoteSession.getState().phase !== "running"; i++) await new Promise((r) => setTimeout(r, 0));
-      expect(useRemoteSession.getState().phase).toBe("running");
-      expect(useRemoteSession.getState().values.speed).toBe(0);
-      applyRemoteEvent({ op: "define", defs: [{ id: 1, type: RemoteType.Float, name: "value" }] });
-      applyRemoteEvent({ op: "set", values: [{ id: 0, value: 55 }, { id: 1, value: 2.5 }] });
-      expect(useRemoteSession.getState().values.speed).toBe(55);
-      expect(useRemoteSession.getState().messages[1]?.value).toBe(2.5);
+      useApp.getState().setRunning("R", true); // program seen running → attach
+      for (let i = 0; i < 5 && phase() !== "running"; i++) await new Promise((r) => setTimeout(r, 0));
+      expect(phase()).toBe("running");
+      expect(remoteOf(useRemoteSession.getState(), "R").values.speed).toBe(0);
+      applyRemoteEvent("R", { op: "define", defs: [{ id: 1, type: RemoteType.Float, name: "value" }] });
+      applyRemoteEvent("R", { op: "set", values: [{ id: 0, value: 55 }, { id: 1, value: 2.5 }] });
+      expect(remoteOf(useRemoteSession.getState(), "R").values.speed).toBe(55);
+      expect(remoteOf(useRemoteSession.getState(), "R").messages[1]?.value).toBe(2.5);
+      useApp.getState().setRunning("R", false);
+      expect(phase()).toBe("idle");
     } finally {
-      useApp.setState({ running: false, device: null, mfp: prev.mfp });
+      useApp.setState({ devices: {}, deviceOrder: [], mfp: prev.mfp });
     }
-    expect(useRemoteSession.getState().phase).toBe("idle");
+  });
+
+  it("gives each device only the controllers bound to its role", async () => {
+    const { layoutAppliesTo } = await import("../src/remote/layout");
+    expect(layoutAppliesTo({}, [])).toBe(true);
+    expect(layoutAppliesTo({ roles: [] }, ["r1"])).toBe(true);
+    expect(layoutAppliesTo({ roles: ["r1"] }, ["r1"])).toBe(true);
+    expect(layoutAppliesTo({ roles: ["r1"] }, ["r2"])).toBe(false);
+    expect(layoutAppliesTo({ roles: ["r1"] }, [])).toBe(false);
   });
 });

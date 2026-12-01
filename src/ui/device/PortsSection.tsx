@@ -1,14 +1,14 @@
-import { useApp } from "../../state/store";
+import type { LiveState } from "../../state/store";
+import type { BoardProfile } from "../../device/boards";
 import { usePalette } from "../theme";
 import { deviceColors, deviceName, portColor } from "./deviceInfo";
 import { PanelSection } from "./PanelSection";
 
 /** Each port: attached device and its current value(s). */
-export function PortsSection() {
+export function PortsSection({ live, profile }: { live: LiveState; profile: BoardProfile | null }) {
   const c = deviceColors(usePalette());
-  const sensorValues = useApp((s) => s.sensorValues);
-  const deviceType = useApp((s) => s.deviceType);
-  const ports = useApp((s) => s.deviceHandle?.profile?.ports) ?? [];
+  const { sensorValues, portTypes: deviceType } = live;
+  const ports = profile?.ports ?? [];
   return (
     <PanelSection title="Ports" titleGap={8} last>
       {ports.map(({ name }) => {

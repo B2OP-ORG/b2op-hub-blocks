@@ -1,8 +1,8 @@
-import type { DeviceSlice } from "./deviceSlice";
+import type { DevicesSlice } from "./devicesSlice";
 import type { FilesSlice } from "./filesSlice";
 import type { ProjectsSlice } from "./projectsSlice";
 import type { SettingsSlice } from "./settingsSlice";
-import type { TransferSlice } from "./transferSlice";
+import type { TargetsSlice } from "./targetsSlice";
 import type { UiSlice } from "./uiSlice";
 
 export type { NewFileInput } from "../../project/ops";
@@ -18,12 +18,12 @@ export interface ExtraTab {
 
 export const EXAMPLE_PREVIEW_ID = "example:preview";
 
-export type ConnectionState = "disconnected" | "connecting" | "connected" | "error";
-
 export interface ConsoleEntry {
   ts: number;
   text: string;
   kind: "out" | "err" | "info";
+  /** Device the line came from / is about (none: editor messages). */
+  deviceKey?: string;
 }
 
 export interface TransferState {
@@ -36,4 +36,4 @@ export interface TransferState {
   fileCount?: number;
 }
 
-export type AppState = ProjectsSlice & FilesSlice & DeviceSlice & TransferSlice & UiSlice & SettingsSlice;
+export type AppState = ProjectsSlice & FilesSlice & DevicesSlice & TargetsSlice & UiSlice & SettingsSlice;

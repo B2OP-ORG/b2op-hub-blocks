@@ -1,7 +1,9 @@
-// Remote controller run mode. Follows the hub's program state: whenever a
-// program runs, every controller of the project is live; when it ends, the
-// controllers go back to edit mode. Lives outside React so values keep
-// streaming while the user looks at other tabs.
+// Remote controller run mode, one session per device. Follows each device's
+// program state: whenever a program runs, the project's controllers that apply
+// to that device (layouts bound to its role, or to every device) are live for
+// it; when it ends, they go back to edit mode. Each device has its own control
+// values and program messages. Lives outside React so values keep streaming
+// while the user looks at other tabs.
 //
 // Controls and program messages share one id space on the hub. The program
 // may set a control (remote.send with the control's id): the hub sends that
@@ -21,28 +23,47 @@
 
 import { create } from "zustand";
 import { useApp } from "../state/store";
-import { isReloading, setBeforeRunHook, setReloadEndHook } from "../run/deviceSync";
+import { isReloading, lastRunOf, setBeforeRunHook, setReloadEndHook, type RunTarget } from "../run/deviceSync";
+import { rolesOf } from "../run/runPlan";
 import { remoteDefault, type RemoteEvent, type RemoteType, type RemoteValue } from "../device/protocol";
-import { initialValue, isRemoteFile, symbolConflicts, tryParseLayout, widgetSymbols, type RemoteSymbol } from "./layout";
+import { initialValue, isRemoteFile, layoutAppliesTo, symbolConflicts, tryParseLayout, widgetSymbols, type RemoteSymbol } from "./layout";
 
 export const REFRESH_MS = 250;
 
 export interface ProgramMessage { name: string; type: RemoteType; value: RemoteValue; }
 
-interface SessionState {
+export interface DeviceRemote {
   /** idle = edit mode; otherwise a program runs and the controllers are live. */
   phase: "idle" | "starting" | "running";
   /** Control name → current value. */
   values: Record<string, RemoteValue>;
   /** Program messages from the hub by message id (shown by indicators, matched by name). */
   messages: Record<number, ProgramMessage>;
+  /** Layout files live for this device. */
+  layouts: string[];
 }
 
-export const useRemoteSession = create<SessionState>(() => ({
-  phase: "idle",
-  values: {},
-  messages: {},
-}));
+interface SessionState {
+  /** Device key → its remote session (absent = idle, no messages). */
+  devices: Record<string, DeviceRemote>;
+}
+
+const IDLE: DeviceRemote = { phase: "idle", values: {}, messages: {}, layouts: [] };
+
+export const useRemoteSession = create<SessionState>(() => ({ devices: {} }));
+
+/** A device's remote session (idle when it has none). */
+export function remoteOf(s: SessionState, key: string): DeviceRemote {
+  return s.devices[key] ?? IDLE;
+}
+
+function patchRemote(key: string, fn: (d: DeviceRemote) => Partial<DeviceRemote> | null): void {
+  useRemoteSession.setState((s) => {
+    const cur = s.devices[key] ?? IDLE;
+    const p = fn(cur);
+    return p ? { devices: { ...s.devices, [key]: { ...cur, ...p } } } : s;
+  });
+}
 
 /** Value of the program message called `name`, if the program sent one. */
 export function messageByName(messages: Record<number, ProgramMessage>, name: string): ProgramMessage | undefined {
@@ -50,25 +71,49 @@ export function messageByName(messages: Record<number, ProgramMessage>, name: st
   return undefined;
 }
 
+// ── Per-device runtime ───────────────────────────────────────────────────────
+
+interface Runtime {
+  controls: Map<string, RemoteSymbol>;
+  pending: Set<string>;
+  frame: number | null;
+  refresh: ReturnType<typeof setInterval> | null;
+  /** Bumped by every start / end, so a slow start that was overtaken drops its result. */
+  generation: number;
+  /** The before-run hook already set up (or skipped) this run: don't attach late. */
+  prepared: boolean;
+}
+
+const runtimes = new Map<string, Runtime>();
+
+function rt(key: string): Runtime {
+  let r = runtimes.get(key);
+  if (!r) {
+    r = { controls: new Map(), pending: new Set(), frame: null, refresh: null, generation: 0, prepared: false };
+    runtimes.set(key, r);
+  }
+  return r;
+}
+
 // ── Program messages + program-set controls (hub → host) ─────────────────────
 
-/** Live control (run mode) with protocol id `id`. */
-function controlById(id: number): RemoteSymbol | undefined {
-  if (useRemoteSession.getState().phase === "idle") return undefined;
-  for (const c of controls.values()) if (c.id === id) return c;
+/** Live control (run mode) with protocol id `id` on a device. */
+function controlById(key: string, id: number): RemoteSymbol | undefined {
+  if (remoteOf(useRemoteSession.getState(), key).phase === "idle") return undefined;
+  for (const c of rt(key).controls.values()) if (c.id === id) return c;
   return undefined;
 }
 
-/** Sink for DeviceClient.setRemoteSink(): keep the message table (and program-set controls) in sync. */
-export function applyRemoteEvent(ev: RemoteEvent): void {
-  useRemoteSession.setState((s) => {
+/** Remote events of one device: keep its message table (and program-set controls) in sync. */
+export function applyRemoteEvent(key: string, ev: RemoteEvent): void {
+  patchRemote(key, (s) => {
     const messages = { ...s.messages };
     if (ev.op === "define") {
       for (const d of ev.defs) messages[d.id] = { name: d.name, type: d.type, value: remoteDefault(d.type) };
     } else if (ev.op === "set") {
       let values: Record<string, RemoteValue> | null = null;
       for (const v of ev.values) {
-        const c = controlById(v.id);
+        const c = controlById(key, v.id);
         if (c) (values ??= { ...s.values })[c.name] = v.value;
         else if (messages[v.id]) messages[v.id] = { ...messages[v.id], value: v.value };
       }
@@ -84,15 +129,13 @@ export function applyRemoteEvent(ev: RemoteEvent): void {
 
 // ── Run mode ─────────────────────────────────────────────────────────────────
 
-let controls = new Map<string, RemoteSymbol>();
-const pending = new Set<string>();
-let frame: number | null = null;
-let refresh: ReturnType<typeof setInterval> | null = null;
-/** Bumped by every start / end, so a slow start that was overtaken drops its result. */
-let generation = 0;
+function remoteFacet(key: string) {
+  return useApp.getState().devices[key]?.handle.remote;
+}
 
-function entriesFor(names: Iterable<string>) {
-  const values = useRemoteSession.getState().values;
+function entriesFor(key: string, names: Iterable<string>) {
+  const values = remoteOf(useRemoteSession.getState(), key).values;
+  const controls = rt(key).controls;
   const out = [];
   for (const n of names) {
     const s = controls.get(n);
@@ -101,55 +144,76 @@ function entriesFor(names: Iterable<string>) {
   return out;
 }
 
-function send(names: Iterable<string>): void {
-  const device = useApp.getState().device;
-  const entries = entriesFor(names);
-  if (!device || !entries.length) return;
-  device.remoteSet(entries).catch((e) => console.warn("[remote] SET failed", e));
+function send(key: string, names: Iterable<string>): void {
+  const remote = remoteFacet(key);
+  const entries = entriesFor(key, names);
+  if (!remote || !entries.length) return;
+  remote.set(entries).catch((e) => console.warn("[remote] SET failed", e));
 }
 
-function flush(): void {
-  if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
-  if (!pending.size) return;
-  const names = [...pending];
-  pending.clear();
-  send(names);
+function flush(key: string): void {
+  const r = rt(key);
+  if (r.frame !== null) { cancelAnimationFrame(r.frame); r.frame = null; }
+  if (!r.pending.size) return;
+  const names = [...r.pending];
+  r.pending.clear();
+  send(key, names);
 }
 
 /**
- * Set a control's value in run mode. `merge` (sliders, joysticks) sends once
- * per animation frame; otherwise it goes out now (a button press + release in
- * the same frame must both reach the hub).
+ * Set a control's value on a device in run mode. `merge` (sliders, joysticks)
+ * sends once per animation frame; otherwise it goes out now (a button press +
+ * release in the same frame must both reach the hub).
  */
-export function setControl(name: string, value: RemoteValue, merge = false): void {
-  const s = useRemoteSession.getState();
+export function setControl(key: string, name: string, value: RemoteValue, merge = false): void {
+  const s = remoteOf(useRemoteSession.getState(), key);
   if (s.phase === "idle") return;
   if (s.values[name] === value) return;
-  useRemoteSession.setState({ values: { ...s.values, [name]: value } });
+  patchRemote(key, (d) => ({ values: { ...d.values, [name]: value } }));
   if (s.phase !== "running") return; // start values go out with the DEFINE
-  pending.add(name);
-  if (!merge) flush();
-  else if (frame === null) frame = requestAnimationFrame(() => { frame = null; flush(); });
+  const r = rt(key);
+  r.pending.add(name);
+  if (!merge) flush(key);
+  else if (r.frame === null) r.frame = requestAnimationFrame(() => { r.frame = null; flush(key); });
 }
 
-function stopTimers(): void {
-  if (frame !== null) cancelAnimationFrame(frame);
-  frame = null;
-  pending.clear();
-  if (refresh !== null) clearInterval(refresh);
-  refresh = null;
+function stopTimers(key: string): void {
+  const r = rt(key);
+  if (r.frame !== null) cancelAnimationFrame(r.frame);
+  r.frame = null;
+  r.pending.clear();
+  if (r.refresh !== null) clearInterval(r.refresh);
+  r.refresh = null;
 }
 
-/** The project's controls and their start values. Throws with a user-facing message on duplicate names / ids. */
-function projectControls(): { syms: RemoteSymbol[]; values: Record<string, RemoteValue> } {
-  const syms: RemoteSymbol[] = [];
-  const values: Record<string, RemoteValue> = {};
+/** Roles a device plays in the active project for this run. */
+function deviceRoles(key: string, target?: RunTarget): string[] {
+  const projectId = useApp.getState().mfp.id;
+  const t = target ?? lastRunOf(key);
+  if (t?.kind === "entry" && t.projectId === projectId && t.roleId) return [t.roleId];
+  return rolesOf(projectId, key);
+}
+
+/** Layout files of the active project that apply to a device. */
+function layoutsFor(key: string, target?: RunTarget): { name: string; layout: NonNullable<ReturnType<typeof tryParseLayout>> }[] {
+  const roles = deviceRoles(key, target);
+  const out = [];
   for (const f of useApp.getState().mfp.files) {
     if (!isRemoteFile(f.name)) continue;
     const layout = tryParseLayout(f.content);
-    if (!layout) continue;
+    if (layout && layoutAppliesTo(layout, roles)) out.push({ name: f.name, layout });
+  }
+  return out;
+}
+
+/** The controls a device gets and their start values. Throws with a user-facing message on duplicate names / ids. */
+function deviceControls(key: string, target?: RunTarget): { syms: RemoteSymbol[]; values: Record<string, RemoteValue>; layouts: string[] } {
+  const syms: RemoteSymbol[] = [];
+  const values: Record<string, RemoteValue> = {};
+  const layouts = layoutsFor(key, target);
+  for (const { name, layout } of layouts) {
     for (const w of layout.widgets) {
-      for (const s of widgetSymbols(w, f.name)) {
+      for (const s of widgetSymbols(w, name)) {
         syms.push(s);
         if (s.role === "control") values[s.name] = initialValue(s, w);
       }
@@ -157,76 +221,75 @@ function projectControls(): { syms: RemoteSymbol[]; values: Record<string, Remot
   }
   const conflicts = symbolConflicts(syms);
   if (conflicts.names.size || conflicts.ids.size) {
-    throw new Error("Two remote controller widgets use the same name or id. Open the controller, select the widgets marked in red and change them.");
+    throw new Error("Two remote controller widgets for the same hub use the same name or id. Open the controllers, select the widgets marked in red and change them.");
   }
-  return { syms: syms.filter((s) => s.role === "control"), values };
-}
-
-/** Whether the project has a remote controller layout (otherwise nothing is set up). */
-function hasLayouts(): boolean {
-  return useApp.getState().mfp.files.some((f) => isRemoteFile(f.name));
+  return { syms: syms.filter((s) => s.role === "control"), values, layouts: layouts.map((l) => l.name) };
 }
 
 /**
- * DEFINE the project's controls and SET their start values (phase "starting").
+ * DEFINE a device's controls and SET their start values (phase "starting").
  * Resolves to false when there is nothing to set up or this start was overtaken.
  */
-async function define(): Promise<boolean> {
-  const device = useApp.getState().device;
-  if (!device || !hasLayouts()) { toIdle(); return false; }
-  if (!device.supportsRemote) {
-    toIdle();
-    useApp.getState().appendConsole("info", "[remote controller: needs hub firmware with protocol 1.2 or newer]\n");
+async function define(key: string, target?: RunTarget): Promise<boolean> {
+  const st = useApp.getState();
+  const device = st.devices[key];
+  if (!device || layoutsFor(key, target).length === 0) { toIdle(key); return false; }
+  const remote = device.handle.remote;
+  if (!remote) {
+    toIdle(key);
+    st.appendConsole("info", "[remote controller: needs hub firmware with protocol 1.2 or newer]\n", key);
     return false;
   }
-  let syms: RemoteSymbol[], values: Record<string, RemoteValue>;
+  let syms: RemoteSymbol[], values: Record<string, RemoteValue>, layouts: string[];
   try {
-    ({ syms, values } = projectControls());
+    ({ syms, values, layouts } = deviceControls(key, target));
   } catch (e) {
-    toIdle();
+    toIdle(key);
     throw e;
   }
   // Reload: controls that still exist with the same kind of value keep it.
-  if (isReloading()) {
-    const prev = useRemoteSession.getState().values;
+  if (isReloading(key)) {
+    const prev = remoteOf(useRemoteSession.getState(), key).values;
     for (const name of Object.keys(values)) {
       if (name in prev && typeof prev[name] === typeof values[name]) values[name] = prev[name];
     }
   }
-  const gen = ++generation;
-  stopTimers();
-  controls = new Map(syms.map((s) => [s.name, s]));
-  useRemoteSession.setState({ phase: "starting", values });
+  const r = rt(key);
+  const gen = ++r.generation;
+  stopTimers(key);
+  r.controls = new Map(syms.map((s) => [s.name, s]));
+  patchRemote(key, () => ({ phase: "starting", values, layouts }));
   try {
-    await device.remoteClear();
+    await remote.clear();
     if (syms.length) {
-      await device.remoteDefine(syms.map((s) => ({ id: s.id, type: s.type, name: s.name })));
-      await device.remoteSet(entriesFor(controls.keys()), { ack: true });
+      await remote.define(syms.map((s) => ({ id: s.id, type: s.type, name: s.name })));
+      await remote.set(entriesFor(key, r.controls.keys()), { ack: true });
     }
   } catch (e) {
-    if (gen === generation) {
-      ++generation;
-      useRemoteSession.setState({ phase: "idle" });
+    if (gen === r.generation) {
+      ++r.generation;
+      patchRemote(key, () => ({ phase: "idle" }));
     }
     throw e;
   }
-  return gen === generation;
+  return gen === r.generation;
 }
 
 /** The program is running: send everything changed while starting, then refresh periodically. */
-function stream(): void {
-  if (useRemoteSession.getState().phase !== "starting") return;
-  useRemoteSession.setState({ phase: "running" });
-  send(controls.keys());
-  refresh = setInterval(() => send(controls.keys()), REFRESH_MS);
+function stream(key: string): void {
+  if (remoteOf(useRemoteSession.getState(), key).phase !== "starting") return;
+  patchRemote(key, () => ({ phase: "running" }));
+  const r = rt(key);
+  send(key, r.controls.keys());
+  r.refresh = setInterval(() => send(key, r.controls.keys()), REFRESH_MS);
 }
 
 /** Drop a session that never got going (nothing to set up, or a reload whose restart failed). */
-function toIdle(): void {
-  if (useRemoteSession.getState().phase === "idle") return;
-  ++generation;
-  stopTimers();
-  useRemoteSession.setState({ phase: "idle" });
+function toIdle(key: string): void {
+  if (remoteOf(useRemoteSession.getState(), key).phase === "idle") return;
+  ++rt(key).generation;
+  stopTimers(key);
+  patchRemote(key, () => ({ phase: "idle" }));
 }
 
 /**
@@ -234,66 +297,83 @@ function toIdle(): void {
  * the session waits in "starting" for the restart instead (values kept,
  * control changes go out with the next DEFINE).
  */
-function ended(reason: string): void {
-  ++generation;
-  if (useRemoteSession.getState().phase === "idle") return;
-  stopTimers();
-  const device = useApp.getState().device;
-  if (device) device.remoteClear().catch(() => { /* hub gone or busy: values reset on disconnect anyway */ });
-  if (device && isReloading()) {
-    useRemoteSession.setState({ phase: "starting" });
+function ended(key: string, reason: string): void {
+  ++rt(key).generation;
+  if (remoteOf(useRemoteSession.getState(), key).phase === "idle") return;
+  stopTimers(key);
+  const remote = remoteFacet(key);
+  if (remote) remote.clear().catch(() => { /* hub gone or busy: values reset on disconnect anyway */ });
+  if (remote && isReloading(key)) {
+    patchRemote(key, () => ({ phase: "starting" }));
     return;
   }
-  useRemoteSession.setState({ phase: "idle" });
-  useApp.getState().appendConsole("info", `[remote controller: ${reason}]\n`);
+  patchRemote(key, () => ({ phase: "idle" }));
+  useApp.getState().appendConsole("info", `[remote controller: ${reason}]\n`, key);
+}
+
+/** The device disconnected: end its session and drop its state. */
+export function remoteDeviceGone(key: string): void {
+  ended(key, "hub disconnected");
+  stopTimers(key);
+  runtimes.delete(key);
+  useRemoteSession.setState((s) => {
+    if (!s.devices[key]) return s;
+    const devices = { ...s.devices };
+    delete devices[key];
+    return { devices };
+  });
 }
 
 /** A program was seen running that the editor didn't set up (hub menu, running on connect). */
-async function attachLate(): Promise<void> {
+async function attachLate(key: string): Promise<void> {
   try {
-    if (await define() && useApp.getState().running) stream();
+    if (await define(key) && useApp.getState().devices[key]?.running) stream(key);
   } catch (e) {
-    useApp.getState().appendConsole("err", `[remote controller: ${(e as Error).message}]\n`);
+    useApp.getState().appendConsole("err", `[remote controller: ${(e as Error).message}]\n`, key);
   }
 }
 
 let started = false;
-/** The before-run hook already set up (or skipped) this run: don't attach late. */
-let prepared = false;
 
-/** Follow the hub's program state. Idempotent. */
+/** Follow every device's program state. Idempotent. */
 export function startRemoteSession(): void {
   if (started) return;
   started = true;
-  // Before the editor runs a program: set up the controls (errors abort the run).
-  setBeforeRunHook(async () => {
-    prepared = false;
-    await define();
-    prepared = true;
+  // Before the editor runs a program: set up that device's controls (errors abort its run).
+  setBeforeRunHook(async (key, target) => {
+    const r = rt(key);
+    r.prepared = false;
+    await define(key, target);
+    r.prepared = true;
   });
   // A reload that didn't start the program again: now it's really over.
-  setReloadEndHook(() => {
-    if (useRemoteSession.getState().phase !== "idle" && !useApp.getState().running) ended("program ended");
+  setReloadEndHook((key) => {
+    if (remoteOf(useRemoteSession.getState(), key).phase !== "idle" && !useApp.getState().devices[key]?.running) ended(key, "program ended");
   });
   const unsub = useApp.subscribe((s, prev) => {
-    if (!s.device && prev.device) { ended("hub disconnected"); return; }
-    if (s.running === prev.running) return;
-    if (!s.running) { prepared = false; ended("program ended"); return; }
-    const wasPrepared = prepared;
-    prepared = false;
-    const phase = useRemoteSession.getState().phase;
-    if (phase === "starting") stream();
-    else if (phase === "idle" && !wasPrepared) void attachLate();
+    if (s.devices === prev.devices) return;
+    for (const key of Object.keys(s.devices)) {
+      const now = s.devices[key].running;
+      const before = prev.devices[key]?.running ?? false;
+      if (now === before) continue;
+      const r = rt(key);
+      if (!now) { r.prepared = false; ended(key, "program ended"); continue; }
+      const wasPrepared = r.prepared;
+      r.prepared = false;
+      const phase = remoteOf(useRemoteSession.getState(), key).phase;
+      if (phase === "starting") stream(key);
+      else if (phase === "idle" && !wasPrepared) void attachLate(key);
+    }
   });
   // Dev hot reload replaces this module: the old copy must stop following the
-  // hub, or it keeps streaming its own (start) values next to the new one's.
+  // hubs, or it keeps streaming its own (start) values next to the new one's.
   import.meta.hot?.dispose(() => {
     unsub();
-    stopTimers();
-    ++generation;
+    for (const [key, r] of runtimes) { stopTimers(key); ++r.generation; }
     setBeforeRunHook(null);
     setReloadEndHook(null);
   });
-  // A program already running (hot reload mid-run): take it over.
-  if (useApp.getState().running) void attachLate();
+  // Programs already running (hot reload mid-run): take them over.
+  const st = useApp.getState();
+  for (const key of st.deviceOrder) if (st.devices[key]?.running) void attachLate(key);
 }

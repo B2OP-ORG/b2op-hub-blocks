@@ -4,16 +4,16 @@ import { GroupTitle, Note, Row, Toggle } from "./settingsFields";
 export function DeviceSection() {
   const settings = useApp((s) => s.editorSettings);
   const update = useApp((s) => s.updateEditorSettings);
-  const device = useApp((s) => s.device);
   return (
     <>
       <GroupTitle>Uploads</GroupTitle>
       <Note>
         Projects upload to <code>/sd/&lt;project-name&gt;/</code> on the hub. Upload and Run only send files that changed since the last upload
-        (right-click Upload for "Upload all"). Run starts the project's <code>main.py</code>.
+        (right-click Upload for "Upload all"). Run starts the project's <code>main.py</code> on the active hub, or every role of a
+        multi-hub project on its own hub (Run ▾ → Configure roles).
       </Note>
       <GroupTitle>File system access</GroupTitle>
-      <Row label="Allow access outside /sd/" help={<>Lets the SD card tab browse and upload to <code>/</code>.</>}>
+      <Row label="Allow access outside /sd/" help={<>Lets the Inspector's Files section browse and upload to <code>/</code>.</>}>
         <Toggle label="Allow root filesystem access" checked={settings.allowRoot} onChange={(v) => update({ allowRoot: v })} />
       </Row>
       <GroupTitle>Debugging</GroupTitle>
@@ -23,7 +23,11 @@ export function DeviceSection() {
           checked={settings.bleEchoOverUsb}
           onChange={(v) => {
             update({ bleEchoOverUsb: v });
-            device?.setBleEcho(v).catch(() => { /* not connected over USB / old firmware */ });
+            // Every USB-connected hub that supports it.
+            const st = useApp.getState();
+            for (const k of st.deviceOrder) {
+              st.devices[k]?.handle.echo?.set(v).catch(() => { /* old firmware / link gone */ });
+            }
           }}
         />
       </Row>

@@ -1,5 +1,5 @@
 import type { StateCreator } from "zustand";
-import { fileToProject, newBlocksProject, withBlocksHeader, type AssetRef, type FileMode, type ProjectFile, type ProjectSettings } from "../../project/format";
+import { fileToProject, newBlocksProject, withBlocksHeader, type AssetRef, type FileMode, type ProjectFile, type ProjectSettings, type ProjectTarget } from "../../project/format";
 import { deriveProject, mergeFiles, pathTaken, touch, withFolders } from "../../project/ops";
 import { isWithin, normalizeRelPath, relJoin, uniqueName } from "../../project/paths";
 import { projectHelpers, reorder } from "./helpers";
@@ -31,6 +31,20 @@ export interface FilesSlice {
   // ── Blocks content update (workspace + generated python together) ────────
   setBlocksContent: (workspace: unknown, python: string) => void;
   updateSettings: (patch: Partial<ProjectSettings>) => void;
+  /** Replace the active project's roles. */
+  setTargets: (targets: ProjectTarget[]) => void;
+}
+
+/** Roles follow their entry file when it is renamed / moved. */
+function retarget(targets: ProjectTarget[], move: (path: string) => string): ProjectTarget[] {
+  let changed = false;
+  const out = targets.map((t) => {
+    const entry = move(t.entry);
+    if (entry === t.entry) return t;
+    changed = true;
+    return { ...t, entry };
+  });
+  return changed ? out : targets;
 }
 
 export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set, get) => {
@@ -85,7 +99,8 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
       if (path === file.name) return null;
       if (pathTaken(s.mfp, path, id)) return `"${path}" already exists.`;
       const files = s.mfp.files.map((f) => (f.id === id ? { ...f, name: path } : f));
-      setActiveFiles(touch(s.mfp, { files, folders: withFolders(s.mfp.folders, [path]) }));
+      const targets = retarget(s.mfp.targets, (e) => (e === file.name ? path : e));
+      setActiveFiles(touch(s.mfp, { files, folders: withFolders(s.mfp.folders, [path]), targets }));
       return null;
     },
 
@@ -142,7 +157,7 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
       const move = (p: string) => (isWithin(p, oldPath) ? to + p.slice(oldPath.length) : p);
       const files = s.mfp.files.map((f) => ({ ...f, name: move(f.name) }));
       const folders = withFolders([...s.mfp.folders.map(move), to], files.map((f) => f.name));
-      setActiveFiles(touch(s.mfp, { files, folders }));
+      setActiveFiles(touch(s.mfp, { files, folders, targets: retarget(s.mfp.targets, move) }));
       return null;
     },
 
@@ -179,6 +194,11 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
     updateSettings: (patch) => {
       const s = get();
       setActiveFiles(touch(s.mfp, { settings: { ...s.mfp.settings, ...patch } }));
+    },
+
+    setTargets: (targets) => {
+      const s = get();
+      setActiveFiles(touch(s.mfp, { targets }));
     },
   };
 };

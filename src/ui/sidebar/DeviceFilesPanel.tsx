@@ -16,22 +16,23 @@ import { EmptyNote } from "../components/EmptyNote";
 import { IconButton } from "../components/IconButton";
 import { InlineInput } from "../components/InlineInput";
 import { ListRow, RowLabel } from "../components/ListRow";
-import { PanelHeader } from "../components/PanelHeader";
 import { useInlineRename } from "../hooks/useInlineRename";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { DeviceFileIcon } from "./FileIcon";
 import { fileKindByName } from "./fileKind";
 import { useDeviceFiles } from "./useDeviceFiles";
 
-export function DeviceFilesTab({ active }: { active: boolean }) {
+/** SD card browser of one device (Inspector → Files). */
+export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | null; active: boolean }) {
   const p = usePalette();
-  const device = useApp((s) => s.device);
-  const running = useApp((s) => s.running);
+  const device = useApp((s) => (deviceKey ? s.devices[deviceKey]?.handle.files : undefined));
+  const running = useApp((s) => (deviceKey ? !!s.devices[deviceKey]?.running : false));
   const allowRoot = useApp((s) => s.editorSettings.allowRoot);
   const projectId = useApp((s) => s.mfp.id);
   const projectTitle = useApp((s) => s.mfp.title);
   const appendConsole = useApp((s) => s.appendConsole);
-  const { cwd, setCwd, entries, loading, error, busy, refresh, op, minRoot } = useDeviceFiles(active);
+  const { cwd, setCwd, entries, loading, error, busy, refresh, op, minRoot } = useDeviceFiles(deviceKey, active);
+  const key = deviceKey ?? "";
 
   const rename = useInlineRename<{ name: string; value: string }>((r, value) => {
     if (!device || value === r.name) return;
@@ -57,7 +58,7 @@ export function DeviceFilesTab({ active }: { active: boolean }) {
   };
 
   const download = (name: string) => op("download", async () => {
-    const bytes = await readDeviceFile(devJoin(cwd, name));
+    const bytes = await readDeviceFile(key, devJoin(cwd, name));
     downloadBytes(bytes, name);
   }, false);
 
@@ -73,11 +74,11 @@ export function DeviceFilesTab({ active }: { active: boolean }) {
           i++;
           const path = devJoin(cwd, file.name);
           const bytes = new Uint8Array(await file.arrayBuffer());
-          await uploadWithProgress(device, path, bytes, `Uploading ${file.name}…`, { allowRoot, fileIndex: i, fileCount: files.length, startedAt });
-          appendConsole("info", `[upload → ${path} (${bytes.length}B)]\n`);
+          await uploadWithProgress(key, path, bytes, `Uploading ${file.name}…`, { allowRoot, fileIndex: i, fileCount: files.length, startedAt });
+          appendConsole("info", `[upload → ${path} (${bytes.length}B)]\n`, key);
         }
       } finally {
-        useApp.getState().setTransfer(null);
+        useApp.getState().setTransfer(key, null);
       }
     });
   };
@@ -102,7 +103,7 @@ export function DeviceFilesTab({ active }: { active: boolean }) {
   const backgroundItems: MenuItem[] = [
     { label: "Upload files from computer…", icon: <Upload size={13} />, disabled, hint, onSelect: uploadFromComputer },
     { label: "New folder…", icon: <FolderPlus size={13} />, disabled, hint, onSelect: newFolder },
-    { label: "Load this folder as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", () => loadDeviceDirAsProject(cwd), false) },
+    { label: "Load this folder as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", () => loadDeviceDirAsProject(key, cwd), false) },
     "separator",
     { label: "Refresh", icon: <RefreshCw size={13} />, disabled: !device || busy, onSelect: () => void refresh() },
   ];
@@ -120,14 +121,14 @@ export function DeviceFilesTab({ active }: { active: boolean }) {
     if (e.isDir) {
       openContextMenu(ev, [
         { label: "Open", icon: <Folder size={13} />, onSelect: () => setCwd(path) },
-        { label: "Load as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", () => loadDeviceDirAsProject(path), false) },
+        { label: "Load as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", () => loadDeviceDirAsProject(key, path), false) },
         ...common,
       ]);
     } else {
       openContextMenu(ev, [
-        { label: `Load into "${projectTitle}"`, icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("load file", () => loadDeviceFileIntoProject(path, projectId), false) },
-        { label: "Load into project…", icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("load file", () => loadDeviceFileIntoPickedProject(path), false) },
-        { label: "Run", icon: <Play size={13} />, disabled, hint, onSelect: () => runDevicePath(path) },
+        { label: `Load into "${projectTitle}"`, icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("load file", () => loadDeviceFileIntoProject(key, path, projectId), false) },
+        { label: "Load into project…", icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("load file", () => loadDeviceFileIntoPickedProject(key, path), false) },
+        { label: "Run", icon: <Play size={13} />, disabled, hint, onSelect: () => runDevicePath(key, path) },
         { label: "Download to computer", icon: <Download size={13} />, disabled, hint, onSelect: () => download(e.name) },
         ...common,
       ]);
@@ -135,21 +136,18 @@ export function DeviceFilesTab({ active }: { active: boolean }) {
   };
 
   if (!device) {
-    return (
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-        <PanelHeader title="SD card" />
-        <EmptyNote>Connect a hub to browse its SD card.</EmptyNote>
-      </div>
-    );
+    return <EmptyNote>{deviceKey ? "This device has no file storage." : "Connect a hub to browse its SD card."}</EmptyNote>;
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      <PanelHeader title="SD card">
+      <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "0 6px" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Breadcrumbs cwd={cwd} allowRoot={allowRoot} disabled={busy} onNavigate={setCwd} />
+        </div>
         <IconButton title="Up" disabled={cwd === minRoot || cwd === "/" || busy} onClick={() => setCwd(devParent(cwd))}><ArrowUp size={14} /></IconButton>
         <IconButton title="Refresh" disabled={busy || loading} onClick={() => void refresh()}><RefreshCw size={14} /></IconButton>
-      </PanelHeader>
-      <Breadcrumbs cwd={cwd} allowRoot={allowRoot} disabled={busy} onNavigate={setCwd} />
+      </div>
       {error && <div style={{ padding: "6px 10px", color: p.danger, fontSize: 12, overflowWrap: "anywhere" }}>{error}</div>}
       <div
         style={{ flex: 1, overflowY: "auto", paddingBottom: 24, opacity: busy ? 0.6 : 1 }}
@@ -165,7 +163,7 @@ export function DeviceFilesTab({ active }: { active: boolean }) {
               title={e.isDir ? devJoin(cwd, e.name) : `${devJoin(cwd, e.name)} · ${fileKindByName(e.name).label}`}
               padX={10} gap={6}
               onClick={() => { if (e.isDir) setCwd(devJoin(cwd, e.name)); }}
-              onDoubleClick={() => { if (!e.isDir && !disabled) void op("load file", () => loadDeviceFileIntoProject(devJoin(cwd, e.name), projectId), false); }}
+              onDoubleClick={() => { if (!e.isDir && !disabled) void op("load file", () => loadDeviceFileIntoProject(key, devJoin(cwd, e.name), projectId), false); }}
               onContextMenu={(ev) => entryMenu(ev, e)}
             >
               <DeviceFileIcon name={e.name} isDir={e.isDir} />

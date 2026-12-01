@@ -26,7 +26,7 @@ npm run dev
 
 Open `http://localhost:5173` in Chrome or Edge.
 
-To connect a hub: click **Connect** in the header, then choose **Bluetooth** or **USB**. The hub must be running the B2OP firmware with `main.py` active.
+To connect a hub: open the **Devices** tab in the sidebar, click **Connect**, then choose **Bluetooth** or **USB** (or *Bluetooth: hub by name…* when many hubs are around). The hub must be running the B2OP firmware with `main.py` active. Several hubs can be connected at once; click one to make it the Run target, or give a project roles (Run ▾ → Configure roles) to run different files on different hubs.
 
 ## Build
 

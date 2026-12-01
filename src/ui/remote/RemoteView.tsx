@@ -52,7 +52,8 @@ import {
   parseLayout, projectSymbols, roleOf, serializeLayout, snap, symbolConflicted, symbolConflicts, tryParseLayout, widgetSymbols,
   type RemoteLayout, type Widget, type WidgetKind,
 } from "../../remote/layout";
-import { messageByName, setControl, useRemoteSession } from "../../remote/session";
+import { messageByName, remoteOf, setControl, useRemoteSession } from "../../remote/session";
+import { deviceLabel } from "../../state/store";
 
 const NO_WIDGETS: Widget[] = [];
 /** The remote editor has no outline. */
@@ -61,8 +62,14 @@ const REMOTE_TOOLS: PanelTool[] = ["properties", "palette"];
 export function RemoteView({ file }: { file: ProjectFile }) {
   const p = usePalette();
   const files = useApp((s) => s.mfp.files);
-  const connected = useApp((s) => s.connection === "connected");
-  const session = useRemoteSession();
+  const connected = useApp((s) => s.deviceOrder.length > 0);
+  const remotes = useRemoteSession((s) => s.devices);
+  // Devices this controller is live on; with several, a switcher picks the one shown.
+  const liveKeys = useMemo(() => Object.keys(remotes).filter((k) => remotes[k].phase !== "idle" && remotes[k].layouts.includes(file.name)), [remotes, file.name]);
+  const [viewKey, setViewKey] = useState<string | null>(null);
+  const shownKey = viewKey && liveKeys.includes(viewKey) ? viewKey : (liveKeys[0] ?? null);
+  const session = shownKey ? remoteOf({ devices: remotes }, shownKey) : remoteOf({ devices: {} }, "");
+  const labels = useApp((s) => liveKeys.map((k) => deviceLabel(s, k)).join("\n")).split("\n");
   const live = session.phase !== "idle";
   // Preview: local control values, nothing sent. Run mode takes precedence.
   const [previewValues, setPreviewValues] = useState<Record<string, RemoteValue> | null>(null);
@@ -252,7 +259,8 @@ export function RemoteView({ file }: { file: ProjectFile }) {
         onDelete={() => remove(sel.uid)}
       />
     ) : (
-      <LayoutProperties layout={layout} fileName={file.name} conflicts={layout.widgets.filter(hasConflict).length} />
+      <LayoutProperties layout={layout} fileName={file.name} conflicts={layout.widgets.filter(hasConflict).length}
+        onRolesChange={(roles) => commitEdit(file.id, serializeLayout({ ...layout, roles: roles.length ? roles : undefined }), selected)} />
     ),
     palette: (
       <PalettePanel ref={paletteRef}>
@@ -284,6 +292,13 @@ export function RemoteView({ file }: { file: ProjectFile }) {
           ]}
         />
         <UndoRedoButtons history={history} />
+        {liveKeys.length > 1 && (
+          <ModeToggle
+            value={shownKey}
+            onChange={(k) => setViewKey(k)}
+            options={liveKeys.map((k, i) => ({ value: k, label: labels[i] ?? k, title: `Controls of ${labels[i] ?? k}` }))}
+          />
+        )}
         {c < 1 && <span style={{ color: live ? p.okText : p.dimText, fontSize: 12 }}>{status}</span>}
         <ZoomControls
           percent={zoom * 100}
@@ -315,7 +330,7 @@ export function RemoteView({ file }: { file: ProjectFile }) {
                 indicatorValue={roleOf(w.kind) !== "indicator" ? undefined : preview ? previewIndicatorValue(w) : messageByName(session.messages, w.name)?.value}
                 onChange={(name, value, merge) => {
                   if (preview) setPreviewValues((v) => (v ? { ...v, [name]: value } : v));
-                  else setControl(name, value, merge);
+                  else if (shownKey) setControl(shownKey, name, value, merge);
                 }}
                 onBeginDrag={beginDrag} onDragMove={onDragMove} onDragEnd={endDrag}
               />

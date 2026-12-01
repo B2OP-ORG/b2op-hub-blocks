@@ -13,7 +13,7 @@ time.sleep(1)                 # wait one second
 hub.led.setColor(255, 0, 0)   # red light
 ```
 
-Connect your hub, then press **Run**. The light turns green, then red, and the program ends.
+Connect your hub (sidebar → **Devices** → **Connect**), then press **Run** at the top right of the editor. The light turns green, then red, and the program ends.
 
 Prefer blocks? A new blocks file has a **when program starts** block (runs once) and a **repeat forever** block (runs again and again after it). Snap blocks into them and press **Run** the same way.
 
@@ -46,7 +46,15 @@ The output appears in the **Console** at the bottom of the editor.
 
 ## Reloading
 
-**Reload** in the top bar stops the running program, uploads the files you changed and runs it again. To do that automatically while you edit, open **Settings → Run & reload**: blocks files, scene files and Python files each have their own rule — off, after a delay since your last change, or when you leave the editor (click outside it, switch file tab or switch window).
+**Reload** (next to Run) stops the running program, uploads the files you changed and runs it again. To do that automatically while you edit, open **Settings → Run & reload**: blocks files, scene files and Python files each have their own rule — off, after a delay since your last change, or when you leave the editor (click outside it, switch file tab or switch window).
+
+## Several hubs
+
+You can connect more than one hub at a time in the **Devices** tab. Click a hub to make it the *active* one: **Run**, **Upload** and the console's input use it. The ▶ / ■ buttons on each row run or stop the open project on that hub, and right-click gives more (rename the hub, update its firmware, disconnect).
+
+To run different files on different hubs, give the project **roles**: open **Run ▾ → Configure roles**, add a role for each hub (for example *Robot 1* runs `robot1.py`, *Robot 2* runs `robot2.py`) and pick which hub plays it. **Run** then starts every role at once; each hub gets all project files, so they can share modules. Roles are saved with the project; which hub plays which role is remembered by this browser, so on another computer you just pick the hubs again.
+
+Hubs are listed by their name. Rename a hub (right-click → *Rename…*) and the new name is stored on the hub itself, so it shows up that way on every computer.
 
 ## Where next?
 

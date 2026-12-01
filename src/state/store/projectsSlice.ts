@@ -33,8 +33,6 @@ export interface ProjectsSlice {
   addFilesToProject: (projectId: string, files: NewFileInput[], overwrite: boolean) => string[];
   /** Get a project by id: the live one if active, else from storage. */
   getProject: (id: string) => MultiFileProject | null;
-  /** Update upload hashes for a project; `reset` drops existing hashes first. */
-  recordUpload: (projectId: string, device: string, hashes: Record<string, string>, reset?: boolean) => void;
   /** Write the active project + index to localStorage. */
   persist: () => void;
   /** Title unique among projects by SD-folder name. */
@@ -75,7 +73,7 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
 
     importProject: (p, activateIt = true) => {
       const norm = normalizeProject(p) ?? newMultiFileProject();
-      const mfp = { ...norm, id: newId(), title: get().uniqueProjectTitle(norm.title), upload: null };
+      const mfp = { ...norm, id: newId(), title: get().uniqueProjectTitle(norm.title) };
       get().persist();
       saveProject(mfp);
       const projects = [...get().projects, metaOf(mfp)];
@@ -104,12 +102,13 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
       const unique = get().uniqueProjectTitle(clean, id);
       if (unique !== clean) return `A project whose folder name matches "${clean}" already exists.`;
       if (id === get().mfp.id) {
-        // Upload hashes refer to the old SD folder; a rename means a fresh folder.
-        set((s) => ({ mfp: touch(s.mfp, { title: clean, upload: null }) }));
+        set((s) => ({ mfp: touch(s.mfp, { title: clean }) }));
         get().persist();
       } else {
-        mutateStored(id, (p) => touch(p, { title: clean, upload: null }));
+        mutateStored(id, (p) => touch(p, { title: clean }));
       }
+      // Upload records refer to the old SD folder; a rename means a fresh folder.
+      get().clearUploads(id);
       return null;
     },
 
@@ -131,6 +130,7 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
     deleteProject: (id) => {
       const s = get();
       removeProject(id);
+      s.forgetProjectDevices(id);
       const projects = s.projects.filter((p) => p.id !== id);
       if (id !== s.mfp.id) {
         set({ projects });
@@ -168,15 +168,6 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
         return r.mfp;
       });
       return added;
-    },
-
-    recordUpload: (projectId, device, hashes, reset = false) => {
-      const apply = (p: MultiFileProject): MultiFileProject => {
-        const base = !reset && p.upload && p.upload.device === device ? p.upload.hashes : {};
-        return { ...p, upload: { device, hashes: { ...base, ...hashes } } };
-      };
-      if (projectId === get().mfp.id) set((s) => ({ mfp: apply(s.mfp) }));
-      else mutateStored(projectId, apply);
     },
   };
 };

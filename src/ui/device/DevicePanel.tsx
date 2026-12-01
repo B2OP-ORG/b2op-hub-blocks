@@ -1,40 +1,43 @@
 import { useApp } from "../../state/store";
 import { usePalette } from "../theme";
+import type { LiveSectionId } from "../../device/boards";
 import { BatterySection } from "./BatterySection";
 import { ButtonsSection } from "./ButtonsSection";
 import { OrientationSection } from "./OrientationSection";
 import { PortsSection } from "./PortsSection";
 import { useDevicePolling } from "./useDevicePolling";
-import type { LiveSectionId } from "../../device/boards";
 
-const SECTIONS: Record<LiveSectionId, () => React.ReactNode> = {
-  battery: () => <BatterySection key="battery" />,
-  buttons: () => <ButtonsSection key="buttons" />,
-  orientation: () => <OrientationSection key="orientation" />,
-  ports: () => <PortsSection key="ports" />,
-};
-
-/** Live readings from the connected device (the sections its live facet fills); needs live mode. */
-export function DevicePanel() {
-  const device = useApp((s) => s.deviceHandle);
+/** Live readings of one device (the sections its live facet fills); needs live mode. */
+export function DevicePanel({ deviceKey }: { deviceKey: string | null }) {
+  const d = useApp((s) => (deviceKey ? s.devices[deviceKey] : undefined));
   const liveMode = useApp((s) => s.project.settings.liveMode);
   const updateSettings = useApp((s) => s.updateSettings);
   const p = usePalette();
-  useDevicePolling(device?.live, liveMode);
+  useDevicePolling(d ? d.key : null, liveMode);
+
+  const section = (id: LiveSectionId) => {
+    if (!d) return null;
+    switch (id) {
+      case "battery": return <BatterySection key={id} live={d.live} />;
+      case "buttons": return <ButtonsSection key={id} live={d.live} profile={d.handle.profile} />;
+      case "orientation": return <OrientationSection key={id} live={d.live} />;
+      case "ports": return <PortsSection key={id} live={d.live} profile={d.handle.profile} />;
+    }
+  };
 
   return (
     <div style={{
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
       fontSize: 12,
-      width: "100%", height: "100%",
+      width: "100%",
       background: p.dark ? "#071018" : p.panelBg,
       color: p.text, display: "flex", flexDirection: "column", minHeight: 0,
     }}>
-      {!device && (
-        <div style={{ padding: 12, color: p.dimText }}>No hub connected.</div>
-      )}
+      {!d && <div style={{ padding: 12, color: p.dimText }}>No device selected.</div>}
 
-      {device?.live && !liveMode && (
+      {d && !d.handle.live && <div style={{ padding: 12, color: p.dimText }}>This device has no live data.</div>}
+
+      {d?.handle.live && !liveMode && (
         <div style={{ padding: 12, color: p.dimText, lineHeight: 1.5 }}>
           Live device data needs live mode.{" "}
           <button
@@ -47,15 +50,7 @@ export function DevicePanel() {
         </div>
       )}
 
-      {device && !device.live && (
-        <div style={{ padding: 12, color: p.dimText }}>This device has no live data.</div>
-      )}
-
-      {device?.live && liveMode && (
-        <div style={{ flex: 1, overflowY: "auto" }}>
-          {device.live.sections.map((id) => SECTIONS[id]())}
-        </div>
-      )}
+      {d?.handle.live && liveMode && <div>{d.handle.live.sections.map(section)}</div>}
     </div>
   );
 }

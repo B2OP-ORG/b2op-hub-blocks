@@ -13,13 +13,14 @@ declare module "react" {
 }
 
 interface Props {
+  /** Board model / revision whose firmware to install ("" when unknown). */
+  boardName: string;
+  boardVersion: string;
   onBack: () => void;
 }
 
-export function FirmwareUpdatePage({ onBack }: Props) {
+export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
   const dark = useApp((s) => s.editorSettings.darkMode);
-  const boardName = useApp((s) => s.boardName);
-  const boardVersion = useApp((s) => s.boardVersion);
 
   const entry = (boardVersions as Record<string, Record<string, { latestFwVersion: string; manifestFile: string }>>)[boardName]?.[boardVersion];
   const manifestUrl = entry?.manifestFile ?? null;

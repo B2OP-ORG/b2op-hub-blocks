@@ -29,6 +29,8 @@ export const CmdId = {
   HUB_GET_BATTERY:        0x20,
   HUB_GET_BUTTONS:        0x21,
   HUB_GET_ORIENTATION:    0x22,
+  /** 1.3+: [name:utf8] → DATA [name:utf8] (the name now in use). */
+  HUB_SET_NAME:           0x23,
 } as const;
 
 // ── Internal helpers ──────────────────────────────────────────────────────────

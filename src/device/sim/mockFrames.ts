@@ -2,8 +2,8 @@
 
 import { KIND, enc, makeFrame } from "../protocol";
 
-/** Protocol 1.2.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
-const PROTO_VER = 0x01020000;
+/** Protocol 1.3.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
+export const MOCK_PROTO_VER = 0x01030000;
 const BOARD_NAME = "MockHub";
 const BOARD_VERSION = "1.0.0";
 const FW_VERSION = "v1.1.0";
@@ -37,18 +37,30 @@ export function frameProgEnd(ok: boolean, msg = ""): Uint8Array {
   p.set(msgBytes, 1);
   return makeFrame(KIND.PROG_END, 0xFF, 0, p);
 }
-export function frameHello(): Uint8Array {
-  return makeFrame(KIND.HELLO, 0xFF, 0, helloBoardPayload());
+/** Identity the mock hub reports in HELLO. */
+export interface MockIdentity {
+  /** Friendly device name (1.3+ HELLO field). */
+  deviceName: string;
+  /** Chip id, 12 hex digits (1.3+ HELLO field). */
+  chipId: string;
+  /** HELLO proto_ver; below 1.3 the identity fields are left out. */
+  protoVer?: number;
 }
 
-export function helloBoardPayload(): Uint8Array {
-  const name = enc.encode(BOARD_NAME + "\0");
-  const ver  = enc.encode(BOARD_VERSION + "\0");
-  const fw   = enc.encode(FW_VERSION + "\0");
-  const p = new Uint8Array(4 + name.length + ver.length + fw.length);
-  new DataView(p.buffer).setUint32(0, PROTO_VER, false);
-  p.set(name, 4);
-  p.set(ver, 4 + name.length);
-  p.set(fw, 4 + name.length + ver.length);
+const DEFAULT_IDENTITY: MockIdentity = { deviceName: "Mock Hub", chipId: "000000000001" };
+
+export function frameHello(id: MockIdentity = DEFAULT_IDENTITY): Uint8Array {
+  return makeFrame(KIND.HELLO, 0xFF, 0, helloBoardPayload(id));
+}
+
+export function helloBoardPayload(id: MockIdentity = DEFAULT_IDENTITY): Uint8Array {
+  const protoVer = id.protoVer ?? MOCK_PROTO_VER;
+  const strings = [BOARD_NAME, BOARD_VERSION, FW_VERSION];
+  if (((protoVer >>> 16) & 0xFF) >= 3) strings.push(id.deviceName, id.chipId);
+  const parts = strings.map((s) => enc.encode(s + "\0"));
+  const p = new Uint8Array(4 + parts.reduce((n, b) => n + b.length, 0));
+  new DataView(p.buffer).setUint32(0, protoVer, false);
+  let off = 4;
+  for (const b of parts) { p.set(b, off); off += b.length; }
   return p;
 }

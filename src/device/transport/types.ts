@@ -3,6 +3,13 @@ export type TransportKind = "ble" | "serial" | "mock";
 export interface TransportInfo {
   name: string;
   mtu?: number;
+  /**
+   * Stable-ish id of the physical link, when the browser exposes one: BLE
+   * `BluetoothDevice.id` (stable per origin), serial `usb:<vid>:<pid>#<n>`
+   * (vid:pid + a per-session counter; identical hubs are not told apart),
+   * mock `mock:<chipId>`. The device key prefers the hub's chip id.
+   */
+  id?: string;
 }
 
 export type DataListener = (chunk: Uint8Array) => void;

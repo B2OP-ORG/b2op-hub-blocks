@@ -1,5 +1,6 @@
 import type { Transport } from "./transport/types";
-import { HubProtocolV1, protoVersionError, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink } from "./protocol";
+import { CmdId } from "./cmdHelpers";
+import { HubProtocolV1, protoVersionError, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink, type HelloInfo } from "./protocol";
 import type { CmdName, KindName, ProtoFeatures } from "./protocolFeatures";
 import { sanitizeFilename } from "../utils/sanitize";
 
@@ -44,7 +45,7 @@ const TMP_RUN_NAME = "__web_run.py";
 /** App hooks the client calls during connect (keeps this layer free of UI state). */
 export interface DeviceClientOptions {
   /** Called with the board identity once HELLO succeeds. */
-  onBoardInfo?: (name: string, version: string, fwVersion: string) => void;
+  onBoardInfo?: (info: HelloInfo) => void;
   /** Whether to ask the hub to echo BLE traffic over USB after connecting (debug). */
   bleEchoOverUsb?: () => boolean;
 }
@@ -68,6 +69,10 @@ export class DeviceClient {
   get boardVersion(): string { return this.proto.boardVersion; }
   get fwVersion(): string { return this.proto.fwVersion; }
   get protocolVersion(): number { return this.proto.protocolVersion; }
+  /** User-set friendly name ("" before protocol 1.3 or HELLO). */
+  get deviceName(): string { return this.proto.deviceName; }
+  /** Chip id: base MAC as 12 upper-case hex digits ("" before protocol 1.3 or HELLO). */
+  get chipId(): string { return this.proto.chipId; }
 
   /**
    * Features of the connected hub's protocol minor, or null before HELLO (or
@@ -107,7 +112,14 @@ export class DeviceClient {
         await this.proto.requestHello(DEFAULT_TIMEOUT_MS);
         const versionError = protoVersionError(this.proto.protocolVersion);
         if (versionError) throw new Error(versionError);
-        this.opts.onBoardInfo?.(this.proto.boardName, this.proto.boardVersion, this.proto.fwVersion);
+        this.opts.onBoardInfo?.({
+          protocolVersion: this.proto.protocolVersion,
+          boardName: this.proto.boardName,
+          boardVersion: this.proto.boardVersion,
+          fwVersion: this.proto.fwVersion,
+          deviceName: this.proto.deviceName,
+          chipId: this.proto.chipId,
+        });
       } catch (e) {
         if (e instanceof Error && e.message.startsWith("Unsupported device protocol")) throw e;
         /* other hello failures are non-fatal */
@@ -330,7 +342,24 @@ export class DeviceClient {
     if (reply.kind === "ERR") throw new Error(dec.decode(reply.payload));
     return reply.payload;
   }
+
+  /**
+   * Rename the hub (protocol 1.3+; older hubs reject with UnsupportedFeatureError).
+   * The hub stores the name and re-advertises under it; "" restores its
+   * default name. Resolves to the name now in use.
+   */
+  async setName(name: string): Promise<string> {
+    const bytes = new TextEncoder().encode(name.trim());
+    if (bytes.length > MAX_DEVICE_NAME_BYTES) throw new Error(`Name too long (max ${MAX_DEVICE_NAME_BYTES} bytes)`);
+    const reply = await this.cmd(CmdId.HUB_SET_NAME, bytes);
+    const now = dec.decode(reply);
+    this.proto.setDeviceName(now);
+    return now;
+  }
 }
+
+/** Longest hub name in UTF-8 bytes (fits the BLE scan response). */
+export const MAX_DEVICE_NAME_BYTES = 29;
 
 /** Path web app uses for Run-button uploads. Exposed so UI can display it. */
 export function runButtonPath(projectTitle: string, allowRoot: boolean): string {

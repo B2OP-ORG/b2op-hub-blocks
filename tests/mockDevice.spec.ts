@@ -56,3 +56,44 @@ describe("MockTransport + DeviceClient (HubProtocol)", () => {
     await client.disconnect();
   });
 });
+
+describe("device identity (protocol 1.3)", () => {
+  it("connect reports name + chip id through onBoardInfo and getters", async () => {
+    const transport = new MockTransport({ name: "Rex", chipId: "0011223344AA" });
+    const infos: unknown[] = [];
+    const client = new DeviceClient(transport, { onBoardInfo: (i) => infos.push(i) });
+    await client.connect();
+    expect(client.deviceName).toBe("Rex");
+    expect(client.chipId).toBe("0011223344AA");
+    expect(infos[0]).toMatchObject({ boardName: "MockHub", deviceName: "Rex", chipId: "0011223344AA", protocolVersion: 0x01030000 });
+    expect(transport.info.id).toBe("mock:0011223344AA");
+    await client.disconnect();
+  });
+
+  it("setName() renames the hub, trims, and the next HELLO reports it", async () => {
+    const { transport, client } = await makeClient({ name: "Rex" });
+    expect(await client.setName("  Bolt ")).toBe("Bolt");
+    expect(client.deviceName).toBe("Bolt");
+    expect(transport.identity.deviceName).toBe("Bolt");
+    await client.disconnect();
+  });
+
+  it("setName('') goes back to the hub's default name", async () => {
+    const { client } = await makeClient({ name: "Rex", chipId: "00112233BEEF" });
+    expect(await client.setName("")).toBe("MockHub BEEF");
+    await client.disconnect();
+  });
+
+  it("setName() rejects names over 29 bytes before sending", async () => {
+    const { client } = await makeClient();
+    await expect(client.setName("x".repeat(30))).rejects.toThrow(/too long/);
+    await expect(client.setName("é".repeat(15))).rejects.toThrow(/too long/); // 30 bytes
+    await client.disconnect();
+  });
+
+  it("setName() is blocked on hubs older than 1.3", async () => {
+    const { client } = await makeClient({ protoVer: 0x01020000 });
+    await expect(client.setName("Rex")).rejects.toThrow(/HUB_SET_NAME is not supported/);
+    await client.disconnect();
+  });
+});

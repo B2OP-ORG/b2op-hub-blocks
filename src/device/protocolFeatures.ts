@@ -77,6 +77,7 @@ const PROTO_1_0: ProtoFeatures = {
     HUB_GET_BATTERY:        true,
     HUB_GET_BUTTONS:        true,
     HUB_GET_ORIENTATION:    true,
+    HUB_SET_NAME:           false,
   },
   flags: {
     FAST_UPLOAD: false,
@@ -103,11 +104,23 @@ const PROTO_1_2: ProtoFeatures = {
   flags: { ...PROTO_1_1.flags },
 };
 
+/**
+ * 1.3: device identity. HELLO adds the friendly device name and the chip id
+ * (base MAC); CMD HUB_SET_NAME renames the hub (stored on the hub, used as its
+ * BLE name). The BLE advert carries manufacturer data for the chooser filter.
+ */
+const PROTO_1_3: ProtoFeatures = {
+  kinds: { ...PROTO_1_2.kinds },
+  cmds:  { ...PROTO_1_2.cmds, HUB_SET_NAME: true },
+  flags: { ...PROTO_1_2.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
   PROTO_1_1,
   PROTO_1_2,
+  PROTO_1_3,
 ];
 
 /**

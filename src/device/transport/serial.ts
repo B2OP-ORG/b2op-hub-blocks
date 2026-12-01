@@ -4,6 +4,15 @@ import { TransportError } from "./types";
 const BAUD = 115200;
 const CHUNK = 4096;
 
+let serialCounter = 0;
+
+export interface SerialConnectOptions {
+  /** Chooser filters (default: any port). */
+  filters?: SerialPortFilter[];
+  /** Reopen an already permitted port (navigator.serial.getPorts()) instead of opening the chooser. */
+  port?: SerialPort;
+}
+
 export function serialSupported(): boolean {
   return typeof navigator !== "undefined" && "serial" in navigator;
 }
@@ -17,6 +26,14 @@ export class SerialTransport implements Transport {
   private dataCbs = new Set<DataListener>();
   private discCbs = new Set<() => void>();
   private _connected = false;
+  private readonly opts: SerialConnectOptions;
+
+  constructor(opts: SerialConnectOptions = {}) {
+    this.opts = opts;
+  }
+
+  /** The opened port (null before connect / after disconnect). */
+  get serialPort(): SerialPort | null { return this.port; }
 
   get connected(): boolean {
     return this._connected;
@@ -26,7 +43,7 @@ export class SerialTransport implements Transport {
     if (!serialSupported()) {
       throw new TransportError("Web Serial not supported in this browser");
     }
-    const port = await navigator.serial.requestPort();
+    const port = this.opts.port ?? await navigator.serial.requestPort(this.opts.filters ? { filters: this.opts.filters } : undefined);
     await port.open({ baudRate: BAUD });
     this.port = port;
     port.addEventListener("disconnect", this.handleDisconnect);
@@ -34,7 +51,10 @@ export class SerialTransport implements Transport {
     const name = inf.usbVendorId
       ? `USB ${inf.usbVendorId.toString(16)}:${(inf.usbProductId ?? 0).toString(16)}`
       : "Serial device";
-    this.info = { name };
+    const id = inf.usbVendorId
+      ? `usb:${inf.usbVendorId.toString(16)}:${(inf.usbProductId ?? 0).toString(16)}#${++serialCounter}`
+      : `serial#${++serialCounter}`;
+    this.info = { name, id };
     this.writer = port.writable!.getWriter();
     this._connected = true;
     void this.startRead();

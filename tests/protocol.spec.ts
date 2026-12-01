@@ -239,7 +239,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("MockHub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01020000);
+    expect(proto.protocolVersion).toBe(0x01030000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -252,7 +252,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("MockHub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01020000);
+    expect(proto.protocolVersion).toBe(0x01030000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -270,7 +270,38 @@ describe("HELLO / requestHello", () => {
       boardName: "MyBoard",
       boardVersion: "3.1.4",
       fwVersion: "fw2.0",
+      deviceName: "",
+      chipId: "",
     });
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("1.3 HELLO carries the friendly name and chip id", async () => {
+    const transport = new MockTransport({ name: "Rex", chipId: "a1b2c3d4e5f6" });
+    await transport.connect();
+    const proto = new HubProtocol(transport);
+    await proto.requestHello();
+    expect(proto.deviceName).toBe("Rex");
+    expect(proto.chipId).toBe("A1B2C3D4E5F6");
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("pre-1.3 HELLO leaves name and chip id empty; extra trailing fields are ignored", async () => {
+    const transport = new MockTransport({ protoVer: 0x01020000, name: "Rex" });
+    await transport.connect();
+    const proto = new HubProtocol(transport);
+    await proto.requestHello();
+    expect(proto.deviceName).toBe("");
+    expect(proto.chipId).toBe("");
+    const extra = enc.encode("B\0" + "1\0" + "f\0" + "Bolt\0" + "0011223344FF\0" + "future\0");
+    const p = new Uint8Array(4 + extra.length);
+    new DataView(p.buffer).setUint32(0, 0x01070000, false);
+    p.set(extra, 4);
+    inject(transport, makeFrame(KIND.HELLO, 0xFF, 0, p));
+    expect(proto.deviceName).toBe("Bolt");
+    expect(proto.chipId).toBe("0011223344FF");
     proto.dispose();
     await transport.disconnect();
   });
@@ -282,6 +313,11 @@ describe("protocol feature table", () => {
   it("newer minors fall back to the newest known table", () => {
     expect(protoFeatures(0x01000000)).toBe(PROTO_FEATURES[0]);
     expect(protoFeatures(0x01FF0000)).toBe(PROTO_FEATURES[PROTO_FEATURES.length - 1]);
+  });
+
+  it("HUB_SET_NAME starts at minor 3", () => {
+    expect(protoFeatures(0x01020000).cmds.HUB_SET_NAME).toBe(false);
+    expect(protoFeatures(0x01030000).cmds.HUB_SET_NAME).toBe(true);
   });
 
   it("FAST_UPLOAD flag starts at minor 1", () => {
@@ -304,7 +340,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.2\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.3\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {

@@ -78,6 +78,8 @@ export class HubProtocolV1 implements IHubProtocol {
   private _boardName = "";
   private _boardVersion = "";
   private _fwVersion = "";
+  private _deviceName = "";
+  private _chipId = "";
   /** Null until HELLO is parsed; until then every request is allowed (handshake). */
   private _features: ProtoFeatures | null = null;
 
@@ -90,6 +92,10 @@ export class HubProtocolV1 implements IHubProtocol {
   get boardName(): string { return this._boardName; }
   get boardVersion(): string { return this._boardVersion; }
   get fwVersion(): string { return this._fwVersion; }
+  get deviceName(): string { return this._deviceName; }
+  get chipId(): string { return this._chipId; }
+  /** Record a name the hub confirmed (HUB_SET_NAME reply). */
+  setDeviceName(name: string): void { this._deviceName = name; }
   get features(): ProtoFeatures | null { return this._features; }
 
   /** Null when `kind` may be sent, else the error to fail the request with. */
@@ -736,13 +742,19 @@ export class HubProtocolV1 implements IHubProtocol {
     };
     const [boardName, i1] = readStr(legacy ? 1 : 4);
     const [boardVersion, i2] = readStr(i1);
-    const [fwVersion]        = readStr(i2);
+    const [fwVersion, i3]    = readStr(i2);
+    // 1.3+: friendly name + chip id. Older firmware ends after fw_ver; any
+    // fields after these are ignored.
+    const [deviceName, i4]   = i3 < payload.length ? readStr(i3) : ["", i3];
+    const [chipId]           = i4 < payload.length ? readStr(i4) : [""];
     this._protocolVersion = protoVer;
     this._features = protoFeatures(protoVer);
     this._boardName = boardName;
     this._boardVersion = boardVersion;
     this._fwVersion = fwVersion;
-    this.onHello?.({ protocolVersion: protoVer, boardName, boardVersion, fwVersion });
+    this._deviceName = deviceName;
+    this._chipId = chipId.toUpperCase();
+    this.onHello?.({ protocolVersion: protoVer, boardName, boardVersion, fwVersion, deviceName, chipId: this._chipId });
   }
 
   // ── Binary stream parser ────────────────────────────────────────────────────

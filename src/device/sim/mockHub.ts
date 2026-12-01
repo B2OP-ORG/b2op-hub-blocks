@@ -5,7 +5,8 @@ import {
   KIND, FLAGS_NO_ACK, FLAGS_ECHO, FLAGS_ECHO_RX, ERR_BUSY, REMOTE_OP, RemoteType, makeFrame, remoteDefault,
   FrameParser, decodeTwoPaths, enc, dec, encodeRemoteDef, encodeRemoteSet, type RemoteValue,
 } from "../protocol";
-import { frameAck, frameData, frameErr, frameHello, frameOk, frameProgEnd, frameProgress, frameStdout, helloBoardPayload } from "./mockFrames";
+import { frameAck, frameData, frameErr, frameHello, frameOk, frameProgEnd, frameProgress, frameStdout, helloBoardPayload, type MockIdentity } from "./mockFrames";
+import { CmdId } from "../cmdHelpers";
 
 const MOCK_MTU = 185;
 const PROGRESS_EVERY = 4096;
@@ -14,7 +15,16 @@ const READ_CHUNK = 512;
 export interface MockOptions {
   stdout?: string;
   files?: Record<string, Uint8Array>;
+  /** Friendly name reported in HELLO (default "Mock Hub"). */
+  name?: string;
+  /** Chip id reported in HELLO and used as the transport id (default "000000000001"). */
+  chipId?: string;
+  /** HELLO proto_ver (default 1.3.0). */
+  protoVer?: number;
 }
+
+/** Longest name HUB_SET_NAME accepts (like the firmware). */
+const MAX_NAME_BYTES = 29;
 
 // ── MockTransport ─────────────────────────────────────────────────────────────
 
@@ -46,17 +56,21 @@ export class MockTransport implements Transport {
   /** SEQ of the last applied REMOTE SET (stale SETs are skipped, like the firmware). */
   private remoteSeq: number | null = null;
 
+  /** Identity sent in HELLO; HUB_SET_NAME changes `deviceName`. */
+  public identity: MockIdentity;
+
   constructor(opts: MockOptions = {}) {
     this.files = { ...(opts.files ?? {}) };
     this._nextStdout = opts.stdout ?? "";
-    this.info = { name: "MockDevice", mtu: MOCK_MTU };
+    this.identity = { deviceName: opts.name ?? "Mock Hub", chipId: opts.chipId ?? "000000000001", protoVer: opts.protoVer };
+    this.info = { name: "MockDevice", mtu: MOCK_MTU, id: `mock:${this.identity.chipId}` };
   }
 
   get connected(): boolean { return this._connected; }
 
   async connect(): Promise<void> {
     this._connected = true;
-    queueMicrotask(() => this.emit(frameHello()));
+    queueMicrotask(() => this.emit(frameHello(this.identity)));
   }
 
   async disconnect(): Promise<void> {
@@ -258,6 +272,27 @@ export class MockTransport implements Transport {
     }
   }
 
+  /** KIND_CMD: hub diagnostics with fixed values, HUB_SET_NAME, port commands accepted as no-ops. */
+  private handleCmd(seq: number, p: Uint8Array): Uint8Array {
+    if (p.length === 0) return frameErr(seq, "CMD: empty");
+    switch (p[0]) {
+      case CmdId.HUB_GET_BATTERY: return frameData(seq, Uint8Array.of(0x1F, 0x40, 80)); // 8000 mV, 80 %
+      case CmdId.HUB_GET_BUTTONS: return frameData(seq, Uint8Array.of(0));
+      case CmdId.HUB_GET_ORIENTATION: return frameData(seq, new Uint8Array(12));
+      case CmdId.HUB_SET_NAME: {
+        if (((this.identity.protoVer ?? 0x01030000) >>> 16) % 256 < 3) return frameErr(seq, "CMD: unknown");
+        const name = dec.decode(p.subarray(1)).trim();
+        if (enc.encode(name).length > MAX_NAME_BYTES || [...name].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7F)) return frameErr(seq, "CMD: invalid name");
+        this.identity = { ...this.identity, deviceName: name || `MockHub ${this.identity.chipId.slice(-4)}` };
+        return frameData(seq, enc.encode(this.identity.deviceName));
+      }
+      case CmdId.PORT_GET_DEVICE_TYPE: return frameData(seq, Uint8Array.of(0, 0));
+      case CmdId.PORT_GET_VALUE: return frameData(seq, new Uint8Array(4));
+      default:
+        return p[0] >= 0x20 ? frameErr(seq, "CMD: unknown") : frameOk(seq);
+    }
+  }
+
   private dispatch(seq: number, flags: number, kind: number, payload: Uint8Array): void {
     // NO_ACK: process but don't respond (we still handle the command)
     const noAck = !!(flags & FLAGS_NO_ACK);
@@ -265,7 +300,7 @@ export class MockTransport implements Transport {
     switch (kind) {
       case KIND.HELLO_REQ: {
         this.remoteSeq = null; // new host, new SEQ counter
-        if (!noAck) this.reply(frameOk(seq, helloBoardPayload()));
+        if (!noAck) this.reply(frameOk(seq, helloBoardPayload(this.identity)));
         break;
       }
       case KIND.PING: {
@@ -431,6 +466,11 @@ export class MockTransport implements Transport {
       case KIND.REMOTE: {
         const err = this.handleRemote(seq, payload);
         if (!noAck) this.reply(err ? frameErr(seq, err) : frameOk(seq));
+        break;
+      }
+      case KIND.CMD: {
+        const reply = this.handleCmd(seq, payload);
+        if (!noAck) this.reply(reply);
         break;
       }
       default:

@@ -11,6 +11,35 @@ const DEFAULT_CHUNK = 20;
 const MIN_CHUNK = 20;
 const MAX_CHUNK = 512;
 
+/** Manufacturer data the B2OP hub advertises (1.3+): company 0xFFFF, then "B2", then 3 MAC bytes. */
+export const B2OP_MFR_COMPANY = 0xFFFF;
+export const B2OP_MFR_PREFIX = Uint8Array.of(0x42, 0x32); // "B2"
+
+/**
+ * Chooser filters for B2OP hubs. Hubs ≥ 1.3 are matched by manufacturer data
+ * (their name is user-set); the name prefixes keep older firmware visible.
+ * With `name`, only hubs called exactly that or starting with it are listed
+ * ("connect to a specific hub").
+ */
+export function b2opBleFilters(name?: string): BluetoothLEScanFilter[] {
+  const n = name?.trim();
+  if (n) return [{ name: n }, { namePrefix: n }];
+  return [
+    { manufacturerData: [{ companyIdentifier: B2OP_MFR_COMPANY, dataPrefix: B2OP_MFR_PREFIX }] },
+    { namePrefix: "B2OP" },
+    { namePrefix: "Hub" },
+  ];
+}
+
+export interface BleConnectOptions {
+  /** Chooser filters (default: b2opBleFilters()). */
+  filters?: BluetoothLEScanFilter[];
+  /** GATT services to unlock besides the NUS service. */
+  optionalServices?: BluetoothServiceUUID[];
+  /** Reconnect to an already permitted device (navigator.bluetooth.getDevices()) instead of opening the chooser. */
+  device?: BluetoothDevice;
+}
+
 export function bleSupported(): boolean {
   return typeof navigator !== "undefined" && "bluetooth" in navigator;
 }
@@ -43,6 +72,14 @@ export class BleTransport implements Transport {
   private writeAbortSignal: { aborted: boolean } | null = null;
   private writeCount = 0;
   private chunkSize = DEFAULT_CHUNK;
+  private readonly opts: BleConnectOptions;
+
+  constructor(opts: BleConnectOptions = {}) {
+    this.opts = opts;
+  }
+
+  /** The chosen device (null before connect / after disconnect). */
+  get bleDevice(): BluetoothDevice | null { return this.device; }
 
   setChunkSize(bytes: number): void {
     if (!Number.isFinite(bytes)) return;
@@ -59,17 +96,13 @@ export class BleTransport implements Transport {
       throw new TransportError(bleUnavailableReason);
     }
     // Linux BlueZ often drops the NUS service UUID from surfaced advertisement
-    // data, so a services-only filter hides the device. Use name-based filters
-    // and let optionalServices unlock the actual GATT service on connect.
+    // data, so a services-only filter hides the device. Filter on manufacturer
+    // data / names and let optionalServices unlock the GATT service on connect.
     let device: BluetoothDevice;
     try {
-      device = await navigator.bluetooth.requestDevice({
-        filters: [
-          // { services: [NUS_SERVICE] },
-          { namePrefix: "B2OP" },
-          { namePrefix: "Hub" },
-        ],
-        optionalServices: [NUS_SERVICE],
+      device = this.opts.device ?? await navigator.bluetooth.requestDevice({
+        filters: this.opts.filters ?? b2opBleFilters(),
+        optionalServices: [NUS_SERVICE, ...(this.opts.optionalServices ?? [])],
       });
     } catch (e) {
       if (isNoAdapterError(e)) {
@@ -79,7 +112,7 @@ export class BleTransport implements Transport {
       throw e;
     }
     this.device = device;
-    this.info = { name: device.name ?? "BLE device" };
+    this.info = { name: device.name ?? "BLE device", id: device.id };
 
     // Retry GATT setup once. BlueZ caches stale GATT handles after a peripheral
     // power cycle; the first attempt clears the cache, the second succeeds.

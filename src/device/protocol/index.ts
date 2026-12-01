@@ -1,5 +1,5 @@
 /**
- * Hub wire protocol v1.x (proto_ver = 1.2.0). Binary framing.
+ * Hub wire protocol v1.x (proto_ver = 1.3.0). Binary framing.
  *
  * Frame: [0x7E][LEN:varint][SEQ:u8][FLAGS:u8][KIND:u8][PAYLOAD:LEN bytes]
  *
@@ -41,7 +41,7 @@
  *   0x25  DATA       [offset:u32 BE][bytes]    UPLOAD chunks (SEQ = the UPLOAD's SEQ)
  *
  * Device → Host:
- *   0x20  HELLO      [proto_ver:u32 BE][board_name\0][board_ver\0][fw_ver\0]  SEQ=0xFF
+ *   0x20  HELLO      [proto_ver:u32 BE][board_name\0][board_ver\0][fw_ver\0][device_name\0][chip_id\0]  SEQ=0xFF (name + chip id ≥ 1.3)
  *                    proto_ver = major<<24 | minor<<16 | patch
  *   0x21  OK         payload (utf8 or structured, see cmd)
  *   0x22  ERR        error message utf8

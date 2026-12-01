@@ -8,9 +8,9 @@ Custom side-channel over the same byte stream (BLE NUS / USB CDC). Replaces the 
 
 ---
 
-## Protocol v1.x — per-link sessions (current: 1.2.0)
+## Protocol v1.x — per-link sessions (current: 1.3.0)
 
-**Versioning.** HELLO starts with `proto_ver` as one big-endian u32: `major<<24 | minor<<16 | patch` (patch = low 16 bits); 1.0.0 = `0x01000000`. The app accepts any device whose major equals `SUPPORTED_PROTO_MAJOR` (1) — see `protoVersionError()`. Firmware from before 1.0.0 sent a single `proto_ver` byte (2–4); it is detected as version 0 and refused with "update the hub firmware". What a device supports comes from the per-minor table in `src/device/protocolFeatures.ts`: `kinds` and `cmds` gate requests (all allowed until HELLO), `flags` are capabilities that change how existing messages may be used (all off until HELLO) — currently `FAST_UPLOAD` (minor ≥ 1). Minor 2 adds the `REMOTE` kind.
+**Versioning.** HELLO starts with `proto_ver` as one big-endian u32: `major<<24 | minor<<16 | patch` (patch = low 16 bits); 1.0.0 = `0x01000000`. The app accepts any device whose major equals `SUPPORTED_PROTO_MAJOR` (1) — see `protoVersionError()`. Firmware from before 1.0.0 sent a single `proto_ver` byte (2–4); it is detected as version 0 and refused with "update the hub firmware". What a device supports comes from the per-minor table in `src/device/protocolFeatures.ts`: `kinds` and `cmds` gate requests (all allowed until HELLO), `flags` are capabilities that change how existing messages may be used (all off until HELLO) — currently `FAST_UPLOAD` (minor ≥ 1). Minor 2 adds the `REMOTE` kind; minor 3 adds device identity.
 
 - **Separate links.** USB CDC and BLE NUS are independent sessions on the hub. A request is answered only on the link it came from; STDOUT, PROG_START and PROG_END go to both. The sessions share only the runner (pending RUN / EXEC, program running).
 - **One stream per link.** While a link runs an UPLOAD, READ or CP, any other stream request on it gets `ERR "busy"`. RUN / EXEC get `"busy"` while the runner is taken. `HubProtocol.oneAtATime()` queues every stream (all kinds), so the app never hits it.
@@ -24,6 +24,10 @@ Custom side-channel over the same byte stream (BLE NUS / USB CDC). Replaces the 
   - Failsafe: when the link that last wrote a control drops, its value returns to the type default on the hub (names and types stay).
   - Program messages: `setRemoteSink()` receives decoded `RemoteEvent`s (`define` / `set` / `clear`). `HubProtocolV1` keeps the message id → type map needed to decode SET. After HELLO_REQ the hub resends every current message (DEFINE + SET), so `requestHello()` first emits a local `clear`. The hub sends CLEAR (empty) at program end.
   - Older hubs: the request is blocked locally with `UnsupportedFeatureError` (firmware < 1.2 would answer `ERR "unknown kind: 0x1d"`).
+- **Device identity (hub ≥ 1.3).** HELLO appends `[device_name\0][chip_id\0]` after `fw_ver`: the user-set friendly name (≤ 29 bytes, also the BLE advertised name) and the factory base MAC as 12 upper-case hex digits. `parseHelloPayload` reads them when present (`""` on older hubs); `DeviceClient.deviceName` / `.chipId`. `board_name` stays the hardware model (firmware-update lookup).
+  - CMD `0x23` `HUB_SET_NAME` `[name:utf8]` → `DATA [name:utf8]` (the name now in use; empty = back to the hub's default `"<board> XXXX"`); `DeviceClient.setName()`, blocked locally below 1.3. The hub stores the name in NVS and re-advertises under it without a restart.
+  - BLE advert manufacturer data: company `0xFFFF`, then `"B2"`, then the last 3 MAC bytes. `b2opBleFilters()` (`transport/ble.ts`) filters on it plus the old `B2OP` / `Hub` name prefixes (pre-1.3 firmware); `b2opBleFilters(name)` lists only hubs named / prefixed `name`.
+  - `TransportInfo.id`: BLE `BluetoothDevice.id`, serial `usb:<vid>:<pid>#<n>`, mock `mock:<chipId>`.
 
 ---
 

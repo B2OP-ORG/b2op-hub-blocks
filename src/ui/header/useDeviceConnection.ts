@@ -30,7 +30,7 @@ export function useDeviceConnection() {
         : kind === "serial" ? new SerialTransport()
         : new MockTransport();
       client = new DeviceClient(transport, {
-        onBoardInfo: (name, version, fw) => useApp.getState().setBoardInfo(name, version, fw),
+        onBoardInfo: (info) => useApp.getState().setBoardInfo(info.boardName, info.boardVersion, info.fwVersion),
         bleEchoOverUsb: () => useApp.getState().editorSettings.bleEchoOverUsb,
       });
       transport.onDisconnect(() => {
@@ -58,9 +58,11 @@ export function useDeviceConnection() {
       setDevice(client);
       setConnection("connected");
       setRunning(client.isProgramRunning());
-      saveLastDeviceName(transport.info.name);
-      setDeviceName(transport.info.name);
-      appendConsole("info", `[connected: ${transport.info.name}]\n`);
+      // Friendly name from HELLO (1.3+), else the transport's name.
+      const name = client.deviceName || transport.info.name;
+      saveLastDeviceName(name);
+      setDeviceName(name);
+      appendConsole("info", `[connected: ${name}]\n`);
     } catch (e) {
       setConnection("error", (e as Error).message);
       appendConsole("err", `[connect failed: ${(e as Error).message}]\n`);

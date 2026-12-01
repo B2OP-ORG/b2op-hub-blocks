@@ -15,6 +15,10 @@ export interface HelloInfo {
   boardName: string;
   boardVersion: string;
   fwVersion: string;
+  /** User-set friendly name (protocol 1.3+; "" before). */
+  deviceName: string;
+  /** Unique chip id, the base MAC as 12 hex digits (protocol 1.3+; "" before). */
+  chipId: string;
 }
 export type HelloSink = (info: HelloInfo) => void;
 
@@ -52,6 +56,8 @@ export interface IHubProtocol {
   readonly boardName: string;
   readonly boardVersion: string;
   readonly fwVersion: string;
+  readonly deviceName: string;
+  readonly chipId: string;
 
   dispose(): void;
   setStdoutSink(sink: StdoutSink | null): void;

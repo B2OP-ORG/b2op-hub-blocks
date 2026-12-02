@@ -8,7 +8,7 @@ Custom side-channel over the same byte stream (BLE NUS / USB CDC). Replaces the 
 
 ---
 
-## Protocol v1.x — per-link sessions (current: 1.3.0)
+## Protocol v1.x — per-link sessions (current: 1.5.0)
 
 **Versioning.** HELLO starts with `proto_ver` as one big-endian u32: `major<<24 | minor<<16 | patch` (patch = low 16 bits); 1.0.0 = `0x01000000`. The app accepts any device whose major equals `SUPPORTED_PROTO_MAJOR` (1) — see `protoVersionError()`. Firmware from before 1.0.0 sent a single `proto_ver` byte (2–4); it is detected as version 0 and refused with "update the hub firmware". What a device supports comes from the per-minor table in `src/device/protocolFeatures.ts`: `kinds` and `cmds` gate requests (all allowed until HELLO), `flags` are capabilities that change how existing messages may be used (all off until HELLO) — currently `FAST_UPLOAD` (minor ≥ 1). Minor 2 adds the `REMOTE` kind; minor 3 adds device identity.
 
@@ -28,6 +28,7 @@ Custom side-channel over the same byte stream (BLE NUS / USB CDC). Replaces the 
   - CMD `0x23` `HUB_SET_NAME` `[name:utf8]` → `DATA [name:utf8]` (the name now in use; empty = back to the hub's default `"<board> XXXX"`); `DeviceClient.setName()`, blocked locally below 1.3. The hub stores the name in NVS and re-advertises under it without a restart.
   - BLE advert manufacturer data: company `0xFFFF`, then `"B2"`, then the last 3 MAC bytes. `b2opBleFilters()` (`transport/ble.ts`) filters on it plus the old `B2OP` / `Hub` name prefixes (pre-1.3 firmware); `b2opBleFilters(name)` lists only hubs named / prefixed `name`.
   - `TransportInfo.id`: BLE `BluetoothDevice.id`, serial `usb:<vid>:<pid>#<n>`, mock `mock:<chipId>`.
+- **Host time (hub ≥ 1.5).** `requestHello()` sends HELLO_REQ with `[local_time_ms:u64 BE]` (`encodeHelloReq()`): the browser's local wall-clock time, ms since 1970-01-01 (`Date.now() − getTimezoneOffset()·60000`). The hub sets its clock from it, so file modification times (used by screenless boards to pick which `main.py` to autorun) and `time.localtime()` are real. Older firmware ignores the payload, so it is always sent. `MockTransport.hostTimeMs` records it.
 
 ---
 

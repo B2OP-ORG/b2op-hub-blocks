@@ -126,6 +126,17 @@ const PROTO_1_4: ProtoFeatures = {
   flags: { ...PROTO_1_3.flags },
 };
 
+/**
+ * 1.5: host time. HELLO_REQ carries the host's local wall-clock time and the
+ * hub sets its clock from it (older hubs ignore the payload, so it is always
+ * sent); no new kinds or CMDs.
+ */
+const PROTO_1_5: ProtoFeatures = {
+  kinds: { ...PROTO_1_4.kinds },
+  cmds:  { ...PROTO_1_4.cmds },
+  flags: { ...PROTO_1_4.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
@@ -133,6 +144,7 @@ export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_2,
   PROTO_1_3,
   PROTO_1_4,
+  PROTO_1_5,
 ];
 
 /**

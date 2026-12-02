@@ -1,5 +1,5 @@
 /**
- * Hub wire protocol v1.x (proto_ver = 1.4.0). Binary framing.
+ * Hub wire protocol v1.x (proto_ver = 1.5.0). Binary framing.
  *
  * Frame: [0x7E][LEN:varint][SEQ:u8][FLAGS:u8][KIND:u8][PAYLOAD:LEN bytes]
  *
@@ -18,7 +18,8 @@
  * streams are queued here (see oneAtATime()).
  *
  * Host → Device:
- *   0x01  HELLO_REQ  ()                        → OK with board-info payload
+ *   0x01  HELLO_REQ  [local_time_ms:u64 BE]    → OK with board-info payload
+ *                    (≥ 1.5: sets the hub clock; host local time, ms since 1970)
  *   0x10  PING       ()                        → OK
  *   0x11  MTU_REQ    ()                        → OK [mtu:u16 BE]
  *   0x12  RUN        path:utf8                 → OK; then PROG_END (unsolicited)

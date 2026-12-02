@@ -19,7 +19,7 @@ export interface MockOptions {
   name?: string;
   /** Chip id reported in HELLO and used as the transport id (default "000000000001"). */
   chipId?: string;
-  /** HELLO proto_ver (default 1.4.0). */
+  /** HELLO proto_ver (default 1.5.0). */
   protoVer?: number;
   /** Simulated board (default the B2OP hub). */
   board?: MockBoard;
@@ -60,6 +60,8 @@ export class MockTransport implements Transport {
 
   /** Identity sent in HELLO; HUB_SET_NAME changes `deviceName`. */
   public identity: MockIdentity;
+  /** Clock set by the last HELLO_REQ (`local_time_ms`, ≥ 1.5), or null. */
+  public hostTimeMs: number | null = null;
 
   constructor(opts: MockOptions = {}) {
     this.files = { ...(opts.files ?? {}) };
@@ -302,6 +304,9 @@ export class MockTransport implements Transport {
     switch (kind) {
       case KIND.HELLO_REQ: {
         this.remoteSeq = null; // new host, new SEQ counter
+        if (payload.length >= 8) {
+          this.hostTimeMs = Number(new DataView(payload.buffer, payload.byteOffset, 8).getBigUint64(0, false));
+        }
         if (!noAck) this.reply(frameOk(seq, helloBoardPayload(this.identity)));
         break;
       }

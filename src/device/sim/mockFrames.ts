@@ -3,8 +3,8 @@
 import { KIND, enc, formatPinList, makeFrame } from "../protocol";
 import { B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE } from "../boards";
 
-/** Protocol 1.4.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
-export const MOCK_PROTO_VER = 0x01040000;
+/** Protocol 1.5.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
+export const MOCK_PROTO_VER = 0x01050000;
 const BOARD_VERSION = "1.0.0";
 const FW_VERSION = "v1.1.0";
 

@@ -3,7 +3,7 @@ import type { Transport, Unsubscribe } from "../transport/types";
 import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
 import { dec, enc, makeFrame } from "./framing";
 import { FrameParser } from "./frameParser";
-import { encodeTwoPaths, parseLsPayload } from "./payloads";
+import { encodeHelloReq, encodeTwoPaths, parseLsPayload } from "./payloads";
 import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type RemoteSink, RemoteType, checkRemoteId, decodeRemote, encodeRemoteDef, encodeRemoteSet, packRemote } from "./remote";
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
@@ -163,7 +163,8 @@ export class HubProtocolV1 implements IHubProtocol {
     // The device resends every program message (DEFINE + SET) after its reply,
     // so start from nothing: messages that ended while we weren't listening go.
     this.emitRemote({ op: "clear", ids: [] });
-    const reply = await this.sendRequest(KIND.HELLO_REQ, 0, new Uint8Array(0), { timeoutMs });
+    // Carries our clock: the hub sets its time from it (≥ 1.5; ignored before).
+    const reply = await this.sendRequest(KIND.HELLO_REQ, 0, encodeHelloReq(), { timeoutMs });
     if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "HELLO_REQ failed");
     this.parseHelloPayload(reply.payload);
   }

@@ -5,6 +5,18 @@ import { KIND_NAMES } from "./version";
 
 // ── Utility helpers ───────────────────────────────────────────────────────────
 
+/**
+ * HELLO_REQ payload (hub ≥ 1.5): `[local_time_ms:u64 BE]`, the host's local
+ * wall-clock time as ms since 1970-01-01 (UTC + time-zone offset). The hub
+ * sets its clock from it; older firmware ignores the payload.
+ */
+export function encodeHelloReq(now: Date = new Date()): Uint8Array {
+  const localMs = now.getTime() - now.getTimezoneOffset() * 60_000;
+  const p = new Uint8Array(8);
+  new DataView(p.buffer).setBigUint64(0, BigInt(localMs), false);
+  return p;
+}
+
 
 /** One-line description of an echoed BLE frame, for the console. */
 export function formatEchoFrame(f: EchoFrame): string {

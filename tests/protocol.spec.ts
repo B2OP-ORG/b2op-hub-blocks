@@ -3,7 +3,7 @@ import {
   validatePath, UploadError, HubProtocolV1, HubProtocol,
   parseProtoVersion, formatProtoVersion, protoVersionError,
   KIND, makeFrame, decodeVarint, UPLOAD_CHUNK, DATA_FRAME_OVERHEAD, CancelledError, DEFAULT_TIMEOUT_MS,
-  FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, formatEchoFrame, UnsupportedFeatureError,
+  FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, formatEchoFrame, UnsupportedFeatureError, encodeHelloReq,
   REMOTE_OP, RemoteType, encodeRemoteDef, encodeRemoteSet, encodeRemoteValue, packRemote, decodeRemote,
   type ProgramEndInfo, type EchoFrame, type RemoteEvent,
 } from "../src/device/protocol";
@@ -241,7 +241,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01040000);
+    expect(proto.protocolVersion).toBe(0x01050000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -254,9 +254,32 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01040000);
+    expect(proto.protocolVersion).toBe(0x01050000);
     proto.dispose();
     await transport.disconnect();
+  });
+
+  it("requestHello sends the host's local wall-clock time", async () => {
+    const transport = new MockTransport();
+    await transport.connect();
+    const proto = new HubProtocol(transport);
+    const before = Date.now();
+    await proto.requestHello();
+    const after = Date.now();
+    const tz = new Date().getTimezoneOffset() * 60_000;
+    expect(transport.hostTimeMs).not.toBeNull();
+    expect(transport.hostTimeMs!).toBeGreaterThanOrEqual(before - tz);
+    expect(transport.hostTimeMs!).toBeLessThanOrEqual(after - tz);
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("encodeHelloReq packs local ms since 1970 as u64 BE", () => {
+    const d = new Date(Date.UTC(2026, 11, 2, 12, 0, 0, 345));
+    const p = encodeHelloReq(d);
+    expect(p.length).toBe(8);
+    const ms = Number(new DataView(p.buffer).getBigUint64(0, false));
+    expect(ms).toBe(d.getTime() - d.getTimezoneOffset() * 60_000);
   });
 
   it("helloSink fires with correct info including fwVersion", async () => {
@@ -343,7 +366,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.4\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.5\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {

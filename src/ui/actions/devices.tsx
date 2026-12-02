@@ -88,7 +88,7 @@ export async function bindDeviceToRoleFlow(key: string): Promise<void> {
   const st = useApp.getState();
   const p = st.mfp;
   if (p.targets.length === 0) {
-    await showAlert("No roles", `Project "${p.title}" has no roles. Add them with Run ▾ → Configure roles.`);
+    await showAlert("No roles", `Project "${p.title}" has no roles. Add them with Run ▾ → Roles & board.`);
     return;
   }
   const bindings = st.bindingsFor(p.id);

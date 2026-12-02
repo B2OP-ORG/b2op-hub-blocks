@@ -80,7 +80,7 @@ export function ExplorerTab() {
     "separator",
     { label: "Upload changed files", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "changed") },
     { label: "Upload all files", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "all") },
-    { label: "Configure roles…", icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
+    { label: "Roles & board…", icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
   ];
 
   const fileMenu = (e: React.MouseEvent, f: ProjectFile) => {

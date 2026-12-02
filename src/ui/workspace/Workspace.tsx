@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "../../state/store";
 import { languageForFile } from "../../project/format";
 import { ReplPanel, ConsoleHeaderActions } from "../console/ReplPanel";
@@ -11,6 +11,9 @@ import { setEditorArea } from "../../run/autoReload";
 import { NoFileOpen } from "./NoFileOpen";
 import { PythonPanel } from "./PythonPanel";
 import { PY_SEPARATOR } from "./pythonPanel";
+import { useToolboxBoard } from "../editor/useToolboxBoard";
+import { BoardChip } from "../editor/BoardChip";
+import type { ToolboxBoard } from "../../blocks/boardFeatures";
 
 // Heavy editors (Blockly, Monaco + LSP) are split into their own chunks.
 const BlocklyView = lazy(() => import("../editor/BlocklyView").then((m) => ({ default: m.BlocklyView })));
@@ -33,6 +36,12 @@ export function Workspace() {
   const extraTab = useApp((s) => (s.activeExtraTab ? s.extraTabs.find((t) => t.id === s.activeExtraTab) : undefined));
   const pyPanels = useApp((s) => s.pyPanel);
   const [conSize, setConSize] = useState(0);
+  const board = useToolboxBoard();
+  // Unknown model (never seen here): no filtering.
+  const toolboxBoard = useMemo<ToolboxBoard | null>(
+    () => (board.profile ? { label: board.profile.label, features: board.profile.features, pins: board.profile.pins } : null),
+    [board],
+  );
 
   const isScene = !extraTab && !!activeFile && isSceneFile(activeFile);
   const isBlocks = !extraTab && !!activeFile && !activeFile.asset && !isRemoteFile(activeFile.name) && !isScene && project.type === "blocks";
@@ -97,6 +106,8 @@ export function Workspace() {
         <BlocklyView
           initialState={project.workspace}
           showAdvanced={editorSettings.showAdvanced}
+          board={toolboxBoard}
+          corner={<BoardChip board={board} />}
           toolboxBlockScale={editorSettings.toolboxBlockScale}
           onChange={onBlockChange}
         />

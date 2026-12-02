@@ -1,5 +1,5 @@
 import * as Blockly from "blockly/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { registerAllBlocks } from "../../blocks";
 import { workspaceToPython } from "../../codegen/pythonGen";
 import { buildToolbox, remoteFlyout, REMOTE_CATEGORY, REMOTE_CREATE_BUTTON, SCENE_CATEGORY, SCENE_CREATE_BUTTON, sceneFlyout, variablesFlyout } from "../../blocks/toolbox";
@@ -10,6 +10,7 @@ import { createRemoteName, onRemoteSymbolsChange } from "../../remote/registry";
 import { FieldSceneRef } from "../../blocks/defs/scene";
 import { createScene, onScenesChange } from "../../scene/registry";
 import { friendlyTheme } from "./blocklyTheme";
+import { boardWarning, type ToolboxBoard } from "../../blocks/boardFeatures";
 import "./blockly-theme.css";
 
 registerAllBlocks();
@@ -17,8 +18,12 @@ registerAllBlocks();
 interface Props {
   initialState?: unknown;
   showAdvanced: boolean;
+  /** Board the file is written for: toolbox filter + warnings on blocks it can't run (null: all blocks). */
+  board?: ToolboxBoard | null;
   toolboxBlockScale?: number;
   onChange: (state: unknown, python: string) => void;
+  /** Shown in the workspace's bottom-left corner, right of the toolbox. */
+  corner?: ReactNode;
 }
 
 /**
@@ -56,19 +61,35 @@ function applyFlyoutScale(workspace: Blockly.WorkspaceSvg, scale: number) {
   } catch { /* ignore */ }
 }
 
-export function BlocklyView({ initialState, showAdvanced, toolboxBlockScale = 1, onChange }: Props) {
+/** The toolbox's HTML div (Blockly 12: "blocklyToolbox"; older: "blocklyToolboxDiv"). */
+const TOOLBOX_SELECTOR = ".blocklyToolbox, .blocklyToolboxDiv";
+
+/** Warning id of the "board can't run this block" message (other warnings keep theirs). */
+const BOARD_WARNING = "board";
+
+function applyBoardWarnings(blocks: Iterable<Blockly.Block>, board: ToolboxBoard | null): void {
+  for (const b of blocks) {
+    if (b.isInFlyout) continue;
+    b.setWarningText(boardWarning(b.type, board), BOARD_WARNING);
+  }
+}
+
+export function BlocklyView({ initialState, showAdvanced, board = null, toolboxBlockScale = 1, onChange, corner }: Props) {
+  const [toolboxWidth, setToolboxWidth] = useState(0);
   const hostRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const scaleRef = useRef(toolboxBlockScale);
   scaleRef.current = toolboxBlockScale;
+  const boardRef = useRef(board);
+  boardRef.current = board;
 
   useEffect(() => {
     if (!hostRef.current) return;
     const host = hostRef.current;
     const workspace = Blockly.inject(host, {
-      toolbox: buildToolbox(showAdvanced),
+      toolbox: buildToolbox(showAdvanced, board),
       renderer: "zelos",
       theme: friendlyTheme,
       // Serve Blockly's sprites / sounds / cursors locally (public/media, copied
@@ -120,6 +141,14 @@ export function BlocklyView({ initialState, showAdvanced, toolboxBlockScale = 1,
     }
     const shadowListener = autoShadowListener(workspace);
     workspace.addChangeListener(shadowListener);
+    // Blocks the board can't run (loaded, pasted, dragged in): warn.
+    applyBoardWarnings(workspace.getAllBlocks(false), boardRef.current);
+    const boardListener = (e: Blockly.Events.Abstract) => {
+      if (e.type !== Blockly.Events.BLOCK_CREATE) return;
+      const ids = (e as Blockly.Events.BlockCreate).ids ?? [];
+      applyBoardWarnings(ids.map((id) => workspace.getBlockById(id)).filter((b): b is Blockly.BlockSvg => !!b), boardRef.current);
+    };
+    workspace.addChangeListener(boardListener);
     // Set on cleanup: the queued initial call (and Blockly's queued events)
     // can run after dispose — StrictMode mounts twice in dev — and would save
     // the disposed, empty workspace over the file.
@@ -182,38 +211,58 @@ export function BlocklyView({ initialState, showAdvanced, toolboxBlockScale = 1,
     queueMicrotask(restyle);
 
     // Re-apply chip styling if Blockly rewrites tree row bg (e.g. selection).
-    const toolboxDiv = host.querySelector<HTMLElement>(".blocklyToolboxDiv");
+    const toolboxDiv = host.querySelector<HTMLElement>(TOOLBOX_SELECTOR);
     const observer = toolboxDiv
       ? new MutationObserver(() => styleToolboxCategories(host))
       : null;
     observer?.observe(toolboxDiv!, { attributes: true, attributeFilter: ["style"], subtree: true, childList: true });
+    // Track the toolbox width so `corner` sits beside it, not under it.
+    // Its right edge (scrollbar included), relative to the host. Looked up on
+    // every measure: Blockly may not have attached it yet at this point.
+    let observedToolbox: Element | null = null;
+    const measure = () => {
+      const tb = host.querySelector<HTMLElement>(TOOLBOX_SELECTOR);
+      if (!tb) return;
+      if (tb !== observedToolbox) {
+        observedToolbox = tb;
+        sizer.observe(tb);
+      }
+      setToolboxWidth(Math.max(0, Math.ceil(tb.getBoundingClientRect().right - host.getBoundingClientRect().left)));
+    };
+    const sizer = new ResizeObserver(measure);
+    sizer.observe(host);
+    const measureFrame = requestAnimationFrame(measure);
 
     return () => {
       disposed = true;
       offRemote();
       offScenes();
       observer?.disconnect();
+      sizer.disconnect();
+      cancelAnimationFrame(measureFrame);
       workspace.removeChangeListener(changeListener);
       workspace.removeChangeListener(shadowListener);
+      workspace.removeChangeListener(boardListener);
       workspace.dispose();
       workspaceRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Rebuild toolbox when advanced toggle changes; re-apply chip + flyout scale.
+  // Rebuild toolbox when the advanced toggle or the board changes; re-apply chip + flyout scale.
   useEffect(() => {
     const ws = workspaceRef.current;
     const host = hostRef.current;
     if (!ws || !host) return;
-    ws.updateToolbox(buildToolbox(showAdvanced));
+    ws.updateToolbox(buildToolbox(showAdvanced, board));
+    applyBoardWarnings(ws.getAllBlocks(false), board);
     queueMicrotask(() => {
       // Reset the flag so new rows get chip styling.
       host.querySelectorAll<HTMLElement>(".blocklyToolboxCategory[data-category-color]").forEach((r) => delete r.dataset.categoryColor);
       styleToolboxCategories(host);
       applyFlyoutScale(ws, scaleRef.current);
     });
-  }, [showAdvanced]);
+  }, [showAdvanced, board]);
 
   // Apply flyout block scale when setting changes.
   useEffect(() => {
@@ -222,5 +271,15 @@ export function BlocklyView({ initialState, showAdvanced, toolboxBlockScale = 1,
     applyFlyoutScale(ws, toolboxBlockScale);
   }, [toolboxBlockScale]);
 
-  return <div ref={hostRef} style={{ width: "100%", height: "100%" }} />;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+      <div ref={hostRef} style={{ width: "100%", height: "100%" }} />
+      {corner && (
+        // Above the horizontal scrollbar; the flyout (higher z-index) still covers it.
+        <div style={{ position: "absolute", left: toolboxWidth + 10, bottom: 18, zIndex: 10, maxWidth: `calc(100% - ${toolboxWidth + 20}px)` }}>
+          {corner}
+        </div>
+      )}
+    </div>
+  );
 }

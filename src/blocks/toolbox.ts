@@ -14,6 +14,7 @@ import { RemoteType } from "../device/protocol";
 import { SCENE_BLOCKS, SCENE_COLOUR, SCENE_FIELD_KINDS, type SceneFieldKinds } from "./defs/scene";
 import { sceneList } from "../scene/registry";
 import type { SceneKind } from "../scene/model";
+import { CATEGORY_FEATURES, blockSupported, type ToolboxBoard } from "./boardFeatures";
 
 /** Dynamic toolbox category: blocks for the project's scenes. */
 export const SCENE_CATEGORY = "SCENES";
@@ -315,20 +316,25 @@ export function variablesFlyout(workspace: Blockly.WorkspaceSvg): Blockly.utils.
   });
 }
 
-function categoryOf(defs: readonly ToolboxDef[], name: string, colour: string, showAdvanced: boolean) {
+/** A category of custom blocks: hidden ones (advanced, or not on `board`) left out; null when none remain. */
+function categoryOf(defs: readonly ToolboxDef[], name: string, colour: string, showAdvanced: boolean, board: ToolboxBoard | null) {
   const contents = defs
-    .filter((d) => showAdvanced || !d.advanced)
+    .filter((d) => (showAdvanced || !d.advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
-  return { kind: "category", name, colour, contents };
+  return contents.length ? [{ kind: "category", name, colour, contents }] : [];
 }
 
 const LOOP_BLOCKS = ["controls_repeat_ext", "controls_whileUntil", "controls_for"].map(tb);
 
-export function buildToolbox(showAdvanced: boolean) {
-  const screenCategory = showAdvanced ? [categoryOf(LVGL_BLOCKS, "Screen", "280", true)] : [];
-  const neopixelCategory = showAdvanced ? [categoryOf(NEOPIXEL_BLOCKS, "NeoPixel", "120", true)] : [];
+/**
+ * The toolbox. `board`: only blocks it can run (see boardFeatures.ts);
+ * null offers every block (no board known, Python → Blocks templates).
+ */
+export function buildToolbox(showAdvanced: boolean, board: ToolboxBoard | null = null) {
+  const screenCategory = showAdvanced ? categoryOf(LVGL_BLOCKS, "Screen", "280", true, board) : [];
+  const neopixelCategory = showAdvanced ? categoryOf(NEOPIXEL_BLOCKS, "NeoPixel", "120", true, board) : [];
   const eventContents = EVENT_BLOCKS
-    .filter((d) => showAdvanced || !(d as { advanced?: boolean }).advanced)
+    .filter((d) => (showAdvanced || !(d as { advanced?: boolean }).advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
   const controlCategory = {
     kind: "category",
@@ -336,15 +342,16 @@ export function buildToolbox(showAdvanced: boolean) {
     colour: CONTROL_COLOUR,
     contents: [...eventContents, ...LOOP_BLOCKS],
   };
+  const has = (category: string) => !board || !CATEGORY_FEATURES[category] || board.features.includes(CATEGORY_FEATURES[category]);
   return {
     kind: "categoryToolbox",
     contents: [
-      categoryOf([...HUB_BLOCKS, ...ADVANCED_HUB_BLOCKS], "Hub", "210", showAdvanced),
-      categoryOf([...MOTOR_BLOCKS, ...ADVANCED_MOTOR_BLOCKS], "Motor", "160", showAdvanced),
-      categoryOf(SENSOR_BLOCKS, "Sensor", "260", showAdvanced),
+      ...categoryOf([...HUB_BLOCKS, ...ADVANCED_HUB_BLOCKS], "Hub", "210", showAdvanced, board),
+      ...categoryOf([...MOTOR_BLOCKS, ...ADVANCED_MOTOR_BLOCKS], "Motor", "160", showAdvanced, board),
+      ...categoryOf(SENSOR_BLOCKS, "Sensor", "260", showAdvanced, board),
       ...screenCategory,
       ...neopixelCategory,
-      { kind: "category", name: "Scenes", colour: SCENE_COLOUR, custom: SCENE_CATEGORY },
+      ...(has("Scenes") ? [{ kind: "category", name: "Scenes", colour: SCENE_COLOUR, custom: SCENE_CATEGORY }] : []),
       { kind: "category", name: "Remote", colour: REMOTE_COLOUR, custom: REMOTE_CATEGORY },
       { kind: "sep" },
       controlCategory,

@@ -103,7 +103,7 @@ export function registerSceneField(): void {
       if (this.isInFlyout) return;
       const f = this.getField("SCENE") ?? this.getField("WIDGET");
       if (!(f instanceof FieldSceneRef)) return;
-      this.setWarningText(f.problem());
+      this.setWarningText(f.problem(), "scene");
     });
   });
   Blockly.Extensions.register("scene_event_reporter_warning", function (this: Blockly.Block) {
@@ -111,7 +111,7 @@ export function registerSceneField(): void {
       if (this.isInFlyout) return;
       let b: Blockly.Block | null = this.getSurroundParent();
       while (b && b.type !== "scene_on_event") b = b.getSurroundParent();
-      this.setWarningText(b ? null : "Use this inside a \"when … is used\" block.");
+      this.setWarningText(b ? null : "Use this inside a \"when … is used\" block.", "scene");
     });
   });
 }

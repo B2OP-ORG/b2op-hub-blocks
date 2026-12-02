@@ -78,7 +78,7 @@ export async function resolveRunPlan(p: MultiFileProject): Promise<PlanItem[] | 
   const plan: PlanItem[] = [];
   for (const t of p.targets) {
     if (!p.files.some((f) => f.name === t.entry)) {
-      await notice("Missing role file", `Role "${t.role}" runs ${t.entry || "(no file)"}, which isn't in the project. Change it in Configure roles.`);
+      await notice("Missing role file", `Role "${t.role}" runs ${t.entry || "(no file)"}, which isn't in the project. Change it in Roles & board.`);
       return null;
     }
     const used = plan.map((x) => x.deviceKey);

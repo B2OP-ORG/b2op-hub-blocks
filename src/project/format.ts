@@ -10,6 +10,12 @@ export const PROJECT_VERSION = "2.0.0";
 export interface ProjectSettings {
   /** When true, Run executes generated Python in Pyodide and sends KIND_CMD frames to the device. */
   liveMode: boolean;
+  /**
+   * Board the project is written for (HELLO board_name, e.g. "B2OP Hub"):
+   * decides which blocks the toolbox offers. Unset: the connected board type
+   * when there is exactly one, else the B2OP Hub. Roles may override it.
+   */
+  board?: string;
 }
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
@@ -144,6 +150,8 @@ export interface ProjectTarget {
   role: string;
   /** Project path of the file the role runs. */
   entry: string;
+  /** Board this role runs on (HELLO board_name); unset = the project's board. */
+  board?: string;
 }
 
 export interface MultiFileProject {

@@ -57,7 +57,7 @@ export function RunToolbar() {
       "separator",
       ...(activeFile ? runOnItems((k) => void runProjectFile(activeFile.id, k), (n) => `Run ${activeFile.name} on ${n}`) : []),
       "separator",
-      { label: "Configure roles…", icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
+      { label: "Roles & board…", icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
     ];
     openMenuAt(el, items);
   };

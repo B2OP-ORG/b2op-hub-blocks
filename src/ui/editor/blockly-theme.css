@@ -7,6 +7,7 @@
    and clears the row so text sits on a neutral chip.
 */
 
+.blocklyToolbox,
 .blocklyToolboxDiv {
   background: #ffffff !important;
   padding: 8px 0 !important;
@@ -15,6 +16,10 @@
   width: 78px !important;
   min-width: 78px !important;
   overflow-x: hidden !important;
+  /* Light, thin scrollbar like Blockly's own (the page's dark colour scheme would make it a dark bar). */
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: #8ed3e6 transparent;
 }
 
 /* Category row = chip. */

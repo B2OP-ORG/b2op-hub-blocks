@@ -100,7 +100,7 @@ export function registerRemoteField(): void {
         ? `Pick a remote ${what}.`
         : f.isDefined() ? null
         : other ? `"${v}" is a ${KIND_LABEL[remoteValueKind(other.type)]} control: use the matching remote block.`
-        : `"${v}" is not a ${what} in the remote controller.`);
+        : `"${v}" is not a ${what} in the remote controller.`, "remote");
     });
   });
 }

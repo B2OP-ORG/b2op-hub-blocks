@@ -17,7 +17,8 @@ import { useApplyPaletteVars, usePalette } from "./ui/theme";
 import { startRemoteSync } from "./remote/sync";
 import { startRemoteSession } from "./remote/session";
 import { startAutoReload } from "./run/autoReload";
-import { setSyncAlertHandler } from "./run/deviceSync";
+import { setReplaceRootConfirm, setSyncAlertHandler } from "./run/deviceSync";
+import { confirmReplaceRoot } from "./ui/actions/device";
 import { setRunPlanUi } from "./run/runPlan";
 import { RolesDialog } from "./ui/run/RolesDialog";
 import "./ui/remote/actions"; // registers the block toolbox "Create remote name…" handler
@@ -33,6 +34,7 @@ startRemoteSession();
 startSceneSync();
 startAutoReload();
 setSyncAlertHandler(showAlert);
+setReplaceRootConfirm(confirmReplaceRoot);
 setRunPlanUi(async ({ title, body, choices, remember }) => {
   const key = await showList(title, choices.map((c) => ({ value: c.key, label: c.label })), body);
   return key ? { key, remember } : null;

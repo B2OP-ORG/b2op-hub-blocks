@@ -1,16 +1,36 @@
-// Device → project: load files and folders from the hub's SD card.
+// Device → project: load files and folders from the hub's SD card (or flash
+// root on boards without one).
 
-import { fileHash } from "../../project/format";
+import { fileHash, hashContent } from "../../project/format";
 import { MANIFEST_NAME, entriesToProject, parseManifest } from "../../project/serialize";
 import { sha256Hex, storeAssets } from "../../project/assets";
 import { devBaseName, devJoin, relJoin } from "../../project/paths";
-import { CancelledError, deviceRelPath, projectRoot } from "../../run/deviceSync";
+import {
+  CancelledError, FIRMWARE_ROOT_ENTRIES, deviceRelPath, isSingleProjectDevice, projectRootOn, type RootReplaceInfo,
+} from "../../run/deviceSync";
 import { type NewProjectTarget, useApp } from "../../state/store";
-import { showAlert } from "../dialog";
+import { showAlert, showConfirm } from "../dialog";
 import { addFilesWithPrompt, fileInputFromBytes } from "./common";
 import { pickProject, pickSaveTarget } from "./project";
 
 // ── Device → project ─────────────────────────────────────────────────────────
+
+/** Ask before an upload replaces what a single-project device (no SD card) holds. */
+export function confirmReplaceRoot(info: RootReplaceInfo): Promise<boolean> {
+  const shown = info.entries.slice(0, 12);
+  return showConfirm(`Replace what's on ${info.device}?`, <>
+    <p style={{ marginTop: 0 }}>
+      This hub has no SD card, so it holds one project. {info.existing
+        ? <>It holds the project <b>{info.existing}</b>.</>
+        : <>It holds files that aren't from "{info.project}".</>}
+    </p>
+    <ul style={{ margin: "4px 0" }}>
+      {shown.map((e) => <li key={e}><code>/{e}</code></li>)}
+      {info.entries.length > shown.length && <li>…and {info.entries.length - shown.length} more</li>}
+    </ul>
+    <p style={{ marginBottom: 0 }}>Uploading "{info.project}" deletes all of this first (firmware files stay). This can't be undone.</p>
+  </>, { confirmLabel: "Delete and upload", danger: true });
+}
 
 /** Read a file from a device with progress + cancel through the transfer overlay. */
 export async function readDeviceFile(deviceKey: string, path: string): Promise<Uint8Array> {
@@ -68,16 +88,20 @@ export async function loadDeviceFileIntoPickedProject(deviceKey: string, path: s
   if (id) await loadDeviceFileIntoProject(deviceKey, path, id);
 }
 
-/** Recursively read an SD directory into a new project (manifest: modes, folders, roles). Resolves to its id. */
+/** Recursively read a device directory into a new project (manifest: modes, folders, roles). Resolves to its id. */
 export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string, target?: NewProjectTarget): Promise<string | null> {
   const device = useApp.getState().devices[deviceKey]?.handle.files;
   if (!device) return null;
   const files = new Map<string, Uint8Array>();
   const dirs: string[] = [];
+  const dir = dirPath.replace(/\/+$/, "") || "/";
+  // The root of a single-project device also holds the firmware's own files.
+  const skipFirmware = dir === "/" && isSingleProjectDevice(deviceKey);
   try {
     const walk = async (abs: string, rel: string): Promise<void> => {
       const entries = await device.ls(abs);
       for (const e of entries) {
+        if (skipFirmware && abs === "/" && FIRMWARE_ROOT_ENTRIES.includes(e.name)) continue;
         if (useApp.getState().devices[deviceKey]?.transferCancel) throw new CancelledError();
         const childAbs = devJoin(abs, e.name);
         const childRel = relJoin(rel, e.name);
@@ -96,6 +120,7 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string,
     return null;
   }
 
+  const manifestBytes = files.get(MANIFEST_NAME);
   const { project, skipped, assets } = await entriesToProject(files, devBaseName(dirPath) || "Imported", sha256Hex, { dirs });
   await storeAssets(assets);
   const where = target ?? await pickSaveTarget(`Save "${project.title}" in`);
@@ -108,11 +133,14 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string,
     return null;
   }
 
-  // If the project maps back onto the same SD folder, its files are already in sync.
+  // If the project maps back onto the same device folder, its files are already
+  // in sync. The manifest's hash marks the folder as this copy's (the copy gets
+  // a new id), so a single-project device doesn't ask to replace it.
   const p = useApp.getState().getProject(id);
-  if (p && projectRoot(p.title) === dirPath.replace(/\/+$/, "")) {
+  if (p && projectRootOn(deviceKey, p.title) === dir) {
     const hashes: Record<string, string> = {};
     for (const f of p.files) if (deviceRelPath(f.name) === f.name) hashes[f.name] = fileHash(f);
+    if (manifestBytes) hashes[MANIFEST_NAME] = hashContent(new TextDecoder().decode(manifestBytes));
     useApp.getState().recordUpload(id, deviceKey, hashes, true);
   }
   useApp.getState().persist();
@@ -122,22 +150,32 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string,
   return id;
 }
 
-/** Project folders on a device's SD card (folders under /sd holding a b2op-project.json). */
+/**
+ * Projects the editor uploaded to a device: folders under /sd holding a
+ * b2op-project.json, or the root itself on a board without an SD card.
+ */
 export async function listHubProjects(deviceKey: string): Promise<{ path: string; title: string }[]> {
   const device = useApp.getState().devices[deviceKey]?.handle.files;
   if (!device) return [];
-  const out: { path: string; title: string }[] = [];
-  for (const e of await device.ls("/sd")) {
-    if (!e.isDir) continue;
-    const path = devJoin("/sd", e.name);
+  const projectAt = async (path: string, fallback: string): Promise<{ path: string; title: string } | null> => {
     const inside = await device.ls(path).catch(() => []);
-    if (!inside.some((x) => !x.isDir && x.name === MANIFEST_NAME)) continue;
-    let title = e.name;
+    if (!inside.some((x) => !x.isDir && x.name === MANIFEST_NAME)) return null;
+    let title = fallback;
     try {
       const m = parseManifest(new TextEncoder().encode(await device.readFile(devJoin(path, MANIFEST_NAME))));
       if (m?.title) title = m.title;
-    } catch { /* keep the folder name */ }
-    out.push({ path, title });
+    } catch { /* keep the fallback */ }
+    return { path, title };
+  };
+  if (isSingleProjectDevice(deviceKey)) {
+    const p = await projectAt("/", "Project");
+    return p ? [p] : [];
+  }
+  const out: { path: string; title: string }[] = [];
+  for (const e of await device.ls("/sd")) {
+    if (!e.isDir) continue;
+    const p = await projectAt(devJoin("/sd", e.name), e.name);
+    if (p) out.push(p);
   }
   return out.sort((a, b) => a.title.localeCompare(b.title));
 }

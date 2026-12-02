@@ -1,14 +1,15 @@
-// Mirrors projects into /sd/<project>/ on hubs and runs them. Every operation
-// targets one device (by key); several devices run in parallel, each with its
-// own transfer progress, upload record and Reload target.
+// Mirrors projects into /sd/<project>/ on hubs and runs them. Boards without
+// an SD card hold a single project in / instead (see claimRoot). Every
+// operation targets one device (by key); several devices run in parallel, each
+// with its own transfer progress, upload record and Reload target.
 
 import { useApp, deviceLabel } from "../state/store";
 import type { FilesFacet } from "../device/drivers/types";
 import type { MultiFileProject, ProjectFile } from "../project/format";
 import { fileHash, hashContent } from "../project/format";
-import { MANIFEST_NAME, manifestOf, manifestText } from "../project/serialize";
+import { MANIFEST_NAME, manifestOf, manifestText, parseManifest } from "../project/serialize";
 import { getAssetBytes } from "../project/assets";
-import { ancestorDirs } from "../project/paths";
+import { ancestorDirs, devJoin } from "../project/paths";
 import { sanitizeFilename } from "../utils/sanitize";
 
 import { CancelledError } from "../device/protocol";
@@ -25,11 +26,51 @@ export function setSyncAlertHandler(h: AlertHandler): void {
 
 const showAlert: AlertHandler = (title, body) => alertHandler(title, body);
 
+/** What a single-project device holds that another project's upload would replace. */
+export interface RootReplaceInfo {
+  /** Device label. */
+  device: string;
+  /** Project being uploaded. */
+  project: string;
+  /** Title of the editor project found there (from its manifest), if any. */
+  existing: string | null;
+  /** Top-level entries that would be deleted ("name" / "name/"). */
+  entries: string[];
+}
+
+/** Asks whether to wipe a single-project device's files; registered by the UI. */
+type ReplaceRootConfirm = (info: RootReplaceInfo) => Promise<boolean>;
+let replaceRootConfirm: ReplaceRootConfirm = async () => false;
+
+export function setReplaceRootConfirm(h: ReplaceRootConfirm): void {
+  replaceRootConfirm = h;
+}
+
 export { CancelledError };
 
-/** Device folder a project uploads into. */
+/** Device folder a project uploads into on a hub with an SD card. */
 export function projectRoot(title: string): string {
   return "/sd/" + sanitizeFilename(title);
+}
+
+/**
+ * Entries the firmware itself keeps in the root of the flash file system
+ * (fs/ in the firmware repo). Never deleted or counted as another project.
+ */
+export const FIRMWARE_ROOT_ENTRIES: readonly string[] = ["lib", "icons", "ports_view.py", "ports_view.mpy"];
+
+/**
+ * Whether a device keeps one project in / (boards without an SD card, per the
+ * HELLO `sd` feature) instead of one folder per project under /sd.
+ */
+export function isSingleProjectDevice(deviceKey: string): boolean {
+  const h = useApp.getState().devices[deviceKey]?.handle;
+  return !!h?.files && !!h.profile && !h.profile.features.includes("sd");
+}
+
+/** Device folder a project uploads into on one device: / or /sd/<project>. */
+export function projectRootOn(deviceKey: string, title: string): string {
+  return isSingleProjectDevice(deviceKey) ? "/" : projectRoot(title);
 }
 
 /** FAT-safe single path segment; keeps case and extension. */
@@ -42,9 +83,14 @@ export function deviceRelPath(rel: string): string {
   return rel.split("/").map(sanitizeSegment).join("/");
 }
 
-/** Absolute device path for a project file. */
+/** Absolute device path for a project file on a hub with an SD card. */
 export function devicePathFor(title: string, rel: string): string {
   return projectRoot(title) + "/" + deviceRelPath(rel);
+}
+
+/** Absolute path of a project file on one device. */
+export function devicePathOn(deviceKey: string, title: string, rel: string): string {
+  return devJoin(projectRootOn(deviceKey, title), deviceRelPath(rel));
 }
 
 function isUnknownKind(e: unknown): boolean {
@@ -106,6 +152,69 @@ function filesOf(key: string): FilesFacet {
   return f;
 }
 
+// ── Single-project devices ───────────────────────────────────────────────────
+
+/** Session handle → id of the project known to own its root (checked once per connection). */
+const rootOwner = new WeakMap<object, string>();
+
+/** Delete a file or folder (recursively). Folders go once empty (littlefs RM removes empty dirs). */
+async function removeTree(deviceKey: string, files: FilesFacet, path: string, isDir: boolean): Promise<void> {
+  if (useApp.getState().devices[deviceKey]?.transferCancel) throw new CancelledError();
+  if (isDir) for (const e of await files.ls(path)) await removeTree(deviceKey, files, devJoin(path, e.name), e.isDir);
+  try {
+    await files.rm(path);
+  } catch (e) {
+    throw new Error(`Could not delete "${path}": ${(e as Error).message}`);
+  }
+}
+
+/**
+ * Make sure `p` may use the root of a single-project device. The root is
+ * this project's when it is empty (besides firmware files) or its manifest
+ * is this project's (same id, or what this browser last uploaded / loaded).
+ * Anything else: ask, then delete it all and forget every upload record of
+ * the device. Rejects with CancelledError when the user says no.
+ */
+async function claimRoot(deviceKey: string, p: MultiFileProject): Promise<void> {
+  const handle = sessionFor(deviceKey).handle;
+  if (rootOwner.get(handle) === p.id) return;
+  const files = filesOf(deviceKey);
+  const entries = (await files.ls("/")).filter((e) => !FIRMWARE_ROOT_ENTRIES.includes(e.name));
+  let ours = false;
+  let existing: string | null = null;
+  if (entries.some((e) => !e.isDir && e.name === MANIFEST_NAME)) {
+    try {
+      const text = await files.readFile("/" + MANIFEST_NAME);
+      const m = parseManifest(new TextEncoder().encode(text));
+      const last = useApp.getState().uploadsFor(p.id)[deviceKey]?.[MANIFEST_NAME];
+      ours = m?.id === p.id || last === hashContent(text);
+      existing = m?.title || null;
+    } catch { /* unreadable: treat as someone else's */ }
+  }
+  if (entries.length === 0) {
+    // Empty (new or wiped elsewhere): earlier upload records are stale.
+    useApp.getState().recordUpload(p.id, deviceKey, {}, true);
+  } else if (!ours) {
+    const ok = await replaceRootConfirm({
+      device: deviceLabel(useApp.getState(), deviceKey),
+      project: p.title,
+      existing,
+      entries: entries.map((e) => e.name + (e.isDir ? "/" : "")).sort(),
+    });
+    if (!ok) throw new CancelledError();
+    const startedAt = Date.now();
+    useApp.getState().setTransfer(deviceKey, { label: "Deleting files on the hub…", sent: 0, total: 0, startedAt });
+    try {
+      for (const e of entries) await removeTree(deviceKey, files, devJoin("/", e.name), e.isDir);
+    } finally {
+      useApp.getState().setTransfer(deviceKey, null);
+    }
+    useApp.getState().forgetDeviceUploads(deviceKey);
+    useApp.getState().appendConsole("info", `[cleared the hub: ${entries.length} item${entries.length === 1 ? "" : "s"} deleted]\n`, deviceKey);
+  }
+  rootOwner.set(handle, p.id);
+}
+
 /** Upload bytes to one device with its progress / cancel handling. */
 export async function uploadWithProgress(
   deviceKey: string,
@@ -155,7 +264,8 @@ export function changedFiles(p: MultiFileProject, deviceKey: string): ProjectFil
 }
 
 /**
- * Upload a project's files to /sd/<project>/ on one device. Throws on failure;
+ * Upload a project's files to /sd/<project>/ on one device (/ on boards
+ * without an SD card; see claimRoot). Throws on failure;
  * progress and per-file hashes are recorded as it goes so a partial sync isn't repeated.
  */
 export async function syncProject(projectId: string, deviceKey: string, opts: SyncOptions): Promise<SyncResult> {
@@ -165,13 +275,15 @@ export async function syncProject(projectId: string, deviceKey: string, opts: Sy
   if (syncing.has(deviceKey)) throw new Error("Another transfer to this hub is in progress.");
   syncing.add(deviceKey);
   try {
+    const single = isSingleProjectDevice(deviceKey);
+    if (single) await claimRoot(deviceKey, p);
     const pool = opts.onlyFileIds ? p.files.filter((f) => opts.onlyFileIds!.includes(f.id)) : p.files;
     const todo = opts.mode === "all" ? pool : changedFiles(p, deviceKey).filter((f) => pool.includes(f));
-    const root = projectRoot(p.title);
+    const root = projectRootOn(deviceKey, p.title);
 
     const dirs = [root];
-    for (const f of todo) for (const d of ancestorDirs(f.name)) dirs.push(root + "/" + deviceRelPath(d));
-    if (opts.mode === "all" && !opts.onlyFileIds) for (const d of p.folders) dirs.push(root + "/" + deviceRelPath(d));
+    for (const f of todo) for (const d of ancestorDirs(f.name)) dirs.push(devJoin(root, deviceRelPath(d)));
+    if (opts.mode === "all" && !opts.onlyFileIds) for (const d of p.folders) dirs.push(devJoin(root, deviceRelPath(d)));
     await ensureDirs(device, dirs);
 
     const startedAt = Date.now();
@@ -183,19 +295,19 @@ export async function syncProject(projectId: string, deviceKey: string, opts: Sy
       const h = hashContent(text);
       const done = useApp.getState().uploadsFor(projectId)[deviceKey]?.[MANIFEST_NAME];
       if (opts.mode === "all" || done !== h) {
-        await uploadWithProgress(deviceKey, root + "/" + MANIFEST_NAME, new TextEncoder().encode(text), `Uploading ${MANIFEST_NAME}…`);
+        await uploadWithProgress(deviceKey, devJoin(root, MANIFEST_NAME), new TextEncoder().encode(text), `Uploading ${MANIFEST_NAME}…`, { allowRoot: single });
         useApp.getState().recordUpload(projectId, deviceKey, { [MANIFEST_NAME]: h });
       }
     }
     for (const f of todo) {
       i++;
-      const path = devicePathFor(p.title, f.name);
+      const path = devJoin(root, deviceRelPath(f.name));
       const bytes = f.asset ? await getAssetBytes(f.asset.hash) : new TextEncoder().encode(f.content);
       if (!bytes) {
         useApp.getState().appendConsole("err", `[upload: ${f.name} skipped: its data isn't stored in this browser]\n`, deviceKey);
         continue;
       }
-      await uploadWithProgress(deviceKey, path, bytes, `Uploading ${f.name}…`, { fileIndex: i, fileCount: todo.length, startedAt });
+      await uploadWithProgress(deviceKey, path, bytes, `Uploading ${f.name}…`, { allowRoot: single, fileIndex: i, fileCount: todo.length, startedAt });
       useApp.getState().recordUpload(projectId, deviceKey, { [f.name]: fileHash(f) });
       useApp.getState().appendConsole("info", `[upload → ${path} (${bytes.length}B)]\n`, deviceKey);
     }
@@ -339,7 +451,7 @@ async function runEntry(deviceKey: string, projectId: string, entry: string, rol
   lastRun.set(deviceKey, target);
   try {
     await syncProject(projectId, deviceKey, { mode: "changed" });
-    await startProgram(deviceKey, devicePathFor(p.title, entry), target);
+    await startProgram(deviceKey, devicePathOn(deviceKey, p.title, entry), target);
     return true;
   } catch (e) {
     await report("run", e, deviceKey);

@@ -448,6 +448,17 @@ export class MockTransport implements Transport {
       }
       case KIND.RM: {
         const path = dec.decode(payload);
+        if (this.dirs.has(path) && !this.files[path]) {
+          // Like littlefs: an empty folder can be removed, a full one can't.
+          const prefix = path + "/";
+          if (Object.keys(this.files).some((k) => k.startsWith(prefix)) || [...this.dirs].some((d) => d.startsWith(prefix))) {
+            if (!noAck) this.reply(frameErr(seq, `rm: ${path}`));
+            break;
+          }
+          this.dirs.delete(path);
+          if (!noAck) this.reply(frameOk(seq));
+          break;
+        }
         if (!this.files[path]) { if (!noAck) this.reply(frameErr(seq, `no such file: ${path}`)); break; }
         delete this.files[path];
         if (!noAck) this.reply(frameOk(seq));

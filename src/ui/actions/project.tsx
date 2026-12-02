@@ -56,7 +56,7 @@ export async function renameProjectFlow(id: string): Promise<void> {
   const p = useApp.getState().projects.find((x) => x.id === id);
   if (!p) return;
   const title = await showPrompt("Rename project", p.title, {
-    body: <>Uploads go to <code>/sd/&lt;name&gt;/</code>, so renaming means the next upload goes to a new folder.</>,
+    body: <>Uploads go to <code>/sd/&lt;name&gt;/</code>, so renaming means the next upload goes to a new folder (boards without an SD card keep using <code>/</code>).</>,
     validate: (v) => (v.trim() ? null : "Name cannot be empty."),
   });
   if (title === null) return;

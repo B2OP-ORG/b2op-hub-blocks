@@ -9,8 +9,12 @@ import { loadWorkspace, saveProject, loadProject } from "../src/project/storage"
 import { projectToZip, zipToProject } from "../src/project/zip";
 import { zipSync, strToU8, unzipSync } from "fflate";
 import { MockTransport } from "../src/device/sim/mockHub";
+import { MANIFEST_FORMAT } from "../src/project/serialize";
 import { useApp } from "../src/state/store";
-import { changedFiles, devicePathFor, ensureDirs, isFileUnsynced, projectDevices, projectRoot, runProject, syncProject } from "../src/run/deviceSync";
+import {
+  CancelledError, changedFiles, devicePathFor, devicePathOn, ensureDirs, isFileUnsynced, projectDevices, projectRoot, runProject,
+  setReplaceRootConfirm, syncProject, type RootReplaceInfo,
+} from "../src/run/deviceSync";
 import { connect, disconnectAll } from "../src/run/connections";
 import { resolveRunPlan, setRunPlanUi } from "../src/run/runPlan";
 
@@ -244,6 +248,74 @@ describe("device sync", () => {
     expect(await connect({ kind: "mock", mock: { chipId: "0000000000AA" } })).toBeNull();
     expect(useApp.getState().deviceOrder).toHaveLength(1);
     expect(useApp.getState().connectionError).toMatch(/already connected/);
+  });
+
+  describe("board without an SD card", () => {
+    const enc = (t: string) => new TextEncoder().encode(t);
+    const text = (b: Uint8Array | undefined) => (b ? new TextDecoder().decode(b) : undefined);
+    let asked: RootReplaceInfo[];
+    let answer: boolean;
+    beforeEach(() => {
+      asked = [];
+      answer = true;
+      setReplaceRootConfirm(async (info) => { asked.push(info); return answer; });
+    });
+
+    it("uploads into / without a project folder", async () => {
+      const { key, transport } = await connectHub({ board: "generic", files: { "/lib/mpu6050.py": enc("fw") } });
+      const id = useApp.getState().mfp.id;
+      expect(devicePathOn(key, "Sync Test", "lib/util.py")).toBe("/lib/util.py");
+      expect((await syncProject(id, key, { mode: "changed" })).uploaded).toBe(2);
+      expect(asked).toHaveLength(0);
+      expect(text(transport.files["/main.py"])).toBe("print('main')\n");
+      expect(text(transport.files["/lib/util.py"])).toBe("X = 1\n");
+      expect(JSON.parse(text(transport.files["/b2op-project.json"])!).id).toBe(id);
+      expect(Object.keys(transport.files).some((k) => k.startsWith("/sd"))).toBe(false);
+    });
+
+    it("asks before replacing another project, keeping firmware files", async () => {
+      const { key, transport } = await connectHub({
+        board: "generic",
+        files: {
+          "/b2op-project.json": enc(JSON.stringify({ format: MANIFEST_FORMAT, id: "other", title: "Other" })),
+          "/main.py": enc("old"),
+          "/stuff/a.py": enc("a"),
+          "/icons/icon_motor.mpy": enc("fw"),
+          "/ports_view.mpy": enc("fw"),
+        },
+      });
+      transport.dirs.add("/stuff");
+      const id = useApp.getState().mfp.id;
+
+      answer = false;
+      await expect(syncProject(id, key, { mode: "changed" })).rejects.toBeInstanceOf(CancelledError);
+      expect(asked[0]).toMatchObject({ existing: "Other", entries: ["b2op-project.json", "main.py", "stuff/"] });
+      expect(text(transport.files["/main.py"])).toBe("old");
+
+      answer = true;
+      expect((await syncProject(id, key, { mode: "changed" })).uploaded).toBe(2);
+      expect(asked).toHaveLength(2);
+      expect(transport.files["/stuff/a.py"]).toBeUndefined();
+      expect(transport.dirs.has("/stuff")).toBe(false);
+      expect(text(transport.files["/main.py"])).toBe("print('main')\n");
+      expect(transport.files["/icons/icon_motor.mpy"]).toBeDefined();
+      expect(transport.files["/ports_view.mpy"]).toBeDefined();
+
+      // Its own project: no question, only changes go up.
+      expect((await syncProject(id, key, { mode: "changed" })).uploaded).toBe(0);
+      expect(asked).toHaveLength(2);
+    });
+
+    it("trusts its own manifest on the next connection", async () => {
+      const first = await connectHub({ board: "generic", chipId: "0000000000C1" });
+      const id = useApp.getState().mfp.id;
+      await syncProject(id, first.key, { mode: "changed" });
+      const files = { ...first.transport.files };
+      await disconnectAll();
+      const again = await connectHub({ board: "generic", chipId: "0000000000C1", files });
+      expect((await syncProject(id, again.key, { mode: "changed" })).uploaded).toBe(0);
+      expect(asked).toHaveLength(0);
+    });
   });
 
   it("runs each role's file on its bound hub", async () => {

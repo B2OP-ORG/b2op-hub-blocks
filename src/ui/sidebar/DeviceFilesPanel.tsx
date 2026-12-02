@@ -22,16 +22,15 @@ import { DeviceFileIcon } from "./FileIcon";
 import { fileKindByName } from "./fileKind";
 import { useDeviceFiles } from "./useDeviceFiles";
 
-/** SD card browser of one device (Inspector → Files). */
+/** File browser of one device (Inspector → Files): its SD card, or flash on boards without one. */
 export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | null; active: boolean }) {
   const p = usePalette();
   const device = useApp((s) => (deviceKey ? s.devices[deviceKey]?.handle.files : undefined));
   const running = useApp((s) => (deviceKey ? !!s.devices[deviceKey]?.running : false));
-  const allowRoot = useApp((s) => s.editorSettings.allowRoot);
   const projectId = useApp((s) => s.mfp.id);
   const projectTitle = useApp((s) => s.mfp.title);
   const appendConsole = useApp((s) => s.appendConsole);
-  const { cwd, setCwd, entries, loading, error, busy, refresh, op, minRoot } = useDeviceFiles(deviceKey, active);
+  const { cwd, setCwd, entries, loading, error, busy, refresh, op, allowRoot, minRoot } = useDeviceFiles(deviceKey, active);
   const key = deviceKey ?? "";
 
   const rename = useInlineRename<{ name: string; value: string }>((r, value) => {
@@ -53,7 +52,7 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
   const remove = async (e: DirEntry) => {
     if (!device) return;
     const path = devJoin(cwd, e.name);
-    const ok = await showConfirm(`Delete "${path}"?`, `This deletes the ${e.isDir ? "folder" : "file"} from the hub's SD card. This can't be undone.`, { confirmLabel: "Delete", danger: true });
+    const ok = await showConfirm(`Delete "${path}"?`, `This deletes the ${e.isDir ? "folder" : "file"} from the hub. This can't be undone.`, { confirmLabel: "Delete", danger: true });
     if (ok) await op("delete", () => device.rm(path));
   };
 

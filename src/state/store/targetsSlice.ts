@@ -42,6 +42,8 @@ export interface TargetsSlice {
   recordUpload: (projectId: string, deviceKey: string, hashes: UploadHashes, reset?: boolean) => void;
   /** Forget every upload record of a project (e.g. its SD folder changed). */
   clearUploads: (projectId: string) => void;
+  /** Forget what any project uploaded to one device (e.g. its files were deleted). */
+  forgetDeviceUploads: (deviceKey: string) => void;
 
   /** Role bindings of a project (loaded on first use). */
   bindingsFor: (projectId: string) => Record<string, string>;
@@ -95,6 +97,24 @@ export const createTargetsSlice: StateCreator<AppState, [], [], TargetsSlice> = 
       readCache.delete(uploadKey(id));
       set((s) => ({ uploads: { ...s.uploads, [id]: {} } }));
       writeJson(uploadKey(id), {});
+    },
+
+    forgetDeviceUploads: (deviceKey) => {
+      const ids = new Set(Object.keys(get().uploads));
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k?.startsWith(uploadKey(""))) ids.add(k.slice(uploadKey("").length));
+        }
+      } catch { /* storage unavailable */ }
+      for (const id of ids) {
+        const cur = loadUploads(id);
+        if (!cur[deviceKey]) continue;
+        const next = { ...cur };
+        delete next[deviceKey];
+        set((s) => ({ uploads: { ...s.uploads, [id]: next } }));
+        writeJson(uploadKey(id), next);
+      }
     },
 
     bindingsFor: (id) => get().roleBindings[id] ?? cachedRead<Record<string, string>>(bindKey(id)),

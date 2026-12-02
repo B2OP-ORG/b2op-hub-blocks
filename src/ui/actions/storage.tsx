@@ -138,7 +138,7 @@ export async function moveToWorkspaceFlow(projectId: string, rootId: string, cop
   }
 }
 
-/** Load a project from a hub's SD card (folders the editor uploaded, with their manifest). */
+/** Load a project from a hub (folders the editor uploaded with their manifest; / on boards without an SD card). */
 export async function openFromHubFlow(): Promise<void> {
   const st = useApp.getState();
   const hubs = sessionList(st).filter((d) => d.handle.files);
@@ -152,11 +152,11 @@ export async function openFromHubFlow(): Promise<void> {
   try {
     found = await listHubProjects(key);
   } catch (e) {
-    await showAlert("Couldn't read the SD card", (e as Error).message);
+    await showAlert("Couldn't read the hub's files", (e as Error).message);
     return;
   }
   if (found.length === 0) {
-    await showAlert("No projects found", "The hub's SD card has no project folders uploaded by the editor. To load any folder, use the Inspector's Files section (right-click → Load as project).");
+    await showAlert("No projects found", "The hub has no projects uploaded by the editor. To load any folder, use the Inspector's Files section (right-click → Load as project).");
     return;
   }
   const path = await showList(`Projects on ${deviceLabel(useApp.getState(), key)}`, found.map((f) => ({ value: f.path, label: f.title, detail: f.path })));

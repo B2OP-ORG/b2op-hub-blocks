@@ -122,7 +122,8 @@ describe("all blocks round-trip", () => {
       if (translationHasRaw(tr) || !samePython(back, py)) failures.push(`${t.type} ${JSON.stringify(t.fields)}\n${py}---\n${back}`);
     }
     expect(failures).toEqual([]);
-  });
+    // Hundreds of generate → parse → generate rounds: seconds even when the machine is idle.
+  }, 30_000);
 });
 
 describe("examples", () => {

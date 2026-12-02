@@ -2,7 +2,7 @@
 // each block needs. The toolbox leaves out blocks the project's board can't
 // run; such blocks already in a workspace stay but get a warning.
 
-import type { BoardFeature } from "../device/protocol/boardCaps";
+import type { BoardFeature, BoardPin } from "../device/protocol/boardCaps";
 import { MOTOR_BLOCKS } from "./defs/motor";
 import { ADVANCED_MOTOR_BLOCKS } from "./defs/advanced_motor";
 import { SENSOR_BLOCKS } from "./defs/sensor";
@@ -15,7 +15,7 @@ export interface ToolboxBoard {
   label: string;
   features: readonly BoardFeature[];
   /** GPIOs for pin blocks; empty = no pin blocks. */
-  pins: readonly { gpio: number }[];
+  pins: readonly BoardPin[];
 }
 
 const typesOf = (defs: readonly { type: string }[]) => defs.map((d) => d.type);

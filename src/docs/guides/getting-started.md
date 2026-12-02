@@ -60,6 +60,8 @@ Hubs are listed by their name. Rename a hub (right-click → *Rename…*) and th
 
 Besides the B2OP Hub, the editor works with any ESP32-S3 board running the *Generic ESP32-S3* firmware (no motor ports, screen or buttons; just its pins). The block toolbox only shows blocks the project's board can run: the chip in the bottom-left corner of the blocks editor shows which board that is. Click it (or **Run ▾ → Roles & board**) to choose the project's board; a role can use a different board for the file it runs. Without a choice, the editor follows the connected board type, or the B2OP Hub when none is connected. Blocks the board can't run stay in your program but get a warning sign.
 
+Boards with free pins (like the Generic ESP32-S3) get a **Pins** menu: switch a pin high or low, read it (with a pull-up or pull-down resistor), measure an analog voltage, or drive it with PWM (dim an LED, beep a buzzer). The pin picker lists only the board's usable pins; pins marked *boot pin* are read when the board starts, so don't hold them high or low then. You can also plug a number or variable into the pin slot.
+
 ## Where next?
 
 - Look at the **Examples** tab for ready-made programs you can open and change.

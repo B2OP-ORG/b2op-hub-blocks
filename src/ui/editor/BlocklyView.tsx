@@ -11,6 +11,7 @@ import { FieldSceneRef } from "../../blocks/defs/scene";
 import { createScene, onScenesChange } from "../../scene/registry";
 import { friendlyTheme } from "./blocklyTheme";
 import { boardWarning, type ToolboxBoard } from "../../blocks/boardFeatures";
+import { FieldPin, setPinBoard } from "../../blocks/defs/pins";
 import "./blockly-theme.css";
 
 registerAllBlocks();
@@ -88,6 +89,8 @@ export function BlocklyView({ initialState, showAdvanced, board = null, toolboxB
   useEffect(() => {
     if (!hostRef.current) return;
     const host = hostRef.current;
+    // Pin pickers (toolbox and loaded blocks) list this board's pins.
+    setPinBoard(boardRef.current?.pins ?? null);
     const workspace = Blockly.inject(host, {
       toolbox: buildToolbox(showAdvanced, board),
       renderer: "zelos",
@@ -254,8 +257,16 @@ export function BlocklyView({ initialState, showAdvanced, board = null, toolboxB
     const ws = workspaceRef.current;
     const host = hostRef.current;
     if (!ws || !host) return;
+    setPinBoard(board?.pins ?? null);
     ws.updateToolbox(buildToolbox(showAdvanced, board));
     applyBoardWarnings(ws.getAllBlocks(false), board);
+    // Pin pickers: relabel and re-check against the new board's pins.
+    for (const b of ws.getAllBlocks(false)) {
+      const f = b.getField("PIN");
+      if (!(f instanceof FieldPin)) continue;
+      f.forceRerender();
+      (b as unknown as { onchange?: (e: unknown) => void }).onchange?.call(b, null);
+    }
     queueMicrotask(() => {
       // Reset the flag so new rows get chip styling.
       host.querySelectorAll<HTMLElement>(".blocklyToolboxCategory[data-category-color]").forEach((r) => delete r.dataset.categoryColor);

@@ -6,6 +6,7 @@ import { ADVANCED_HUB_BLOCKS } from "./defs/advanced_hub";
 import { ADVANCED_MOTOR_BLOCKS } from "./defs/advanced_motor";
 import { LVGL_BLOCKS } from "./defs/lvgl";
 import { NEOPIXEL_BLOCKS } from "./defs/neopixel";
+import { PIN_BLOCKS, PINS_COLOUR } from "./defs/pins";
 import { REMOTE_COLOUR } from "./defs/remote";
 import { REMOTE_GET_BLOCK, remoteValueKind, type RemoteValueKind } from "./remoteKinds";
 import { controlSymbols, indicatorSymbols } from "../remote/registry";
@@ -131,6 +132,7 @@ const num = (n: number): ShadowState => ({ type: "math_number", fields: { NUM: n
 const str = (s: string): ShadowState => ({ type: "text", fields: { TEXT: s } });
 const bool = (b = true): ShadowState => ({ type: "logic_boolean", fields: { BOOL: b ? "TRUE" : "FALSE" } });
 const color = (c: string): ShadowState => ({ type: "color_literal", fields: { COLOR: c } });
+const pinShadow: ShadowState = { type: "pin_number" };
 
 /**
  * Default shadow per (blockType, inputName). Used for toolbox blocks and by the
@@ -171,6 +173,15 @@ const INPUT_DEFAULTS: Record<string, Record<string, ShadowState>> = {
   lvgl_rect: { X: num(10), Y: num(10), W: num(40), H: num(20), COLOR: color("RED") },
   lvgl_circle: { X: num(40), Y: num(40), D: num(20), COLOR: color("GREEN") },
   lvgl_line: { X1: num(0), Y1: num(0), X2: num(60), Y2: num(40), COLOR: color("WHITE"), WIDTH: num(2) },
+  // Pins (the pin picker shadows take the board's first pin)
+  pin_write: { PIN: pinShadow },
+  pin_write_value: { PIN: pinShadow, VALUE: bool() },
+  pin_toggle: { PIN: pinShadow },
+  pin_input_mode: { PIN: pinShadow },
+  pin_read: { PIN: pinShadow },
+  pin_analog_read: { PIN: { type: "pin_number_adc" } },
+  pin_pwm: { PIN: pinShadow, FREQ: num(1000), DUTY: num(50) },
+  pin_pwm_off: { PIN: pinShadow },
   // NeoPixel
   neopixel_init: { NUM: num(8) },
   neopixel_set_rgb: { INDEX: num(0), R: num(255), G: num(0), B: num(0) },
@@ -333,6 +344,8 @@ const LOOP_BLOCKS = ["controls_repeat_ext", "controls_whileUntil", "controls_for
 export function buildToolbox(showAdvanced: boolean, board: ToolboxBoard | null = null) {
   const screenCategory = showAdvanced ? categoryOf(LVGL_BLOCKS, "Screen", "280", true, board) : [];
   const neopixelCategory = showAdvanced ? categoryOf(NEOPIXEL_BLOCKS, "NeoPixel", "120", true, board) : [];
+  // The pin picker blocks are only shadows (filled in by blockWithShadows).
+  const pinsCategory = categoryOf(PIN_BLOCKS.filter((d) => !d.type.startsWith("pin_number")), "Pins", PINS_COLOUR, showAdvanced, board);
   const eventContents = EVENT_BLOCKS
     .filter((d) => (showAdvanced || !(d as { advanced?: boolean }).advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
@@ -351,6 +364,7 @@ export function buildToolbox(showAdvanced: boolean, board: ToolboxBoard | null =
       ...categoryOf(SENSOR_BLOCKS, "Sensor", "260", showAdvanced, board),
       ...screenCategory,
       ...neopixelCategory,
+      ...pinsCategory,
       ...(has("Scenes") ? [{ kind: "category", name: "Scenes", colour: SCENE_COLOUR, custom: SCENE_CATEGORY }] : []),
       { kind: "category", name: "Remote", colour: REMOTE_COLOUR, custom: REMOTE_CATEGORY },
       { kind: "sep" },

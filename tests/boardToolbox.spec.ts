@@ -13,15 +13,26 @@ const blocksIn = (tb: { contents: object[] }, name: string) =>
   ((tb.contents as Item[]).find((c) => c.name === name)?.contents ?? []).map((b) => b.type);
 
 describe("toolbox per board", () => {
-  it("B2OP Hub offers the same toolbox as no board", () => {
-    expect(buildToolbox(true, asBoard(B2OP_HUB_PROFILE))).toEqual(buildToolbox(true, null));
+  it("B2OP Hub offers the full toolbox except Pins (no free GPIOs)", () => {
+    const all = buildToolbox(true, null);
+    const hub = buildToolbox(true, asBoard(B2OP_HUB_PROFILE));
+    expect(categories(all)).toContain("Pins");
+    expect(hub.contents).toEqual((all.contents as Item[]).filter((c) => c.name !== "Pins"));
+  });
+
+  it("Generic ESP32-S3 has the Pins menu with pin pickers", () => {
+    const tb = buildToolbox(false, asBoard(GENERIC_ESP32S3_PROFILE));
+    expect(blocksIn(tb, "Pins")).toEqual(["pin_write", "pin_write_value", "pin_toggle", "pin_input_mode", "pin_read", "pin_analog_read", "pin_pwm", "pin_pwm_off"]);
+    const pins = (tb.contents as Item[]).find((c) => c.name === "Pins")!.contents as unknown as { type: string; inputs?: Record<string, { shadow: { type: string } }> }[];
+    expect(pins.find((b) => b.type === "pin_write")?.inputs?.PIN.shadow.type).toBe("pin_number");
+    expect(pins.find((b) => b.type === "pin_analog_read")?.inputs?.PIN.shadow.type).toBe("pin_number_adc");
   });
 
   it("Generic ESP32-S3 drops hub, motor, sensor, screen, NeoPixel and scene menus", () => {
     const tb = buildToolbox(true, asBoard(GENERIC_ESP32S3_PROFILE));
     const names = categories(tb);
     for (const gone of ["Motor", "Sensor", "Screen", "NeoPixel", "Scenes"]) expect(names).not.toContain(gone);
-    expect(names).toEqual(expect.arrayContaining(["Remote", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
+    expect(names).toEqual(expect.arrayContaining(["Pins", "Remote", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
     // Hub keeps only what needs no hardware (log level); no LED, buttons, IMU, power, LCD.
     expect(blocksIn(tb, "Hub")).toEqual(["hub_log_level"]);
     expect(blocksIn(tb, "Control")).toContain("when_program_starts");

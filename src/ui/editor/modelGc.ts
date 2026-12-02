@@ -5,6 +5,10 @@
 // unmount), so every file, example and project visited would stay in memory.
 // Kept: models shown in an editor, and those of the active project's open
 // tabs (their undo history survives tab switches).
+//
+// Model URIs come from file paths, so another project's file with the same
+// path would pick up a kept model (its text and undo history): when the
+// active project changes, every model not shown is dropped at once.
 
 import type * as monaco from "monaco-editor";
 import { useApp } from "../../state/store";
@@ -12,12 +16,14 @@ import { projectFileUri } from "../../lsp/projectFiles";
 
 const WORKSPACE = "file:///workspace/";
 
-function collect(m: typeof monaco): void {
+function collect(m: typeof monaco, keepTabs = true): void {
   const s = useApp.getState();
   const keep = new Set<string>();
-  for (const id of s.openFileIds) {
-    const f = s.mfp.files.find((x) => x.id === id);
-    if (f) keep.add(projectFileUri(f.name));
+  if (keepTabs) {
+    for (const id of s.openFileIds) {
+      const f = s.mfp.files.find((x) => x.id === id);
+      if (f) keep.add(projectFileUri(f.name));
+    }
   }
   const shown = new Set(m.editor.getEditors().map((e) => e.getModel()));
   for (const model of m.editor.getModels()) {
@@ -36,8 +42,15 @@ export function installModelGc(m: typeof monaco): void {
   let lastOpen: unknown = null;
   let lastFiles: unknown = null;
   let lastExtra: unknown = null;
+  let lastProject = useApp.getState().mfp.id;
   let scheduled = false;
   useApp.subscribe((s) => {
+    if (s.mfp.id !== lastProject) {
+      lastProject = s.mfp.id;
+      // Runs inside the switch, before React re-renders: the old project's
+      // editors still show their models (disposed when they unmount).
+      collect(m, false);
+    }
     if (s.openFileIds === lastOpen && s.mfp.files === lastFiles && s.extraTabs === lastExtra) return;
     lastOpen = s.openFileIds;
     lastFiles = s.mfp.files;

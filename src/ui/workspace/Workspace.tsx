@@ -26,6 +26,8 @@ export function Workspace() {
   const setBlocksContent = useApp((s) => s.setBlocksContent);
   const updateFile = useApp((s) => s.updateFile);
   const activeFileId = useApp((s) => s.activeFileId);
+  const projectId = useApp((s) => s.mfp.id);
+  const epoch = useApp((s) => s.editorEpoch);
   const activeFile = useApp((s) => s.mfp.files.find((f) => f.id === s.activeFileId));
   const editorSettings = useApp((s) => s.editorSettings);
   const extraTab = useApp((s) => (s.activeExtraTab ? s.extraTabs.find((t) => t.id === s.activeExtraTab) : undefined));
@@ -39,11 +41,16 @@ export function Workspace() {
   const pyPanel = pyKind ? pyPanels[pyKind] : null;
   const pySize = pyPanel?.open ? pyPanel.width : 0;
 
+  // Workspace is remounted per project + file. Saves from this Blockly
+  // instance after another project / file became active (store listeners run
+  // before React unmounts it) must not land in the new active file.
   const onBlockChange = useCallback(
     (state: unknown, python: string) => {
+      const s = useApp.getState();
+      if (s.mfp.id !== projectId || s.activeFileId !== activeFileId || s.editorEpoch !== epoch) return;
       setBlocksContent(state, python);
     },
-    [setBlocksContent],
+    [setBlocksContent, projectId, activeFileId, epoch],
   );
 
   const onPythonChange = useCallback(

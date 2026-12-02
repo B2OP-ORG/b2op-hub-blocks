@@ -174,7 +174,7 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
     setFileMode: (id, mode, content) => {
       const s = get();
       const files = s.mfp.files.map((f) => (f.id === id ? { ...f, mode, content } : f));
-      setActiveFiles(touch(s.mfp, { files }), { pythonPreview: "" });
+      setActiveFiles(touch(s.mfp, { files }), { pythonPreview: "", ...(id === s.activeFileId ? { editorEpoch: s.editorEpoch + 1 } : {}) });
     },
 
     setBlocksContent: (workspace, python) => {

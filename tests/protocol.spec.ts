@@ -204,9 +204,11 @@ describe("HELLO / requestHello", () => {
     expect(formatProtoVersion(0x0203000A)).toBe("2.3.10");
   });
 
-  it("accepts any 1.x device, refuses other majors and pre-1.0.0 firmware", () => {
-    expect(protoVersionError(0x01000000)).toBeNull();
+  it("accepts 1.4+ devices, refuses older 1.x, other majors and pre-1.0.0 firmware", () => {
+    expect(protoVersionError(0x01040000)).toBeNull();
     expect(protoVersionError(0x01050003)).toBeNull();
+    expect(protoVersionError(0x01030000)).toMatch(/v1\.3\.0 is too old.*update the hub firmware/);
+    expect(protoVersionError(0x01000000)).toMatch(/too old/);
     expect(protoVersionError(0)).toMatch(/older than 1\.0\.0.*update the hub firmware/);
     expect(protoVersionError(0x02000000)).toMatch(/v2\.0\.0.*update the app/);
   });
@@ -236,10 +238,10 @@ describe("HELLO / requestHello", () => {
     await transport.connect();
     // The mock sends HELLO on connect via queueMicrotask; flush it.
     await new Promise((r) => queueMicrotask(r as () => void));
-    expect(proto.boardName).toBe("MockHub");
+    expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01030000);
+    expect(proto.protocolVersion).toBe(0x01040000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -249,10 +251,10 @@ describe("HELLO / requestHello", () => {
     await transport.connect();
     const proto = new HubProtocol(transport);
     await proto.requestHello();
-    expect(proto.boardName).toBe("MockHub");
+    expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01030000);
+    expect(proto.protocolVersion).toBe(0x01040000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -272,6 +274,7 @@ describe("HELLO / requestHello", () => {
       fwVersion: "fw2.0",
       deviceName: "",
       chipId: "",
+      caps: null,
     });
     proto.dispose();
     await transport.disconnect();
@@ -340,7 +343,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.3\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.4\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {

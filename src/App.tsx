@@ -81,6 +81,7 @@ export default function App() {
   const project = useApp((s) => s.project);
   const activeFileId = useApp((s) => s.activeFileId);
   const projectId = useApp((s) => s.mfp.id);
+  const editorEpoch = useApp((s) => s.editorEpoch);
   const devices = useApp((s) => s.devices);
   const p = usePalette();
   useApplyPaletteVars();
@@ -168,7 +169,7 @@ export default function App() {
             <TabBar />
             <div style={{ flex: 1, minHeight: 0 }}>
               <ErrorBoundary>
-                <Workspace key={projectId + ":" + activeFileId + ":" + project.type} />
+                <Workspace key={projectId + ":" + activeFileId + ":" + project.type + ":" + editorEpoch} />
               </ErrorBoundary>
             </div>
           </div>

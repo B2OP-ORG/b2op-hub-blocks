@@ -115,12 +115,24 @@ const PROTO_1_3: ProtoFeatures = {
   flags: { ...PROTO_1_2.flags },
 };
 
+/**
+ * 1.4: board capabilities. HELLO adds the board features (from Board.h HAS_*)
+ * and the user pin table; no new kinds or CMDs. The app needs 1.4 or newer
+ * (MIN_PROTO_MINOR): older devices are refused at connect.
+ */
+const PROTO_1_4: ProtoFeatures = {
+  kinds: { ...PROTO_1_3.kinds },
+  cmds:  { ...PROTO_1_3.cmds },
+  flags: { ...PROTO_1_3.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
   PROTO_1_1,
   PROTO_1_2,
   PROTO_1_3,
+  PROTO_1_4,
 ];
 
 /**

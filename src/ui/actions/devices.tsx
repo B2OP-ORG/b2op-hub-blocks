@@ -5,6 +5,7 @@ import { bleUnavailable } from "../../device/transport/ble";
 import { serialSupported } from "../../device/transport/serial";
 import { driversFor } from "../../device/drivers";
 import { formatProtoVersion } from "../../device/protocol";
+import type { MockBoard } from "../../device/sim/mockFrames";
 import { connect, disconnect, rename, stop } from "../../run/connections";
 import { runOnDevice, runProjectFile, uploadProject } from "../../run/deviceSync";
 import { runnableKeys } from "../../run/runPlan";
@@ -39,14 +40,16 @@ export function connectMenu(el: HTMLElement): void {
     { label: "USB Serial", icon: <Usb size={13} />, disabled: !!serial, hint: serial ?? undefined, onSelect: () => void connect({ kind: "serial" }) },
     { label: "Bluetooth: hub by name…", icon: <Search size={13} />, disabled: !!ble, hint: ble ?? undefined, onSelect: () => void connectByNameFlow() },
     import.meta.env.DEV && "separator",
-    import.meta.env.DEV && { label: "Simulated hub (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub() },
+    import.meta.env.DEV && { label: "Simulated hub (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub("hub") },
+    import.meta.env.DEV && { label: "Simulated generic ESP32-S3 (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub("generic") },
   ]);
 }
 
 let simCount = 0;
-function simulatedHub(): Promise<string | null> {
+function simulatedHub(board: MockBoard): Promise<string | null> {
   const n = ++simCount;
-  return connect({ kind: "mock", mock: { name: `Sim ${n}`, chipId: `00000000${(0xF000 + n).toString(16).toUpperCase()}`.slice(-12) } });
+  const name = board === "generic" ? `Sim S3 ${n}` : `Sim ${n}`;
+  return connect({ kind: "mock", mock: { name, board, chipId: `00000000${(0xF000 + n).toString(16).toUpperCase()}`.slice(-12) } });
 }
 
 /** Whether every Connect option is unavailable (shows a hint instead of a menu). */
@@ -114,6 +117,10 @@ export async function showDeviceInfo(key: string): Promise<void> {
     ["Board", `${id.model.name} ${id.model.version}`.trim()],
     ["Firmware", id.model.fw + (d.latestFw ? ` (update ${d.latestFw} available)` : "")],
     ...(id.protocolVersion ? [["Protocol", formatProtoVersion(id.protocolVersion)] as [string, string]] : []),
+    ...(d.handle.profile ? [
+      ["Features", d.handle.profile.features.join(", ") || "(none)"] as [string, string],
+      ["Pins", d.handle.profile.pins.length ? `${d.handle.profile.pins.length} GPIOs` : "(none)"] as [string, string],
+    ] : []),
   ];
   await showAlert(deviceLabel(st, key), (
     <table style={{ fontSize: 12, borderCollapse: "collapse" }}>

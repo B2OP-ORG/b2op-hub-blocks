@@ -2,7 +2,9 @@
 // One DeviceSession per connected device, keyed by its device key.
 
 import { connectDevice, deviceKey, type ConnectRequest, type DeviceHandle } from "../device/drivers";
-import { formatEchoFrame } from "../device/protocol";
+import { HandshakeError, formatEchoFrame } from "../device/protocol";
+import { showAlert, showChoice } from "../ui/dialog/api";
+import boardVersions from "../device/boardVersions.json";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
 
@@ -54,8 +56,25 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
     const cancelled = (e as Error).name === "NotFoundError" && /cancel|no port selected/i.test(msg);
     useApp.getState().setConnecting(-1, cancelled ? null : msg);
     if (!cancelled) log("err", `[connect failed: ${msg}]\n`);
+    // Unusable device (no / old HELLO): already disconnected, tell the user.
+    if (e instanceof HandshakeError) void handshakeFailed(e);
     return null;
   }
+}
+
+/** Alert for a refused device; offers the firmware update page when the board has hosted firmware. */
+async function handshakeFailed(e: HandshakeError): Promise<void> {
+  const b = e.board;
+  const hosted = b && (boardVersions as Record<string, Record<string, unknown>>)[b.boardName]?.[b.boardVersion];
+  if (!b || !hosted) {
+    await showAlert("Can't use this device", e.message);
+    return;
+  }
+  const choice = await showChoice("Can't use this device", e.message, [
+    { value: "close", label: "Close" },
+    { value: "update", label: "Update firmware…", kind: "primary" },
+  ], "close");
+  if (choice === "update") useApp.getState().openFirmwarePage(b);
 }
 
 function addSession(key: string, handle: DeviceHandle, running: boolean): void {

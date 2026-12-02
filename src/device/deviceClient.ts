@@ -1,6 +1,6 @@
 import type { Transport } from "./transport/types";
 import { CmdId } from "./cmdHelpers";
-import { HubProtocolV1, protoVersionError, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink, type HelloInfo } from "./protocol";
+import { HubProtocolV1, HandshakeError, protoVersionError, type BoardCaps, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink, type HelloInfo } from "./protocol";
 import type { CmdName, KindName, ProtoFeatures } from "./protocolFeatures";
 import { sanitizeFilename } from "../utils/sanitize";
 
@@ -73,6 +73,8 @@ export class DeviceClient {
   get deviceName(): string { return this.proto.deviceName; }
   /** Chip id: base MAC as 12 upper-case hex digits ("" before protocol 1.3 or HELLO). */
   get chipId(): string { return this.proto.chipId; }
+  /** Board features + user pins from HELLO (set once connect() resolved). */
+  get boardCaps(): BoardCaps | null { return this.proto.boardCaps; }
 
   /**
    * Features of the connected hub's protocol minor, or null before HELLO (or
@@ -95,56 +97,59 @@ export class DeviceClient {
     // The driver registry connects the transport first (the chooser decides which driver).
     if (!this.transport.connected) await this.transport.connect();
     // Two ping attempts — cold connects sometimes drop the first frame while
-    // USB CDC state settles. Both failing is still non-fatal; caller can retry.
-    let pinged = false;
+    // USB CDC state settles.
     for (let i = 0; i < 2; i++) {
       try {
         await this.proto.ping(DEFAULT_TIMEOUT_MS);
-        pinged = true;
         break;
       } catch {
-        // fall through and retry
+        // fall through and retry; HELLO below decides
       }
     }
-    if (pinged) {
-      // Fetch board identity (HELLO may have arrived proactively; requestHello
-      // sends HELLO_REQ and waits for OK with board-info payload if not yet set).
-      try {
-        await this.proto.requestHello(DEFAULT_TIMEOUT_MS);
-        const versionError = protoVersionError(this.proto.protocolVersion);
-        if (versionError) throw new Error(versionError);
-        this.opts.onBoardInfo?.({
-          protocolVersion: this.proto.protocolVersion,
-          boardName: this.proto.boardName,
-          boardVersion: this.proto.boardVersion,
-          fwVersion: this.proto.fwVersion,
-          deviceName: this.proto.deviceName,
-          chipId: this.proto.chipId,
-        });
-      } catch (e) {
-        if (e instanceof Error && e.message.startsWith("Unsupported device protocol")) throw e;
-        /* other hello failures are non-fatal */
-      }
+    // Board identity + capabilities. Required: without a HELLO (or with one
+    // lacking the 1.4 board capabilities) the device can't be used.
+    try {
+      await this.proto.requestHello(DEFAULT_TIMEOUT_MS);
+    } catch (e) {
+      throw new HandshakeError(
+        `The device did not answer the hello request (${(e as Error).message}). ` +
+        "Is it a B2OP hub with current firmware? Try reconnecting or updating its firmware.",
+      );
+    }
+    const board = { boardName: this.proto.boardName, boardVersion: this.proto.boardVersion };
+    const versionError = protoVersionError(this.proto.protocolVersion);
+    if (versionError) throw new HandshakeError(versionError, board);
+    if (!this.proto.boardCaps) {
+      throw new HandshakeError("The device's hello did not include its board features and pins. Please update the hub firmware.", board);
+    }
+    this.opts.onBoardInfo?.({
+      protocolVersion: this.proto.protocolVersion,
+      boardName: this.proto.boardName,
+      boardVersion: this.proto.boardVersion,
+      fwVersion: this.proto.fwVersion,
+      deviceName: this.proto.deviceName,
+      chipId: this.proto.chipId,
+      caps: this.proto.boardCaps,
+    });
 
-      if (this.transport.setChunkSize && this.supportsKind("MTU_REQ")) {
-        // Device queries `_ble_uart.instance().mtu()`, which reflects the last
-        // ATT MTU exchange. Peripheral triggers the exchange on connect, but it
-        // takes a few conn intervals; a query fired immediately after ping may
-        // still see the default 23. Retry once after a short delay if so.
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            const mtu = await this.proto.mtu(DEFAULT_TIMEOUT_MS);
-            if (mtu > 23 || attempt === 1) {
-              // ATT MTU includes 3 opcode/handle bytes; usable payload = mtu - 3.
-              this.transport.setChunkSize(mtu - 3);
-              console.info(`DeviceClient: ATT MTU=${mtu}, chunk=${mtu - 3}`);
-              break;
-            }
-            await new Promise((r) => setTimeout(r, 400));
-          } catch {
-            // Handshake optional — device without MTU support keeps default chunk.
+    if (this.transport.setChunkSize && this.supportsKind("MTU_REQ")) {
+      // Device queries `_ble_uart.instance().mtu()`, which reflects the last
+      // ATT MTU exchange. Peripheral triggers the exchange on connect, but it
+      // takes a few conn intervals; a query fired immediately after ping may
+      // still see the default 23. Retry once after a short delay if so.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const mtu = await this.proto.mtu(DEFAULT_TIMEOUT_MS);
+          if (mtu > 23 || attempt === 1) {
+            // ATT MTU includes 3 opcode/handle bytes; usable payload = mtu - 3.
+            this.transport.setChunkSize(mtu - 3);
+            console.info(`DeviceClient: ATT MTU=${mtu}, chunk=${mtu - 3}`);
             break;
           }
+          await new Promise((r) => setTimeout(r, 400));
+        } catch {
+          // Handshake optional — device without MTU support keeps default chunk.
+          break;
         }
       }
     }

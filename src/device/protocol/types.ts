@@ -1,4 +1,5 @@
 import type { RemoteDef, RemoteSetEntry, RemoteSink } from "./remote";
+import type { BoardCaps } from "./boardCaps";
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
@@ -19,6 +20,8 @@ export interface HelloInfo {
   deviceName: string;
   /** Unique chip id, the base MAC as 12 hex digits (protocol 1.3+; "" before). */
   chipId: string;
+  /** Board features + user pins (protocol 1.4+; null when HELLO had none). */
+  caps: BoardCaps | null;
 }
 export type HelloSink = (info: HelloInfo) => void;
 
@@ -58,6 +61,8 @@ export interface IHubProtocol {
   readonly fwVersion: string;
   readonly deviceName: string;
   readonly chipId: string;
+  /** Board capabilities from HELLO (protocol 1.4+), null before HELLO / on older firmware. */
+  readonly boardCaps: BoardCaps | null;
 
   dispose(): void;
   setStdoutSink(sink: StdoutSink | null): void;

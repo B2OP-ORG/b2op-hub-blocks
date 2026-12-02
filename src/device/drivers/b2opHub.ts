@@ -4,7 +4,7 @@
 import { DeviceClient, MAX_DEVICE_NAME_BYTES } from "../deviceClient";
 import { CmdId, ParseReply } from "../cmdHelpers";
 import { NUS_SERVICE, b2opBleFilters } from "../transport/ble";
-import { B2OP_HUB_PROFILE, profileFor, type BoardProfile } from "../boards";
+import { B2OP_HUB_PROFILE, profileFor, rememberBoardCaps, withCaps, type BoardProfile } from "../boards";
 import { isDevBuild, isNewer } from "../fwVersion";
 import boardVersions from "../boardVersions.json";
 import type { Transport } from "../transport/types";
@@ -107,10 +107,17 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
     model: { name: client.boardName, version: client.boardVersion, fw: client.fwVersion },
     protocolVersion: client.protocolVersion,
   };
-  // Unknown model names (simulator, prototypes) still speak the hub protocol: use the hub layout.
-  const profile = profileFor(client.boardName, client.boardVersion, B2OP_HUB_PROFILE);
+  // Unknown model names (prototypes) still speak the hub protocol: use the hub
+  // layout. Features / pins always come from HELLO (connect() requires them).
+  const name = client.boardName;
+  const base = profileFor(name, client.boardVersion)
+    ?? { ...B2OP_HUB_PROFILE, id: `model:${name}`, modelName: name, label: name || B2OP_HUB_PROFILE.label, match: (n: string) => n === name };
+  const caps = client.boardCaps ?? { features: base.features, pins: base.pins };
+  const profile = withCaps(base, caps);
+  // Simulated devices don't teach the editor about real boards.
+  if (transport.kind !== "mock") rememberBoardCaps(name, caps);
 
-  const live: LiveFacet | undefined = profile
+  const live: LiveFacet | undefined = profile.liveSections.length
     ? { sections: profile.liveSections, intervalMs: 100, createPoller: () => livePoller(client, profile) }
     : undefined;
   const firmware: FirmwareFacet = {

@@ -3,7 +3,10 @@ import {
   bleChooserOptions, connectDevice, deviceKey, displayLabel, driversFor, isB2opHandle, latestB2opFirmware,
   pickDriver, registerDriver, serialChooserFilters, type DeviceDriver, type DeviceHandle, type LivePatch,
 } from "../src/device/drivers";
-import { B2OP_HUB_PROFILE, profileFor } from "../src/device/boards";
+import {
+  B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE, boardProfile, knownBoards, onBoardCapsChange, profileFor, rememberBoardCaps, withCaps,
+} from "../src/device/boards";
+import { formatPinList, parseFeatureList, parsePinList } from "../src/device/protocol";
 import { MockTransport } from "../src/device/sim/mockHub";
 import { B2OP_MFR_COMPANY } from "../src/device/transport/ble";
 import boardVersions from "../src/device/boardVersions.json";
@@ -72,24 +75,30 @@ describe("driver registry", () => {
 });
 
 describe("B2OP hub driver", () => {
-  it("opens a 1.3 hub with every facet and its identity", async () => {
+  it("opens a hub with every facet and its identity", async () => {
     const h = await openMock({ name: "Rex", chipId: "0011223344AA" });
     expect(isB2opHandle(h)).toBe(true);
     expect(h.identity).toMatchObject({
       friendlyName: "Rex", chipId: "0011223344AA", transportName: "MockDevice", transportId: "mock:0011223344AA",
-      model: { name: "MockHub", version: "1.0.0", fw: "v1.1.0" }, protocolVersion: 0x01030000,
+      model: { name: "B2OP Hub", version: "1.0.0", fw: "v1.1.0" }, protocolVersion: 0x01040000,
     });
     expect(h.program && h.files && h.live && h.remote && h.naming && h.firmware).toBeTruthy();
     expect(h.echo).toBeUndefined(); // BLE echo is a USB-link feature
-    expect(h.profile).toBe(B2OP_HUB_PROFILE); // unknown model → hub layout
+    expect(h.profile).toMatchObject({ id: "b2op-hub", features: B2OP_HUB_PROFILE.features, liveSections: B2OP_HUB_PROFILE.liveSections });
     await h.disconnect();
   });
 
-  it("leaves out facets an older hub lacks", async () => {
-    const h = await openMock({ protoVer: 0x01010000 });
-    expect(h.naming).toBeUndefined();
-    expect(h.remote).toBeUndefined(); // REMOTE needs 1.2
-    expect(h.identity.friendlyName).toBe("");
+  it("refuses hubs older than protocol 1.4", async () => {
+    await expect(openMock({ protoVer: 0x01030000 })).rejects.toThrow(/too old/);
+  });
+
+  it("opens a generic ESP32-S3: pins from HELLO, no live data", async () => {
+    const h = await openMock({ board: "generic" });
+    expect(h.profile?.id).toBe("generic-esp32s3");
+    expect(h.profile?.features).toEqual([]);
+    expect(h.profile?.pins).toEqual(GENERIC_ESP32S3_PROFILE.pins);
+    expect(h.live).toBeUndefined();
+    expect(h.program && h.files).toBeTruthy();
     await h.disconnect();
   });
 
@@ -164,8 +173,58 @@ describe("firmware lookup", () => {
 describe("board profiles", () => {
   it("matches the hub by model name, falls back otherwise", () => {
     expect(profileFor("B2OP Hub", "1.0.2")).toBe(B2OP_HUB_PROFILE);
+    expect(profileFor("Generic ESP32-S3", "v1.0.0")).toBe(GENERIC_ESP32S3_PROFILE);
     expect(profileFor("Other", "1")).toBeNull();
     expect(profileFor("Other", "1", B2OP_HUB_PROFILE)).toBe(B2OP_HUB_PROFILE);
+  });
+
+  it("generic ESP32-S3 pins: 0-18, 21, 38-48; ADC on 1-18; strapping 0/3/45/46", () => {
+    const pins = GENERIC_ESP32S3_PROFILE.pins;
+    expect(pins.map((p) => p.gpio)).toEqual([...Array(19).keys(), 21, ...Array.from({ length: 11 }, (_, i) => 38 + i)]);
+    expect(pins.filter((p) => p.adc).map((p) => p.gpio)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(pins.filter((p) => p.strapping).map((p) => p.gpio)).toEqual([0, 3, 45, 46]);
+    expect(pins.every((p) => p.pwm)).toBe(true);
+  });
+
+  it("withCaps drops live sections the board lacks features for", () => {
+    const p = withCaps(B2OP_HUB_PROFILE, { features: ["lpf2", "battery"], pins: [] });
+    expect(p.liveSections).toEqual(["battery", "ports"]);
+    expect(p.features).toEqual(["lpf2", "battery"]);
+  });
+
+  it("remembers HELLO capabilities per model; unknown models get the hub layout", () => {
+    expect(boardProfile("Proto X")).toBeNull();
+    const changed = vi.fn();
+    const off = onBoardCapsChange(changed);
+    rememberBoardCaps("Proto X", { features: ["imu"], pins: parsePinList("5:a:LED") });
+    rememberBoardCaps("Proto X", { features: ["imu"], pins: parsePinList("5:a:LED") }); // unchanged: no event
+    off();
+    expect(changed).toHaveBeenCalledTimes(1);
+    const p = boardProfile("Proto X")!;
+    expect(p).toMatchObject({ modelName: "Proto X", label: "Proto X", features: ["imu"], liveSections: ["orientation"] });
+    expect(p.pins).toEqual([{ gpio: 5, adc: true, pwm: false, strapping: false, label: "LED" }]);
+    expect(knownBoards().map((b) => b.modelName)).toEqual(["B2OP Hub", "Generic ESP32-S3", "Proto X"]);
+    // A cached HELLO overrides a built-in board's defaults.
+    rememberBoardCaps("Generic ESP32-S3", { features: [], pins: parsePinList("2:p:") });
+    expect(boardProfile("Generic ESP32-S3")?.pins.map((x) => x.gpio)).toEqual([2]);
+  });
+});
+
+describe("HELLO capability strings", () => {
+  it("parses features: trims, dedups, drops empties", () => {
+    expect(parseFeatureList("")).toEqual([]);
+    expect(parseFeatureList("lpf2, lcd,,lpf2,future")).toEqual(["lpf2", "lcd", "future"]);
+  });
+
+  it("parses pins: caps letters, labels, skips malformed / duplicate entries", () => {
+    expect(parsePinList("")).toEqual([]);
+    expect(parsePinList("0:ps:BOOT,1:apx:,x:a:,1:p:,-2:a:,48:p:RGB LED")).toEqual([
+      { gpio: 0, adc: false, pwm: true, strapping: true, label: "BOOT" },
+      { gpio: 1, adc: true, pwm: true, strapping: false, label: "" },
+      { gpio: 48, adc: false, pwm: true, strapping: false, label: "RGB LED" },
+    ]);
+    const pins = parsePinList("0:ps:BOOT,1:ap:,48:p:RGB LED");
+    expect(parsePinList(formatPinList(pins))).toEqual(pins);
   });
 });
 

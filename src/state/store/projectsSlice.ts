@@ -27,6 +27,13 @@ export interface ProjectsSlice {
   // ── Derived from the active file ────────────────────────────────────────
   project: AnyProject;
   pythonPreview: string;
+  /**
+   * Bumped when the active file's content is replaced from outside its editor
+   * (file loaded over it, project re-read from disk, mode change). Part of the
+   * editor's React key: the editor reloads instead of saving its stale copy
+   * over the new content (Blockly reads the file only when it mounts).
+   */
+  editorEpoch: number;
 
   createProject: (title: string, kind: FileMode, target?: NewProjectTarget) => Promise<string>;
   /** Open another project (folder projects are read from disk). Resolves to whether it opened. */
@@ -248,8 +255,13 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
       const s = get();
       if (projectId === s.mfp.id) {
         const { mfp, ids } = mergeFiles(s.mfp, files, overwrite);
-        // Refresh the editor if the active file was overwritten.
-        set({ mfp, project: deriveProject(mfp, s.activeFileId), pythonPreview: ids.includes(s.activeFileId) ? "" : s.pythonPreview });
+        // Reload the editor if the active file was overwritten.
+        const replaced = ids.includes(s.activeFileId);
+        set({
+          mfp, project: deriveProject(mfp, s.activeFileId),
+          pythonPreview: replaced ? "" : s.pythonPreview,
+          editorEpoch: replaced ? s.editorEpoch + 1 : s.editorEpoch,
+        });
         return ids;
       }
       let added: string[] = [];

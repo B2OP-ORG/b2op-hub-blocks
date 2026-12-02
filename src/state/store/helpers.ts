@@ -11,7 +11,12 @@ import type { AppState } from "./types";
 export type SetState = StoreApi<AppState>["setState"];
 export type GetState = StoreApi<AppState>["getState"];
 
-/** Fresh state when a (different) project becomes active. */
+let epoch = 0;
+
+/**
+ * Fresh state when a project becomes active (another one, or the same one
+ * re-read from disk: file ids are kept then, so the editor key needs the epoch).
+ */
 export function activate(mfp: MultiFileProject) {
   const ids = new Set(mfp.files.map((f) => f.id));
   const openFileIds = mfp.openFileIds.filter((id) => ids.has(id));
@@ -24,6 +29,7 @@ export function activate(mfp: MultiFileProject) {
     project: deriveProject(mfp, activeFileId),
     pythonPreview: "",
     activeExtraTab: null,
+    editorEpoch: ++epoch,
   };
 }
 

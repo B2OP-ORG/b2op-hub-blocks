@@ -39,6 +39,8 @@ export interface Ctx {
   variableNames: Set<string>;
   /** Workspace variables in use. */
   vars: Set<string>;
+  /** Variable → its Blockly type, for variables a typed field uses (NeoPixel strips). */
+  varTypes: Map<string, string>;
   /** Function name → its local variables. */
   fnLocals: Map<string, Set<string>>;
   /** `global` names declared in the function being translated (null at module level). */
@@ -172,6 +174,7 @@ export function translateModule(mod: Module): ModuleTranslation {
     env: { aliases, modAliases, source: src },
     variableNames,
     vars: new Set(),
+    varTypes: new Map(),
     globals: null,
     fnLocals: functionLocals(body),
     procs,
@@ -841,7 +844,12 @@ function fromTemplate(tpl: Template, b: Bindings, ctx: Ctx): { spec: BlockSpec; 
     if (v === undefined) continue;
     if (kind === "variable") {
       if (!isVar(ctx, v)) return null;
+      const type = tpl.varTypes.get(name) ?? "";
+      // A typed field (NeoPixel strip) types its variable; plain fields take any type.
+      const prev = ctx.varTypes.get(v);
+      if (type && prev !== undefined && prev !== type) return null;
       ctx.vars.add(v);
+      if (type) ctx.varTypes.set(v, type);
       fields[name] = { id: v };
     } else fields[name] = kind === "number" ? Number(v) : v;
   }

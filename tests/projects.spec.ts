@@ -282,14 +282,18 @@ describe("device sync", () => {
           "/stuff/a.py": enc("a"),
           "/icons/icon_motor.mpy": enc("fw"),
           "/ports_view.mpy": enc("fw"),
+          "/lib/mpu6050.mpy": enc("fw"),
+          "/lib/mine.py": enc("other project's"),
         },
       });
       transport.dirs.add("/stuff");
+      transport.dirs.add("/lib");
+      transport.dirs.add("/icons");
       const id = useApp.getState().mfp.id;
 
       answer = false;
       await expect(syncProject(id, key, { mode: "changed" })).rejects.toBeInstanceOf(CancelledError);
-      expect(asked[0]).toMatchObject({ existing: "Other", entries: ["b2op-project.json", "main.py", "stuff/"] });
+      expect(asked[0]).toMatchObject({ existing: "Other", entries: ["b2op-project.json", "lib/mine.py", "main.py", "stuff/"] });
       expect(text(transport.files["/main.py"])).toBe("old");
 
       answer = true;
@@ -300,6 +304,10 @@ describe("device sync", () => {
       expect(text(transport.files["/main.py"])).toBe("print('main')\n");
       expect(transport.files["/icons/icon_motor.mpy"]).toBeDefined();
       expect(transport.files["/ports_view.mpy"]).toBeDefined();
+      // Firmware files in shared folders stay; the other project's files there go.
+      expect(transport.files["/lib/mpu6050.mpy"]).toBeDefined();
+      expect(transport.files["/lib/mine.py"]).toBeUndefined();
+      expect(transport.dirs.has("/lib")).toBe(true);
 
       // Its own project: no question, only changes go up.
       expect((await syncProject(id, key, { mode: "changed" })).uploaded).toBe(0);

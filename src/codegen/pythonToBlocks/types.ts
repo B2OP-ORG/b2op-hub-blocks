@@ -31,5 +31,5 @@ export interface Translation {
   sceneHats: SceneHat[];
   /** Procedure definition blocks (top-level). */
   procedures: BlockSpec[];
-  variables: { name: string; id: string }[];
+  variables: { name: string; id: string; type?: string }[];
 }

@@ -28,6 +28,8 @@ i2c: I2C
 
 It is a ready-to-use ``machine.I2C`` — try ``hub.i2c.scan()`` to list
 what's connected. Some built-in parts of the hub share this connection.
+Missing on boards without a fixed I2C bus (``generic_esp32s3``,
+``generic_esp32s3_n32r8v``): use ``machine.I2C(0, scl=..., sda=...)`` there.
 """
 
 def sd_card() -> Optional[SDCard]:

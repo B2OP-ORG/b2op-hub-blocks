@@ -13,11 +13,18 @@ BOARD_NAME: str
 BOARD_VERSION: str
 """Hardware version of this hub."""
 
-# I2C buses
+# I2C buses. A bus with HAS_* == 1 but -1 pins is runtime-configurable:
+# the program picks its pins (machine.I2C(0, scl=..., sda=...)). Same for
+# the SPI buses (machine.SPI(1, sck=..., mosi=..., miso=...)).
 HAS_I2C0: int
 I2C0_SDA_PIN: int
 I2C0_SCL_PIN: int
 I2C0_FREQ: int
+HAS_I2C1: int
+"""Not exported by b2op_hub v1.0.x boards."""
+I2C1_SDA_PIN: int
+I2C1_SCL_PIN: int
+I2C1_FREQ: int
 
 # SPI buses
 HAS_SPI2: int

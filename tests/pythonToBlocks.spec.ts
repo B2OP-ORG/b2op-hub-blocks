@@ -112,11 +112,11 @@ describe("all blocks round-trip", () => {
       for (const info of t.valueInputs.values()) inputs[info.input] = { block: sample(info.check) };
       for (const name of t.stmtInputs) inputs[name] = { block: { type: "hub_imu_reset" } };
       const fields: Record<string, unknown> = { ...t.fields };
-      for (const [f, k] of t.fieldCaptures) fields[f] = k === "variable" ? { id: "v" } : k === "number" ? 3 : "abc";
+      for (const [f, k] of t.fieldCaptures) fields[f] = k === "variable" ? { id: t.varTypes.has(f) ? "s" : "v" } : k === "number" ? 3 : "abc";
       const block: Record<string, unknown> = { type: t.type, fields, inputs };
       if (t.extraState !== undefined) block.extraState = t.extraState;
       const body = t.expr ? { type: "text_print", inputs: { TEXT: { block } } } : block;
-      const py = generate({ ...underHat(body as BlockSpec), variables: [{ name: "L", id: "L" }, { name: "v", id: "v" }] });
+      const py = generate({ ...underHat(body as BlockSpec), variables: [{ name: "L", id: "L" }, { name: "v", id: "v" }, { name: "s", id: "s", type: "NeoPixel" }] });
       const tr = pythonToBlocks(py);
       const back = generate(translationToWorkspace(tr));
       if (translationHasRaw(tr) || !samePython(back, py)) failures.push(`${t.type} ${JSON.stringify(t.fields)}\n${py}---\n${back}`);

@@ -5,8 +5,9 @@ import { fileHash, hashContent } from "../../project/format";
 import { MANIFEST_NAME, entriesToProject, parseManifest } from "../../project/serialize";
 import { sha256Hex, storeAssets } from "../../project/assets";
 import { devBaseName, devJoin, relJoin } from "../../project/paths";
+import { holdsFirmwareFiles, isFirmwareFile } from "../../device/firmwareFs";
 import {
-  CancelledError, FIRMWARE_ROOT_ENTRIES, deviceRelPath, isSingleProjectDevice, projectRootOn, type RootReplaceInfo,
+  CancelledError, deviceRelPath, isSingleProjectDevice, projectRootOn, type RootReplaceInfo,
 } from "../../run/deviceSync";
 import { type NewProjectTarget, useApp } from "../../state/store";
 import { showAlert, showConfirm } from "../dialog";
@@ -95,20 +96,26 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string,
   const files = new Map<string, Uint8Array>();
   const dirs: string[] = [];
   const dir = dirPath.replace(/\/+$/, "") || "/";
-  // The root of a single-project device also holds the firmware's own files.
+  // The root of a single-project device also holds the firmware's own files:
+  // leave them (and folders holding only them) out.
   const skipFirmware = dir === "/" && isSingleProjectDevice(deviceKey);
   try {
     const walk = async (abs: string, rel: string): Promise<void> => {
       const entries = await device.ls(abs);
       for (const e of entries) {
-        if (skipFirmware && abs === "/" && FIRMWARE_ROOT_ENTRIES.includes(e.name)) continue;
         if (useApp.getState().devices[deviceKey]?.transferCancel) throw new CancelledError();
         const childAbs = devJoin(abs, e.name);
         const childRel = relJoin(rel, e.name);
+        if (skipFirmware && !e.isDir && isFirmwareFile(childAbs)) continue;
         if (e.isDir) {
           if (e.name === "__pycache__") continue;
+          const firmwareDir = skipFirmware && holdsFirmwareFiles(childAbs);
+          const before = files.size + dirs.length;
+          const at = dirs.length;
           dirs.push(childRel);
           await walk(childAbs, childRel);
+          // A firmware folder with nothing of the project's in it isn't the project's.
+          if (firmwareDir && files.size + dirs.length === before + 1) dirs.splice(at, 1);
         } else {
           files.set(childRel, await readDeviceFile(deviceKey, childAbs));
         }

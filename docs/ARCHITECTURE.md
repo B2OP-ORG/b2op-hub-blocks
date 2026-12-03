@@ -114,6 +114,8 @@ The client (`lspClient.ts`) is custom — it deliberately avoids `monaco-languag
 
 Stubs (`src/lsp/stubs/files/`) are vendored from `Lpf2-micropython` and cover `hub`, `lpf2`, `remote`, `lvgl`, and MicroPython stdlib (`remote.pyi` gets the project's controls appended at runtime, see *Remote controller*). Kept in sync via `npm run sync-stubs`.
 
+Boards without an SD card keep one project in `/`, next to the files the firmware build puts on the flash file system. `src/device/firmwareFs.json` lists those files (generated from the firmware repo's `ports/b2op/fs/` by `npm run sync-fw-fs [-- --src <firmware repo>]`; re-run when that folder changes). Replacing the project on such a board, or loading its root as a project, leaves them alone.
+
 ---
 
 ## Remote controller (`src/remote/`, `src/ui/remote/`)

@@ -13,7 +13,7 @@ The toolbox exposes eight block categories. Each maps to a set of block definiti
 | `hub` | `hub.ts` | Core hub controls: LED color, buttons, IMU, power off, exit |
 | `motor` | `motor.ts` | Encoder motor: start/stop by power or speed, rotate by degrees |
 | `sensor` | `sensor.ts` | Port device access: detect device type, read sensor values |
-| `neopixel` | `neopixel.ts` | NeoPixel LED strip control via `hub.board` pins |
+| `neopixel` | `neopixel.ts` | NeoPixel LED strips, each a `NeoPixel`-typed Blockly variable, made on an LPF2 port pin (`hub.board`) or a free GPIO; dynamic category with "Create strip…" |
 | `lvgl` | `lvgl.ts` | Basic LVGL UI widgets: screen, label, button, image |
 | `raw` | `raw.ts` | Verbatim Python carriers made by Python → Blocks: `raw_python` (statements), `raw_python_expr` (one value), `python_import` (one import, hoisted to the top) |
 | `scene` | `scene.ts` | Scenes: show / hide scenes, change their widgets, `when … is used` event hat; dynamic category built from the project's scene files |

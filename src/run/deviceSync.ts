@@ -11,6 +11,7 @@ import { MANIFEST_NAME, manifestOf, manifestText, parseManifest } from "../proje
 import { getAssetBytes } from "../project/assets";
 import { ancestorDirs, devJoin } from "../project/paths";
 import { sanitizeFilename } from "../utils/sanitize";
+import { holdsFirmwareFiles, isFirmwareFile } from "../device/firmwareFs";
 
 import { CancelledError } from "../device/protocol";
 import { boundDevice, defaultDevice, resolveRunPlan, runnableKeys, type PlanItem } from "./runPlan";
@@ -52,12 +53,6 @@ export { CancelledError };
 export function projectRoot(title: string): string {
   return "/sd/" + sanitizeFilename(title);
 }
-
-/**
- * Entries the firmware itself keeps in the root of the flash file system
- * (fs/ in the firmware repo). Never deleted or counted as another project.
- */
-export const FIRMWARE_ROOT_ENTRIES: readonly string[] = ["lib", "icons", "ports_view.py", "ports_view.mpy"];
 
 /**
  * Whether a device keeps one project in / (boards without an SD card, per the
@@ -169,20 +164,34 @@ async function removeTree(deviceKey: string, files: FilesFacet, path: string, is
 }
 
 /**
+ * Everything under `dir` that isn't the firmware's (see device/firmwareFs.ts):
+ * folders without firmware files whole, folders with them looked into.
+ */
+async function userEntries(files: FilesFacet, dir = "/"): Promise<{ path: string; isDir: boolean }[]> {
+  const out: { path: string; isDir: boolean }[] = [];
+  for (const e of await files.ls(dir)) {
+    const path = devJoin(dir, e.name);
+    if (e.isDir && holdsFirmwareFiles(path)) out.push(...(await userEntries(files, path)));
+    else if (e.isDir || !isFirmwareFile(path)) out.push({ path, isDir: e.isDir });
+  }
+  return out;
+}
+
+/**
  * Make sure `p` may use the root of a single-project device. The root is
- * this project's when it is empty (besides firmware files) or its manifest
+ * this project's when it holds nothing but firmware files or its manifest
  * is this project's (same id, or what this browser last uploaded / loaded).
- * Anything else: ask, then delete it all and forget every upload record of
- * the device. Rejects with CancelledError when the user says no.
+ * Anything else: ask, then delete it all (never the firmware's files) and
+ * forget every upload record of the device. Rejects with CancelledError when the user says no.
  */
 async function claimRoot(deviceKey: string, p: MultiFileProject): Promise<void> {
   const handle = sessionFor(deviceKey).handle;
   if (rootOwner.get(handle) === p.id) return;
   const files = filesOf(deviceKey);
-  const entries = (await files.ls("/")).filter((e) => !FIRMWARE_ROOT_ENTRIES.includes(e.name));
+  const entries = await userEntries(files);
   let ours = false;
   let existing: string | null = null;
-  if (entries.some((e) => !e.isDir && e.name === MANIFEST_NAME)) {
+  if (entries.some((e) => !e.isDir && e.path === "/" + MANIFEST_NAME)) {
     try {
       const text = await files.readFile("/" + MANIFEST_NAME);
       const m = parseManifest(new TextEncoder().encode(text));
@@ -199,13 +208,13 @@ async function claimRoot(deviceKey: string, p: MultiFileProject): Promise<void> 
       device: deviceLabel(useApp.getState(), deviceKey),
       project: p.title,
       existing,
-      entries: entries.map((e) => e.name + (e.isDir ? "/" : "")).sort(),
+      entries: entries.map((e) => e.path.slice(1) + (e.isDir ? "/" : "")).sort(),
     });
     if (!ok) throw new CancelledError();
     const startedAt = Date.now();
     useApp.getState().setTransfer(deviceKey, { label: "Deleting files on the hub…", sent: 0, total: 0, startedAt });
     try {
-      for (const e of entries) await removeTree(deviceKey, files, devJoin("/", e.name), e.isDir);
+      for (const e of entries) await removeTree(deviceKey, files, e.path, e.isDir);
     } finally {
       useApp.getState().setTransfer(deviceKey, null);
     }

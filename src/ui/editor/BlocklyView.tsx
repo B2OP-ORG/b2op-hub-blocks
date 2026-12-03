@@ -2,7 +2,8 @@ import * as Blockly from "blockly/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { registerAllBlocks } from "../../blocks";
 import { workspaceToPython } from "../../codegen/pythonGen";
-import { buildToolbox, remoteFlyout, REMOTE_CATEGORY, REMOTE_CREATE_BUTTON, SCENE_CATEGORY, SCENE_CREATE_BUTTON, sceneFlyout, variablesFlyout } from "../../blocks/toolbox";
+import { buildToolbox, NEOPIXEL_CATEGORY, NEOPIXEL_CREATE_BUTTON, neopixelFlyout, remoteFlyout, REMOTE_CATEGORY, REMOTE_CREATE_BUTTON, SCENE_CATEGORY, SCENE_CREATE_BUTTON, sceneFlyout, variablesFlyout } from "../../blocks/toolbox";
+import { createStripVariable, installBlocklyDialogs } from "../../blocks/dialogs";
 import { autoShadowListener, fillAllShadows } from "../../blocks/autoShadow";
 import { migrateWorkspaceState } from "../../blocks/migrate";
 import { FieldRemoteName } from "../../blocks/defs/remote";
@@ -15,6 +16,7 @@ import { FieldPin, setPinBoard } from "../../blocks/defs/pins";
 import "./blockly-theme.css";
 
 registerAllBlocks();
+installBlocklyDialogs();
 
 interface Props {
   initialState?: unknown;
@@ -113,6 +115,21 @@ export function BlocklyView({ initialState, showAdvanced, board = null, toolboxB
         // The dialog closed the flyout: reopen the Remote category to show the new block.
         const tb = workspace.getToolbox() as Blockly.Toolbox | null;
         const item = tb?.getToolboxItems().find((i) => (i as Blockly.ToolboxCategory).getName?.() === "Remote");
+        if (tb && item) tb.setSelectedItem(item);
+        else workspace.refreshToolboxSelection();
+      });
+    });
+    // The NeoPixel flyout's blocks use the strip made last with "Create strip…".
+    let newStrip: string | undefined;
+    workspace.registerToolboxCategoryCallback(NEOPIXEL_CATEGORY, (ws) =>
+      neopixelFlyout(ws, boardRef.current, newStrip) as Blockly.utils.toolbox.FlyoutDefinition);
+    workspace.registerButtonCallback(NEOPIXEL_CREATE_BUTTON, () => {
+      void createStripVariable(workspace).then((name) => {
+        if (!name) return;
+        newStrip = name;
+        // The dialog closed the flyout: reopen the NeoPixel category to show the strip.
+        const tb = workspace.getToolbox() as Blockly.Toolbox | null;
+        const item = tb?.getToolboxItems().find((i) => (i as Blockly.ToolboxCategory).getName?.() === "NeoPixel");
         if (tb && item) tb.setSelectedItem(item);
         else workspace.refreshToolboxSelection();
       });

@@ -28,11 +28,11 @@ describe("toolbox per board", () => {
     expect(pins.find((b) => b.type === "pin_analog_read")?.inputs?.PIN.shadow.type).toBe("pin_number_adc");
   });
 
-  it("Generic ESP32-S3 drops hub, motor, sensor, screen, NeoPixel and scene menus", () => {
+  it("Generic ESP32-S3 drops hub, motor, sensor, screen and scene menus", () => {
     const tb = buildToolbox(true, asBoard(GENERIC_ESP32S3_PROFILE));
     const names = categories(tb);
-    for (const gone of ["Motor", "Sensor", "Screen", "NeoPixel", "Scenes"]) expect(names).not.toContain(gone);
-    expect(names).toEqual(expect.arrayContaining(["Pins", "Remote", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
+    for (const gone of ["Motor", "Sensor", "Screen", "Scenes"]) expect(names).not.toContain(gone);
+    expect(names).toEqual(expect.arrayContaining(["Pins", "NeoPixel", "Remote", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
     // Hub keeps only what needs no hardware (log level); no LED, buttons, IMU, power, LCD.
     expect(blocksIn(tb, "Hub")).toEqual(["hub_log_level"]);
     expect(blocksIn(tb, "Control")).toContain("when_program_starts");

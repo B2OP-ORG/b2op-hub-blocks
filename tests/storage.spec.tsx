@@ -234,6 +234,26 @@ describe("hub storage", () => {
     expect(back.files.map((f) => f.name).sort()).toEqual(["lib/b.py", "main.py"]);
     expect(dec.decode(t.files["/sd/robots/main.py"])).toBe("print('main')\n");
   });
+
+  it("loads a board's root without the firmware's own files", async () => {
+    localStorage.clear();
+    useApp.setState({ projects: [], uploads: {}, roleBindings: {} });
+    const enc = (s: string) => new TextEncoder().encode(s);
+    const key = (await connect({ kind: "mock", mock: { board: "generic", files: {
+      "/main.py": enc("print('hi')\n"),
+      "/lib/util.py": enc("X = 1\n"),
+      "/lib/mpu6050.mpy": enc("fw"),
+      "/icons/icon_motor.mpy": enc("fw"),
+      "/ports_view.mpy": enc("fw"),
+    } } }))!;
+    const t = useApp.getState().devices[key].handle.transport as MockTransport;
+    t.dirs.add("/lib");
+    t.dirs.add("/icons");
+    const id = await loadDeviceDirAsProject(key, "/", { kind: "local" });
+    const back = useApp.getState().getProject(id!)!;
+    expect(back.files.map((f) => f.name).sort()).toEqual(["lib/util.py", "main.py"]);
+    expect(back.folders ?? []).not.toContain("icons");
+  });
 });
 
 describe("moving projects into a workspace", () => {

@@ -6,7 +6,7 @@ import type { BoardFeature, BoardPin } from "../device/protocol/boardCaps";
 import { MOTOR_BLOCKS } from "./defs/motor";
 import { ADVANCED_MOTOR_BLOCKS } from "./defs/advanced_motor";
 import { SENSOR_BLOCKS } from "./defs/sensor";
-import { NEOPIXEL_BLOCKS } from "./defs/neopixel";
+import { NEOPIXEL_BLOCKS, NEOPIXEL_INIT_TYPES } from "./defs/neopixel";
 import { LVGL_BLOCKS } from "./defs/lvgl";
 import { SCENE_BLOCKS } from "./defs/scene";
 
@@ -39,8 +39,10 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
   hub_lcd_fill: ["lcd"],
   port_disable: ["lpf2"],
   port_enable: ["lpf2"],
-  // LPF2 motors / sensors; NeoPixel strips go on an LPF2 port's pins.
-  ...Object.fromEntries([...typesOf(MOTOR_BLOCKS), ...typesOf(ADVANCED_MOTOR_BLOCKS), ...typesOf(SENSOR_BLOCKS), ...typesOf(NEOPIXEL_BLOCKS)].map((t) => [t, ["lpf2"]])),
+  // LPF2 motors / sensors
+  ...Object.fromEntries([...typesOf(MOTOR_BLOCKS), ...typesOf(ADVANCED_MOTOR_BLOCKS), ...typesOf(SENSOR_BLOCKS)].map((t) => [t, ["lpf2"]])),
+  // A NeoPixel strip on an LPF2 port's pin (the GPIO one: see missingFeatures).
+  neopixel_init: ["lpf2"],
   // Screen
   ...Object.fromEntries([...typesOf(LVGL_BLOCKS), ...typesOf(SCENE_BLOCKS)].map((t) => [t, ["lcd"]])),
 };
@@ -58,6 +60,14 @@ export const CATEGORY_FEATURES: Record<string, BoardFeature> = {
   Scenes: "lcd",
 };
 
+/** NeoPixel blocks that work on a strip however it was made (LPF2 port pin or GPIO). */
+const NEOPIXEL_STRIP_BLOCKS = new Set(typesOf(NEOPIXEL_BLOCKS).filter((t) => !(NEOPIXEL_INIT_TYPES as readonly string[]).includes(t)));
+
+/** Whether the board can drive a NeoPixel strip at all (LPF2 port pins or free GPIOs). */
+export function boardHasNeopixel(board: ToolboxBoard | null): boolean {
+  return !board || board.features.includes("lpf2") || board.pins.length > 0;
+}
+
 /** Features `type` needs that `board` lacks (empty = supported). Pin blocks need a pin table. */
 export function missingFeatures(type: string, board: ToolboxBoard | null): BoardFeature[] {
   if (!board) return [];
@@ -65,7 +75,8 @@ export function missingFeatures(type: string, board: ToolboxBoard | null): Board
   const missing = (BLOCK_FEATURES[type] ?? []).filter((f) => !has.has(f));
   const any = BLOCK_ANY_FEATURE[type];
   if (any && !any.some((f) => has.has(f))) missing.push(any[0]);
-  if (type.startsWith("pin_") && board.pins.length === 0) missing.push("pins");
+  if ((type.startsWith("pin_") || type === "neopixel_init_pin") && board.pins.length === 0) missing.push("pins");
+  if (NEOPIXEL_STRIP_BLOCKS.has(type) && !boardHasNeopixel(board)) missing.push("lpf2", "pins");
   return missing;
 }
 

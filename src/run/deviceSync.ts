@@ -1,14 +1,21 @@
-// Mirrors projects into /sd/<project>/ on the hub and runs them.
+// Mirrors projects into /sd/<project>/ on hubs and runs them. Boards without
+// an SD card hold a single project in / instead (see claimRoot). Every
+// operation targets one device (by key); several devices run in parallel, each
+// with its own transfer progress, upload record and Reload target.
 
-import { useApp } from "../state/store";
-import type { DeviceClient } from "../device/deviceClient";
+import { useApp, deviceLabel } from "../state/store";
+import type { FilesFacet } from "../device/drivers/types";
 import type { MultiFileProject, ProjectFile } from "../project/format";
-import { fileHash } from "../project/format";
+import { fileHash, hashContent } from "../project/format";
+import { MANIFEST_NAME, manifestOf, manifestText, parseManifest } from "../project/serialize";
 import { getAssetBytes } from "../project/assets";
-import { ancestorDirs } from "../project/paths";
+import { ancestorDirs, devJoin } from "../project/paths";
 import { sanitizeFilename } from "../utils/sanitize";
+import { holdsFirmwareFiles, isFirmwareFile } from "../device/firmwareFs";
 
 import { CancelledError } from "../device/protocol";
+import { boundDevice, defaultDevice, resolveRunPlan, runnableKeys, type PlanItem } from "./runPlan";
+import { stop } from "./connections";
 
 /** Shows an error/notice to the user; registered by the UI (see App.tsx). */
 type AlertHandler = (title: string, body: string) => Promise<void>;
@@ -20,11 +27,45 @@ export function setSyncAlertHandler(h: AlertHandler): void {
 
 const showAlert: AlertHandler = (title, body) => alertHandler(title, body);
 
+/** What a single-project device holds that another project's upload would replace. */
+export interface RootReplaceInfo {
+  /** Device label. */
+  device: string;
+  /** Project being uploaded. */
+  project: string;
+  /** Title of the editor project found there (from its manifest), if any. */
+  existing: string | null;
+  /** Top-level entries that would be deleted ("name" / "name/"). */
+  entries: string[];
+}
+
+/** Asks whether to wipe a single-project device's files; registered by the UI. */
+type ReplaceRootConfirm = (info: RootReplaceInfo) => Promise<boolean>;
+let replaceRootConfirm: ReplaceRootConfirm = async () => false;
+
+export function setReplaceRootConfirm(h: ReplaceRootConfirm): void {
+  replaceRootConfirm = h;
+}
+
 export { CancelledError };
 
-/** Device folder a project uploads into. */
+/** Device folder a project uploads into on a hub with an SD card. */
 export function projectRoot(title: string): string {
   return "/sd/" + sanitizeFilename(title);
+}
+
+/**
+ * Whether a device keeps one project in / (boards without an SD card, per the
+ * HELLO `sd` feature) instead of one folder per project under /sd.
+ */
+export function isSingleProjectDevice(deviceKey: string): boolean {
+  const h = useApp.getState().devices[deviceKey]?.handle;
+  return !!h?.files && !!h.profile && !h.profile.features.includes("sd");
+}
+
+/** Device folder a project uploads into on one device: / or /sd/<project>. */
+export function projectRootOn(deviceKey: string, title: string): string {
+  return isSingleProjectDevice(deviceKey) ? "/" : projectRoot(title);
 }
 
 /** FAT-safe single path segment; keeps case and extension. */
@@ -37,9 +78,14 @@ export function deviceRelPath(rel: string): string {
   return rel.split("/").map(sanitizeSegment).join("/");
 }
 
-/** Absolute device path for a project file. */
+/** Absolute device path for a project file on a hub with an SD card. */
 export function devicePathFor(title: string, rel: string): string {
   return projectRoot(title) + "/" + deviceRelPath(rel);
+}
+
+/** Absolute path of a project file on one device. */
+export function devicePathOn(deviceKey: string, title: string, rel: string): string {
+  return devJoin(projectRootOn(deviceKey, title), deviceRelPath(rel));
 }
 
 function isUnknownKind(e: unknown): boolean {
@@ -50,7 +96,7 @@ function isUnknownKind(e: unknown): boolean {
  * Make sure every directory in `dirs` (absolute, any order) exists. Uses LS to
  * skip existing ones so firmware without MKDIR still works for existing dirs.
  */
-export async function ensureDirs(device: DeviceClient, dirs: string[]): Promise<void> {
+export async function ensureDirs(device: Pick<FilesFacet, "ls" | "mkdir">, dirs: string[]): Promise<void> {
   const all = new Set<string>();
   for (const d of dirs) {
     const segs = d.split("/").filter(Boolean);
@@ -88,33 +134,125 @@ export async function ensureDirs(device: DeviceClient, dirs: string[]): Promise<
   }
 }
 
-/** Upload bytes with shared progress/cancel handling. */
+/** The device's session, failing with a user-facing message when it's gone or can't do `what`. */
+function sessionFor(key: string) {
+  const d = useApp.getState().devices[key];
+  if (!d) throw new Error("That hub is no longer connected.");
+  return d;
+}
+
+function filesOf(key: string): FilesFacet {
+  const f = sessionFor(key).handle.files;
+  if (!f) throw new Error(`${deviceLabel(useApp.getState(), key)} has no file storage.`);
+  return f;
+}
+
+// ── Single-project devices ───────────────────────────────────────────────────
+
+/** Session handle → id of the project known to own its root (checked once per connection). */
+const rootOwner = new WeakMap<object, string>();
+
+/** Delete a file or folder (recursively). Folders go once empty (littlefs RM removes empty dirs). */
+async function removeTree(deviceKey: string, files: FilesFacet, path: string, isDir: boolean): Promise<void> {
+  if (useApp.getState().devices[deviceKey]?.transferCancel) throw new CancelledError();
+  if (isDir) for (const e of await files.ls(path)) await removeTree(deviceKey, files, devJoin(path, e.name), e.isDir);
+  try {
+    await files.rm(path);
+  } catch (e) {
+    throw new Error(`Could not delete "${path}": ${(e as Error).message}`);
+  }
+}
+
+/**
+ * Everything under `dir` that isn't the firmware's (see device/firmwareFs.ts):
+ * folders without firmware files whole, folders with them looked into.
+ */
+async function userEntries(files: FilesFacet, dir = "/"): Promise<{ path: string; isDir: boolean }[]> {
+  const out: { path: string; isDir: boolean }[] = [];
+  for (const e of await files.ls(dir)) {
+    const path = devJoin(dir, e.name);
+    if (e.isDir && holdsFirmwareFiles(path)) out.push(...(await userEntries(files, path)));
+    else if (e.isDir || !isFirmwareFile(path)) out.push({ path, isDir: e.isDir });
+  }
+  return out;
+}
+
+/**
+ * Make sure `p` may use the root of a single-project device. The root is
+ * this project's when it holds nothing but firmware files or its manifest
+ * is this project's (same id, or what this browser last uploaded / loaded).
+ * Anything else: ask, then delete it all (never the firmware's files) and
+ * forget every upload record of the device. Rejects with CancelledError when the user says no.
+ */
+async function claimRoot(deviceKey: string, p: MultiFileProject): Promise<void> {
+  const handle = sessionFor(deviceKey).handle;
+  if (rootOwner.get(handle) === p.id) return;
+  const files = filesOf(deviceKey);
+  const entries = await userEntries(files);
+  let ours = false;
+  let existing: string | null = null;
+  if (entries.some((e) => !e.isDir && e.path === "/" + MANIFEST_NAME)) {
+    try {
+      const text = await files.readFile("/" + MANIFEST_NAME);
+      const m = parseManifest(new TextEncoder().encode(text));
+      const last = useApp.getState().uploadsFor(p.id)[deviceKey]?.[MANIFEST_NAME];
+      ours = m?.id === p.id || last === hashContent(text);
+      existing = m?.title || null;
+    } catch { /* unreadable: treat as someone else's */ }
+  }
+  if (entries.length === 0) {
+    // Empty (new or wiped elsewhere): earlier upload records are stale.
+    useApp.getState().recordUpload(p.id, deviceKey, {}, true);
+  } else if (!ours) {
+    const ok = await replaceRootConfirm({
+      device: deviceLabel(useApp.getState(), deviceKey),
+      project: p.title,
+      existing,
+      entries: entries.map((e) => e.path.slice(1) + (e.isDir ? "/" : "")).sort(),
+    });
+    if (!ok) throw new CancelledError();
+    const startedAt = Date.now();
+    useApp.getState().setTransfer(deviceKey, { label: "Deleting files on the hub…", sent: 0, total: 0, startedAt });
+    try {
+      for (const e of entries) await removeTree(deviceKey, files, e.path, e.isDir);
+    } finally {
+      useApp.getState().setTransfer(deviceKey, null);
+    }
+    useApp.getState().forgetDeviceUploads(deviceKey);
+    useApp.getState().appendConsole("info", `[cleared the hub: ${entries.length} item${entries.length === 1 ? "" : "s"} deleted]\n`, deviceKey);
+  }
+  rootOwner.set(handle, p.id);
+}
+
+/** Upload bytes to one device with its progress / cancel handling. */
 export async function uploadWithProgress(
-  device: DeviceClient,
+  deviceKey: string,
   path: string,
   bytes: Uint8Array,
   label: string,
   opts: { allowRoot?: boolean; fileIndex?: number; fileCount?: number; startedAt?: number } = {},
 ): Promise<void> {
+  const files = filesOf(deviceKey);
   const { setTransfer, transferSignal } = useApp.getState();
   const startedAt = opts.startedAt ?? Date.now();
-  setTransfer({ label, sent: 0, total: bytes.length, startedAt, fileIndex: opts.fileIndex, fileCount: opts.fileCount });
-  // Cancel button aborts this signal: the hub gets ABORT and this rejects with
+  setTransfer(deviceKey, { label, sent: 0, total: bytes.length, startedAt, fileIndex: opts.fileIndex, fileCount: opts.fileCount });
+  // Cancel aborts this signal: the hub gets ABORT and this rejects with
   // CancelledError only after it confirms (overlay shows "Cancelling…" until then).
-  await device.upload(path, bytes, {
+  await files.upload(path, bytes, {
     policy: { allowRoot: opts.allowRoot ?? false },
     autoRun: false,
-    signal: transferSignal(),
+    signal: transferSignal(deviceKey),
     onProgress: (sent, total) => {
-      setTransfer({ label, sent, total, startedAt, fileIndex: opts.fileIndex, fileCount: opts.fileCount });
+      useApp.getState().setTransfer(deviceKey, { label, sent, total, startedAt, fileIndex: opts.fileIndex, fileCount: opts.fileCount });
     },
   });
 }
 
-let syncing = false;
+const syncing = new Set<string>();
 
-export function isSyncing(): boolean {
-  return syncing;
+/** Whether a project upload is running (on `deviceKey`, or on any device). */
+export function isSyncing(deviceKey?: string): boolean {
+  return deviceKey ? syncing.has(deviceKey) : syncing.size > 0;
 }
 
 export interface SyncOptions {
@@ -128,157 +266,258 @@ export interface SyncResult {
   unchanged: number;
 }
 
-/** Files that would be uploaded by a "changed" sync. */
-export function changedFiles(p: MultiFileProject, deviceName: string): ProjectFile[] {
-  const hashes = p.upload && p.upload.device === deviceName ? p.upload.hashes : {};
+/** Files that would be uploaded to a device by a "changed" sync. */
+export function changedFiles(p: MultiFileProject, deviceKey: string): ProjectFile[] {
+  const hashes = useApp.getState().uploadsFor(p.id)[deviceKey] ?? {};
   return p.files.filter((f) => hashes[f.name] !== fileHash(f));
 }
 
 /**
- * Upload a project's files to /sd/<project>/. Throws on failure; progress and
- * per-file hashes are recorded as it goes so a partial sync isn't repeated.
+ * Upload a project's files to /sd/<project>/ on one device (/ on boards
+ * without an SD card; see claimRoot). Throws on failure;
+ * progress and per-file hashes are recorded as it goes so a partial sync isn't repeated.
  */
-export async function syncProject(projectId: string, opts: SyncOptions): Promise<SyncResult> {
-  const st = useApp.getState();
-  const device = st.device;
-  if (!device) throw new Error("No hub connected.");
-  const p = st.getProject(projectId);
+export async function syncProject(projectId: string, deviceKey: string, opts: SyncOptions): Promise<SyncResult> {
+  const device = filesOf(deviceKey);
+  const p = await useApp.getState().loadAnyProject(projectId);
   if (!p) throw new Error("Project not found.");
-  if (syncing) throw new Error("Another transfer is in progress.");
-  syncing = true;
-  const deviceName = st.deviceName || "hub";
+  if (syncing.has(deviceKey)) throw new Error("Another transfer to this hub is in progress.");
+  syncing.add(deviceKey);
   try {
-    if (!p.upload || p.upload.device !== deviceName) st.recordUpload(projectId, deviceName, {}, true);
+    const single = isSingleProjectDevice(deviceKey);
+    if (single) await claimRoot(deviceKey, p);
     const pool = opts.onlyFileIds ? p.files.filter((f) => opts.onlyFileIds!.includes(f.id)) : p.files;
-    const todo = opts.mode === "all" ? pool : changedFiles(p, deviceName).filter((f) => pool.includes(f));
-    const root = projectRoot(p.title);
+    const todo = opts.mode === "all" ? pool : changedFiles(p, deviceKey).filter((f) => pool.includes(f));
+    const root = projectRootOn(deviceKey, p.title);
 
     const dirs = [root];
-    for (const f of todo) for (const d of ancestorDirs(f.name)) dirs.push(root + "/" + deviceRelPath(d));
-    if (opts.mode === "all" && !opts.onlyFileIds) for (const d of p.folders) dirs.push(root + "/" + deviceRelPath(d));
+    for (const f of todo) for (const d of ancestorDirs(f.name)) dirs.push(devJoin(root, deviceRelPath(d)));
+    if (opts.mode === "all" && !opts.onlyFileIds) for (const d of p.folders) dirs.push(devJoin(root, deviceRelPath(d)));
     await ensureDirs(device, dirs);
 
     const startedAt = Date.now();
     let i = 0;
+    // The manifest (title, id, roles, modes, folders; no original images) travels
+    // with the project so "Open from hub" gets it back as it was.
+    if (!opts.onlyFileIds) {
+      const text = manifestText(manifestOf(p, { originals: false }));
+      const h = hashContent(text);
+      const done = useApp.getState().uploadsFor(projectId)[deviceKey]?.[MANIFEST_NAME];
+      if (opts.mode === "all" || done !== h) {
+        await uploadWithProgress(deviceKey, devJoin(root, MANIFEST_NAME), new TextEncoder().encode(text), `Uploading ${MANIFEST_NAME}…`, { allowRoot: single });
+        useApp.getState().recordUpload(projectId, deviceKey, { [MANIFEST_NAME]: h });
+      }
+    }
     for (const f of todo) {
       i++;
-      const path = devicePathFor(p.title, f.name);
+      const path = devJoin(root, deviceRelPath(f.name));
       const bytes = f.asset ? await getAssetBytes(f.asset.hash) : new TextEncoder().encode(f.content);
       if (!bytes) {
-        useApp.getState().appendConsole("err", `[upload: ${f.name} skipped: its data isn't stored in this browser]\n`);
+        useApp.getState().appendConsole("err", `[upload: ${f.name} skipped: its data isn't stored in this browser]\n`, deviceKey);
         continue;
       }
-      await uploadWithProgress(device, path, bytes, `Uploading ${f.name}…`, { fileIndex: i, fileCount: todo.length, startedAt });
-      useApp.getState().recordUpload(projectId, deviceName, { [f.name]: fileHash(f) });
-      useApp.getState().appendConsole("info", `[upload → ${path} (${bytes.length}B)]\n`);
+      await uploadWithProgress(deviceKey, path, bytes, `Uploading ${f.name}…`, { allowRoot: single, fileIndex: i, fileCount: todo.length, startedAt });
+      useApp.getState().recordUpload(projectId, deviceKey, { [f.name]: fileHash(f) });
+      useApp.getState().appendConsole("info", `[upload → ${path} (${bytes.length}B)]\n`, deviceKey);
     }
     return { uploaded: todo.length, unchanged: pool.length - todo.length };
   } finally {
-    syncing = false;
-    useApp.getState().setTransfer(null);
+    syncing.delete(deviceKey);
+    useApp.getState().setTransfer(deviceKey, null);
   }
 }
 
 /** Report a transfer error consistently (console + popup); cancellation is quiet. */
-async function report(action: string, e: unknown): Promise<void> {
+async function report(action: string, e: unknown, deviceKey?: string): Promise<void> {
   const { appendConsole } = useApp.getState();
   if (e instanceof CancelledError) {
     // The protocol layer already sent ABORT for the cancelled stream.
-    appendConsole("info", `[${action} cancelled]\n`);
+    appendConsole("info", `[${action} cancelled]\n`, deviceKey);
     return;
   }
   const msg = (e as Error).message;
-  appendConsole("err", `[${action} failed: ${msg}]\n`);
-  await showAlert(`${action[0].toUpperCase()}${action.slice(1)} failed`, msg);
+  appendConsole("err", `[${action} failed: ${msg}]\n`, deviceKey);
+  const who = deviceKey && useApp.getState().devices[deviceKey] ? ` (${deviceLabel(useApp.getState(), deviceKey)})` : "";
+  await showAlert(`${action[0].toUpperCase()}${action.slice(1)} failed${who}`, msg);
 }
 
-/** Header "Upload" / project "Upload all". */
-export async function uploadProject(projectId: string, mode: "changed" | "all"): Promise<boolean> {
-  try {
-    const r = await syncProject(projectId, { mode });
-    useApp.getState().appendConsole("info", r.uploaded === 0
-      ? "[upload: everything already up to date]\n"
-      : `[upload OK: ${r.uploaded} file${r.uploaded === 1 ? "" : "s"}${r.unchanged ? `, ${r.unchanged} unchanged` : ""}]\n`);
-    return true;
-  } catch (e) {
-    await report("upload", e);
-    return false;
-  }
+/**
+ * Devices an upload of `p` goes to by default: the connected devices bound to
+ * its roles, else the active device. Empty when none is connected.
+ */
+export function uploadTargets(p: MultiFileProject): string[] {
+  const bound = [...new Set(p.targets.map((t) => boundDevice(p.id, t)).filter((k): k is string => !!k))];
+  if (bound.length) return bound;
+  const d = defaultDevice();
+  return d ? [d] : [];
 }
 
-export async function uploadFile(fileId: string): Promise<boolean> {
-  const id = useApp.getState().mfp.id;
-  try {
-    await syncProject(id, { mode: "all", onlyFileIds: [fileId] });
-    return true;
-  } catch (e) {
-    await report("upload", e);
+/** Upload a project to the given devices (default: uploadTargets). Resolves to whether all succeeded. */
+export async function uploadProject(projectId: string, mode: "changed" | "all", deviceKeys?: string[]): Promise<boolean> {
+  const p = await useApp.getState().loadAnyProject(projectId).catch(() => null);
+  if (!p) return false;
+  const keys = deviceKeys ?? uploadTargets(p);
+  if (keys.length === 0) {
+    await showAlert("No hub connected", "Connect a hub in the Devices tab first.");
     return false;
   }
+  const results = await Promise.all(keys.map(async (key) => {
+    try {
+      const r = await syncProject(projectId, key, { mode });
+      useApp.getState().appendConsole("info", r.uploaded === 0
+        ? "[upload: everything already up to date]\n"
+        : `[upload OK: ${r.uploaded} file${r.uploaded === 1 ? "" : "s"}${r.unchanged ? `, ${r.unchanged} unchanged` : ""}]\n`, key);
+      return true;
+    } catch (e) {
+      await report("upload", e, key);
+      return false;
+    }
+  }));
+  return results.every(Boolean);
+}
+
+/** Upload one file of the active project (default: to the upload targets). */
+export async function uploadFile(fileId: string, deviceKeys?: string[]): Promise<boolean> {
+  const p = useApp.getState().mfp;
+  const keys = deviceKeys ?? uploadTargets(p);
+  if (keys.length === 0) {
+    await showAlert("No hub connected", "Connect a hub in the Devices tab first.");
+    return false;
+  }
+  const results = await Promise.all(keys.map(async (key) => {
+    try {
+      await syncProject(p.id, key, { mode: "all", onlyFileIds: [fileId] });
+      return true;
+    } catch (e) {
+      await report("upload", e, key);
+      return false;
+    }
+  }));
+  return results.every(Boolean);
 }
 
 // ── Running ──────────────────────────────────────────────────────────────────
 
-let beforeRun: (() => Promise<void>) | null = null;
+/** What a device runs; Reload runs it again. */
+export type RunTarget =
+  | { kind: "entry"; projectId: string; entry: string; roleId?: string }
+  | { kind: "path"; path: string };
+
+type BeforeRunHook = (deviceKey: string, target: RunTarget) => Promise<void>;
+let beforeRun: BeforeRunHook | null = null;
 
 /**
  * Called right before every RUN the editor sends (after uploading). Throwing
- * aborts the run with that message. Used by the remote controller to define
- * its controls before the program starts.
+ * aborts that device's run with the message. Used by the remote controller to
+ * define its controls before the program starts.
  */
-export function setBeforeRunHook(hook: (() => Promise<void>) | null): void {
+export function setBeforeRunHook(hook: BeforeRunHook | null): void {
   beforeRun = hook;
 }
 
-/** What Reload runs again. */
-type RunTarget =
-  | { kind: "main"; projectId: string }
-  | { kind: "file"; projectId: string; fileId: string }
-  | { kind: "path"; path: string };
+const lastRun = new Map<string, RunTarget>();
 
-let lastRun: RunTarget | null = null;
+/** What a device was last started with by the editor. */
+export function lastRunOf(deviceKey: string): RunTarget | undefined {
+  return lastRun.get(deviceKey);
+}
 
-async function startProgram(path: string): Promise<void> {
-  const { device, appendConsole, setRunning } = useApp.getState();
-  if (!device) throw new Error("No hub connected.");
-  if (beforeRun) await beforeRun();
-  appendConsole("info", `[run → ${path}]\n`);
+/** Connected devices last started with a file of `projectId`. */
+export function projectDevices(projectId: string): string[] {
+  const s = useApp.getState();
+  return s.deviceOrder.filter((k) => {
+    const t = lastRun.get(k);
+    return t?.kind === "entry" && t.projectId === projectId;
+  });
+}
+
+async function startProgram(deviceKey: string, path: string, target: RunTarget): Promise<void> {
+  const program = sessionFor(deviceKey).handle.program;
+  if (!program) throw new Error(`${deviceLabel(useApp.getState(), deviceKey)} can't run programs.`);
+  if (beforeRun) await beforeRun(deviceKey, target);
+  const { appendConsole, setRunning } = useApp.getState();
+  appendConsole("info", `[run → ${path}]\n`, deviceKey);
   // Mark running before RUN: a short program's PROG_END can arrive before the
   // RUN reply resolves, and must not be overwritten afterwards.
-  setRunning(true);
+  setRunning(deviceKey, true);
   try {
-    await device.runFile(path);
+    await program.runFile(path);
   } catch (e) {
-    setRunning(false);
+    useApp.getState().setRunning(deviceKey, false);
     throw e;
   }
 }
 
-/** Run the active project's main.py (uploading changed files first). Resolves to whether it started. */
-export async function runProject(): Promise<boolean> {
-  const s = useApp.getState();
-  const p = s.mfp;
-  const main = p.files.find((f) => f.name === "main.py");
-  if (!main) {
-    await showAlert(
-      "No main.py",
-      `Project "${p.title}" has no main.py at its top level. Create one, or right-click Run → "Run active file".`,
-    );
+/** Upload changed files of a project to a device and run one of its files there. */
+async function runEntry(deviceKey: string, projectId: string, entry: string, roleId?: string): Promise<boolean> {
+  const p = useApp.getState().getProject(projectId);
+  if (!p) return false;
+  if (useApp.getState().devices[deviceKey]?.running) {
+    useApp.getState().appendConsole("info", "[already running: stop or reload it first]\n", deviceKey);
     return false;
   }
-  lastRun = { kind: "main", projectId: p.id };
+  const target: RunTarget = { kind: "entry", projectId, entry, roleId };
+  lastRun.set(deviceKey, target);
   try {
-    await syncProject(p.id, { mode: "changed" });
-    await startProgram(devicePathFor(p.title, main.name));
+    await syncProject(projectId, deviceKey, { mode: "changed" });
+    await startProgram(deviceKey, devicePathOn(deviceKey, p.title, entry), target);
     return true;
   } catch (e) {
-    await report("run", e);
+    await report("run", e, deviceKey);
     return false;
   }
 }
 
-/** Run a specific project file (default: the active one). Resolves to whether it started. */
-export async function runProjectFile(fileId?: string): Promise<boolean> {
+/** Run plan items in parallel. Resolves to whether every device started. */
+async function runItems(projectId: string, items: PlanItem[]): Promise<boolean> {
+  const r = await Promise.all(items.map((i) => runEntry(i.deviceKey, projectId, i.entry, i.roleId)));
+  return r.every(Boolean);
+}
+
+/**
+ * Run the active project: every role on its device, or main.py on the active
+ * device. Resolves to whether everything started.
+ */
+export async function runProject(): Promise<boolean> {
+  const p = useApp.getState().mfp;
+  const plan = await resolveRunPlan(p);
+  return plan ? runItems(p.id, plan) : false;
+}
+
+/**
+ * What `deviceKey` runs for the active project: the entry of the role it is
+ * bound to, else main.py.
+ */
+export function entryFor(deviceKey: string): { entry: string; roleId?: string } {
+  const p = useApp.getState().mfp;
+  const t = p.targets.find((x) => boundDevice(p.id, x) === deviceKey);
+  return t ? { entry: t.entry, roleId: t.id } : { entry: "main.py" };
+}
+
+/** Run the active project on one device (its role's entry, else main.py). */
+export async function runOnDevice(deviceKey: string): Promise<boolean> {
+  const p = useApp.getState().mfp;
+  const { entry, roleId } = entryFor(deviceKey);
+  if (!p.files.some((f) => f.name === entry)) {
+    await showAlert(`No ${entry}`, `Project "${p.title}" has no ${entry} at its top level.`);
+    return false;
+  }
+  return runEntry(deviceKey, p.id, entry, roleId);
+}
+
+/** Run the active project on every connected device that can run programs. */
+export async function runOnAllDevices(): Promise<boolean> {
+  const keys = runnableKeys();
+  if (keys.length === 0) {
+    await showAlert("No hub connected", "Connect a hub in the Devices tab first.");
+    return false;
+  }
+  const r = await Promise.all(keys.map(runOnDevice));
+  return r.every(Boolean);
+}
+
+/** Run a specific file of the active project (default: the active file) on a device (default: the active one). */
+export async function runProjectFile(fileId?: string, deviceKey?: string): Promise<boolean> {
   const s = useApp.getState();
   const id = fileId ?? s.activeFileId;
   const file = s.mfp.files.find((f) => f.id === id);
@@ -286,82 +525,109 @@ export async function runProjectFile(fileId?: string): Promise<boolean> {
     await showAlert("No file open", "Open a file to run it.");
     return false;
   }
-  lastRun = { kind: "file", projectId: s.mfp.id, fileId: file.id };
-  try {
-    await syncProject(s.mfp.id, { mode: "changed" });
-    await startProgram(devicePathFor(s.mfp.title, file.name));
-    return true;
-  } catch (e) {
-    await report("run", e);
+  const key = deviceKey ?? defaultDevice();
+  if (!key) {
+    await showAlert(runnableKeys().length ? "Pick a hub" : "No hub connected", runnableKeys().length
+      ? "Click a hub in the Devices tab to make it active, or use Run on ▸."
+      : "Connect a hub in the Devices tab first.");
     return false;
   }
+  return runEntry(key, s.mfp.id, file.name);
 }
 
-/** Run a file that already exists on the hub. */
-export async function runDevicePath(path: string): Promise<void> {
-  lastRun = { kind: "path", path };
+/** Run a file that already exists on a device. */
+export async function runDevicePath(deviceKey: string, path: string): Promise<void> {
+  const target: RunTarget = { kind: "path", path };
+  lastRun.set(deviceKey, target);
   try {
-    await startProgram(path);
+    await startProgram(deviceKey, path, target);
   } catch (e) {
-    await report("run", e);
+    await report("run", e, deviceKey);
   }
 }
 
-let reloading = false;
-let reloadEnd: (() => void) | null = null;
+const reloading = new Set<string>();
+type ReloadEndHook = (deviceKey: string) => void;
+let reloadEnd: ReloadEndHook | null = null;
 
-/** Called when a reload has finished (started again or not). */
-export function setReloadEndHook(hook: (() => void) | null): void {
+/** Called when a device's reload has finished (started again or not). */
+export function setReloadEndHook(hook: ReloadEndHook | null): void {
   reloadEnd = hook;
 }
 
-/** Whether a reload is stopping / restarting the program right now. */
-export function isReloading(): boolean {
-  return reloading;
+/** Whether a reload is stopping / restarting a program (on `deviceKey`, or anywhere). */
+export function isReloading(deviceKey?: string): boolean {
+  return deviceKey ? reloading.has(deviceKey) : reloading.size > 0;
 }
 
 /**
- * Reload: stop the running program (if any), upload changed files and run the
- * last run target again (main.py when nothing was run in this project yet).
- * Resolves to whether the program started.
+ * Reload one device: stop its program (if running), upload changed files and
+ * run its last run target again (its role entry / main.py when nothing was run
+ * yet). Resolves to whether the program started.
  */
-export async function reloadProgram(): Promise<boolean> {
-  const { device, running, setRunning, appendConsole, mfp } = useApp.getState();
-  if (!device || reloading || syncing) return false;
-  reloading = true;
+export async function reloadProgram(deviceKey: string): Promise<boolean> {
+  const st = useApp.getState();
+  const d = st.devices[deviceKey];
+  if (!d?.handle.program || reloading.has(deviceKey) || syncing.has(deviceKey)) return false;
+  reloading.add(deviceKey);
   try {
-    if (running) {
+    if (d.running) {
       try {
-        await device.stop();
-        setRunning(false);
-        appendConsole("info", "[reload]\n");
+        await d.handle.program.stop();
+        useApp.getState().setRunning(deviceKey, false);
+        useApp.getState().appendConsole("info", "[reload]\n", deviceKey);
       } catch (e) {
-        appendConsole("err", `[reload: stop failed: ${(e as Error).message}]\n`);
+        useApp.getState().appendConsole("err", `[reload: stop failed: ${(e as Error).message}]\n`, deviceKey);
         return false;
       }
     }
-    const t = lastRun;
+    const t = lastRun.get(deviceKey);
+    const mfp = useApp.getState().mfp;
     if (t?.kind === "path") {
-      await runDevicePath(t.path);
-      return useApp.getState().running;
+      await runDevicePath(deviceKey, t.path);
+      return !!useApp.getState().devices[deviceKey]?.running;
     }
-    if (t?.kind === "file" && t.projectId === mfp.id && mfp.files.some((f) => f.id === t.fileId)) {
-      return await runProjectFile(t.fileId);
+    if (t?.kind === "entry" && t.projectId === mfp.id && mfp.files.some((f) => f.name === t.entry)) {
+      return await runEntry(deviceKey, t.projectId, t.entry, t.roleId);
     }
-    return await runProject();
+    return await runOnDevice(deviceKey);
   } finally {
-    reloading = false;
-    reloadEnd?.();
+    reloading.delete(deviceKey);
+    reloadEnd?.(deviceKey);
   }
 }
 
 /**
- * True when a file's current content differs from what was last uploaded.
- * When `deviceName` is given and differs from the recorded device, every file counts as unsynced.
+ * Reload the active project: every device running it, or a fresh Run when
+ * none is. Resolves to whether everything started.
  */
-export function isFileUnsynced(mfp: MultiFileProject, file: ProjectFile, deviceName?: string): boolean {
-  if (!mfp.upload) return true;
-  if (deviceName && mfp.upload.device !== deviceName) return true;
-  const h = mfp.upload.hashes[file.name];
-  return h === undefined || h !== fileHash(file);
+export async function reloadProject(): Promise<boolean> {
+  const s = useApp.getState();
+  const keys = projectDevices(s.mfp.id).filter((k) => s.devices[k]?.running);
+  if (keys.length === 0) return runProject();
+  const r = await Promise.all(keys.map(reloadProgram));
+  return r.every(Boolean);
+}
+
+/** Devices Stop affects: those running the active project, else every running device. */
+export function stopTargets(): string[] {
+  const s = useApp.getState();
+  const mine = projectDevices(s.mfp.id).filter((k) => s.devices[k]?.running);
+  return mine.length ? mine : s.deviceOrder.filter((k) => s.devices[k]?.running);
+}
+
+/** Stop the programs of `stopTargets()`. */
+export async function stopProject(): Promise<void> {
+  await Promise.all(stopTargets().map(stop));
+}
+
+/**
+ * True when a file's content differs from what was last uploaded to any of
+ * `deviceKeys` (never uploaded counts as changed). No devices: false.
+ */
+export function isFileUnsynced(projectId: string, file: ProjectFile, deviceKeys: readonly string[]): boolean {
+  if (deviceKeys.length === 0) return false;
+  const uploads = useApp.getState().uploadsFor(projectId);
+  const h = fileHash(file);
+  return deviceKeys.some((k) => uploads[k]?.[file.name] !== h);
 }

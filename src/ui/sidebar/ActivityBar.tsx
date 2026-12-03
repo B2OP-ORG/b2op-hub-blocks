@@ -1,4 +1,6 @@
+import { Settings } from "lucide-react";
 import type { SidebarTabId } from "../../settings/editorSettings";
+import { useApp } from "../../state/store";
 import { usePalette } from "../theme";
 import { TAB_INFO } from "./tabInfo";
 
@@ -16,6 +18,7 @@ export function ActivityBar({ side, tabs, current, open, onIconClick, onMenu }: 
   onMenu: (e: React.MouseEvent, t?: SidebarTabId) => void;
 }) {
   const p = usePalette();
+  const openSettings = useApp((s) => s.setShowSettings);
   return (
     <div
       style={{
@@ -62,6 +65,20 @@ export function ActivityBar({ side, tabs, current, open, onIconClick, onMenu }: 
           </button>
         );
       })}
+      <button
+        type="button"
+        title="Settings"
+        aria-label="Settings"
+        onClick={() => openSettings(true)}
+        onContextMenu={(e) => e.stopPropagation()}
+        style={{
+          marginTop: "auto", marginBottom: 6, width: ACTIVITY_W, height: 40,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: "none", border: "none", color: p.dimText, opacity: 0.8, cursor: "pointer",
+        }}
+      >
+        <Settings size={20} />
+      </button>
     </div>
   );
 }

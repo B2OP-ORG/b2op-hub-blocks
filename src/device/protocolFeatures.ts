@@ -77,6 +77,7 @@ const PROTO_1_0: ProtoFeatures = {
     HUB_GET_BATTERY:        true,
     HUB_GET_BUTTONS:        true,
     HUB_GET_ORIENTATION:    true,
+    HUB_SET_NAME:           false,
   },
   flags: {
     FAST_UPLOAD: false,
@@ -103,11 +104,47 @@ const PROTO_1_2: ProtoFeatures = {
   flags: { ...PROTO_1_1.flags },
 };
 
+/**
+ * 1.3: device identity. HELLO adds the friendly device name and the chip id
+ * (base MAC); CMD HUB_SET_NAME renames the hub (stored on the hub, used as its
+ * BLE name). The BLE advert carries manufacturer data for the chooser filter.
+ */
+const PROTO_1_3: ProtoFeatures = {
+  kinds: { ...PROTO_1_2.kinds },
+  cmds:  { ...PROTO_1_2.cmds, HUB_SET_NAME: true },
+  flags: { ...PROTO_1_2.flags },
+};
+
+/**
+ * 1.4: board capabilities. HELLO adds the board features (from Board.h HAS_*)
+ * and the user pin table; no new kinds or CMDs. The app needs 1.4 or newer
+ * (MIN_PROTO_MINOR): older devices are refused at connect.
+ */
+const PROTO_1_4: ProtoFeatures = {
+  kinds: { ...PROTO_1_3.kinds },
+  cmds:  { ...PROTO_1_3.cmds },
+  flags: { ...PROTO_1_3.flags },
+};
+
+/**
+ * 1.5: host time. HELLO_REQ carries the host's local wall-clock time and the
+ * hub sets its clock from it (older hubs ignore the payload, so it is always
+ * sent); no new kinds or CMDs.
+ */
+const PROTO_1_5: ProtoFeatures = {
+  kinds: { ...PROTO_1_4.kinds },
+  cmds:  { ...PROTO_1_4.cmds },
+  flags: { ...PROTO_1_4.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
   PROTO_1_1,
   PROTO_1_2,
+  PROTO_1_3,
+  PROTO_1_4,
+  PROTO_1_5,
 ];
 
 /**

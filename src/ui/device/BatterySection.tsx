@@ -1,13 +1,12 @@
-import { useApp } from "../../state/store";
+import type { LiveState } from "../../state/store";
 import { usePalette } from "../theme";
 import { batteryColor, deviceColors } from "./deviceInfo";
 import { PanelSection } from "./PanelSection";
 
 /** Voltage, percentage and a coloured level bar. */
-export function BatterySection() {
+export function BatterySection({ live }: { live: LiveState }) {
   const c = deviceColors(usePalette());
-  const batteryMv = useApp((s) => s.batteryMv);
-  const batteryPct = useApp((s) => s.batteryPct);
+  const { batteryMv, batteryPct } = live;
   const bColor = batteryColor(batteryPct);
   return (
     <PanelSection title="Battery">

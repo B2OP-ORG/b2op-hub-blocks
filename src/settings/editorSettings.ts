@@ -6,8 +6,46 @@ export type LspMode = "off" | "worker" | "remote";
 
 // ── Editor settings (global, persisted in localStorage) ──────────────────────
 
-export type SidebarTabId = "explorer" | "projects" | "sdcard" | "device" | "docs" | "examples";
-export const SIDEBAR_TAB_IDS: SidebarTabId[] = ["explorer", "projects", "sdcard", "device", "docs", "examples"];
+export type SidebarTabId = "explorer" | "projects" | "devices" | "inspector" | "docs" | "examples";
+export const SIDEBAR_TAB_IDS: SidebarTabId[] = ["explorer", "projects", "devices", "inspector", "docs", "examples"];
+
+/** Tab ids of older versions → their replacement (the SD card and Device tabs became the Inspector). */
+const LEGACY_TAB_IDS: Record<string, SidebarTabId> = { sdcard: "inspector", device: "inspector" };
+
+/** A stored tab id in today's terms (null: unknown). */
+export function migrateTabId(id: unknown): SidebarTabId | null {
+  if (typeof id !== "string") return null;
+  if ((SIDEBAR_TAB_IDS as string[]).includes(id)) return id as SidebarTabId;
+  return LEGACY_TAB_IDS[id] ?? null;
+}
+
+/**
+ * Stored tab order / hidden tabs in today's terms: legacy ids mapped (first
+ * one wins), unknown ones dropped, new ones inserted (the Devices tab before
+ * the Inspector, others at the end).
+ */
+export function migrateSidebarTabs(order: unknown[], hidden: unknown[]): { tabOrder: SidebarTabId[]; hiddenTabs: SidebarTabId[] } {
+  const tabOrder: SidebarTabId[] = [];
+  for (const t of order) {
+    const id = migrateTabId(t);
+    if (id && !tabOrder.includes(id)) tabOrder.push(id);
+  }
+  for (const t of SIDEBAR_TAB_IDS) {
+    if (tabOrder.includes(t)) continue;
+    const at = t === "devices" ? tabOrder.indexOf("inspector") : -1;
+    if (at >= 0) tabOrder.splice(at, 0, t);
+    else tabOrder.push(t);
+  }
+  // A legacy tab counts as hidden only when every tab it maps from was hidden.
+  const hiddenSet = new Set(hidden.filter((t): t is string => typeof t === "string"));
+  const hiddenTabs = SIDEBAR_TAB_IDS.filter((t) => {
+    if (hiddenSet.has(t)) return true;
+    const sources = Object.keys(LEGACY_TAB_IDS).filter((k) => LEGACY_TAB_IDS[k] === t);
+    const present = sources.filter((k) => order.includes(k));
+    return present.length > 0 && present.every((k) => hiddenSet.has(k));
+  });
+  return { tabOrder, hiddenTabs };
+}
 
 export interface SidebarSettings {
   side: "left" | "right";
@@ -60,7 +98,7 @@ export const DEFAULT_MONACO_SETTINGS: MonacoSettings = {
   tabSize: 4,
   insertSpaces: true,
   detectIndentation: true,
-  wordWrap: "on",
+  wordWrap: "off",
   wordWrapColumn: 80,
   lineNumbers: "on",
   minimap: false,
@@ -165,11 +203,10 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
 export function mergeEditorSettings(raw: unknown): EditorSettings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<EditorSettings>;
   const sidebar = { ...DEFAULT_SIDEBAR_SETTINGS, ...(r.sidebar ?? {}) };
-  // Keep only known tab ids; append any new ones a stored order lacks.
-  const order = sidebar.tabOrder.filter((t) => SIDEBAR_TAB_IDS.includes(t));
-  for (const t of SIDEBAR_TAB_IDS) if (!order.includes(t)) order.push(t);
-  sidebar.tabOrder = order;
-  sidebar.hiddenTabs = sidebar.hiddenTabs.filter((t) => SIDEBAR_TAB_IDS.includes(t));
+  Object.assign(sidebar, migrateSidebarTabs(
+    Array.isArray(sidebar.tabOrder) ? sidebar.tabOrder : [],
+    Array.isArray(sidebar.hiddenTabs) ? sidebar.hiddenTabs : [],
+  ));
   return {
     ...DEFAULT_EDITOR_SETTINGS,
     ...r,

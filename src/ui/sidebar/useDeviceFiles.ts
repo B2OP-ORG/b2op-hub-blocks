@@ -5,16 +5,22 @@ import { CancelledError } from "../../run/deviceSync";
 import { showAlert } from "../dialog";
 
 /**
- * Browsing state of the hub's SD card: current folder, its entries (folders
+ * Browsing state of a hub's files (from /sd, or / on boards without an SD
+ * card, which can always browse the whole file system): current folder, its entries (folders
  * first), loading / error / busy flags, and `op` to run a device operation with
  * a busy state, console log + error popup, then refresh.
  */
-export function useDeviceFiles(active: boolean) {
-  const device = useApp((s) => s.device);
-  const allowRoot = useApp((s) => s.editorSettings.allowRoot);
+export function useDeviceFiles(deviceKey: string | null, active: boolean) {
+  const device = useApp((s) => (deviceKey ? s.devices[deviceKey]?.handle.files : undefined));
+  const noSd = useApp((s) => {
+    const profile = deviceKey ? s.devices[deviceKey]?.handle.profile : null;
+    return !!profile && !profile.features.includes("sd");
+  });
+  const allowRoot = useApp((s) => s.editorSettings.allowRoot) || noSd;
+  const home = noSd ? "/" : "/sd";
   const appendConsole = useApp((s) => s.appendConsole);
 
-  const [cwd, setCwd] = useState("/sd");
+  const [cwd, setCwd] = useState(home);
   const [entries, setEntries] = useState<DirEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +51,9 @@ export function useDeviceFiles(active: boolean) {
     if (!allowRoot && !cwd.startsWith("/sd")) setCwd("/sd");
   }, [allowRoot, cwd]);
 
+  // Another device: start at its SD card (or flash) root.
+  useEffect(() => { setCwd(home); setEntries([]); }, [deviceKey, home]);
+
   /** Run a device operation with busy state + error popup, then refresh. */
   const op = async (label: string, fn: () => Promise<void>, refreshAfter = true) => {
     setBusy(true);
@@ -53,9 +62,9 @@ export function useDeviceFiles(active: boolean) {
       if (refreshAfter) await refresh();
     } catch (e) {
       if (e instanceof CancelledError || (e as Error).message === "Cancelled") {
-        appendConsole("info", `[${label} cancelled]\n`);
+        appendConsole("info", `[${label} cancelled]\n`, deviceKey ?? undefined);
       } else {
-        appendConsole("err", `[${label} failed: ${(e as Error).message}]\n`);
+        appendConsole("err", `[${label} failed: ${(e as Error).message}]\n`, deviceKey ?? undefined);
         await showAlert(`Couldn't ${label}`, (e as Error).message);
       }
     } finally {
@@ -63,5 +72,5 @@ export function useDeviceFiles(active: boolean) {
     }
   };
 
-  return { cwd, setCwd, entries, loading, error, busy, refresh, op, minRoot: allowRoot ? "/" : "/sd" };
+  return { cwd, setCwd, entries, loading, error, busy, refresh, op, allowRoot, minRoot: allowRoot ? "/" : "/sd" };
 }

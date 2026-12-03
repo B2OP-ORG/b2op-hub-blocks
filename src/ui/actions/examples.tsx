@@ -40,7 +40,7 @@ export async function openExampleAsProject(entry: ExampleEntry): Promise<void> {
     const parts = f.name.split("/").slice(0, -1);
     return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
   }))].sort();
-  s.importProject({ ...base, files: withIds, folders, openFileIds: first ? [first.id] : [], activeFileId: first?.id ?? "" }, true);
+  await s.importProject({ ...base, files: withIds, folders, openFileIds: first ? [first.id] : [], activeFileId: first?.id ?? "" }, true);
   useApp.getState().persist();
 }
 

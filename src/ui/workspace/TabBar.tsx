@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { BookOpen, Download, Eye, FileCode, Pencil, Play, Upload, X } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useApp } from "../../state/store";
-import { isFileUnsynced, runProjectFile, uploadFile } from "../../run/deviceSync";
+import { isFileUnsynced, uploadTargets, runProjectFile, uploadFile } from "../../run/deviceSync";
 import { baseName } from "../../project/format";
 import { relDirname, relJoin } from "../../project/paths";
 import { isRemoteFile } from "../../remote/layout";
@@ -17,6 +18,7 @@ import { fileModeMenuItem } from "../editor/modeSwitch";
 import { pythonPanelKind } from "./pythonPanel";
 import { EditorTab, TabLabel } from "./EditorTab";
 import { FileIcon } from "../sidebar/FileIcon";
+import { RunToolbar } from "./RunToolbar";
 
 const TAB_DND_TYPE = "application/x-b2op-editor-tab";
 type TabGroup = "file" | "extra";
@@ -74,7 +76,9 @@ export function TabBar() {
   const mfp = useApp((s) => s.mfp);
   const openFileIds = useApp((s) => s.openFileIds);
   const activeFileId = useApp((s) => s.activeFileId);
-  const deviceName = useApp((s) => s.deviceName);
+  // Unsynced dots compare with the devices Run / Upload would use.
+  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.roleBindings; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
+  useApp((s) => s.uploads[s.mfp.id]);
   const openFile = useApp((s) => s.openFile);
   const closeFile = useApp((s) => s.closeFile);
   const pyPanel = useApp((s) => s.pyPanel);
@@ -123,6 +127,7 @@ export function TabBar() {
   };
 
   return (
+    <div style={{ display: "flex", background: p.panelBg, borderBottom: `1px solid ${p.border}`, minHeight: 29, boxSizing: "border-box", flexShrink: 0 }}>
     <div
       className={p.dark ? "tabbar-dark" : "tabbar-light"}
       style={{
@@ -130,19 +135,16 @@ export function TabBar() {
         alignItems: "flex-end",
         gap: 2,
         padding: "2px 8px 0",
-        background: p.panelBg,
-        borderBottom: `1px solid ${p.border}`,
         overflowX: "auto",
         overflowY: "hidden",
-        minHeight: 29,
-        boxSizing: "border-box",
-        flexShrink: 0,
+        flex: 1,
+        minWidth: 0,
       }}
     >
       {openFileIds.map((fileId) => {
         const file = mfp.files.find((f) => f.id === fileId);
         if (!file) return null;
-        const unsynced = isFileUnsynced(mfp, file, deviceName || undefined);
+        const unsynced = isFileUnsynced(mfp.id, file, syncKeys);
         const isRenaming = rename.renaming?.id === fileId;
         return (
           <EditorTab
@@ -184,6 +186,8 @@ export function TabBar() {
           </EditorTab>
         );
       })}
+    </div>
+    <RunToolbar />
     </div>
   );
 }

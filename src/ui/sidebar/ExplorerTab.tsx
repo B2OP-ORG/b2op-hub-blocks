@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react";
 import {
   Blocks, ChevronDown, ChevronRight, Copy, Download, Ellipsis, FilePlus, Folder, FolderOpen, Gamepad2,
-  FolderPlus, Import, Monitor, Pencil, Play, Trash2, Upload,
+  FolderPlus, Import, Monitor, Pencil, Play, Trash2, Upload, Users,
 } from "lucide-react";
 import { useApp } from "../../state/store";
-import { isFileUnsynced, runProjectFile, uploadFile, uploadProject } from "../../run/deviceSync";
+import { isFileUnsynced, runProjectFile, uploadFile, uploadProject, uploadTargets } from "../../run/deviceSync";
+import { runnableKeys } from "../../run/runPlan";
+import { useShallow } from "zustand/react/shallow";
+import { runOnItems } from "../actions/devices";
+import { assignFileToRoleFlow } from "../actions/roles";
 import { baseName, type ProjectFile } from "../../project/format";
 import { relDirname, relJoin } from "../../project/paths";
 import { isRemoteFile } from "../../remote/layout";
@@ -30,13 +34,18 @@ import { buildTree, type DirNode, type TreeNode } from "./tree";
 
 type Renaming = { kind: "file"; id: string; value: string } | { kind: "dir"; path: string; value: string };
 
+/** Files that can be run on a hub (not controllers, scenes or images). */
+const runnable = (f: ProjectFile) => !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset;
+
 export function ExplorerTab() {
   const p = usePalette();
   const mfp = useApp((s) => s.mfp);
   const hasRemote = mfp.files.some((f) => isRemoteFile(f.name));
   const activeFileId = useApp((s) => s.activeFileId);
   const openFileIds = useApp((s) => s.openFileIds);
-  const deviceName = useApp((s) => s.deviceName);
+  // Unsynced dots compare with the devices Run / Upload would use.
+  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.roleBindings; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
+  useApp((s) => s.uploads[s.mfp.id]);
   const openFile = useApp((s) => s.openFile);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const { canDevice, deviceHint } = useDeviceAvailability();
@@ -71,6 +80,7 @@ export function ExplorerTab() {
     "separator",
     { label: "Upload changed files", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "changed") },
     { label: "Upload all files", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "all") },
+    { label: "Roles & board…", icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
   ];
 
   const fileMenu = (e: React.MouseEvent, f: ProjectFile) => {
@@ -78,6 +88,8 @@ export function ExplorerTab() {
       { label: "Open", onSelect: () => openFile(f.id) },
       fileModeMenuItem(f),
       !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: "Run this file", icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(f.id) },
+      ...(runnable(f) && runnableKeys().length > 1 ? runOnItems((k) => void runProjectFile(f.id, k)) : []),
+      runnable(f) && { label: "Assign to role…", icon: <Users size={13} />, onSelect: () => void assignFileToRoleFlow(f.name) },
       { label: "Upload this file", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(f.id) },
       "separator",
       { label: "Rename", icon: <Pencil size={13} />, hint: "F2", onSelect: () => rename.start({ kind: "file", id: f.id, value: baseName(f.name) }) },
@@ -125,7 +137,7 @@ export function ExplorerTab() {
       const active = f.id === activeFileId;
       const isOpen = openFileIds.includes(f.id);
       const isRenaming = renaming?.kind === "file" && renaming.id === f.id;
-      const unsynced = isFileUnsynced(mfp, f, deviceName || undefined);
+      const unsynced = isFileUnsynced(mfp.id, f, syncKeys);
       return (
         <ListRow
           key={f.id}

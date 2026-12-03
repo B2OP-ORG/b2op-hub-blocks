@@ -106,7 +106,10 @@ function assemble(t: ModuleTranslation, main = t.main): Translation {
     buttonHats: t.buttonHats,
     sceneHats: t.sceneHats,
     procedures: t.procedures,
-    variables: [...t.ctx.vars].map((name) => ({ name, id: name })),
+    variables: [...t.ctx.vars].map((name) => {
+      const type = t.ctx.varTypes.get(name);
+      return type ? { name, id: name, type } : { name, id: name };
+    }),
   };
 }
 

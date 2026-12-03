@@ -3,10 +3,11 @@ import type { Transport, Unsubscribe } from "../transport/types";
 import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
 import { dec, enc, makeFrame } from "./framing";
 import { FrameParser } from "./frameParser";
-import { encodeTwoPaths, parseLsPayload } from "./payloads";
+import { encodeHelloReq, encodeTwoPaths, parseLsPayload } from "./payloads";
 import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type RemoteSink, RemoteType, checkRemoteId, decodeRemote, encodeRemoteDef, encodeRemoteSet, packRemote } from "./remote";
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
+import { type BoardCaps, parseFeatureList, parsePinList } from "./boardCaps";
 
 // ── Waiter ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,9 @@ export class HubProtocolV1 implements IHubProtocol {
   private _boardName = "";
   private _boardVersion = "";
   private _fwVersion = "";
+  private _deviceName = "";
+  private _chipId = "";
+  private _boardCaps: BoardCaps | null = null;
   /** Null until HELLO is parsed; until then every request is allowed (handshake). */
   private _features: ProtoFeatures | null = null;
 
@@ -90,6 +94,11 @@ export class HubProtocolV1 implements IHubProtocol {
   get boardName(): string { return this._boardName; }
   get boardVersion(): string { return this._boardVersion; }
   get fwVersion(): string { return this._fwVersion; }
+  get deviceName(): string { return this._deviceName; }
+  get chipId(): string { return this._chipId; }
+  get boardCaps(): BoardCaps | null { return this._boardCaps; }
+  /** Record a name the hub confirmed (HUB_SET_NAME reply). */
+  setDeviceName(name: string): void { this._deviceName = name; }
   get features(): ProtoFeatures | null { return this._features; }
 
   /** Null when `kind` may be sent, else the error to fail the request with. */
@@ -154,7 +163,8 @@ export class HubProtocolV1 implements IHubProtocol {
     // The device resends every program message (DEFINE + SET) after its reply,
     // so start from nothing: messages that ended while we weren't listening go.
     this.emitRemote({ op: "clear", ids: [] });
-    const reply = await this.sendRequest(KIND.HELLO_REQ, 0, new Uint8Array(0), { timeoutMs });
+    // Carries our clock: the hub sets its time from it (≥ 1.5; ignored before).
+    const reply = await this.sendRequest(KIND.HELLO_REQ, 0, encodeHelloReq(), { timeoutMs });
     if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "HELLO_REQ failed");
     this.parseHelloPayload(reply.payload);
   }
@@ -736,13 +746,26 @@ export class HubProtocolV1 implements IHubProtocol {
     };
     const [boardName, i1] = readStr(legacy ? 1 : 4);
     const [boardVersion, i2] = readStr(i1);
-    const [fwVersion]        = readStr(i2);
+    const [fwVersion, i3]    = readStr(i2);
+    // 1.3+: friendly name + chip id. Older firmware ends after fw_ver; any
+    // fields after these are ignored.
+    const [deviceName, i4]   = i3 < payload.length ? readStr(i3) : ["", i3];
+    const [chipId, i5]       = i4 < payload.length ? readStr(i4) : ["", i4];
+    // 1.4+: board features + user pin table. Both present or neither.
+    const [features, i6]     = i5 < payload.length ? readStr(i5) : [null, i5];
+    const [pins]             = i6 < payload.length ? readStr(i6) : [null];
+    const caps: BoardCaps | null = features !== null && pins !== null
+      ? { features: parseFeatureList(features), pins: parsePinList(pins) }
+      : null;
     this._protocolVersion = protoVer;
     this._features = protoFeatures(protoVer);
     this._boardName = boardName;
     this._boardVersion = boardVersion;
     this._fwVersion = fwVersion;
-    this.onHello?.({ protocolVersion: protoVer, boardName, boardVersion, fwVersion });
+    this._deviceName = deviceName;
+    this._chipId = chipId.toUpperCase();
+    this._boardCaps = caps;
+    this.onHello?.({ protocolVersion: protoVer, boardName, boardVersion, fwVersion, deviceName, chipId: this._chipId, caps });
   }
 
   // ── Binary stream parser ────────────────────────────────────────────────────

@@ -25,7 +25,7 @@ export const RELOAD_KINDS: { kind: keyof AutoReloadSettings; label: string; help
   { kind: "python", label: "Python files", help: "Every other .py file of the project." },
 ];
 
-export const TAB_LABELS: Record<string, string> = { explorer: "Explorer", projects: "Projects", sdcard: "SD card", device: "Device" };
+export const TAB_LABELS: Record<string, string> = { explorer: "Explorer", projects: "Projects", devices: "Devices", inspector: "Inspector", docs: "Docs", examples: "Examples" };
 
 export const FONT_PRESETS: { label: string; value: string }[] = [
   { label: "Default monospace", value: "" },

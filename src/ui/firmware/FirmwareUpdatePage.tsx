@@ -1,6 +1,8 @@
 import "esp-web-tools/dist/web/install-button.js";
+import { useState } from "react";
 import { useApp } from "../../state/store";
-import boardVersions from "../../device/boardVersions.json";
+import { FIRMWARE_CATALOG, type FirmwareEntry, firmwareBoards, firmwareFor, firmwareRevisions } from "../../device/firmwareCatalog";
+import { Select } from "../components/Select";
 
 declare module "react" {
   namespace JSX {
@@ -13,16 +15,24 @@ declare module "react" {
 }
 
 interface Props {
+  /** Board model / revision to preselect (the device it was opened for; "" when none). */
+  boardName: string;
+  boardVersion: string;
   onBack: () => void;
 }
 
-export function FirmwareUpdatePage({ onBack }: Props) {
-  const dark = useApp((s) => s.editorSettings.darkMode);
-  const boardName = useApp((s) => s.boardName);
-  const boardVersion = useApp((s) => s.boardVersion);
+/** Firmware to preselect: the given board revision, else that board's first revision, else the first hosted one. */
+function initialEntry(boardName: string, boardVersion: string) {
+  return firmwareFor(boardName, boardVersion) ?? firmwareRevisions(boardName)[0] ?? FIRMWARE_CATALOG[0];
+}
 
-  const entry = (boardVersions as Record<string, Record<string, { latestFwVersion: string; manifestFile: string }>>)[boardName]?.[boardVersion];
+export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
+  const dark = useApp((s) => s.editorSettings.darkMode);
+  const [selected, setSelected] = useState<FirmwareEntry | undefined>(() => initialEntry(boardName, boardVersion));
+  const entry = selected ? firmwareFor(selected.board, selected.revision) : undefined;
   const manifestUrl = entry?.manifestFile ?? null;
+  /** Opened for a device whose exact board revision has no hosted firmware. */
+  const unknownDevice = !!boardName && !firmwareFor(boardName, boardVersion);
 
   const page: React.CSSProperties = {
     position: "fixed",
@@ -75,16 +85,44 @@ export function FirmwareUpdatePage({ onBack }: Props) {
     lineHeight: 1.5,
   };
 
+  const labelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 600, opacity: 0.7, marginBottom: 4 };
+
   return (
     <div style={page}>
       <button type="button" style={backBtn} onClick={onBack}>← Back</button>
       <div style={card}>
         <h3 style={{ marginTop: 0, marginBottom: 16 }}>Firmware update</h3>
-        {manifestUrl ? (
+        {unknownDevice && (
+          <p style={{ ...hintStyle, opacity: 0.8, marginTop: 0 }}>
+            No firmware is hosted for {boardName} {boardVersion}. Pick your board below.
+          </p>
+        )}
+        {entry && (
+          <div style={{ display: "flex", gap: 10, marginBottom: 6 }}>
+            <label style={{ flex: 2, minWidth: 0 }}>
+              <div style={labelStyle}>Board</div>
+              <Select grow value={entry.board} aria-label="Board" onChange={(b) => setSelected(firmwareRevisions(b)[0])}>
+                {firmwareBoards().map((b) => <option key={b} value={b}>{b}</option>)}
+              </Select>
+            </label>
+            <label style={{ flex: 1, minWidth: 0 }}>
+              <div style={labelStyle}>Revision</div>
+              <Select grow value={entry.revision} aria-label="Revision" onChange={(r) => setSelected(firmwareFor(entry.board, r))}>
+                {firmwareRevisions(entry.board).map((e) => <option key={e.revision} value={e.revision}>{e.revision}</option>)}
+              </Select>
+            </label>
+          </div>
+        )}
+        {entry && (
+          <p style={{ ...hintStyle, marginTop: 0 }}>
+            {entry.description ? <>{entry.description} </> : null}Installs firmware <code>{entry.latestFwVersion}</code>.
+          </p>
+        )}
+        {entry && manifestUrl ? (
           <>
             <ol style={{ paddingLeft: 20, margin: "0 0 4px 0" }}>
-              <li style={stepStyle}>Turn off the hub.</li>
-              <li style={stepStyle}>Connect it to your computer via USB.</li>
+              {entry.prepare && <li style={stepStyle}>{entry.prepare}</li>}
+              <li style={stepStyle}>Connect the board to your computer via USB.</li>
               <li style={stepStyle}>
                 Click <strong>Connect</strong> and select the serial port in the browser dialog.
                 <br />
@@ -94,14 +132,11 @@ export function FirmwareUpdatePage({ onBack }: Props) {
                 </span>
               </li>
             </ol>
-            <p style={hintStyle}>
-              If the port doesn't appear or the connection fails: disconnect, turn off the hub, hold the{" "}
-              <strong>right button</strong>, then connect via USB again to enter bootloader mode.
-            </p>
-            <esp-web-install-button manifest={manifestUrl} />
+            {entry.bootHint && <p style={hintStyle}>{entry.bootHint}</p>}
+            <esp-web-install-button key={manifestUrl} manifest={manifestUrl} />
           </>
         ) : (
-          <p style={{ opacity: 0.5 }}>No firmware available for {boardName} {boardVersion}.</p>
+          <p style={{ opacity: 0.5 }}>No firmware available.</p>
         )}
       </div>
     </div>

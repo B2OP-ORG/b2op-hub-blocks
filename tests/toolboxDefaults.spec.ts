@@ -11,6 +11,9 @@ beforeEach(() => {
 
 interface Item { kind: string; type?: string; inputs?: object; contents?: Item[]; name?: string; colour?: string }
 
+/** Blockly fires queued events in an animation frame, then a timeout (Events.fire). */
+const flushEvents = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
 function toolboxBlocks(): Item[] {
   const out: Item[] = [];
   const walk = (items: Item[]) => {
@@ -101,14 +104,14 @@ describe("auto shadow listener", () => {
     const ws = new Blockly.Workspace();
     ws.addChangeListener(autoShadowListener(ws));
     const block = Blockly.serialization.blocks.append({ type: "text_join", extraState: { itemCount: 2 } }, ws, { recordUndo: true });
-    await new Promise((r) => setTimeout(r, 10));
+    await flushEvents();
     expect(block.getInputTargetBlock("ADD0")?.type).toBe("text");
     Blockly.Events.setGroup(true);
     const before = Blockly.Xml.domToText(Blockly.Xml.blockToDom(block));
     block.loadExtraState!({ itemCount: 3 });
     Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE))(block, "mutation", null, before, Blockly.Xml.domToText(Blockly.Xml.blockToDom(block))));
     Blockly.Events.setGroup(false);
-    await new Promise((r) => setTimeout(r, 10));
+    await flushEvents();
     expect(block.getInputTargetBlock("ADD2")?.type).toBe("text");
   });
 });

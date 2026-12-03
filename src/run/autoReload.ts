@@ -4,11 +4,11 @@
 // change, or when focus leaves the editor (click outside it, switch file tab,
 // switch browser window).
 
-import { useApp } from "../state/store";
 import { fileMode, stripBlocksHeader, type ProjectFile } from "../project/format";
 import { type AutoReloadSettings } from "../settings/editorSettings";
 import { isSceneFile } from "../scene/project";
-import { isReloading, isSyncing, reloadProgram } from "./deviceSync";
+import { isReloading, isSyncing, projectDevices, reloadProject } from "./deviceSync";
+import { anyRunning, useApp, type AppState } from "../state/store";
 
 export type ReloadKind = keyof AutoReloadSettings;
 
@@ -54,15 +54,24 @@ function clearAll(): void {
   timers.clear();
 }
 
+/**
+ * Whether the active project runs: on the devices last started with it, or —
+ * when none was (programs started on the hub) — on any device.
+ */
+function projectRunning(s: AppState): boolean {
+  const mine = projectDevices(s.mfp.id);
+  return mine.length ? mine.some((k) => s.devices[k]?.running) : anyRunning(s);
+}
+
 async function reload(): Promise<void> {
   const s = useApp.getState();
-  if (!s.running || !s.device) { clearAll(); return; }
+  if (!projectRunning(s)) { clearAll(); return; }
   clearAll();
   // The reload uploads the files as they are now.
   const uploaded = snapshot(s.mfp.files);
   const names = changedNames(uploaded);
   s.appendConsole("info", `[auto-reload${names.length ? ": " + names.join(", ") : ""}]\n`);
-  if (await reloadProgram()) baseline = uploaded;
+  if (await reloadProject()) baseline = uploaded;
 }
 
 function schedule(kind: ReloadKind, ms: number): void {
@@ -134,12 +143,15 @@ export function startAutoReload(): void {
   let lastFiles = useApp.getState().mfp.files;
   let keys = snapshot(lastFiles);
   // Hot reload mid-run: take what's there as what's running.
-  if (useApp.getState().running) baseline = keys;
+  if (projectRunning(useApp.getState())) baseline = keys;
 
   const unsub = useApp.subscribe((s, prev) => {
-    if (prev.running && !s.running && !isReloading()) clearAll();
-    // A program started by hand (a reload sets the baseline itself).
-    if (!prev.running && s.running && !isReloading()) baseline = snapshot(s.mfp.files);
+    if (s.devices !== prev.devices) {
+      const was = projectRunning(prev), now = projectRunning(s);
+      if (was && !now && !isReloading()) clearAll();
+      // A program started by hand (a reload sets the baseline itself).
+      if (!was && now && !isReloading()) baseline = snapshot(s.mfp.files);
+    }
     if (s.activeFileId !== prev.activeFileId || s.activeExtraTab !== prev.activeExtraTab) left();
 
     const files = s.mfp.files;
@@ -150,7 +162,7 @@ export function startAutoReload(): void {
     projectId = s.mfp.id;
     const old = keys;
     keys = next;
-    if (!sameProject || !s.running || !s.device) return;
+    if (!sameProject || !projectRunning(s)) return;
 
     // Kinds edited just now (vs the previous state)…
     const touched = new Set<ReloadKind>();

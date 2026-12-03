@@ -10,8 +10,8 @@ import { ActivityBar } from "./ActivityBar";
 import { TAB_INFO } from "./tabInfo";
 import { ExplorerTab } from "./ExplorerTab";
 import { ProjectsTab } from "./ProjectsTab";
-import { DeviceFilesTab } from "./DeviceFilesTab";
-import { DeviceTab } from "./DeviceTab";
+import { DevicesTab } from "./DevicesTab";
+import { InspectorTab } from "./InspectorTab";
 import { ExamplesTab } from "./ExamplesTab";
 
 // Docs parse the bundled stubs (large), so load them on first open.
@@ -119,8 +119,8 @@ export function Sidebar() {
       {/* Keep stateful tabs mounted so e.g. the SD card path survives tab switches. */}
       <div style={{ display: current === "explorer" ? "contents" : "none" }}><ExplorerTab /></div>
       <div style={{ display: current === "projects" ? "contents" : "none" }}><ProjectsTab /></div>
-      <div style={{ display: current === "sdcard" ? "contents" : "none" }}><DeviceFilesTab active={current === "sdcard"} /></div>
-      {current === "device" && <DeviceTab />}
+      <div style={{ display: current === "devices" ? "contents" : "none" }}><DevicesTab /></div>
+      <div style={{ display: current === "inspector" ? "contents" : "none" }}><InspectorTab active={current === "inspector"} /></div>
       {/* Mounted on first open, then kept so navigation survives tab switches. */}
       <DocsSlot active={current === "docs"} />
       <div style={{ display: current === "examples" ? "contents" : "none" }}><ExamplesTab /></div>

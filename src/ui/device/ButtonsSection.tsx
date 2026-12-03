@@ -1,18 +1,26 @@
-import { useApp } from "../../state/store";
+import type { LiveState } from "../../state/store";
+import type { BoardProfile } from "../../device/boards";
 import { PanelSection } from "./PanelSection";
 
-/** The hub's five buttons as a d-pad, lit while pressed. */
-export function ButtonsSection() {
-  const buttonState = useApp((s) => s.buttonState);
-  const btn = (label: string) => <Btn label={label} pressed={!!buttonState[label]} />;
+const DPAD = ["up", "left", "center", "right", "down"];
+
+/** The board's buttons, lit while pressed: a d-pad for the hub's five, else a row. */
+export function ButtonsSection({ live, profile }: { live: LiveState; profile: BoardProfile | null }) {
+  const names = profile?.buttons ?? [];
+  const btn = (label: string) => <Btn label={label} pressed={!!live.buttons[label]} />;
+  const dpad = names.length === DPAD.length && DPAD.every((b) => names.includes(b));
   return (
     <PanelSection title="Buttons" titleGap={8}>
       <div style={{ display: "flex", justifyContent: "center" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4, width: 120 }}>
-          <div />{btn("up")}<div />
-          {btn("left")}{btn("center")}{btn("right")}
-          <div />{btn("down")}<div />
-        </div>
+        {dpad ? (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4, width: 120 }}>
+            <div />{btn("up")}<div />
+            {btn("left")}{btn("center")}{btn("right")}
+            <div />{btn("down")}<div />
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{names.map((n) => <span key={n}>{btn(n)}</span>)}</div>
+        )}
       </div>
     </PanelSection>
   );

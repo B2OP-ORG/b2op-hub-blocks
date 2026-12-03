@@ -1,15 +1,33 @@
-import { useEffect, useRef, useState } from "react";
-import { useApp } from "../../state/store";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { deviceLabel, useApp } from "../../state/store";
 import { useDark } from "../theme";
 import { parseAnsi } from "./ansi";
 import { useInputHistory } from "./useInputHistory";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
-/** Compact "Clear" control rendered in the console drawer's header. */
+/** Console drawer header: device filter (with several devices) and "Clear". */
 export function ConsoleHeaderActions() {
   const clear = useApp((s) => s.clearConsole);
+  const keys = useApp(useShallow((s) => s.deviceOrder));
+  const labels = useApp(useShallow((s) => s.deviceOrder.map((k) => deviceLabel(s, k))));
+  const filter = useApp((s) => (s.consoleDevice && s.devices[s.consoleDevice] ? s.consoleDevice : null));
+  const setFilter = useApp((s) => s.setConsoleDevice);
   return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    {keys.length > 1 && (
+      <select
+        value={filter ?? ""}
+        onChange={(e) => setFilter(e.target.value || null)}
+        onClick={(e) => e.stopPropagation()}
+        title="Show the output of one hub (the REPL then talks to it)"
+        style={{ height: 16, fontSize: 10, background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", borderRadius: 3 }}
+      >
+        <option value="" style={{ color: "#000" }}>All hubs</option>
+        {keys.map((k, i) => <option key={k} value={k} style={{ color: "#000" }}>{labels[i]}</option>)}
+      </select>
+    )}
     <button
       type="button"
       onClick={clear}
@@ -31,15 +49,27 @@ export function ConsoleHeaderActions() {
     >
       Clear
     </button>
+    </span>
   );
 }
 
 export function ReplPanel() {
-  const entries = useApp((s) => s.console);
+  const all = useApp((s) => s.console);
   const clear = useApp((s) => s.clearConsole);
   const appendConsole = useApp((s) => s.appendConsole);
-  const device = useApp((s) => s.device);
-  const running = useApp((s) => s.running);
+  const filter = useApp((s) => (s.consoleDevice && s.devices[s.consoleDevice] ? s.consoleDevice : null));
+  // REPL target: the filtered device, else the active one.
+  const targetKey = useApp((s) => filter ?? s.activeDeviceKey);
+  const program = useApp((s) => (targetKey ? s.devices[targetKey]?.handle.program : undefined));
+  const running = useApp((s) => (targetKey ? !!s.devices[targetKey]?.running : false));
+  const multi = useApp((s) => s.deviceOrder.length > 1);
+  const names = useApp(useShallow((s) => {
+    const out: Record<string, string> = {};
+    for (const k of s.deviceOrder) out[k] = deviceLabel(s, k);
+    for (const k of s.knownDevices) if (!out[k.key]) out[k.key] = deviceLabel(s, k.key);
+    return out;
+  }));
+  const entries = useMemo(() => (filter ? all.filter((e) => !e.deviceKey || e.deviceKey === filter) : all), [all, filter]);
   const dark = useDark();
 
   const hist = useInputHistory();
@@ -55,7 +85,7 @@ export function ReplPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [entries, busy]);
 
-  const available = !!device && !running;
+  const available = !!program && !running;
   const canExec = available && !busy;
 
   async function submit() {
@@ -63,15 +93,16 @@ export function ReplPanel() {
     if (!code || !canExec) return;
     hist.commit(code);
 
-    appendConsole("info", `>>> ${code}`);
+    const key = targetKey ?? undefined;
+    appendConsole("info", `>>> ${code}`, key);
     setBusy(true);
     try {
-      const result = await device!.exec(code);
+      const result = await program!.exec(code);
       if (result.error) {
-        appendConsole("err", result.error);
+        appendConsole("err", result.error, key);
       }
     } catch (e) {
-      appendConsole("err", String(e));
+      appendConsole("err", String(e), key);
     } finally {
       setBusy(false);
       // Keep typing without clicking back into the box.
@@ -124,6 +155,7 @@ export function ReplPanel() {
       >
         {entries.map((e, i) => (
           <div key={i} style={{ color: e.kind === "err" ? errColor : e.kind === "info" ? infoColor : fg }}>
+            {multi && !filter && e.deviceKey && <span style={{ color: infoColor, opacity: 0.75 }}>[{names[e.deviceKey] ?? e.deviceKey}] </span>}
             {parseAnsi(e.text)}
           </div>
         ))}
@@ -136,7 +168,8 @@ export function ReplPanel() {
           style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 12, opacity: available ? 1 : 0.4 }}
           value={input}
           disabled={!available}
-          placeholder={!device ? "Connect a hub to use the REPL" : running ? "Program running…" : "Python expression or statement · Enter to send"}
+          placeholder={!program ? (targetKey ? "This device has no REPL" : "Connect a hub to use the REPL") : running ? "Program running…"
+            : `${multi && targetKey ? `${names[targetKey] ?? ""}: ` : ""}Python expression or statement · Enter to send`}
           onChange={(e) => hist.setInput(e.target.value)}
           onKeyDown={onKeyDown}
         />

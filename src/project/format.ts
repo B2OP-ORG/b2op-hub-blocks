@@ -10,6 +10,12 @@ export const PROJECT_VERSION = "2.0.0";
 export interface ProjectSettings {
   /** When true, Run executes generated Python in Pyodide and sends KIND_CMD frames to the device. */
   liveMode: boolean;
+  /**
+   * Board the project is written for (HELLO board_name, e.g. "B2OP Hub"):
+   * decides which blocks the toolbox offers. Unset: the connected board type
+   * when there is exactly one, else the B2OP Hub. Roles may override it.
+   */
+  board?: string;
 }
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
@@ -133,11 +139,19 @@ export interface ProjectFile {
   asset?: AssetRef;
 }
 
-export interface UploadState {
-  /** Name of the device the hashes refer to. */
-  device: string;
-  /** path → hashContent() of what was last uploaded. */
-  hashes: Record<string, string>;
+/**
+ * A role in a multi-device project: "Robot 1 runs a.py". Saved with the
+ * project; which physical device plays a role is a per-browser binding
+ * (state/store/targetsSlice.ts).
+ */
+export interface ProjectTarget {
+  id: string;
+  /** Display name, e.g. "Robot 1". */
+  role: string;
+  /** Project path of the file the role runs. */
+  entry: string;
+  /** Board this role runs on (HELLO board_name); unset = the project's board. */
+  board?: string;
 }
 
 export interface MultiFileProject {
@@ -153,7 +167,8 @@ export interface MultiFileProject {
   folders: string[];
   openFileIds: string[];
   activeFileId: string;
-  upload: UploadState | null;
+  /** Roles (multi-device projects). Empty: Run starts main.py on the active device. */
+  targets: ProjectTarget[];
 }
 
 export const BLOCKS_HEADER_PREFIX = "# __blocks__: ";
@@ -272,8 +287,14 @@ export function newMultiFileProject(title = "Untitled", kind: FileMode = "blocks
     folders: [],
     openFileIds: [main.id],
     activeFileId: main.id,
-    upload: null,
+    targets: [],
   };
+}
+
+function normalizeTargets(raw: unknown): ProjectTarget[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((t): t is ProjectTarget =>
+    !!t && typeof t === "object" && typeof t.id === "string" && typeof t.role === "string" && typeof t.entry === "string");
 }
 
 /** Fill defaults for projects stored by older versions (pre multi-project). */
@@ -298,9 +319,10 @@ export function normalizeProject(raw: unknown): MultiFileProject | null {
     updatedAt: p.updatedAt ?? p.createdAt ?? now,
     settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
     files,
-    folders: Array.isArray(p.folders) ? p.folders.filter((x) => typeof x === "string") : [],
+    // ".b2op-originals" (editor data on disk) got in as a folder before: never a project folder.
+    folders: Array.isArray(p.folders) ? p.folders.filter((x) => typeof x === "string" && !/^\.b2op-originals(\/|$)/.test(x)) : [],
     openFileIds,
     activeFileId,
-    upload: p.upload && typeof p.upload === "object" ? p.upload : null,
+    targets: normalizeTargets(p.targets),
   };
 }

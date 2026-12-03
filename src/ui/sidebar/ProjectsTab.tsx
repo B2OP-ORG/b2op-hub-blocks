@@ -1,50 +1,199 @@
-import { Copy, Download, Ellipsis, FolderOpen, Import, Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { useApp } from "../../state/store";
+import { useRef, useState } from "react";
+import {
+  ArrowRightToLine, Copy, Download, Ellipsis, FolderOpen, FolderTree, Folder, HardDrive, Import, Monitor, Pencil, Plus,
+  RefreshCw, Save, Trash2, Unplug, Upload, UserRound, X,
+} from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+import { useApp, type RootInfo } from "../../state/store";
+import type { ProjectMeta } from "../../project/storage";
+import { isOnDisk } from "../../project/backends/types";
+import { NO_FS, folderAccessSupported } from "../../project/backends/handles";
 import { uploadProject, projectRoot } from "../../run/deviceSync";
 import { openContextMenu, openMenuAt, type MenuItem } from "../components/menuStore";
 import { deleteProjectFlow, downloadProjectZip, importZipFlow, newProjectFlow, renameProjectFlow } from "../actions";
+import {
+  copyToBrowserFlow, moveToWorkspaceFlow, endGuestFlow, openFolderFlow, openFromHubFlow, openWorkspaceFlow,
+  saveToFolderFlow, startGuestFlow,
+} from "../actions/storage";
 import { IconButton } from "../components/IconButton";
 import { ListRow, RowDetail, RowLabel } from "../components/ListRow";
 import { PanelHeader } from "../components/PanelHeader";
+import { Button } from "../components/Button";
+import { Spinner } from "../components/Spinner";
 import { useDeviceAvailability } from "../hooks/useDeviceAvailability";
+import { showAlert } from "../dialog";
+import { usePalette } from "../theme";
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
+  if (Number.isNaN(d.getTime()) || d.getTime() === 0) return "";
   const today = new Date();
   return d.toDateString() === today.toDateString()
     ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
     : d.toLocaleDateString();
 }
 
+/** Drag payload: a project id. */
+const DRAG_TYPE = "application/x-b2op-project";
+
+async function open(id: string): Promise<void> {
+  try {
+    if (!(await useApp.getState().switchProject(id))) await showAlert("Couldn't open the project", "It isn't available any more.");
+  } catch (e) {
+    await showAlert("Couldn't open the project", (e as Error).message);
+  }
+}
+
+/** Projects by where they live: this browser (or the guest session), then each opened folder. */
 export function ProjectsTab() {
+  const p = usePalette();
   const projects = useApp((s) => s.projects);
   const mfp = useApp((s) => s.mfp);
+  const guest = useApp((s) => s.guest);
+  const roots = useApp(useShallow((s) => s.folderRoots));
+  const ops = useApp((s) => s.projectOps);
   const activeId = mfp.id;
-  const switchProject = useApp((s) => s.switchProject);
   const { canDevice, deviceHint } = useDeviceAvailability();
+  const fs = folderAccessSupported();
+  // Drag a project onto a workspace: move (Ctrl / Alt: copy).
+  const dragging = useRef<string | null>(null);
+  const [dropRoot, setDropRoot] = useState<{ id: string; copy: boolean } | null>(null);
+  // A click selects; double-click (or Enter) opens.
+  const [selected, setSelected] = useState<string | null>(null);
+  const openAndShow = (id: string) => {
+    setSelected(null);
+    void open(id).then(() => { if (useApp.getState().mfp.id === id) useApp.getState().openSidebarTab("explorer"); });
+  };
 
-  // "Create / import" lives in its own menu, separate from per-project actions.
-  const globalItems: MenuItem[] = [
+  const globalItems: (MenuItem | false)[] = [
     { label: "New project…", icon: <Plus size={13} />, onSelect: newProjectFlow },
+    { label: "Open workspace folder…", icon: <FolderTree size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void openWorkspaceFlow() },
+    { label: "Open project folder…", icon: <Folder size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void openFolderFlow() },
     { label: "Import from .zip…", icon: <Import size={13} />, onSelect: importZipFlow },
+    { label: "Open from hub…", icon: <HardDrive size={13} />, onSelect: () => void openFromHubFlow() },
+    "separator",
+    guest
+      ? { label: "End guest session…", icon: <UserRound size={13} />, onSelect: () => void endGuestFlow() }
+      : { label: "Start guest session…", icon: <UserRound size={13} />, onSelect: () => void startGuestFlow() },
   ];
 
-  const projectMenu = (e: React.MouseEvent, id: string) => {
+  const projectMenu = (e: React.MouseEvent, m: ProjectMeta) => {
+    const src = m.source;
+    const onDisk = isOnDisk(src);
+    const workspaces = roots.filter((r) => r.kind === "workspace" && r.status === "ready" && !(src?.kind === "workspace" && src.rootId === r.id));
     openContextMenu(e, [
-      { label: "Open", icon: <FolderOpen size={13} />, disabled: id === activeId, onSelect: () => { switchProject(id); useApp.getState().openSidebarTab("explorer"); } },
-      { label: "Upload all", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(id, "all") },
-      { label: "Download as .zip", icon: <Download size={13} />, onSelect: () => downloadProjectZip(id) },
+      { label: "Open", icon: <FolderOpen size={13} />, disabled: m.id === activeId, onSelect: () => openAndShow(m.id) },
+      { label: "Upload all", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(m.id, "all") },
+      { label: "Download as .zip", icon: <Download size={13} />, onSelect: () => downloadProjectZip(m.id) },
       "separator",
-      { label: "Rename…", icon: <Pencil size={13} />, onSelect: () => renameProjectFlow(id) },
-      { label: "Duplicate", icon: <Copy size={13} />, onSelect: () => useApp.getState().duplicateProject(id) },
+      { label: "Rename…", icon: <Pencil size={13} />, onSelect: () => renameProjectFlow(m.id) },
+      { label: "Duplicate", icon: <Copy size={13} />, onSelect: () => void useApp.getState().duplicateProject(m.id) },
+      onDisk && { label: guest ? "Copy to guest session" : "Copy to this browser", icon: <Monitor size={13} />, onSelect: () => void copyToBrowserFlow(m.id) },
+      ...workspaces.flatMap((w) => [
+        { label: `Move to workspace ${w.name}`, icon: <ArrowRightToLine size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id) },
+        { label: `Copy to workspace ${w.name}`, icon: <FolderTree size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id, true) },
+      ]),
+      { label: "Save to a folder…", icon: <Save size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void saveToFolderFlow(m.id) },
       "separator",
-      { label: "Delete…", icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteProjectFlow(id) },
+      src?.kind === "folder"
+        ? { label: "Remove from list", icon: <X size={13} />, onSelect: () => deleteProjectFlow(m.id) }
+        : { label: src?.kind === "workspace" ? "Delete folder…" : "Delete…", icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteProjectFlow(m.id) },
     ]);
   };
 
-  // The active project's metadata is live; stored metadata only updates on save.
-  const sorted = projects.map((m) => (m.id === activeId ? { ...m, title: mfp.title, fileCount: mfp.files.length, updatedAt: mfp.updatedAt } : m)).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+  // The open project's metadata is live; stored metadata only updates on save.
+  const live = projects.map((m) => (m.id === activeId ? { ...m, title: mfp.title, fileCount: mfp.files.length, updatedAt: mfp.updatedAt } : m));
+  const byTitle = (a: ProjectMeta, b: ProjectMeta) => a.title.localeCompare(b.title, undefined, { numeric: true });
+  const home = live.filter((m) => !isOnDisk(m.source)).sort(byTitle);
+  const inRoot = (r: RootInfo) => live.filter((m) => isOnDisk(m.source) && m.source.rootId === r.id).sort(byTitle);
+
+  const row = (m: ProjectMeta, depth = 0) => {
+    const active = m.id === activeId;
+    const op = ops[m.id];
+    const opTarget = op && roots.find((r) => r.id === op.rootId)?.name;
+    return (
+      <ListRow
+        key={m.id}
+        block bar active={active} padY={5} padX={10} depth={depth}
+        title={`Double-click to open · uploads to ${projectRoot(m.title)}/${roots.some((r) => r.kind === "workspace" && r.status === "ready") ? " · drag onto a workspace to move it there (Ctrl: copy)" : ""}`}
+        draggable={!op}
+        style={{
+          ...(op ? { opacity: 0.6 } : {}),
+          // Selected (not open): outlined, so it reads differently from the open project's highlight.
+          ...(selected === m.id && !active ? { background: p.hoverBg, boxShadow: `inset 0 0 0 1px ${p.accent}` } : {}),
+        }}
+        onDragStart={(e) => {
+          dragging.current = m.id;
+          e.dataTransfer.setData(DRAG_TYPE, m.id);
+          e.dataTransfer.effectAllowed = "copyMove";
+        }}
+        onDragEnd={() => { dragging.current = null; setDropRoot(null); }}
+        tabIndex={0}
+        aria-selected={selected === m.id}
+        onClick={() => setSelected(m.id)}
+        onDoubleClick={() => openAndShow(m.id)}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); openAndShow(m.id); } }}
+        onContextMenu={(e) => { setSelected(m.id); projectMenu(e, m); }}
+      >
+        <RowLabel style={{ fontWeight: active ? 700 : 500, fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
+          {m.title}
+          {op && <Spinner size={12} color={p.accent} label={op.kind === "copy" ? "Copying" : "Moving"} />}
+        </RowLabel>
+        <RowDetail>
+          {op ? `${op.kind === "copy" ? "Copying" : "Moving"} to ${opTarget ?? "workspace"}…` : m.fileCount < 0 ? (m.source?.kind === "workspace" ? m.source.dir + "/" : "folder") : `${m.fileCount} file${m.fileCount === 1 ? "" : "s"}`}
+          {!op && fmtDate(m.updatedAt) && <> · {fmtDate(m.updatedAt)}</>}
+        </RowDetail>
+      </ListRow>
+    );
+  };
+
+  const section = (title: React.ReactNode, icon: React.ReactNode, actions: React.ReactNode, onMenu?: (e: React.MouseEvent) => void) => (
+    <div
+      onContextMenu={onMenu && ((e) => { e.stopPropagation(); onMenu(e); })}
+      style={{ display: "flex", alignItems: "center", gap: 5, padding: "8px 8px 2px 10px", fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", color: p.dimText }}
+    >
+      <span style={{ display: "inline-flex" }}>{icon}</span>
+      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+      {actions}
+    </div>
+  );
+
+  /** Whether a drop of the dragged project on workspace `r` does anything (moving into its own workspace doesn't). */
+  const dropAllowed = (r: RootInfo, copy: boolean) => {
+    const src = projects.find((m) => m.id === dragging.current)?.source;
+    return copy || !(src?.kind === "workspace" && src.rootId === r.id);
+  };
+
+  const dropHandlers = (r: RootInfo) => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+      const copy = e.ctrlKey || e.altKey;
+      if (!dropAllowed(r, copy)) { e.dataTransfer.dropEffect = "none"; return; }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = copy ? "copy" : "move";
+      if (dropRoot?.id !== r.id || dropRoot.copy !== copy) setDropRoot({ id: r.id, copy });
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      // Leaving for a child element isn't leaving the section.
+      if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+      setDropRoot((d) => (d?.id === r.id ? null : d));
+    },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDropRoot(null);
+      const id = e.dataTransfer.getData(DRAG_TYPE);
+      const copy = e.ctrlKey || e.altKey;
+      if (id && dropAllowed(r, copy)) void moveToWorkspaceFlow(id, r.id, copy);
+    },
+  });
+
+  const rootMenu = (e: React.MouseEvent, r: RootInfo) => openContextMenu(e, [
+    r.status === "permission" && { label: "Reconnect", icon: <Unplug size={13} />, onSelect: () => void useApp.getState().reconnectRoot(r.id) },
+    r.kind === "workspace" && r.status === "ready" && { label: "New project here…", icon: <Plus size={13} />, onSelect: newProjectFlow },
+    { label: "Refresh", icon: <RefreshCw size={13} />, disabled: r.status !== "ready" && r.status !== "error", onSelect: () => void useApp.getState().refreshRoot(r.id) },
+    "separator",
+    { label: "Forget this folder", icon: <X size={13} />, onSelect: () => void useApp.getState().forgetRoot(r.id) },
+  ]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
@@ -52,25 +201,58 @@ export function ProjectsTab() {
         <IconButton title="New project…" onClick={() => newProjectFlow()}><Plus size={15} /></IconButton>
         <IconButton title="More actions" onClick={(e) => openMenuAt(e.currentTarget, globalItems)}><Ellipsis size={15} /></IconButton>
       </PanelHeader>
+      {guest && (
+        <div style={{ margin: "6px 8px", padding: "6px 8px", borderRadius: 6, background: p.warnBg, border: `1px solid ${p.warnBorder}`, color: p.warnText, fontSize: 12, lineHeight: 1.4 }}>
+          <b>Guest session.</b> Nothing is stored in this browser; projects are gone when the tab closes.
+          <div style={{ marginTop: 4 }}><Button size="xs" onClick={() => void endGuestFlow()}>End session…</Button></div>
+        </div>
+      )}
       <div style={{ flex: 1, overflowY: "auto", paddingBottom: 24 }} onContextMenu={(e) => openContextMenu(e, globalItems)}>
-        {sorted.map((m) => {
-          const active = m.id === activeId;
-          return (
-            <ListRow
-              key={m.id}
-              block bar active={active} padY={6} padX={10}
-              title={`Uploads to ${projectRoot(m.title)}/`}
-              onClick={() => switchProject(m.id)}
-              onDoubleClick={() => useApp.getState().openSidebarTab("explorer")}
-              onContextMenu={(e) => projectMenu(e, m.id)}
-            >
-              <RowLabel style={{ fontWeight: active ? 700 : 500, fontSize: 13 }}>{m.title}</RowLabel>
-              <RowDetail>
-                {m.fileCount} file{m.fileCount === 1 ? "" : "s"} · {fmtDate(m.updatedAt)}
-              </RowDetail>
-            </ListRow>
-          );
-        })}
+        {section(guest ? "Guest session" : "This browser", guest ? <UserRound size={12} /> : <Monitor size={12} />, null)}
+        {home.map((m) => row(m))}
+
+        {roots.map((r) => (
+          <div
+            key={r.id}
+            {...(r.kind === "workspace" && r.status === "ready" ? dropHandlers(r) : {})}
+            style={dropRoot?.id === r.id ? { outline: `2px dashed ${p.accent}`, outlineOffset: -2, borderRadius: 6, background: p.hoverBg } : undefined}
+          >
+            {section(
+              <span title={r.kind === "workspace" ? "Workspace: a folder of projects" : "Project folder"}>{r.name}</span>,
+              r.kind === "workspace" ? <FolderTree size={12} /> : <Folder size={12} />,
+              <>
+                {(r.status === "loading" || Object.values(ops).some((o) => o.rootId === r.id)) && <Spinner size={12} color={p.accent} label="Writing to the folder" />}
+                <IconButton title="Folder actions" onClick={(e) => rootMenu(e, r)}><Ellipsis size={13} /></IconButton>
+              </>,
+              (e) => rootMenu(e, r),
+            )}
+            {r.status === "permission" && (
+              <div style={{ padding: "2px 10px 6px", fontSize: 12, color: p.dimText }}>
+                The browser needs your OK to open this folder again.{" "}
+                <Button size="xs" variant="primary" onClick={() => void useApp.getState().reconnectRoot(r.id)}>Reconnect</Button>
+              </div>
+            )}
+            {r.status === "loading" && <div style={{ padding: "2px 10px", fontSize: 12, color: p.dimText }}>Reading…</div>}
+            {r.status === "error" && <div style={{ padding: "2px 10px", fontSize: 12, color: p.danger, overflowWrap: "anywhere" }}>{r.error}</div>}
+            {r.status === "ready" && inRoot(r).length === 0 && (
+              <div style={{ padding: "2px 10px", fontSize: 12, color: p.dimText }}>{r.kind === "workspace" ? "No projects yet. Drag a project here, or right-click → New project here." : "Empty folder."}</div>
+            )}
+            {inRoot(r).map((m) => row(m, 1))}
+            {dropRoot?.id === r.id && (
+              <div style={{ padding: "4px 10px 6px", fontSize: 12, color: p.accent, fontWeight: 600 }}>
+                {dropRoot.copy ? "Drop to copy here" : "Drop to move here · hold Ctrl to copy"}
+              </div>
+            )}
+          </div>
+        ))}
+
+        {roots.length === 0 && (
+          <div style={{ padding: "12px 10px", fontSize: 12, color: p.dimText, lineHeight: 1.5 }}>
+            {fs
+              ? <>Keep projects in a folder on your computer (or a USB stick) instead of this browser: <Button size="xs" onClick={() => void openWorkspaceFlow()}>Open workspace folder…</Button></>
+              : NO_FS}
+          </div>
+        )}
       </div>
     </div>
   );

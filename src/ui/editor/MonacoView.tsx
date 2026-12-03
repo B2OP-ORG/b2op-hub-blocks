@@ -157,8 +157,12 @@ export function MonacoView({ value, language = "python", readOnly = false, onCha
       onChange={(v) => onChange?.(v ?? "")}
       onMount={(editor, m) => {
         editorRef.current = editor;
+        // A kept model (same path) may hold older text than the file now
+        // has (changed on disk while its tab was hidden): the store wins.
+        const mounted = editor.getModel();
+        if (mounted && mounted.getValue() !== value) mounted.setValue(value);
         setMonacoNs(m);
-        setModel(editor.getModel());
+        setModel(mounted);
         // `path` changes (tab switch) swap the model under the same editor.
         editor.onDidChangeModel(() => setModel(editor.getModel()));
         expandSuggestDetails(editor);

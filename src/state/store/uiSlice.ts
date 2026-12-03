@@ -1,5 +1,5 @@
 import type { StateCreator } from "zustand";
-import { SIDEBAR_TAB_IDS, type SidebarTabId } from "../../settings/editorSettings";
+import { migrateTabId, type SidebarTabId } from "../../settings/editorSettings";
 import { loadPythonPreview, loadSidebarLayout, savePythonPreview, saveSidebarLayout, type PythonPanelKind, type PythonPreviewLayout, type PythonPreviewLayouts } from "../../settings/storage";
 import { reorder } from "./helpers";
 import { EXAMPLE_PREVIEW_ID, type AppState, type ExtraTab } from "./types";
@@ -18,6 +18,25 @@ export interface UiSlice {
   /** Read-only Python panel right of the blocks / scene editor; one state per editor type. */
   pyPanel: PythonPreviewLayouts;
   setPyPanel: (kind: PythonPanelKind, patch: Partial<PythonPreviewLayout>) => void;
+
+  // ── App-level pages ─────────────────────────────────────────────────────
+  showSettings: boolean;
+  setShowSettings: (v: boolean) => void;
+  /** Firmware updater page for a board model / revision ("" = unknown: the page explains). */
+  firmwarePage: { boardName: string; boardVersion: string } | null;
+  openFirmwarePage: (board: { boardName: string; boardVersion: string } | null) => void;
+  /** Console shows only this device's lines (null: all). REPL input goes to it (else the active device). */
+  consoleDevice: string | null;
+  setConsoleDevice: (key: string | null) => void;
+  /** Projects being moved / copied into a workspace (project id → what and where). */
+  projectOps: Record<string, { kind: "move" | "copy"; rootId: string }>;
+  setProjectOp: (id: string, op: { kind: "move" | "copy"; rootId: string } | null) => void;
+  /** Roles editor of the active project. */
+  showRoles: boolean;
+  setShowRoles: (v: boolean) => void;
+  /** Device whose Inspector is pinned (null: follows the active device). */
+  inspectorPin: string | null;
+  setInspectorPin: (key: string | null) => void;
 
   // ── Extra (non-file) editor tabs: doc pages, example previews ───────────
   /** Session-only; not stored in the project. */
@@ -41,14 +60,31 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
   };
 
   return {
-    sidebarTab: SIDEBAR_TAB_IDS.includes(sidebarLayout.activeTab as SidebarTabId)
-      ? (sidebarLayout.activeTab as SidebarTabId) : "explorer",
+    sidebarTab: migrateTabId(sidebarLayout.activeTab) ?? "explorer",
     sidebarCollapsed: sidebarLayout.collapsed,
     sidebarWidth: sidebarLayout.width,
     setSidebarTab: (sidebarTab) => { set({ sidebarTab }); saveLayout(); },
     openSidebarTab: (sidebarTab) => { set({ sidebarTab, sidebarCollapsed: false }); saveLayout(); },
     setSidebarCollapsed: (sidebarCollapsed) => { set({ sidebarCollapsed }); saveLayout(); },
     setSidebarWidth: (sidebarWidth) => { set({ sidebarWidth }); saveLayout(); },
+
+    showSettings: false,
+    setShowSettings: (showSettings) => set({ showSettings }),
+    firmwarePage: null,
+    openFirmwarePage: (firmwarePage) => set({ firmwarePage }),
+    consoleDevice: null,
+    setConsoleDevice: (consoleDevice) => set({ consoleDevice }),
+    projectOps: {},
+    setProjectOp: (id, op) => set((s) => {
+      const projectOps = { ...s.projectOps };
+      if (op) projectOps[id] = op;
+      else delete projectOps[id];
+      return { projectOps };
+    }),
+    showRoles: false,
+    setShowRoles: (showRoles) => set({ showRoles }),
+    inspectorPin: null,
+    setInspectorPin: (inspectorPin) => set({ inspectorPin }),
 
     pyPanel: loadPythonPreview(),
     setPyPanel: (kind, patch) => {

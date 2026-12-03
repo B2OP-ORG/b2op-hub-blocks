@@ -2,23 +2,12 @@ import { DEFAULT_EDITOR_SETTINGS, mergeEditorSettings, type EditorSettings } fro
 
 // Per-browser UI state and global settings (localStorage).
 
-const KEY_LAST_DEVICE = "b2op.lastDeviceName";
 const KEY_EDITOR_SETTINGS = "b2op.editorSettings";
 const KEY_SIDEBAR = "b2op.sidebar";
 
 // Legacy project keys, read only to migrate old editor settings.
 const KEY_AUTOSAVE = "b2op.autosave";
 const KEY_TABS = "b2op.tabs";
-
-// ── Last device ──────────────────────────────────────────────────────────────────────
-
-export function loadLastDeviceName(): string | null {
-  try { return localStorage.getItem(KEY_LAST_DEVICE); } catch { return null; }
-}
-
-export function saveLastDeviceName(name: string): void {
-  try { localStorage.setItem(KEY_LAST_DEVICE, name); } catch { /* ignore */ }
-}
 
 // ── Sidebar layout (per-browser UI state, not a setting) ─────────────────────
 

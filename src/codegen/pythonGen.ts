@@ -8,6 +8,7 @@ import { resetRemoteGen } from "../blocks/generators/remote";
 import { resetLvglGen } from "../blocks/generators/lvgl";
 import { eventParams, needsScene } from "../blocks/generators/scene";
 import { splitWidgetRef } from "../blocks/defs/scene";
+import { NEOPIXEL_INIT_TYPES } from "../blocks/defs/neopixel";
 import { findSceneWidget, sceneList } from "../scene/registry";
 
 registerAllBlocks();
@@ -179,11 +180,15 @@ const PY_KEYWORDS = new Set([
  * a plain read). Every variable is global in a blocks program, and Python
  * only needs `global` for the names a function assigns.
  */
+/** NeoPixel blocks other than the inits only use their strip variable. */
+const USES_STRIP_ONLY = (type: string) =>
+  type.startsWith("neopixel_") && !(NEOPIXEL_INIT_TYPES as readonly string[]).includes(type);
+
 function assignedVars(first: Block | null, exclude: string[]): string[] {
   const out: string[] = [];
   for (let b = first; b; b = b.getNextBlock()) {
     for (const d of b.getDescendants(false)) {
-      if (d.type === "variables_get" || d.type === "raw_python" || !d.isEnabled()) continue;
+      if (d.type === "variables_get" || d.type === "raw_python" || USES_STRIP_ONLY(d.type) || !d.isEnabled()) continue;
       for (const input of d.inputList) {
         for (const f of input.fieldRow) {
           if (!(f instanceof Blockly.FieldVariable)) continue;

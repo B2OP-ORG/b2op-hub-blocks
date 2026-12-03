@@ -1,4 +1,4 @@
-// User-facing flows shared by the sidebar tabs, tab bar and header.
+// User-facing flows shared by the sidebar tabs, tab bar and run toolbar.
 
 export { addFilesWithPrompt, decodeText, validateRelName } from "./common";
 export { deleteProjectFlow, downloadProjectZip, importZipFlow, newProjectFlow, pickProject, renameProjectFlow } from "./project";

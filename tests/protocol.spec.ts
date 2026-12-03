@@ -3,7 +3,7 @@ import {
   validatePath, UploadError, HubProtocolV1, HubProtocol,
   parseProtoVersion, formatProtoVersion, protoVersionError,
   KIND, makeFrame, decodeVarint, UPLOAD_CHUNK, DATA_FRAME_OVERHEAD, CancelledError, DEFAULT_TIMEOUT_MS,
-  FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, formatEchoFrame, UnsupportedFeatureError,
+  FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, formatEchoFrame, UnsupportedFeatureError, encodeHelloReq,
   REMOTE_OP, RemoteType, encodeRemoteDef, encodeRemoteSet, encodeRemoteValue, packRemote, decodeRemote,
   type ProgramEndInfo, type EchoFrame, type RemoteEvent,
 } from "../src/device/protocol";
@@ -204,9 +204,11 @@ describe("HELLO / requestHello", () => {
     expect(formatProtoVersion(0x0203000A)).toBe("2.3.10");
   });
 
-  it("accepts any 1.x device, refuses other majors and pre-1.0.0 firmware", () => {
-    expect(protoVersionError(0x01000000)).toBeNull();
+  it("accepts 1.4+ devices, refuses older 1.x, other majors and pre-1.0.0 firmware", () => {
+    expect(protoVersionError(0x01040000)).toBeNull();
     expect(protoVersionError(0x01050003)).toBeNull();
+    expect(protoVersionError(0x01030000)).toMatch(/v1\.3\.0 is too old.*update the hub firmware/);
+    expect(protoVersionError(0x01000000)).toMatch(/too old/);
     expect(protoVersionError(0)).toMatch(/older than 1\.0\.0.*update the hub firmware/);
     expect(protoVersionError(0x02000000)).toMatch(/v2\.0\.0.*update the app/);
   });
@@ -236,10 +238,10 @@ describe("HELLO / requestHello", () => {
     await transport.connect();
     // The mock sends HELLO on connect via queueMicrotask; flush it.
     await new Promise((r) => queueMicrotask(r as () => void));
-    expect(proto.boardName).toBe("MockHub");
+    expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01020000);
+    expect(proto.protocolVersion).toBe(0x01050000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -249,12 +251,35 @@ describe("HELLO / requestHello", () => {
     await transport.connect();
     const proto = new HubProtocol(transport);
     await proto.requestHello();
-    expect(proto.boardName).toBe("MockHub");
+    expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01020000);
+    expect(proto.protocolVersion).toBe(0x01050000);
     proto.dispose();
     await transport.disconnect();
+  });
+
+  it("requestHello sends the host's local wall-clock time", async () => {
+    const transport = new MockTransport();
+    await transport.connect();
+    const proto = new HubProtocol(transport);
+    const before = Date.now();
+    await proto.requestHello();
+    const after = Date.now();
+    const tz = new Date().getTimezoneOffset() * 60_000;
+    expect(transport.hostTimeMs).not.toBeNull();
+    expect(transport.hostTimeMs!).toBeGreaterThanOrEqual(before - tz);
+    expect(transport.hostTimeMs!).toBeLessThanOrEqual(after - tz);
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("encodeHelloReq packs local ms since 1970 as u64 BE", () => {
+    const d = new Date(Date.UTC(2026, 11, 2, 12, 0, 0, 345));
+    const p = encodeHelloReq(d);
+    expect(p.length).toBe(8);
+    const ms = Number(new DataView(p.buffer).getBigUint64(0, false));
+    expect(ms).toBe(d.getTime() - d.getTimezoneOffset() * 60_000);
   });
 
   it("helloSink fires with correct info including fwVersion", async () => {
@@ -270,7 +295,39 @@ describe("HELLO / requestHello", () => {
       boardName: "MyBoard",
       boardVersion: "3.1.4",
       fwVersion: "fw2.0",
+      deviceName: "",
+      chipId: "",
+      caps: null,
     });
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("1.3 HELLO carries the friendly name and chip id", async () => {
+    const transport = new MockTransport({ name: "Rex", chipId: "a1b2c3d4e5f6" });
+    await transport.connect();
+    const proto = new HubProtocol(transport);
+    await proto.requestHello();
+    expect(proto.deviceName).toBe("Rex");
+    expect(proto.chipId).toBe("A1B2C3D4E5F6");
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("pre-1.3 HELLO leaves name and chip id empty; extra trailing fields are ignored", async () => {
+    const transport = new MockTransport({ protoVer: 0x01020000, name: "Rex" });
+    await transport.connect();
+    const proto = new HubProtocol(transport);
+    await proto.requestHello();
+    expect(proto.deviceName).toBe("");
+    expect(proto.chipId).toBe("");
+    const extra = enc.encode("B\0" + "1\0" + "f\0" + "Bolt\0" + "0011223344FF\0" + "future\0");
+    const p = new Uint8Array(4 + extra.length);
+    new DataView(p.buffer).setUint32(0, 0x01070000, false);
+    p.set(extra, 4);
+    inject(transport, makeFrame(KIND.HELLO, 0xFF, 0, p));
+    expect(proto.deviceName).toBe("Bolt");
+    expect(proto.chipId).toBe("0011223344FF");
     proto.dispose();
     await transport.disconnect();
   });
@@ -282,6 +339,11 @@ describe("protocol feature table", () => {
   it("newer minors fall back to the newest known table", () => {
     expect(protoFeatures(0x01000000)).toBe(PROTO_FEATURES[0]);
     expect(protoFeatures(0x01FF0000)).toBe(PROTO_FEATURES[PROTO_FEATURES.length - 1]);
+  });
+
+  it("HUB_SET_NAME starts at minor 3", () => {
+    expect(protoFeatures(0x01020000).cmds.HUB_SET_NAME).toBe(false);
+    expect(protoFeatures(0x01030000).cmds.HUB_SET_NAME).toBe(true);
   });
 
   it("FAST_UPLOAD flag starts at minor 1", () => {
@@ -304,7 +366,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.2\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.5\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {

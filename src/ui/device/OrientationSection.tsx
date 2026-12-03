@@ -1,9 +1,9 @@
-import { useApp } from "../../state/store";
+import type { LiveState } from "../../state/store";
 import { PanelSection } from "./PanelSection";
 
 /** Pitch / yaw / roll in degrees (bold past ±45°). */
-export function OrientationSection() {
-  const orientation = useApp((s) => s.orientation);
+export function OrientationSection({ live }: { live: LiveState }) {
+  const { orientation } = live;
   return (
     <PanelSection title="Orientation">
       <div style={{ display: "flex", justifyContent: "space-between" }}>

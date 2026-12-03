@@ -2,8 +2,13 @@ import { CmdId } from "../cmdHelpers";
 import type { CmdName, KindName } from "../protocolFeatures";
 import { KIND } from "./constants";
 
-/** Protocol major version this app implements (any 1.x device is accepted). */
+/** Protocol major version this app implements. */
 export const SUPPORTED_PROTO_MAJOR = 1;
+/**
+ * Oldest minor of that major the app accepts: 1.4 sends the board features +
+ * pin table in HELLO, which the toolbox and pin blocks depend on.
+ */
+export const MIN_PROTO_MINOR = 4;
 
 export interface ProtoVersion { major: number; minor: number; patch: number; }
 
@@ -22,12 +27,30 @@ export function formatProtoVersion(v: number): string {
  * user-facing reason. 0 = pre-1.0.0 firmware (single proto_ver byte).
  */
 export function protoVersionError(v: number): string | null {
-  const { major } = parseProtoVersion(v);
-  if (major === SUPPORTED_PROTO_MAJOR) return null;
+  const { major, minor } = parseProtoVersion(v);
+  if (major === SUPPORTED_PROTO_MAJOR && minor >= MIN_PROTO_MINOR) return null;
   const shown = v === 0 ? "older than 1.0.0" : `v${formatProtoVersion(v)}`;
+  if (major === SUPPORTED_PROTO_MAJOR) {
+    return `Device protocol ${shown} is too old (${SUPPORTED_PROTO_MAJOR}.${MIN_PROTO_MINOR} or newer needed). Please update the hub firmware.`;
+  }
   return major < SUPPORTED_PROTO_MAJOR
     ? `Unsupported device protocol ${shown}. Please update the hub firmware.`
     : `Unsupported device protocol ${shown}. Please update the app.`;
+}
+
+/**
+ * The device can't be used: no HELLO, a protocol this app doesn't speak, or a
+ * HELLO without the board capabilities. The connection is closed and the user
+ * told why (not just logged).
+ */
+export class HandshakeError extends Error {
+  /** Board model / revision from the HELLO, when one arrived (firmware-update lookup). */
+  readonly board: { boardName: string; boardVersion: string } | null;
+  constructor(message: string, board: { boardName: string; boardVersion: string } | null = null) {
+    super(message);
+    this.name = "HandshakeError";
+    this.board = board?.boardName ? board : null;
+  }
 }
 
 // ── Feature gating ────────────────────────────────────────────────────────────

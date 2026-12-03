@@ -14,6 +14,7 @@ import { remoteSymbols } from "../../remote/registry";
 import { buildToolbox } from "../../blocks/toolbox";
 import { SCENE_BLOCKS } from "../../blocks/defs/scene";
 import { REMOTE_BLOCKS } from "../../blocks/defs/remote";
+import { NEOPIXEL_BLOCKS } from "../../blocks/defs/neopixel";
 import { sceneList } from "../../scene/registry";
 import { type Expr, type Stmt, dump } from "./ast";
 
@@ -66,6 +67,8 @@ export interface Template {
   stmtInputs: Set<string>;
   /** Sentinel field name → kind. */
   fieldCaptures: Map<string, "text" | "number" | "variable">;
+  /** Variable field name → the variable type it takes (typed fields only). */
+  varTypes: Map<string, string>;
   /** Number-field sentinel value → field name. */
   numSentinels: Map<number, string>;
   /** Literal-input sentinel base → input name (variants for generators that fold number literals). */
@@ -167,15 +170,16 @@ function planFields(block: Blockly.Block): FieldPlan {
     for (const field of input.fieldRow) {
       const name = field.name;
       if (!name || !field.isSerializable()) continue;
-      if (field instanceof Blockly.FieldDropdown) {
+      // FieldVariable is a FieldDropdown: test it first.
+      if (field instanceof Blockly.FieldVariable) {
+        plan.variable.push(name);
+      } else if (field instanceof Blockly.FieldDropdown) {
         let opts: Blockly.MenuOption[] = [];
         try { opts = field.getOptions(false); } catch { opts = []; }
         const values = opts.map((o) => o[1]).filter((v) => v !== "");
         if (values.length) plan.enumerated.push({ name, values });
       } else if (field instanceof Blockly.FieldCheckbox) {
         plan.enumerated.push({ name, values: ["TRUE", "FALSE"] });
-      } else if (field instanceof Blockly.FieldVariable) {
-        plan.variable.push(name);
       } else if (field instanceof Blockly.FieldNumber) {
         plan.number.push(name);
       } else if (field instanceof Blockly.FieldTextInput) {
@@ -245,8 +249,12 @@ function buildVariant(
       numSentinels.set(NUM_SENTINEL + i, name);
     }
   });
+  const varTypes = new Map<string, string>();
   plan.variable.forEach((name) => {
-    const v = ws.getVariableMap().createVariable(`${VAR_PH}${name}${PH_END}`);
+    // Typed fields (NeoPixel strips) only accept a variable of their type.
+    const type = (block.getField(name) as Blockly.FieldVariable).variableTypes?.[0] ?? "";
+    if (type) varTypes.set(name, type);
+    const v = ws.getVariableMap().createVariable(`${VAR_PH}${name}${PH_END}`, type);
     block.getField(name)!.setValue(v.getId());
     fieldCaptures.set(name, "variable");
   });
@@ -318,7 +326,7 @@ function buildVariant(
   }
 
   const outputCheck = block.outputConnection ? block.outputConnection.getCheck() : null;
-  const base = { id, type, fields, extraState, valueInputs, stmtInputs, fieldCaptures, numSentinels, litInputs, outputCheck, source: code, inToolbox: toolboxTypes().has(type) };
+  const base = { id, type, fields, extraState, valueInputs, stmtInputs, fieldCaptures, varTypes, numSentinels, litInputs, outputCheck, source: code, inToolbox: toolboxTypes().has(type) };
   if (block.outputConnection) {
     const expr = parseExpression(code);
     if (!expr || isTrivialExpr(expr)) return null;
@@ -358,7 +366,7 @@ function toolboxTypes(): Set<string> {
     }
   };
   visit(buildToolbox(true));
-  for (const d of [...SCENE_BLOCKS, ...REMOTE_BLOCKS]) out.add(d.type);
+  for (const d of [...SCENE_BLOCKS, ...REMOTE_BLOCKS, ...NEOPIXEL_BLOCKS]) out.add(d.type);
   return (toolboxCache = out);
 }
 

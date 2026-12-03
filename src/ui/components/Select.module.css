@@ -1,0 +1,44 @@
+/* Native <select> with the app's input look and a custom chevron. */
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.grow { flex: 1; width: 100%; }
+
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 26px 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  border: 1px solid var(--p-border);
+  background: var(--p-input-bg);
+  color: var(--p-text);
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.select:hover:not(:disabled) { border-color: var(--p-accent); }
+.select:focus-visible {
+  outline: none;
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-accent) 35%, transparent);
+}
+.select:disabled { opacity: 0.5; cursor: default; }
+.select option { background: var(--p-surface); color: var(--p-text); }
+
+.warn { border-color: var(--p-danger); }
+
+.chevron {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+  color: var(--p-dim-text);
+  display: flex;
+}

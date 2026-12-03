@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { Header } from "./ui/header/Header";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { TabBar } from "./ui/workspace/TabBar";
 import { Sidebar } from "./ui/sidebar/Sidebar";
 import { ErrorBoundary } from "./ui/components/ErrorBoundary";
@@ -7,19 +6,21 @@ import { Workspace } from "./ui/workspace/Workspace";
 import { SettingsModal } from "./ui/settings/SettingsModal";
 import { FirmwareUpdatePrompt } from "./ui/firmware/FirmwareUpdatePrompt";
 import { ContextMenuHost } from "./ui/components/ContextMenu";
-import { DialogHost, showAlert } from "./ui/dialog";
+import { DialogHost, showAlert, showChoice, showList } from "./ui/dialog";
+import { setSaveErrorHandler } from "./project/backends/repo";
 import { TransferOverlay } from "./ui/workspace/TransferOverlay";
 import { useApp } from "./state/store";
 import { downloadProjectZip } from "./ui/actions";
 import { loadWorkspace, referencedAssetHashes } from "./project/storage";
 import { gcAssets } from "./project/assets";
 import { useApplyPaletteVars, usePalette } from "./ui/theme";
-import boardVersions from "./device/boardVersions.json";
-import { isNewer, isDevBuild } from "./device/fwVersion";
 import { startRemoteSync } from "./remote/sync";
 import { startRemoteSession } from "./remote/session";
 import { startAutoReload } from "./run/autoReload";
-import { setSyncAlertHandler } from "./run/deviceSync";
+import { setReplaceRootConfirm, setSyncAlertHandler } from "./run/deviceSync";
+import { confirmReplaceRoot } from "./ui/actions/device";
+import { setRunPlanUi } from "./run/runPlan";
+import { RolesDialog } from "./ui/run/RolesDialog";
 import "./ui/remote/actions"; // registers the block toolbox "Create remote name…" handler
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
@@ -33,6 +34,11 @@ startRemoteSession();
 startSceneSync();
 startAutoReload();
 setSyncAlertHandler(showAlert);
+setReplaceRootConfirm(confirmReplaceRoot);
+setRunPlanUi(async ({ title, body, choices, remember }) => {
+  const key = await showList(title, choices.map((c) => ({ value: c.key, label: c.label })), body);
+  return key ? { key, remember } : null;
+}, showAlert);
 // Sweep image blobs no stored project uses any more (deleted files / projects).
 setTimeout(() => {
   const keep = referencedAssetHashes(useApp.getState().projects.map((m) => useApp.getState().getProject(m.id)).filter((p) => !!p));
@@ -40,7 +46,9 @@ setTimeout(() => {
 }, 5000);
 
 // Restore projects before the first render so nothing flashes the default project.
+// (A guest session starts with an empty in-memory project instead.)
 (() => {
+  if (useApp.getState().guest) return;
   const loaded = loadWorkspace();
   if (loaded) {
     const mfp = loaded.active;
@@ -55,19 +63,28 @@ setTimeout(() => {
     useApp.getState().persist();
   }
 })();
+// Folders on disk opened before (listed when the browser still allows access).
+void useApp.getState().restoreRoots();
+setSaveErrorHandler((title, err) => {
+  useApp.getState().appendConsole("err", `[save failed: ${title}: ${err.message}]\n`);
+  void showAlert(`Couldn't save "${title}"`, `${err.message} Your changes are still in the editor; reconnect the folder in the Projects tab, or download the project as .zip.`);
+});
 
 export default function App() {
-  const [showSettings, setShowSettings] = useState(false);
-  const [showUpdatePrompt, setShowUpdatePrompt] = useState(false);
-  const [showUpdatePage, setShowUpdatePage] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<{ latestFw: string } | null>(null);
+  const showSettings = useApp((s) => s.showSettings);
+  const setShowSettings = useApp((s) => s.setShowSettings);
+  const showRoles = useApp((s) => s.showRoles);
+  const firmwarePage = useApp((s) => s.firmwarePage);
+  const openFirmwarePage = useApp((s) => s.openFirmwarePage);
+  /** Device whose firmware-update prompt is shown. */
+  const [fwPrompt, setFwPrompt] = useState<string | null>(null);
+  const prompted = useRef(new Set<string>());
+  const fwDevice = useApp((s) => (fwPrompt ? s.devices[fwPrompt] : undefined));
   const project = useApp((s) => s.project);
   const activeFileId = useApp((s) => s.activeFileId);
   const projectId = useApp((s) => s.mfp.id);
-  const connection = useApp((s) => s.connection);
-  const boardName = useApp((s) => s.boardName);
-  const boardVersion = useApp((s) => s.boardVersion);
-  const fwVersion = useApp((s) => s.fwVersion);
+  const editorEpoch = useApp((s) => s.editorEpoch);
+  const devices = useApp((s) => s.devices);
   const p = usePalette();
   useApplyPaletteVars();
 
@@ -86,11 +103,38 @@ export default function App() {
     };
     const id = setInterval(save, 2000);
     const onHide = () => { if (document.visibilityState === "hidden") save(); };
-    window.addEventListener("beforeunload", save);
+    const onUnload = (e: BeforeUnloadEvent) => {
+      save();
+      // A guest session's projects are gone with the tab: ask first.
+      if (useApp.getState().guest) e.preventDefault();
+    };
+    // Back in the window: notice edits made to the open folder project outside the editor.
+    let checking = false;
+    const onFocus = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const r = await useApp.getState().checkDiskChanges();
+        if (r === "reloaded") useApp.getState().appendConsole("info", "[project reloaded: its files changed on disk]\n");
+        if (r === "conflict") {
+          const c = await showChoice("Files changed on disk", "The open project's folder was changed outside the editor, and the editor has changes that aren't saved yet.", [
+            { value: "keep", label: "Keep the editor's version" },
+            { value: "reload", label: "Reload from disk", kind: "primary" },
+          ], "keep");
+          if (c === "reload") await useApp.getState().reloadFromDisk();
+          else useApp.getState().overwriteDisk();
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onHide);
     return () => {
       clearInterval(id);
-      window.removeEventListener("beforeunload", save);
+      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onHide);
     };
   }, []);
@@ -108,57 +152,56 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
+  // Offer a firmware update once per device connect (unless turned off).
   useEffect(() => {
-    setUpdateInfo(null);
-    if (connection !== "connected" || !boardName || !boardVersion || !fwVersion) return;
-    if (isDevBuild(fwVersion)) return;
-    const entry = (boardVersions as Record<string, Record<string, { latestFwVersion: string }>>)[boardName]?.[boardVersion];
-    if (!entry) return;
-    const { latestFwVersion } = entry;
-    if (!isNewer(latestFwVersion, fwVersion)) return;
-    setUpdateInfo({ latestFw: latestFwVersion });
-    if (localStorage.getItem(SUPPRESS_KEY) !== "true") {
-      setShowUpdatePrompt(true);
-    }
-  }, [connection, boardName, boardVersion, fwVersion]);
+    for (const k of [...prompted.current]) if (!devices[k]) prompted.current.delete(k);
+    if (fwPrompt || localStorage.getItem(SUPPRESS_KEY) === "true") return;
+    const next = Object.values(devices).find((d) => d.latestFw && !prompted.current.has(d.key));
+    if (!next) return;
+    prompted.current.add(next.key);
+    setFwPrompt(next.key);
+  }, [devices, fwPrompt]);
 
   return (
     <ErrorBoundary>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden", background: p.appBg, color: p.text, colorScheme: p.dark ? "dark" : "light" }}>
-        <Header
-          onOpenSettings={() => setShowSettings(true)}
-          onOpenFwUpdate={updateInfo ? () => setShowUpdatePrompt(true) : undefined}
-          onOpenFwUpdater={() => setShowUpdatePage(true)}
-          latestFw={updateInfo?.latestFw}
-        />
         <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}>
           <SidebarSlot />
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", order: 1 }}>
             <TabBar />
             <div style={{ flex: 1, minHeight: 0 }}>
               <ErrorBoundary>
-                <Workspace key={projectId + ":" + activeFileId + ":" + project.type} />
+                <Workspace key={projectId + ":" + activeFileId + ":" + project.type + ":" + editorEpoch} />
               </ErrorBoundary>
             </div>
           </div>
         </div>
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
-        {showUpdatePrompt && updateInfo && (
+        {showRoles && <RolesDialog onClose={() => useApp.getState().setShowRoles(false)} />}
+        {fwDevice?.latestFw && (
           <FirmwareUpdatePrompt
-            boardName={boardName}
-            boardVersion={boardVersion}
-            currentFw={fwVersion}
-            latestFw={updateInfo.latestFw}
-            onUpdate={() => { setShowUpdatePrompt(false); setShowUpdatePage(true); }}
+            boardName={fwDevice.handle.identity.model.name}
+            boardVersion={fwDevice.handle.identity.model.version}
+            currentFw={fwDevice.handle.identity.model.fw}
+            latestFw={fwDevice.latestFw}
+            onUpdate={() => {
+              const m = fwDevice.handle.identity.model;
+              setFwPrompt(null);
+              openFirmwarePage({ boardName: m.name, boardVersion: m.version });
+            }}
             onDismiss={(doNotShowAgain) => {
               if (doNotShowAgain) {
                 localStorage.setItem(SUPPRESS_KEY, "true");
               }
-              setShowUpdatePrompt(false);
+              setFwPrompt(null);
             }}
           />
         )}
-        {showUpdatePage && <Suspense fallback={null}><FirmwareUpdatePage onBack={() => setShowUpdatePage(false)} /></Suspense>}
+        {firmwarePage && (
+          <Suspense fallback={null}>
+            <FirmwareUpdatePage boardName={firmwarePage.boardName} boardVersion={firmwarePage.boardVersion} onBack={() => openFirmwarePage(null)} />
+          </Suspense>
+        )}
         <TransferOverlay />
         <DialogHost />
         <ContextMenuHost />

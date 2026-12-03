@@ -12,6 +12,7 @@ import { NEOPIXEL_BLOCKS } from "./defs/neopixel";
 import { RAW_BLOCKS } from "./defs/raw";
 import { REMOTE_BLOCKS, registerRemoteField } from "./defs/remote";
 import { SCENE_BLOCKS, registerSceneField } from "./defs/scene";
+import { PIN_BLOCKS, registerPinField } from "./defs/pins";
 import { registerHubGenerators } from "./generators/hub";
 import { registerMotorGenerators } from "./generators/motor";
 import { registerSensorGenerators } from "./generators/sensor";
@@ -22,6 +23,7 @@ import { registerNeopixelGenerators } from "./generators/neopixel";
 import { registerRawGenerators } from "./generators/raw";
 import { registerRemoteGenerators } from "./generators/remote";
 import { registerSceneGenerators } from "./generators/scene";
+import { registerPinGenerators } from "./generators/pins";
 import { registerLoopSleepOverrides } from "./generators/loops";
 import { registerTextGenerators, relaxTextInputs } from "./generators/text";
 import { registerVariableGenerators } from "./generators/variables";
@@ -35,6 +37,7 @@ export function registerAllBlocks(): void {
   Blockly.setLocale(En as unknown as { [key: string]: string });
   registerRemoteField();
   registerSceneField();
+  registerPinField();
   const defs = [
     ...EVENT_BLOCKS,
     ...HUB_BLOCKS,
@@ -47,6 +50,7 @@ export function registerAllBlocks(): void {
     ...RAW_BLOCKS,
     ...REMOTE_BLOCKS,
     ...SCENE_BLOCKS,
+    ...PIN_BLOCKS,
   ];
   Blockly.defineBlocksWithJsonArray(defs as unknown as object[]);
   // Strip the leading/trailing quote glyphs from the built-in `text` block by
@@ -70,6 +74,7 @@ export function registerAllBlocks(): void {
   registerRawGenerators(pythonGenerator);
   registerRemoteGenerators(pythonGenerator);
   registerSceneGenerators(pythonGenerator);
+  registerPinGenerators(pythonGenerator);
   registerLoopSleepOverrides(pythonGenerator);
   registerTextGenerators(pythonGenerator);
   registerVariableGenerators(pythonGenerator);

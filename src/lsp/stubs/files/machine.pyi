@@ -91,10 +91,20 @@ class I2C:
         self,
         id: int,
         *,
-        scl: int = ...,
-        sda: int = ...,
+        scl: Union[int, Pin] = ...,
+        sda: Union[int, Pin] = ...,
         freq: int = ...,
-    ) -> None: ...
+    ) -> None:
+        """Open native I2C bus ``id`` (0 or 1).
+
+        ``scl`` / ``sda`` (native ESP32 GPIO numbers or :class:`Pin`) are
+        used only on a runtime-configurable bus — one the board declares
+        with ``-1`` pins (``hub.board.I2C0_SDA_PIN == -1``). Passing them
+        brings the bus up, or moves it to new pins; both are required.
+        Later ``I2C(id)`` calls return the bus as configured. Raises
+        ``ValueError`` if a runtime-configurable bus was never given pins.
+        On buses with fixed board pins they are ignored.
+        """
     def scan(self) -> list[int]: ...
     def readfrom(self, addr: int, nbytes: int, stop: bool = ...) -> bytes: ...
     def readfrom_into(
@@ -133,7 +143,34 @@ class SPI:
         phase: int = ...,
         bits: int = ...,
         firstbit: int = ...,
-    ) -> None: ...
+        sck: Union[int, Pin] = ...,
+        mosi: Union[int, Pin] = ...,
+        miso: Optional[Union[int, Pin]] = ...,
+    ) -> None:
+        """Open native SPI host ``id`` (1 = SPI2, 2 = SPI3).
+
+        ``sck`` / ``mosi`` / ``miso`` (native ESP32 GPIO numbers or
+        :class:`Pin`) are used only on a runtime-configurable host — one
+        the board declares with ``-1`` pins (``hub.board.SPI2_SCK_PIN ==
+        -1``). ``sck`` and ``mosi`` are required, ``miso`` is optional.
+        Raises ``ValueError`` if a runtime-configurable host was never given
+        pins. On hosts with fixed board pins they are ignored.
+        """
+    def init(
+        self,
+        *,
+        baudrate: int = ...,
+        polarity: int = ...,
+        phase: int = ...,
+        bits: int = ...,
+        firstbit: int = ...,
+        sck: Union[int, Pin] = ...,
+        mosi: Union[int, Pin] = ...,
+        miso: Optional[Union[int, Pin]] = ...,
+        cs: Optional[int] = ...,
+    ) -> None:
+        """Change settings; pins as in the constructor."""
+    def deinit(self) -> None: ...
     def read(self, nbytes: int, write: int = ...) -> bytes: ...
     def readinto(self, buf: bytearray, write: int = ...) -> None: ...
     def write(self, buf: Union[bytes, bytearray]) -> None: ...

@@ -5,7 +5,8 @@ import { SENSOR_BLOCKS } from "./defs/sensor";
 import { ADVANCED_HUB_BLOCKS } from "./defs/advanced_hub";
 import { ADVANCED_MOTOR_BLOCKS } from "./defs/advanced_motor";
 import { LVGL_BLOCKS } from "./defs/lvgl";
-import { NEOPIXEL_BLOCKS } from "./defs/neopixel";
+import { NEOPIXEL_BLOCKS, NEOPIXEL_COLOUR, NEOPIXEL_VAR_TYPE } from "./defs/neopixel";
+import { PIN_BLOCKS, PINS_COLOUR } from "./defs/pins";
 import { REMOTE_COLOUR } from "./defs/remote";
 import { REMOTE_GET_BLOCK, remoteValueKind, type RemoteValueKind } from "./remoteKinds";
 import { controlSymbols, indicatorSymbols } from "../remote/registry";
@@ -14,6 +15,7 @@ import { RemoteType } from "../device/protocol";
 import { SCENE_BLOCKS, SCENE_COLOUR, SCENE_FIELD_KINDS, type SceneFieldKinds } from "./defs/scene";
 import { sceneList } from "../scene/registry";
 import type { SceneKind } from "../scene/model";
+import { CATEGORY_FEATURES, blockSupported, boardHasNeopixel, type ToolboxBoard } from "./boardFeatures";
 
 /** Dynamic toolbox category: blocks for the project's scenes. */
 export const SCENE_CATEGORY = "SCENES";
@@ -55,6 +57,28 @@ export function remoteFlyout(): object[] {
   // Controls share the id space with indicators: the program may set them too.
   if (controls.length) out.push({ kind: "label", text: "Set controls" });
   for (const s of controls) out.push(setBlock(s));
+  return out;
+}
+
+/** Dynamic toolbox category: NeoPixel blocks set to the workspace's first strip. */
+export const NEOPIXEL_CATEGORY = "NEOPIXEL";
+/** Flyout button key for "Create strip…". */
+export const NEOPIXEL_CREATE_BUTTON = "CREATE_NEOPIXEL_STRIP";
+
+/**
+ * Flyout contents of the NeoPixel category (rebuilt every time it opens):
+ * the blocks `board` can run, using strip `preferred` if it exists, else the
+ * first strip by name (a new block names a fresh "strip" when there is none).
+ */
+export function neopixelFlyout(workspace: Blockly.Workspace, board: ToolboxBoard | null, preferred?: string): object[] {
+  const out: object[] = [{ kind: "button", text: "Create strip…", callbackkey: NEOPIXEL_CREATE_BUTTON }];
+  const names = workspace.getVariableMap().getVariablesOfType(NEOPIXEL_VAR_TYPE).map((v) => v.getName());
+  const strip = preferred && names.includes(preferred) ? preferred : names.sort((a, b) => a.localeCompare(b))[0];
+  for (const def of NEOPIXEL_BLOCKS as readonly ToolboxDef[]) {
+    if (!blockSupported(def.type, board)) continue;
+    const item = blockWithShadows(def);
+    out.push(strip ? { ...item, fields: { STRIP: { name: strip, type: NEOPIXEL_VAR_TYPE } } } : item);
+  }
   return out;
 }
 
@@ -130,6 +154,7 @@ const num = (n: number): ShadowState => ({ type: "math_number", fields: { NUM: n
 const str = (s: string): ShadowState => ({ type: "text", fields: { TEXT: s } });
 const bool = (b = true): ShadowState => ({ type: "logic_boolean", fields: { BOOL: b ? "TRUE" : "FALSE" } });
 const color = (c: string): ShadowState => ({ type: "color_literal", fields: { COLOR: c } });
+const pinShadow: ShadowState = { type: "pin_number" };
 
 /**
  * Default shadow per (blockType, inputName). Used for toolbox blocks and by the
@@ -170,8 +195,18 @@ const INPUT_DEFAULTS: Record<string, Record<string, ShadowState>> = {
   lvgl_rect: { X: num(10), Y: num(10), W: num(40), H: num(20), COLOR: color("RED") },
   lvgl_circle: { X: num(40), Y: num(40), D: num(20), COLOR: color("GREEN") },
   lvgl_line: { X1: num(0), Y1: num(0), X2: num(60), Y2: num(40), COLOR: color("WHITE"), WIDTH: num(2) },
+  // Pins (the pin picker shadows take the board's first pin)
+  pin_write: { PIN: pinShadow },
+  pin_write_value: { PIN: pinShadow, VALUE: bool() },
+  pin_toggle: { PIN: pinShadow },
+  pin_input_mode: { PIN: pinShadow },
+  pin_read: { PIN: pinShadow },
+  pin_analog_read: { PIN: { type: "pin_number_adc" } },
+  pin_pwm: { PIN: pinShadow, FREQ: num(1000), DUTY: num(50) },
+  pin_pwm_off: { PIN: pinShadow },
   // NeoPixel
   neopixel_init: { NUM: num(8) },
+  neopixel_init_pin: { PIN: pinShadow, NUM: num(8) },
   neopixel_set_rgb: { INDEX: num(0), R: num(255), G: num(0), B: num(0) },
   neopixel_set_hsv: { INDEX: num(0), H: num(0), S: num(1), V: num(1) },
   neopixel_fill: { R: num(255), G: num(255), B: num(255) },
@@ -315,20 +350,27 @@ export function variablesFlyout(workspace: Blockly.WorkspaceSvg): Blockly.utils.
   });
 }
 
-function categoryOf(defs: readonly ToolboxDef[], name: string, colour: string, showAdvanced: boolean) {
+/** A category of custom blocks: hidden ones (advanced, or not on `board`) left out; null when none remain. */
+function categoryOf(defs: readonly ToolboxDef[], name: string, colour: string, showAdvanced: boolean, board: ToolboxBoard | null) {
   const contents = defs
-    .filter((d) => showAdvanced || !d.advanced)
+    .filter((d) => (showAdvanced || !d.advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
-  return { kind: "category", name, colour, contents };
+  return contents.length ? [{ kind: "category", name, colour, contents }] : [];
 }
 
 const LOOP_BLOCKS = ["controls_repeat_ext", "controls_whileUntil", "controls_for"].map(tb);
 
-export function buildToolbox(showAdvanced: boolean) {
-  const screenCategory = showAdvanced ? [categoryOf(LVGL_BLOCKS, "Screen", "280", true)] : [];
-  const neopixelCategory = showAdvanced ? [categoryOf(NEOPIXEL_BLOCKS, "NeoPixel", "120", true)] : [];
+/**
+ * The toolbox. `board`: only blocks it can run (see boardFeatures.ts);
+ * null offers every block (no board known, Python → Blocks templates).
+ */
+export function buildToolbox(showAdvanced: boolean, board: ToolboxBoard | null = null) {
+  const screenCategory = showAdvanced ? categoryOf(LVGL_BLOCKS, "Screen", "280", true, board) : [];
+  const neopixelCategory = boardHasNeopixel(board) ? [{ kind: "category", name: "NeoPixel", colour: NEOPIXEL_COLOUR, custom: NEOPIXEL_CATEGORY }] : [];
+  // The pin picker blocks are only shadows (filled in by blockWithShadows).
+  const pinsCategory = categoryOf(PIN_BLOCKS.filter((d) => !d.type.startsWith("pin_number")), "Pins", PINS_COLOUR, showAdvanced, board);
   const eventContents = EVENT_BLOCKS
-    .filter((d) => showAdvanced || !(d as { advanced?: boolean }).advanced)
+    .filter((d) => (showAdvanced || !(d as { advanced?: boolean }).advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
   const controlCategory = {
     kind: "category",
@@ -336,15 +378,17 @@ export function buildToolbox(showAdvanced: boolean) {
     colour: CONTROL_COLOUR,
     contents: [...eventContents, ...LOOP_BLOCKS],
   };
+  const has = (category: string) => !board || !CATEGORY_FEATURES[category] || board.features.includes(CATEGORY_FEATURES[category]);
   return {
     kind: "categoryToolbox",
     contents: [
-      categoryOf([...HUB_BLOCKS, ...ADVANCED_HUB_BLOCKS], "Hub", "210", showAdvanced),
-      categoryOf([...MOTOR_BLOCKS, ...ADVANCED_MOTOR_BLOCKS], "Motor", "160", showAdvanced),
-      categoryOf(SENSOR_BLOCKS, "Sensor", "260", showAdvanced),
+      ...categoryOf([...HUB_BLOCKS, ...ADVANCED_HUB_BLOCKS], "Hub", "210", showAdvanced, board),
+      ...categoryOf([...MOTOR_BLOCKS, ...ADVANCED_MOTOR_BLOCKS], "Motor", "160", showAdvanced, board),
+      ...categoryOf(SENSOR_BLOCKS, "Sensor", "260", showAdvanced, board),
       ...screenCategory,
       ...neopixelCategory,
-      { kind: "category", name: "Scenes", colour: SCENE_COLOUR, custom: SCENE_CATEGORY },
+      ...pinsCategory,
+      ...(has("Scenes") ? [{ kind: "category", name: "Scenes", colour: SCENE_COLOUR, custom: SCENE_CATEGORY }] : []),
       { kind: "category", name: "Remote", colour: REMOTE_COLOUR, custom: REMOTE_CATEGORY },
       { kind: "sep" },
       controlCategory,

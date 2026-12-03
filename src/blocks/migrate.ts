@@ -6,6 +6,7 @@
 
 import { findSymbol } from "../remote/registry";
 import { REMOTE_GET_BLOCK, remoteValueKind } from "./remoteKinds";
+import { LEGACY_STRIP_NAME, NEOPIXEL_VAR_TYPE } from "./defs/neopixel";
 
 interface BlockState {
   type?: string;
@@ -37,11 +38,21 @@ const BLOCK_MIGRATIONS: Record<string, (b: BlockState) => BlockState> = {
   },
 };
 
+/**
+ * NeoPixel blocks drove one unnamed global strip (`leds`); each now names its
+ * strip (a NeoPixel-typed variable), created on load when missing.
+ */
+function migrateNeopixel(b: BlockState): BlockState {
+  if (b.fields?.STRIP !== undefined) return b;
+  return { ...b, fields: { ...b.fields, STRIP: { name: LEGACY_STRIP_NAME, type: NEOPIXEL_VAR_TYPE } } };
+}
+
 function migrateBlock(b: BlockState | undefined): BlockState | undefined {
   if (!b || typeof b !== "object") return b;
   let out: BlockState = { ...b };
   const m = out.type ? BLOCK_MIGRATIONS[out.type] : undefined;
   if (m) out = m(out);
+  if (out.type?.startsWith("neopixel_")) out = migrateNeopixel(out);
   if (out.fields === undefined) delete out.fields;
   if (out.inputs) {
     const inputs: NonNullable<BlockState["inputs"]> = {};

@@ -27,33 +27,50 @@ B2OP-Hub-blocks is a browser-based IDE for programming B2OP Hub (ESP32-S3) micro
 |---|---|
 | `components/` | Shared presentational components, one `Name.tsx` + `Name.module.css` each: `Button`, `IconButton`, `ModeToggle`, `ZoomControls`, `Toolbar`, `PaletteGroup`, the property fields (`Field`, `TextField`, `NumberField`, `SelectField`, `CheckField`, `ColorField`, `TextAreaField`, `PropertyPanel`), `Modal`, `PanelHeader`, `SectionTitle`, `ListRow`, `EmptyNote`, `InlineInput`, `Callout`, `FileLoadError`, `ResizeHandle`, `ContextMenu` (+ `menuStore.ts`), `ErrorBoundary`. Styled with CSS modules that read the palette as `var(--p-…)` variables (published on `<html>` by `useApplyPaletteVars()` in `theme.ts`). |
 | `hooks/` | Shared hooks: `useCanvasView` (pan / zoom), `useWidgetDrag` (move / resize on a canvas), `useResizeDrag`, `useCompactLevel`, `useInlineRename`, `useDeviceAvailability`. |
-| `header/` | Top bar: `Header`, `DeviceActions`, `StatusBadge`, `BoardInfo`, `useDeviceConnection` (connect / disconnect / stop), `headerStyles`. |
-| `workspace/` | Editor area: `Workspace`, `TabBar` / `EditorTab`, `ExtraTabView` (docs / example tabs), `Drawer`, `TransferOverlay`, `NoFileOpen`. |
+| `workspace/` | Editor area: `Workspace`, `TabBar` / `EditorTab`, `RunToolbar` (Run ▾ · Reload · Stop · Upload and the Run target, right end of the tab bar, `data-autoreload-ignore`), `ExtraTabView` (docs / example tabs), `Drawer`, `TransferOverlay` (one progress row per device), `NoFileOpen`. There is no top bar: Settings is the gear at the bottom of the `ActivityBar`. |
+| `run/` | `RolesDialog` (roles of the active project: name, entry file, bound hub). |
 | `editor/` | `BlocklyView` (scratch-blocks), `MonacoView` + `useLspClient` + `pythonLanguage`, `modeSwitch` (Blocks ↔ Python dialogs). |
 | `scene/`, `remote/` | The scene and remote controller editors (see below). |
-| `sidebar/` | `Sidebar`, `ActivityBar` and the tabs (Explorer, Projects, SD card, Device, Docs, Examples). |
+| `sidebar/` | `Sidebar`, `ActivityBar` and the tabs: Explorer, Projects, **Devices** (Connect, connected devices — click = active device, ▶ / ■ per row, context menu: rename, role, firmware, disconnect — and devices seen before), **Inspector** (device selector following the active device or pinned; *Live* = `DevicePanel`, *Files* = `DeviceFilesPanel`), Docs, Examples. `editorSettings.migrateSidebarTabs()` maps the old `sdcard` / `device` tab ids onto the Inspector. |
 | `settings/` | `SettingsModal`, one component per section, settings-only form fields. |
 | `dialog/` | Promise-based dialogs (`showAlert`, `showConfirm`, `showPrompt`, …) and `DialogHost`. |
-| `actions/` | User flows shared by several views (new / import / delete projects and files, device → project, examples). |
-| `device/`, `console/`, `firmware/`, `docs/` | Device panel (live readings), REPL console, firmware update prompt / page, `DocPage`. |
+| `actions/` | User flows shared by several views (new / import / delete projects and files, device → project, `devices.tsx` connect menu / rename / role / device menu, `roles.tsx`, examples). |
+| `device/`, `console/`, `firmware/`, `docs/` | Device panel (live readings of one device, polled only while inspected), REPL console (lines tagged per device, header filter; the REPL talks to the filtered or active device), firmware update prompt (once per device connect) / page, `DocPage`. |
 
 Feature files keep inline styles built from `usePalette()`; shared look lives in `components/`.
 
 - **Blocks** — definitions in `src/blocks/defs/` (one file per category), Python generators in `src/blocks/generators/`, toolbox in `src/blocks/toolbox.ts`.
-- **State** (`src/state/store/`) — single Zustand store `useApp`, composed from slices (`projectsSlice`, `filesSlice`, `deviceSlice`, `transferSlice`, `uiSlice`, `settingsSlice`). Pure project operations it uses live in `src/project/ops.ts`.
+- **State** (`src/state/store/`) — single Zustand store `useApp`, composed from slices (`projectsSlice`, `filesSlice`, `devicesSlice`, `targetsSlice`, `uiSlice`, `settingsSlice`). Pure project operations it uses live in `src/project/ops.ts`.
+  - `devicesSlice`: one `DeviceSession` per connected device (`devices[key]`, `deviceOrder`, `activeDeviceKey`): its `DeviceHandle`, running flag, live readings, transfer progress / cancel, available firmware; plus the console (entries tagged with `deviceKey`) and `knownDevices` (persisted, for reconnecting). `deviceSelectors.ts`: `sessionList`, `activeSession`, `anyRunning`, `deviceLabel`.
+  - `targetsSlice`: per-browser links between projects and devices — upload records (`b2op.upload.<project>` → device key → path → hash) and role bindings (`b2op.roleBind.<project>` → role id → device key). Not in the project: it travels to other computers and hubs.
+  - Selectors that return arrays / objects use `useShallow` (Zustand 5 re-renders forever on a fresh object per call).
 
 ### Codegen, project & settings (`src/codegen/`, `src/project/`, `src/settings/`, `src/run/`)
 
 - **`codegen/pythonGen.ts`** — Blockly Python generator. Produces MicroPython from the workspace block tree. Device blocks use typed firmware handles (`motor_a = hub.ports.A.device(devices.encoder_motor)`) that do nothing while the wrong device is plugged in — see [PROGRAM_MODEL.md](PROGRAM_MODEL.md#device-handles).
 - **`codegen/pythonToBlocks/`** — reverse direction: translates Python source back into a block workspace when the user switches modes (`parser.ts` / `ast.ts` Python-subset parser, `templates.ts` patterns derived from the block generators, `match.ts` structural matcher, `translate.ts` control flow / hats / procedures / scope, `index.ts` entry + preamble repair). Loaded lazily (it needs Blockly). See [PROGRAM_MODEL.md](PROGRAM_MODEL.md#python--blocks). `codegen/translate.ts` wraps both directions for the mode switch.
-- **`project/format.ts`** — project schema (format string `"b2op-hub-blocks"`, semver `"2.0.0"`), multi-file projects and the blocks header codec. `paths.ts`, `zip.ts`, `ops.ts` (pure edits), `storage.ts` (projects in `localStorage`).
-- **`settings/`** — global editor settings (`editorSettings.ts`: Monaco, sidebar, auto-reload, LSP mode; `mergeEditorSettings()` keeps old saves forward-compatible) and their persistence (`storage.ts`, also the sidebar layout and last device).
-- **`run/`** — `deviceSync.ts` (upload / run / reload projects on the hub's SD card) and `autoReload.ts`.
+- **`project/format.ts`** — project schema (format string `"b2op-hub-blocks"`, semver `"2.0.0"`), multi-file projects and the blocks header codec. `MultiFileProject.targets` holds the project's roles (`{ id, role, entry }`: "Robot 1 runs a.py"); they follow renames of their entry file. `paths.ts`, `ops.ts` (pure edits), `storage.ts` (projects in `localStorage` + the index, which also remembers the open project wherever it lives).
+- **Project storage** (`project/serialize.ts`, `project/backends/`) — a project lives in one of four places (`ProjectMeta.source`): this browser (`local`), a guest session (`memory`, `backends/guest.ts`: sessionStorage flag, nothing persisted, page reloads to switch), a project folder on disk (`folder`) or a subfolder of a workspace folder (`workspace`).
+  - `serialize.ts` is the one file layout for zip export (`zip.ts`), folders on disk and the hub copy: the project files as they are, `b2op-project.json` (manifest v2: `id`, `title`, `targets`, `modes`, `folders`, `settings`, `sources`; v1 zip manifests still read) and `.b2op-originals/<sha256>` (left out on the hub).
+  - `backends/folder.ts` reads / writes a folder through the File System Access API: writes only files whose content changed since the last read / write, deletes only files it wrote itself (never `.git` & co.), skips hidden folders / `__pycache__` when reading, and remembers modification times (`diskChanged`) so the App's focus handler can reload the open project or ask on a conflict. Images go into the content-addressed asset store on read, so the editors don't care where a project lives.
+  - `backends/handles.ts` keeps opened folder handles in IndexedDB (`b2op-handles`; memory in guest sessions); the browser asks for permission again each session (Projects tab → Reconnect).
+  - `backends/repo.ts` routes load / save / remove by source; disk writes are queued and coalesced per project (`flushSaves`). A folder project's id is its manifest id, else a path-based `fs:<root>/<dir>` (also when a copied folder repeats another's id); the listed id wins and is written back.
+  - Store: `projectsSlice` (`switchProject`, `importProject(p, activate, target)`, `deleteProject`, `duplicateProject` are async; `getProject` is sync for the open / browser / guest projects, `loadAnyProject` reads from anywhere; `checkDiskChanges` / `reloadFromDisk` / `overwriteDisk`; `freezeStorage` before a reload) and `foldersSlice` (`folderRoots` with status ready / permission / loading / error, `restoreRoots`, `addRoot`, `reconnectRoot`, `refreshRoot`, `forgetRoot`).
+  - Moving: `moveProjectTo(id, workspace, copy?)` writes the project into a new workspace subfolder (keeping its id, so upload records and role bindings follow), then removes the original (a project folder opened on its own only leaves the list); `copy` imports it with a new id. The Projects tab drags project rows onto workspace sections (drop = move, Ctrl / Alt = copy) and has *Move / Copy to workspace* menu items.
+  - UI: `ProjectsTab` groups projects by place; `ui/actions/storage.tsx` holds the flows (open workspace / project folder, save to a folder, copy to browser / workspace, open from hub, guest session, Clear my data — also in Settings → General → Privacy).
+- **`settings/`** — global editor settings (`editorSettings.ts`: Monaco, sidebar, auto-reload, LSP mode; `mergeEditorSettings()` keeps old saves forward-compatible) and their persistence (`storage.ts`, also the sidebar layout).
+- **`run/`** — everything targets devices by key, several in parallel:
+  - `connections.ts` — `connect(request)` (driver registry → handle → session; events wired into that session; the same hub twice is refused), `disconnect`, `stop`, `rename` (naming facet), `reconnect(known)` (an already permitted BLE device / serial port when the browser exposes it, else the chooser filtered by the hub's name).
+  - `runPlan.ts` — what Run does: with roles, every role on its bound device (an unbound role asks for a hub and remembers it); without, `main.py` on the active device (or the only one connected).
+  - `deviceSync.ts` — per-device upload (`syncProject(project, device)`, all project files go to every device that runs it, plus `b2op-project.json` without original images, so *Open from hub* — `listHubProjects` / `loadDeviceDirAsProject` — gets modes, folders and roles back) and run (`runProject`, `runOnDevice`, `runOnAllDevices`, `runProjectFile`, `runDevicePath`), per-device Reload target (`lastRunOf`), `reloadProject` / `stopProject` (every device running the active project), `isFileUnsynced(project, file, devices)`.
+  - `autoReload.ts` — reloads every device running the active project.
 - **`utils/`** — `sanitize.ts`, `download.ts` (browser downloads / file pickers), `format.ts` (sizes, speeds).
 
 ### Device layer (`src/device/`)
 
 - **`HubProtocol`** (`src/device/protocol/`) — frame-based command protocol over a raw byte pipe. Sends `UPLOAD`, `RUN`, `STOP`, `READ`, `PING`. Parses `OK`, `ERR`, `DATA`, `OUT`, `STDERR` replies. Queues UPLOAD / READ / CP one at a time (the hub runs one stream per link and answers others with ERR `"busy"`); frames flagged `ECHO` (BLE traffic the hub copies to USB) go to the echo sink, not to request waiters. Split into `constants`, `version`, `framing`, `frameParser` (shared with the mock hub), `remote` (REMOTE codec), `types`, `payloads`, `paths` and `hubProtocol` (the client class); `index.ts` re-exports all of it. See [HUB_PROTOCOL.md](HUB_PROTOCOL.md) for full spec.
+- **Drivers** (`src/device/drivers/`) — device-type layer above the protocol. A `DeviceDriver` knows how to find a device (BLE / serial chooser filters) and `open()`s a connected transport into a `DeviceHandle`: identity (friendly name, chip id, model) plus optional capability facets — `program`, `files`, `live`, `remote`, `naming`, `firmware`, `echo`. A facet exists exactly when the device supports it, and UI / run code check facets, not device types, so other B2OP boards, other protocols and accessory devices (live data only) are added as drivers. `registry.ts` merges every driver's chooser filters, connects, then picks the driver (specific ones first, catch-all last); `connectDevice()` is the entry point. Device events (output, program start / end, remote, echo, link drop) go to one `DeviceListeners` set given to `open()` (by `run/connections.ts`). `deviceKey()` keys a device by chip id (else transport id); `displayLabel()` adds chip digits when names clash. Only `b2opHub.ts` exists today: an adapter over `DeviceClient`. App code uses the facets only.
+- **Board profiles** (`src/device/boards.ts`) — ports, buttons and live sections per hardware model (`profileFor(model, revision)`); the Device panel renders from the handle's profile and live facet.
 - **`deviceClient.ts`** — higher-level client: connects a transport, negotiates firmware version, drives the upload-then-run sequence, routes console frames to registered sinks. App state is passed in as callbacks (`DeviceClientOptions`), so this layer doesn't import the store.
 - **Transports** (`src/device/transport/`) — pluggable byte pipes:
   - `ble.ts` — Web Bluetooth, Nordic UART Service (NUS).
@@ -66,21 +83,20 @@ Feature files keep inline styles built from `usePalette()`; shared look lives in
 ## Data flow — run a program
 
 ```
-User edits blocks
-       │
-       ▼
-pythonGen.ts → Python source string
-       │
-       ▼
-deviceClient.uploadAndRun(source)
-       │
-       ├─ UPLOAD /sd/<title>.py → hub ACKs OK
-       │
-       └─ RUN /sd/<title>.py → hub ACKs OK RUN
-                │
-                ├─ OUT frames → ReplPanel (live stdout)
-                ├─ STDERR frames → ReplPanel (live stderr)
-                └─ OK done / ERR <traceback> → run complete
+Run (tab bar)
+   │
+   ▼
+runPlan.resolveRunPlan(project)  ── roles → bound devices (ask for unbound ones)
+   │                                 no roles → main.py on the active device
+   ▼  for each { device, entry }, in parallel
+syncProject(project, device)     ── UPLOAD changed files to /sd/<project>/ (per-device upload record)
+   │
+beforeRun hook (remote controller: DEFINE + SET that device's controls)
+   │
+handle.program.runFile(/sd/<project>/<entry>)
+   │
+   ├─ STDOUT / STDERR → console, tagged with the device
+   └─ PROG_END → session.running = false (Reload runs lastRunOf(device) again)
 ```
 
 ---
@@ -98,18 +114,22 @@ The client (`lspClient.ts`) is custom — it deliberately avoids `monaco-languag
 
 Stubs (`src/lsp/stubs/files/`) are vendored from `Lpf2-micropython` and cover `hub`, `lpf2`, `remote`, `lvgl`, and MicroPython stdlib (`remote.pyi` gets the project's controls appended at runtime, see *Remote controller*). Kept in sync via `npm run sync-stubs`.
 
+Boards without an SD card keep one project in `/`, next to the files the firmware build puts on the flash file system. `src/device/firmwareFs.json` lists those files (generated from the firmware repo's `ports/b2op/fs/` by `npm run sync-fw-fs [-- --src <firmware repo>]`; re-run when that folder changes). Replacing the project on such a board, or loading its root as a project, leaves them alone.
+
+The firmware updater (Devices tab header, device menu, update prompts) installs builds hosted in `public/firmware/<board>/<revision>/` with esp-web-tools. `src/device/boardVersions.json` (read through `src/device/firmwareCatalog.ts`) maps HELLO board name → revision → latest version, manifest, and optional `description` / `prepare` / `bootHint` texts; the updater's board / revision dropdowns list its entries. `npm run host-firmware -- --board <ports/b2op/boards folder>` copies a built board from the firmware repo (bootloader, partition table, app, and only the used blocks of `vfs.bin`), writes the manifest and updates the JSON entry, keeping hand-written texts.
+
 ---
 
 ## Remote controller (`src/remote/`, `src/ui/remote/`)
 
 Live controls for user programs over the REMOTE protocol kind (hub ≥ 1.2, see [HUB_PROTOCOL.md](HUB_PROTOCOL.md)).
 
-- **Layout file.** A project has one remote controller, `controller.remote` (`DEFAULT_REMOTE_FILE`), opened from the header *Remote* button or the explorer menu and created on first use. It is an ordinary project file (uploaded with the project — the project travels with the hub). The code treats layouts as a list (`projectSymbols(files)` reads every `*.remote`), so more can be added later. Format: `{ format: "b2op-remote", version: 1, widgets: Widget[] }` (`layout.ts`); each widget has a name, a protocol id, position / size on an 8 px grid and kind options.
+- **Layout file.** A project has one remote controller, `controller.remote` (`DEFAULT_REMOTE_FILE`), opened from the explorer menu and created on first use. It is an ordinary project file (uploaded with the project — the project travels with the hub). The code treats layouts as a list (`projectSymbols(files)` reads every `*.remote`), so more can be added later. Format: `{ format: "b2op-remote", version: 1, widgets: Widget[], roles?: string[] }` (`layout.ts`; `roles` = the project roles whose hubs get this controller, none = every hub, `layoutAppliesTo()`); each widget has a name, a protocol id, position / size on an 8 px grid and kind options.
 - **Symbols.** Controls (slider int/float, switch / button bool, text input str, joystick → `name_x` / `name_y` ints) are host → hub values read as `remote.<name>`. Indicators (display, LED, gauge) show program messages (`remote.create_message(id, name, type)` + `remote.send(id, v)`), matched **by name**. Controls and indicators are separate id spaces; names / ids must be unique per role across the project (`symbolConflicts`).
 - **Registry** (`registry.ts`, synced from the store by `sync.ts`) holds the current symbols for code that can't import the store: block fields, generators, the LSP stub.
 - **Canvas** (`RemoteView` + `hooks/useCanvasView.ts`, `useCanvasBounds.ts`): widget positions may be negative. The scroll area is the home view (0,0 + visible size / zoom), grown by a fixed margin past any committed widget that sticks out (no auto-scroll while dragging); when it grows left / up the scroll position moves with it so nothing jumps. Content is a scaled stage (`scale(zoom) translate(-left, -top)`). Pan (middle-drag, Space + drag, two-finger touch, styled scrollbars) only scrolls; the plain / Shift wheel is swallowed; zoom (Ctrl + wheel / pinch, Ctrl + − 0, toolbar, Fit — Fit also trims: it shifts every widget so the group starts at the margin, saved to the layout, and zooms down-rounded so nothing sticks out) keeps the point under the pointer in place and is stored per browser (`b2op.remoteZoom.<project>.<file>`). In run / preview, a two-finger pan starts only if neither finger is on a control, so two controls can be used at once.
 - **Preview mode** (`RemoteView` state only): same look as run mode (name only, no ids / kinds), controls change local values, indicators show `previewIndicatorValue()` samples; nothing touches the device.
-- **Run mode** (`session.ts`, outside React so other tabs don't stop it): CLEAR → DEFINE all controls → SET start values (acknowledged) → upload changed files + run `main.py`. Then changed controls go out as NO_ACK SETs (sliders / joysticks merged per animation frame, buttons immediately) and every value is resent every 250 ms (repairs SETs the hub dropped as reordered, keeps `remote.age_ms()` fresh). Back to edit mode = STOP + CLEAR; a program that ends by itself (or a disconnect) also returns to edit mode. Program messages are collected for the whole connection (`applyRemoteEvent`, installed as the device's remote sink).
+- **Run mode** (`session.ts`, outside React so other tabs don't stop it), **one session per device** (`useRemoteSession().devices[key]`: phase, values, program messages, live layouts): CLEAR → DEFINE the controls of the layouts that apply to that device's role → SET start values (acknowledged) → upload changed files + run its entry. Names / ids must be unique among the layouts one device gets. `RemoteView` shows a device switcher when a layout is live on several devices. Then changed controls go out as NO_ACK SETs (sliders / joysticks merged per animation frame, buttons immediately) and every value is resent every 250 ms (repairs SETs the hub dropped as reordered, keeps `remote.age_ms()` fresh). Back to edit mode = STOP + CLEAR; a program that ends by itself (or a disconnect) also returns to edit mode. Program messages are collected per device for the whole connection (`applyRemoteEvent(key, ev)`, wired by `run/connections.ts`); `remoteDeviceGone(key)` drops a disconnected device's session.
 - **Blocks.** The *Remote* toolbox category is dynamic (`remoteFlyout()`): a "Create remote name…" button (adds a widget to the layout), `remote [name]` reporters for controls and `set indicator [name] to (v)` for indicators. `FieldRemoteName` keeps names the layout doesn't define (shown as "name (not defined)" with a warning). The generator emits `remote.create_message(...)` for every indicator used, with id / type from the layout, and wraps values in `int()` / `str()` where the hub needs it. Blocks naming a control / indicator the layout doesn't define (deleted, or not created yet) emit no remote code: reporters become `0` / `False` / `''`, set blocks a `pass` comment. `pythonToBlocks` reads them back.
 - **Python stubs.** `remoteStubText()` appends one typed attribute per control to the firmware's `remote.pyi`; `attachRemoteStub()` pushes it to the language server as an open virtual document (`LspService.setVirtualFile`) at the stub path, updated whenever the layout changes.
 

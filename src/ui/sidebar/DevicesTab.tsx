@@ -17,6 +17,13 @@ function LinkIcon({ kind, size = 12 }: { kind: string; size?: number }) {
   return kind === "ble" ? <Bluetooth size={size} /> : kind === "serial" ? <Usb size={size} /> : <Cpu size={size} />;
 }
 
+/** Firmware updater, preselecting the active device's board (if any). */
+function openFirmwareUpdater(): void {
+  const st = useApp.getState();
+  const model = (st.activeDeviceKey ? st.devices[st.activeDeviceKey] : undefined)?.handle.identity.model;
+  st.openFirmwarePage({ boardName: model?.name ?? "", boardVersion: model?.version ?? "" });
+}
+
 /** Connected devices (click = make active) and devices seen before (reconnect). */
 export function DevicesTab() {
   const p = usePalette();
@@ -28,6 +35,7 @@ export function DevicesTab() {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
       <PanelHeader title="Devices" subtitle={sessions.length ? `${sessions.length} connected` : undefined}>
+        <IconButton title="Firmware updater…" onClick={openFirmwareUpdater}><Cpu size={14} /></IconButton>
         <IconButton title="Connect a device" disabled={!canConnectAny()} onClick={(e) => connectMenu(e.currentTarget)}><Plug size={14} /></IconButton>
       </PanelHeader>
       <div style={{ flex: 1, overflowY: "auto", paddingBottom: 16 }}>

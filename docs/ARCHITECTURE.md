@@ -116,6 +116,8 @@ Stubs (`src/lsp/stubs/files/`) are vendored from `Lpf2-micropython` and cover `h
 
 Boards without an SD card keep one project in `/`, next to the files the firmware build puts on the flash file system. `src/device/firmwareFs.json` lists those files (generated from the firmware repo's `ports/b2op/fs/` by `npm run sync-fw-fs [-- --src <firmware repo>]`; re-run when that folder changes). Replacing the project on such a board, or loading its root as a project, leaves them alone.
 
+The firmware updater (Devices tab header, device menu, update prompts) installs builds hosted in `public/firmware/<board>/<revision>/` with esp-web-tools. `src/device/boardVersions.json` (read through `src/device/firmwareCatalog.ts`) maps HELLO board name → revision → latest version, manifest, and optional `description` / `prepare` / `bootHint` texts; the updater's board / revision dropdowns list its entries. `npm run host-firmware -- --board <ports/b2op/boards folder>` copies a built board from the firmware repo (bootloader, partition table, app, and only the used blocks of `vfs.bin`), writes the manifest and updates the JSON entry, keeping hand-written texts.
+
 ---
 
 ## Remote controller (`src/remote/`, `src/ui/remote/`)

@@ -61,6 +61,7 @@ const B2OP_PORTS: readonly PortDef[] = [
 
 export const B2OP_HUB_MODEL = "B2OP Hub";
 export const GENERIC_ESP32S3_MODEL = "Generic ESP32-S3";
+export const GENERIC_ESP32S3_N32R8V_MODEL = "Generic ESP32-S3 N32R8V";
 
 /** The B2OP Hub (all hardware revisions so far). */
 export const B2OP_HUB_PROFILE: BoardProfile = {
@@ -81,20 +82,34 @@ const GENERIC_ESP32S3_PINS = parsePinList(
   "16:ap:,17:ap:,18:ap:,21:p:,38:p:,39:p:,40:p:,41:p:,42:p:,43:p:TX0,44:p:RX0,45:ps:,46:ps:,47:p:,48:p:RGB LED",
 );
 
-/** Any ESP32-S3 module running the generic_esp32s3 firmware: no on-board peripherals, raw GPIOs only. */
-export const GENERIC_ESP32S3_PROFILE: BoardProfile = {
-  id: "generic-esp32s3",
-  modelName: GENERIC_ESP32S3_MODEL,
-  label: "Generic ESP32-S3",
-  match: (name) => name === GENERIC_ESP32S3_MODEL,
-  ports: [],
-  buttons: [],
-  liveSections: [],
-  features: [],
-  pins: GENERIC_ESP32S3_PINS,
-};
+/** Default of the generic_esp32s3_n32r8v firmware's BOARD_USER_PINS (DevKitC-1 v1.1, WROOM-2-N32R8V: GPIO 47/48 are 1.8 V). */
+const GENERIC_ESP32S3_N32R8V_PINS = parsePinList(
+  "0:ps:BOOT,1:ap:,2:ap:,3:aps:,4:ap:,5:ap:,6:ap:,7:ap:,8:ap:,9:ap:,10:ap:,11:ap:,12:ap:,13:ap:,14:ap:,15:ap:," +
+  "16:ap:,17:ap:,18:ap:,21:p:,38:p:RGB LED,39:p:,40:p:,41:p:,42:p:,43:p:TX0,44:p:RX0,45:ps:,46:ps:,47:p:1.8V,48:p:1.8V",
+);
 
-const PROFILES: BoardProfile[] = [B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE];
+/** An ESP32-S3 module running a generic firmware: no on-board peripherals, raw GPIOs only. */
+function genericEsp32s3(id: string, modelName: string, pins: readonly BoardPin[]): BoardProfile {
+  return {
+    id,
+    modelName,
+    label: modelName,
+    match: (name) => name === modelName,
+    ports: [],
+    buttons: [],
+    liveSections: [],
+    features: [],
+    pins,
+  };
+}
+
+/** generic_esp32s3 firmware (8 MB flash modules, e.g. DevKitC-1 N8R8). */
+export const GENERIC_ESP32S3_PROFILE = genericEsp32s3("generic-esp32s3", GENERIC_ESP32S3_MODEL, GENERIC_ESP32S3_PINS);
+
+/** generic_esp32s3_n32r8v firmware: same blocks as the generic board, its own pin labels. */
+export const GENERIC_ESP32S3_N32R8V_PROFILE = genericEsp32s3("generic-esp32s3-n32r8v", GENERIC_ESP32S3_N32R8V_MODEL, GENERIC_ESP32S3_N32R8V_PINS);
+
+const PROFILES: BoardProfile[] = [B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE, GENERIC_ESP32S3_N32R8V_PROFILE];
 
 /** Add a profile (checked before the built-in ones). */
 export function registerBoardProfile(p: BoardProfile): void {

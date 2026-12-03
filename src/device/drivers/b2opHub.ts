@@ -6,7 +6,7 @@ import { CmdId, ParseReply } from "../cmdHelpers";
 import { NUS_SERVICE, b2opBleFilters } from "../transport/ble";
 import { B2OP_HUB_PROFILE, profileFor, rememberBoardCaps, withCaps, type BoardProfile } from "../boards";
 import { isDevBuild, isNewer } from "../fwVersion";
-import boardVersions from "../boardVersions.json";
+import { firmwareFor } from "../firmwareCatalog";
 import type { Transport } from "../transport/types";
 import type {
   DeviceDriver, DeviceHandle, DeviceIdentity, DriverOpenOptions, FirmwareFacet, LiveFacet, LivePoller,
@@ -17,7 +17,7 @@ export const B2OP_DRIVER_ID = "b2op-hub";
 /** Newest firmware for a board model / revision when newer than `fw` (never for dev builds). */
 export function latestB2opFirmware(boardName: string, boardVersion: string, fw: string): string | null {
   if (!boardName || !boardVersion || !fw || isDevBuild(fw)) return null;
-  const entry = (boardVersions as Record<string, Record<string, { latestFwVersion: string }>>)[boardName]?.[boardVersion];
+  const entry = firmwareFor(boardName, boardVersion);
   return entry && isNewer(entry.latestFwVersion, fw) ? entry.latestFwVersion : null;
 }
 

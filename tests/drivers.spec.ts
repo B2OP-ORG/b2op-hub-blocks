@@ -203,7 +203,7 @@ describe("board profiles", () => {
     const p = boardProfile("Proto X")!;
     expect(p).toMatchObject({ modelName: "Proto X", label: "Proto X", features: ["imu"], liveSections: ["orientation"] });
     expect(p.pins).toEqual([{ gpio: 5, adc: true, pwm: false, strapping: false, label: "LED" }]);
-    expect(knownBoards().map((b) => b.modelName)).toEqual(["B2OP Hub", "Generic ESP32-S3", "Proto X"]);
+    expect(knownBoards().map((b) => b.modelName)).toEqual(["B2OP Hub", "Generic ESP32-S3", "Generic ESP32-S3 N32R8V", "Proto X"]);
     // A cached HELLO overrides a built-in board's defaults.
     rememberBoardCaps("Generic ESP32-S3", { features: [], pins: parsePinList("2:p:") });
     expect(boardProfile("Generic ESP32-S3")?.pins.map((x) => x.gpio)).toEqual([2]);

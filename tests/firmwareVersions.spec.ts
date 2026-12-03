@@ -49,3 +49,27 @@ describe("boardVersions JSON", () => {
     }
   });
 });
+
+describe("hosted firmware catalog", () => {
+  it("lists every board revision, generic boards included", async () => {
+    const { FIRMWARE_CATALOG, firmwareBoards, firmwareFor, firmwareRevisions } = await import("../src/device/firmwareCatalog");
+    expect(firmwareBoards()).toEqual(expect.arrayContaining(["B2OP Hub", "Generic ESP32-S3", "Generic ESP32-S3 N32R8V"]));
+    expect(firmwareFor("Generic ESP32-S3", "v1.0.0")?.manifestFile).toBe("/firmware/generic_esp32s3/v1.0.0/manifest.json");
+    expect(firmwareRevisions("B2OP Hub").map((e) => e.revision)).toContain("v1.1.0");
+    expect(firmwareFor("Nope", "v1")).toBeUndefined();
+    expect(FIRMWARE_CATALOG.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("every manifest exists and its parts are in public/", async () => {
+    const { FIRMWARE_CATALOG } = await import("../src/device/firmwareCatalog");
+    const { existsSync, readFileSync } = await import("node:fs");
+    const { dirname, join } = await import("node:path");
+    for (const e of FIRMWARE_CATALOG) {
+      const file = join("public", e.manifestFile);
+      expect(existsSync(file), file).toBe(true);
+      const m = JSON.parse(readFileSync(file, "utf8")) as { name: string; builds: { chipFamily: string; parts: { path: string; offset: number }[] }[] };
+      expect(m.name).toBe(e.board);
+      for (const part of m.builds.flatMap((b) => b.parts)) expect(existsSync(join(dirname(file), part.path)), part.path).toBe(true);
+    }
+  });
+});

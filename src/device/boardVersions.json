@@ -1,5 +1,27 @@
 {
   "B2OP Hub": {
-    "v1.1.0": { "latestFwVersion": "v2.2.0", "manifestFile": "/firmware/b2op_hub/v1.1.0/manifest.json" }
+    "v1.1.0": {
+      "latestFwVersion": "v2.4.0",
+      "manifestFile": "/firmware/b2op_hub/v1.1.0/manifest.json",
+      "description": "B2OP Hub, hardware revision 1.1.",
+      "prepare": "Turn off the hub.",
+      "bootHint": "If the port doesn't appear or the connection fails: disconnect, turn off the hub, hold the right button, then connect via USB again to enter bootloader mode."
+    }
+  },
+  "Generic ESP32-S3": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.4.0",
+      "manifestFile": "/firmware/generic_esp32s3/v1.0.0/manifest.json",
+      "description": "ESP32-S3 board with 8 MB flash and octal PSRAM, e.g. ESP32-S3-DevKitC-1 N8R8.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT."
+    }
+  },
+  "Generic ESP32-S3 N32R8V": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.4.0",
+      "manifestFile": "/firmware/generic_esp32s3_n32r8v/v1.0.0/manifest.json",
+      "description": "ESP32-S3 board with 32 MB octal flash and 8 MB PSRAM, e.g. ESP32-S3-DevKitC-1 v1.1 with an ESP32-S3-WROOM-2-N32R8V module.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT."
+    }
   }
 }

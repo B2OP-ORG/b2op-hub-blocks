@@ -1,7 +1,7 @@
 {
   "name": "b2op-hub-blocks",
   "private": true,
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "sync-stubs": "node scripts/sync-stubs.mjs",
-    "sync-fw-fs": "node scripts/sync-fw-fs.mjs"
+    "sync-fw-fs": "node scripts/sync-fw-fs.mjs",
+    "host-firmware": "node scripts/host-firmware.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

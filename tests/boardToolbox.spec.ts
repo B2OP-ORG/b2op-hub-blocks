@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildToolbox } from "../src/blocks/toolbox";
 import { boardWarning, missingFeatures, type ToolboxBoard } from "../src/blocks/boardFeatures";
-import { B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE } from "../src/device/boards";
+import { B2OP_HUB_PROFILE, GENERIC_ESP32S3_N32R8V_PROFILE, GENERIC_ESP32S3_PROFILE, boardProfile, profileFor } from "../src/device/boards";
 import { effectiveBoard } from "../src/device/projectBoard";
 import { newMultiFileProject } from "../src/project/format";
 
@@ -36,6 +36,16 @@ describe("toolbox per board", () => {
     // Hub keeps only what needs no hardware (log level); no LED, buttons, IMU, power, LCD.
     expect(blocksIn(tb, "Hub")).toEqual(["hub_log_level"]);
     expect(blocksIn(tb, "Control")).toContain("when_program_starts");
+  });
+
+  it("Generic ESP32-S3 N32R8V has the generic toolbox, with its own pin labels", () => {
+    expect(profileFor("Generic ESP32-S3 N32R8V", "v1.0.0")).toBe(GENERIC_ESP32S3_N32R8V_PROFILE);
+    const n32 = boardProfile("Generic ESP32-S3 N32R8V")!;
+    expect(n32.ports).toEqual([]); // not the B2OP layout unknown models get
+    const strip = (tb: { contents: object[] }) => JSON.stringify(tb.contents);
+    expect(strip(buildToolbox(true, asBoard(n32)))).toBe(strip(buildToolbox(true, asBoard(GENERIC_ESP32S3_PROFILE))));
+    expect(n32.pins.find((p) => p.gpio === 48)?.label).toBe("1.8V");
+    expect(n32.pins.find((p) => p.gpio === 38)?.label).toBe("RGB LED");
   });
 
   it("a board with no hub blocks at all has no Hub menu", () => {

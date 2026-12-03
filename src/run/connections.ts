@@ -4,7 +4,7 @@
 import { connectDevice, deviceKey, type ConnectRequest, type DeviceHandle } from "../device/drivers";
 import { HandshakeError, formatEchoFrame } from "../device/protocol";
 import { showAlert, showChoice } from "../ui/dialog/api";
-import boardVersions from "../device/boardVersions.json";
+import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
 
@@ -65,7 +65,7 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
 /** Alert for a refused device; offers the firmware update page when the board has hosted firmware. */
 async function handshakeFailed(e: HandshakeError): Promise<void> {
   const b = e.board;
-  const hosted = b && (boardVersions as Record<string, Record<string, unknown>>)[b.boardName]?.[b.boardVersion];
+  const hosted = b && firmwareFor(b.boardName, b.boardVersion);
   if (!b || !hosted) {
     await showAlert("Can't use this device", e.message);
     return;

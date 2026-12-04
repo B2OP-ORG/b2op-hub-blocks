@@ -25,8 +25,9 @@
 // boardVersions.json keys are the HELLO board name / revision (BOARD_NAME /
 // BOARD_VERSION in the board's Board.h). Hand-written fields of an existing
 // entry (description, prepare, bootHint) are kept; a missing description is
-// taken from the board's board.json, and its "aliases" (other names of the
-// board: modules, devkits) are copied into the entry.
+// taken from the board's board.json, and its "category" (groups the board in
+// the updater's list) and "aliases" (other names of the board: modules,
+// devkits) are copied into the entry.
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -200,6 +201,8 @@ async function hostBoard(port, board, versions) {
   const prev = versions[boardName]?.[boardVersion] ?? {};
   const entry = { ...prev, latestFwVersion: fw, manifestFile: `/${rel}/manifest.json` };
   if (!entry.description && info.description) entry.description = info.description;
+  if (info.category) entry.category = info.category;
+  else delete entry.category;
   if (info.aliases?.length) entry.aliases = info.aliases;
   else delete entry.aliases;
   versions[boardName] = { ...versions[boardName], [boardVersion]: entry };

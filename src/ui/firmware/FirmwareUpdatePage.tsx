@@ -1,8 +1,9 @@
 import "esp-web-tools/dist/web/install-button.js";
 import { useState } from "react";
 import { useApp } from "../../state/store";
-import { FIRMWARE_CATALOG, type FirmwareEntry, firmwareBoards, firmwareFor, firmwareRevisions } from "../../device/firmwareCatalog";
+import { FIRMWARE_CATALOG, type FirmwareEntry, firmwareFor, firmwareRevisions } from "../../device/firmwareCatalog";
 import { Select } from "../components/Select";
+import { BoardPicker } from "./BoardPicker";
 
 declare module "react" {
   namespace JSX {
@@ -31,6 +32,7 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
   const [selected, setSelected] = useState<FirmwareEntry | undefined>(() => initialEntry(boardName, boardVersion));
   const entry = selected ? firmwareFor(selected.board, selected.revision) : undefined;
   const manifestUrl = entry?.manifestFile ?? null;
+  const revisions = entry ? firmwareRevisions(entry.board) : [];
   /** Opened for a device whose exact board revision has no hosted firmware. */
   const unknownDevice = !!boardName && !firmwareFor(boardName, boardVersion);
 
@@ -42,7 +44,8 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "safe center",
+    overflowY: "auto",
     zIndex: 900,
     padding: 24,
   };
@@ -66,7 +69,7 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
     border: dark ? "1px solid #164e63" : "1px solid #b6dbe4",
     borderRadius: 12,
     padding: "28px 32px",
-    maxWidth: 480,
+    maxWidth: 520,
     width: "100%",
     boxShadow: dark ? "0 10px 30px rgba(0,0,0,0.5)" : "0 10px 30px rgba(0,111,143,0.15)",
   };
@@ -98,19 +101,17 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
           </p>
         )}
         {entry && (
-          <div style={{ display: "flex", gap: 10, marginBottom: 6 }}>
-            <label style={{ flex: 2, minWidth: 0 }}>
-              <div style={labelStyle}>Board</div>
-              <Select grow value={entry.board} aria-label="Board" onChange={(b) => setSelected(firmwareRevisions(b)[0])}>
-                {firmwareBoards().map((b) => <option key={b} value={b}>{b}</option>)}
-              </Select>
-            </label>
-            <label style={{ flex: 1, minWidth: 0 }}>
-              <div style={labelStyle}>Revision</div>
-              <Select grow value={entry.revision} aria-label="Revision" onChange={(r) => setSelected(firmwareFor(entry.board, r))}>
-                {firmwareRevisions(entry.board).map((e) => <option key={e.revision} value={e.revision}>{e.revision}</option>)}
-              </Select>
-            </label>
+          <div style={{ marginBottom: 10 }}>
+            <div style={labelStyle}>Board</div>
+            <BoardPicker value={entry.board} onChange={(b) => b !== entry.board && setSelected(firmwareRevisions(b)[0])} />
+            {revisions.length > 1 && (
+              <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
+                <div style={{ ...labelStyle, marginBottom: 0 }}>Revision</div>
+                <Select value={entry.revision} aria-label="Revision" onChange={(r) => setSelected(firmwareFor(entry.board, r))}>
+                  {revisions.map((e) => <option key={e.revision} value={e.revision}>{e.revision}</option>)}
+                </Select>
+              </label>
+            )}
           </div>
         )}
         {entry && (

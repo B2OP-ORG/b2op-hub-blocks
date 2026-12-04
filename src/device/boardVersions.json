@@ -1,27 +1,404 @@
 {
   "B2OP Hub": {
     "v1.1.0": {
-      "latestFwVersion": "v2.4.0",
+      "latestFwVersion": "v2.5.3",
       "manifestFile": "/firmware/b2op_hub/v1.1.0/manifest.json",
       "description": "The B2OP Hub (hardware revision v1.1.0).",
       "prepare": "Turn off the hub.",
+      "bootHint": "If the port doesn't appear or the connection fails: disconnect, turn off the hub, hold the right button, then connect via USB again to enter bootloader mode."
+    },
+    "v1.0.1": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/b2op_hub/v1.0.1/manifest.json",
+      "bootHint": "If the port doesn't appear or the connection fails: disconnect, turn off the hub, hold the right button, then connect via USB again to enter bootloader mode."
+    },
+    "v1.0.2": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/b2op_hub/v1.0.2/manifest.json",
       "bootHint": "If the port doesn't appear or the connection fails: disconnect, turn off the hub, hold the right button, then connect via USB again to enter bootloader mode."
     }
   },
   "Generic ESP32-S3": {
     "v1.0.0": {
-      "latestFwVersion": "v2.4.0",
+      "latestFwVersion": "v2.5.3",
       "manifestFile": "/firmware/generic_esp32s3/v1.0.0/manifest.json",
       "description": "ESP32-S3 board with 8 MB flash and octal PSRAM, e.g. ESP32-S3-DevKitC-1 N8R8.",
-      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT."
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 0 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-s3",
+        "esp32-s3-wroom-1",
+        "esp32-s3-wroom-1u",
+        "esp32-s3-wroom-1-n4",
+        "esp32-s3-wroom-1-n8",
+        "esp32-s3-wroom-1-n16",
+        "esp32-s3-wroom-1-n4r8",
+        "esp32-s3-wroom-1-n8r8",
+        "esp32-s3-wroom-1-n16r8",
+        "esp32-s3-wroom-1u-n4",
+        "esp32-s3-wroom-1u-n8",
+        "esp32-s3-wroom-1u-n16",
+        "esp32-s3-wroom-1u-n4r8",
+        "esp32-s3-wroom-1u-n8r8",
+        "esp32-s3-wroom-1u-n16r8",
+        "esp32-s3-mini-1-n8",
+        "esp32-s3-mini-1u-n8",
+        "esp32-s3fn8",
+        "esp32-s3-n8r8",
+        "esp32-s3-n16r8",
+        "esp32-s3-devkitc-1-v1.0"
+      ]
     }
   },
-  "Generic ESP32-S3 N32R8V": {
+  "ESP32-C3-DevKitM-1": {
     "v1.0.0": {
-      "latestFwVersion": "v2.4.0",
-      "manifestFile": "/firmware/generic_esp32s3_n32r8v/v1.0.0/manifest.json",
-      "description": "ESP32-S3 board with 32 MB octal flash and 8 MB PSRAM, e.g. ESP32-S3-DevKitC-1 v1.1 with an ESP32-S3-WROOM-2-N32R8V module.",
-      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT."
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32c3_devkitm_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-C3-DevKitM-1 or ESP32-C3-DevKitC-02 (RGB LED on GPIO 8). Connects through the board's USB-UART bridge.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-c3-devkitm-1",
+        "esp32-c3-devkitc-02",
+        "esp32-c3-devkitc-02u"
+      ]
+    }
+  },
+  "ESP32-C5-DevKitC-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32c5_devkitc_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-C5-DevKitC-1 (RGB LED on GPIO 27). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-c5-devkitc-1",
+        "esp32-c5-devkitc-1u",
+        "esp32-c5-devkitc-1-n8r4",
+        "esp32-c5-devkitc-1-n8r8"
+      ]
+    }
+  },
+  "ESP32-C61-DevKitC-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32c61_devkitc_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-C61-DevKitC-1 (RGB LED on GPIO 8). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-c61-devkitc-1",
+        "esp32-c61-devkitc-1-n8r2"
+      ]
+    }
+  },
+  "ESP32-C6-DevKitC-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32c6_devkitc_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-C6-DevKitC-1 or DevKitM-1 (RGB LED on GPIO 8). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-c6-devkitc-1",
+        "esp32-c6-devkitc-1-n8",
+        "esp32-c6-devkitm-1"
+      ]
+    }
+  },
+  "ESP32-H2-DevKitM-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32h2_devkitm_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-H2-DevKitM-1 (RGB LED on GPIO 8). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-h2-devkitm-1",
+        "esp32-h2-devkitm-1-n4"
+      ]
+    }
+  },
+  "ESP32-S2-DevKitC-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32s2_devkitc_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-S2-DevKitC-1, DevKitM-1 or Saola-1 (RGB LED on GPIO 18). Connect the USB port, not the UART one.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-s2-devkitc-1",
+        "esp32-s2-devkitc-1u",
+        "esp32-s2-devkitc-1-n8r2",
+        "esp32-s2-devkitc-1u-n8r2",
+        "esp32-s2-devkitc-1r",
+        "esp32-s2-devkitm-1",
+        "esp32-s2-devkitm-1u",
+        "esp32-s2-devkitm-1r",
+        "esp32-s2-saola-1",
+        "esp32-s2-saola-1r"
+      ]
+    }
+  },
+  "ESP32-S3-DevKitC-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32s3_devkitc_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-S3-DevKitC-1 v1.1 with an N8, N8R8 or N16R8 module (RGB LED on GPIO 38). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-s3-devkitc-1",
+        "esp32-s3-devkitc-1u",
+        "esp32-s3-devkitc-1-n8",
+        "esp32-s3-devkitc-1-n8r8",
+        "esp32-s3-devkitc-1-n16r8",
+        "esp32-s3-devkitc-1u-n8",
+        "esp32-s3-devkitc-1u-n8r8",
+        "esp32-s3-devkitc-1u-n16r8",
+        "esp32-s3-devkitc-1-v1.1"
+      ]
+    }
+  },
+  "ESP32-S3-DevKitC-1 OPI": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32s3_devkitc_1_opi/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-S3-DevKitC-1 v1.1 with a WROOM-2 N16R8V, N32R8V or N32R16V module (RGB LED on GPIO 38). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-s3-devkitc-1-n32r8v",
+        "esp32-s3-devkitc-1-n16r8v",
+        "esp32-s3-devkitc-1-n32r16v"
+      ]
+    }
+  },
+  "ESP32-S3-DevKitC-1 R2": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32s3_devkitc_1_quad/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-S3-DevKitC-1 v1.1 with an N8R2 module (RGB LED on GPIO 38). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-s3-devkitc-1-n8r2",
+        "esp32-s3-devkitc-1u-n8r2"
+      ]
+    }
+  },
+  "ESP32-S3-DevKitM-1": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/esp32s3_devkitm_1/v1.0.0/manifest.json",
+      "description": "Espressif ESP32-S3-DevKitM-1 (RGB LED on GPIO 48). Connect the USB port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT, press and release RESET (or plug in USB while holding BOOT), then release BOOT.",
+      "aliases": [
+        "esp32-s3-devkitm-1",
+        "esp32-s3-devkitm-1u"
+      ]
+    }
+  },
+  "Generic ESP32": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32/v1.0.0/manifest.json",
+      "description": "Any ESP32 module or board (WROOM-32, WROVER, PICO, DevKitC) with 4 MB flash or more, PSRAM optional. Connects through the board's USB-UART bridge.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 0 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32",
+        "esp32-wroom-32",
+        "esp32-wroom-32d",
+        "esp32-wroom-32u",
+        "esp32-wroom-32e",
+        "esp32-wroom-32ue",
+        "esp32-wrover",
+        "esp32-wrover-b",
+        "esp32-wrover-e",
+        "esp32-wrover-ie",
+        "esp32-solo-1",
+        "esp32-pico-d4",
+        "esp32-pico-v3",
+        "esp32-pico-v3-02",
+        "esp32-pico-mini-02",
+        "esp32-mini-1",
+        "esp32-devkitc",
+        "esp32-devkitc-v4",
+        "esp32-pico-kit",
+        "esp32-devkit-v1"
+      ]
+    }
+  },
+  "Generic ESP32-C2": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32c2/v1.0.0/manifest.json",
+      "description": "Any ESP32-C2 (ESP8684) module or board with 4 MB flash and a 26 MHz crystal, e.g. ESP8684-DevKitM-1. Connects through the board's USB-UART bridge.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 9 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-c2",
+        "esp8684",
+        "esp8684-wroom-02c",
+        "esp8684-wroom-02uc",
+        "esp8684-wroom-03",
+        "esp8684-wroom-05",
+        "esp8684-wroom-06c",
+        "esp8684-wroom-07",
+        "esp8684-mini-1",
+        "esp8684-mini-1u",
+        "esp8684-devkitm-1",
+        "esp8684-devkitc-02",
+        "esp32-c2-devkitm-1"
+      ]
+    }
+  },
+  "Generic ESP32-C3": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32c3/v1.0.0/manifest.json",
+      "description": "Any ESP32-C3 module or board with 4 MB flash or more.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 9 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-c3",
+        "esp32-c3-wroom-02",
+        "esp32-c3-wroom-02u",
+        "esp32-c3-mini-1",
+        "esp32-c3-mini-1u",
+        "esp32-c3fh4",
+        "esp32-c3-supermini"
+      ]
+    }
+  },
+  "Generic ESP32-C5": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32c5/v1.0.0/manifest.json",
+      "description": "Any ESP32-C5 module or board with 4 MB flash or more, PSRAM optional.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 28 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-c5",
+        "esp32-c5-wroom-1",
+        "esp32-c5-wroom-1u",
+        "esp32-c5-wroom-1-n4",
+        "esp32-c5-wroom-1-n8r4",
+        "esp32-c5-wroom-1-n8r8",
+        "esp32-c5-wroom-1-n16r4",
+        "esp32-c5-wroom-1-n16r8"
+      ]
+    }
+  },
+  "Generic ESP32-C6": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32c6/v1.0.0/manifest.json",
+      "description": "Any ESP32-C6 module or board with 4 MB flash or more.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 9 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-c6",
+        "esp32-c6-wroom-1",
+        "esp32-c6-wroom-1u",
+        "esp32-c6-mini-1",
+        "esp32-c6-mini-1u",
+        "esp32-c6fh4",
+        "esp32-c6fh8"
+      ]
+    }
+  },
+  "Generic ESP32-C61": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32c61/v1.0.0/manifest.json",
+      "description": "Any ESP32-C61 module or board with 4 MB flash or more, PSRAM optional.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 9 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-c61",
+        "esp32-c61-wroom-1",
+        "esp32-c61-wroom-1u",
+        "esp32-c61-wroom-1-n8r2",
+        "esp32-c61-mini-1",
+        "esp32-c61-mini-1u"
+      ]
+    }
+  },
+  "Generic ESP32-H2": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32h2/v1.0.0/manifest.json",
+      "description": "Any ESP32-H2 module or board with 4 MB flash (the chip has no Wi-Fi).",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 9 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-h2",
+        "esp32-h2-mini-1",
+        "esp32-h2-mini-1u",
+        "esp32-h2-wroom-02c",
+        "esp32-h2fh4"
+      ]
+    }
+  },
+  "Generic ESP32-P4": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32p4/v1.0.0/manifest.json",
+      "description": "Any ESP32-P4 board, e.g. ESP32-P4-Function-EV-Board. USB only (no Bluetooth); use the USB-Serial-JTAG port.",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 35 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-p4",
+        "esp32-p4-function-ev-board",
+        "esp32-p4-function-ev"
+      ]
+    }
+  },
+  "Generic ESP32-S2": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32s2/v1.0.0/manifest.json",
+      "description": "Any ESP32-S2 module or board with 4 MB flash or more, PSRAM optional. USB only (the chip has no Bluetooth).",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 0 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-s2",
+        "esp32-s2-wroom",
+        "esp32-s2-wroom-i",
+        "esp32-s2-wrover",
+        "esp32-s2-wrover-i",
+        "esp32-s2-solo",
+        "esp32-s2-solo-u",
+        "esp32-s2-solo-2",
+        "esp32-s2-solo-2u",
+        "esp32-s2-mini-1",
+        "esp32-s2-mini-1u",
+        "esp32-s2-mini-2",
+        "esp32-s2-mini-2u",
+        "esp32-s2fn4r2"
+      ]
+    }
+  },
+  "Generic ESP32-S3 OPI": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32s3_opi/v1.0.0/manifest.json",
+      "description": "ESP32-S3 module or board with octal flash and octal PSRAM (ESP32-S3-WROOM-2 N16R8V, N32R8V, N32R16V).",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 0 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-s3-wroom-2",
+        "esp32-s3-wroom-2-n16r8v",
+        "esp32-s3-wroom-2-n32r8v",
+        "esp32-s3-wroom-2-n32r16v",
+        "esp32-s3-n32r8v",
+        "esp32-s3-n16r8v",
+        "generic_esp32s3_n32r8v"
+      ]
+    }
+  },
+  "Generic ESP32-S3 R2": {
+    "v1.0.0": {
+      "latestFwVersion": "v2.5.3",
+      "manifestFile": "/firmware/generic_esp32s3_quad/v1.0.0/manifest.json",
+      "description": "ESP32-S3 module or board with 4 MB flash or more and quad PSRAM (N4R2, N8R2, N16R2).",
+      "bootHint": "If the port doesn't appear or the connection fails: hold BOOT (or connect GPIO 0 to GND), press and release RESET / EN (or plug in USB while holding it), then release.",
+      "aliases": [
+        "esp32-s3-wroom-1-n4r2",
+        "esp32-s3-wroom-1-n8r2",
+        "esp32-s3-wroom-1-n16r2",
+        "esp32-s3-wroom-1u-n4r2",
+        "esp32-s3-wroom-1u-n8r2",
+        "esp32-s3-wroom-1u-n16r2",
+        "esp32-s3-mini-1-n4r2",
+        "esp32-s3-mini-1u-n4r2",
+        "esp32-s3fh4r2",
+        "esp32-s3r2",
+        "esp32-s3-n8r2",
+        "esp32-s3-n16r2"
+      ]
     }
   }
 }

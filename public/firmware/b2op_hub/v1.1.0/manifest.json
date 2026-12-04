@@ -1,6 +1,6 @@
 {
   "name": "B2OP Hub",
-  "version": "2.4.0",
+  "version": "2.5.3",
   "builds": [
     {
       "chipFamily": "ESP32-S3",

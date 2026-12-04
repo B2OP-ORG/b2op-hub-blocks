@@ -18,6 +18,8 @@ export interface FirmwareEntry {
   prepare?: string;
   /** How to get into the bootloader when the port doesn't show up. */
   bootHint?: string;
+  /** Other names of the board (modules, devkits), from its board.json. */
+  aliases?: string[];
 }
 
 type RawEntry = Omit<FirmwareEntry, "board" | "revision">;

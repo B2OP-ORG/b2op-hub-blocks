@@ -53,7 +53,7 @@ describe("boardVersions JSON", () => {
 describe("hosted firmware catalog", () => {
   it("lists every board revision, generic boards included", async () => {
     const { FIRMWARE_CATALOG, firmwareBoards, firmwareFor, firmwareRevisions } = await import("../src/device/firmwareCatalog");
-    expect(firmwareBoards()).toEqual(expect.arrayContaining(["B2OP Hub", "Generic ESP32-S3", "Generic ESP32-S3 N32R8V"]));
+    expect(firmwareBoards()).toEqual(expect.arrayContaining(["B2OP Hub", "Generic ESP32-S3", "Generic ESP32-S3 OPI"]));
     expect(firmwareFor("Generic ESP32-S3", "v1.0.0")?.manifestFile).toBe("/firmware/generic_esp32s3/v1.0.0/manifest.json");
     expect(firmwareRevisions("B2OP Hub").map((e) => e.revision)).toContain("v1.1.0");
     expect(firmwareFor("Nope", "v1")).toBeUndefined();

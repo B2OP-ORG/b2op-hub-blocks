@@ -1,0 +1,31 @@
+{
+  "name": "Generic ESP32-S3 OPI",
+  "version": "2.5.3",
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "partition-table.bin",
+          "offset": 32768
+        },
+        {
+          "path": "micropython.bin",
+          "offset": 65536
+        },
+        {
+          "path": "vfs-0.bin",
+          "offset": 3145728
+        },
+        {
+          "path": "vfs-1.bin",
+          "offset": 4870144
+        }
+      ]
+    }
+  ]
+}

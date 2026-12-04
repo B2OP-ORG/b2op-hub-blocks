@@ -3,7 +3,7 @@
     "v1.1.0": {
       "latestFwVersion": "v2.4.0",
       "manifestFile": "/firmware/b2op_hub/v1.1.0/manifest.json",
-      "description": "B2OP Hub, hardware revision 1.1.",
+      "description": "The B2OP Hub (hardware revision v1.1.0).",
       "prepare": "Turn off the hub.",
       "bootHint": "If the port doesn't appear or the connection fails: disconnect, turn off the hub, hold the right button, then connect via USB again to enter bootloader mode."
     }

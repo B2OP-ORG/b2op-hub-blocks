@@ -1,0 +1,118 @@
+/* Firmware updater board list: search box over a category-grouped listbox. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.searchIcon {
+  position: absolute;
+  left: 8px;
+  color: var(--p-dim-text);
+  pointer-events: none;
+}
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 28px 6px 27px;
+  border-radius: 6px;
+  font-size: 13px;
+  border: 1px solid var(--p-border);
+  background: var(--p-input-bg);
+  color: var(--p-text);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.search::-webkit-search-cancel-button { display: none; }
+.search::placeholder { color: var(--p-dim-text); opacity: 0.8; }
+.search:hover { border-color: var(--p-accent); }
+.search:focus-visible {
+  outline: none;
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-accent) 35%, transparent);
+}
+.clear {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  padding: 3px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--p-dim-text);
+  cursor: pointer;
+}
+.clear:hover { color: var(--p-text); background: var(--p-hover-bg); }
+
+.list {
+  position: relative;
+  height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--p-border);
+  border-radius: 6px;
+  background: var(--p-input-bg);
+}
+.list:focus-visible {
+  outline: none;
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-accent) 35%, transparent);
+}
+
+.category {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-dim-text);
+  background: var(--p-panel-alt-bg);
+  border-bottom: 1px solid var(--p-border);
+}
+.category:not(:first-child) { border-top: 1px solid var(--p-border); }
+
+.row {
+  padding: 5px 10px 5px 12px;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+.row:hover { background: var(--p-hover-bg); }
+.selected,
+.selected:hover {
+  background: var(--p-active-bg);
+  border-left-color: var(--p-accent);
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.aliases {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--p-dim-text);
+  overflow-wrap: anywhere;
+}
+.more { font-style: italic; opacity: 0.85; }
+
+.mark {
+  background: color-mix(in srgb, var(--p-accent) 30%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+
+.empty {
+  padding: 18px 12px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--p-dim-text);
+}

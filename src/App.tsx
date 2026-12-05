@@ -25,6 +25,7 @@ import "./ui/remote/actions"; // registers the block toolbox "Create remote name
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
 import { checkForNewVersion } from "./ui/version/versionActions";
+import { ReadOnlyBanner } from "./ui/version/ReadOnlyBanner";
 
 const FirmwareUpdatePage = lazy(() => import("./ui/firmware/FirmwareUpdatePage").then((m) => ({ default: m.FirmwareUpdatePage })));
 
@@ -167,6 +168,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden", background: p.appBg, color: p.text, colorScheme: p.dark ? "dark" : "light" }}>
+        <ReadOnlyBanner />
         <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}>
           <SidebarSlot />
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", order: 1 }}>

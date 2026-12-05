@@ -23,6 +23,7 @@ import { Spinner } from "../components/Spinner";
 import { useDeviceAvailability } from "../hooks/useDeviceAvailability";
 import { showAlert } from "../dialog";
 import { usePalette } from "../theme";
+import { majorMinor, projectCompat } from "../../version/versions";
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -80,20 +81,23 @@ export function ProjectsTab() {
   const projectMenu = (e: React.MouseEvent, m: ProjectMeta) => {
     const src = m.source;
     const onDisk = isOnDisk(src);
+    // Saved by a newer editor: anything that rewrites it in this version's format is off.
+    const newer = !!m.version && projectCompat(m.version) === "newer";
+    const off = newer ? { disabled: true, hint: `needs ${majorMinor(m.version!)}` } : {};
     const workspaces = roots.filter((r) => r.kind === "workspace" && r.status === "ready" && !(src?.kind === "workspace" && src.rootId === r.id));
     openContextMenu(e, [
       { label: "Open", icon: <FolderOpen size={13} />, disabled: m.id === activeId, onSelect: () => openAndShow(m.id) },
-      { label: "Upload all", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(m.id, "all") },
-      { label: "Download as .zip", icon: <Download size={13} />, onSelect: () => downloadProjectZip(m.id) },
+      { label: "Upload all", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(m.id, "all"), ...off },
+      { label: "Download as .zip", icon: <Download size={13} />, onSelect: () => downloadProjectZip(m.id), ...off },
       "separator",
-      { label: "Rename…", icon: <Pencil size={13} />, onSelect: () => renameProjectFlow(m.id) },
-      { label: "Duplicate", icon: <Copy size={13} />, onSelect: () => void useApp.getState().duplicateProject(m.id) },
-      onDisk && { label: guest ? "Copy to guest session" : "Copy to this browser", icon: <Monitor size={13} />, onSelect: () => void copyToBrowserFlow(m.id) },
+      { label: "Rename…", icon: <Pencil size={13} />, onSelect: () => renameProjectFlow(m.id), ...off },
+      { label: "Duplicate", icon: <Copy size={13} />, onSelect: () => void useApp.getState().duplicateProject(m.id), ...off },
+      onDisk && { label: guest ? "Copy to guest session" : "Copy to this browser", icon: <Monitor size={13} />, onSelect: () => void copyToBrowserFlow(m.id), ...off },
       ...workspaces.flatMap((w) => [
-        { label: `Move to workspace ${w.name}`, icon: <ArrowRightToLine size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id) },
-        { label: `Copy to workspace ${w.name}`, icon: <FolderTree size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id, true) },
+        { label: `Move to workspace ${w.name}`, icon: <ArrowRightToLine size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id), ...off },
+        { label: `Copy to workspace ${w.name}`, icon: <FolderTree size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id, true), ...off },
       ]),
-      { label: "Save to a folder…", icon: <Save size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void saveToFolderFlow(m.id) },
+      { label: "Save to a folder…", icon: <Save size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void saveToFolderFlow(m.id), ...off },
       "separator",
       src?.kind === "folder"
         ? { label: "Remove from list", icon: <X size={13} />, onSelect: () => deleteProjectFlow(m.id) }
@@ -142,6 +146,9 @@ export function ProjectsTab() {
         <RowDetail>
           {op ? `${op.kind === "copy" ? "Copying" : "Moving"} to ${opTarget ?? "workspace"}…` : m.fileCount < 0 ? (m.source?.kind === "workspace" ? m.source.dir + "/" : "folder") : `${m.fileCount} file${m.fileCount === 1 ? "" : "s"}`}
           {!op && fmtDate(m.updatedAt) && <> · {fmtDate(m.updatedAt)}</>}
+          {!op && m.version && projectCompat(m.version) !== "same" && (
+            <span title={`Saved by editor version ${m.version}`}> · v{majorMinor(m.version)}</span>
+          )}
         </RowDetail>
       </ListRow>
     );

@@ -112,3 +112,36 @@ export function offeredUpdate(index: VersionIndex, current = APP_VERSION, skippe
 export function rememberCurrentIfUnset() {
   if (versioned() && !savedVersion()) storageSet(VERSION_KEY, APP_VERSION);
 }
+
+// ── Project versions ─────────────────────────────────────────────────────────
+// Each saved project records the editor version that saved it. Versions with
+// the same major.minor are compatible; a project from another major.minor is
+// only opened after asking (migrate / open in its version / cancel).
+
+/** "2.8" of "2.8.3-beta.1". */
+export function majorMinor(v: string): string {
+  const [maj = "0", min = "0"] = v.split("-")[0].split(".");
+  return `${parseInt(maj, 10) || 0}.${parseInt(min, 10) || 0}`;
+}
+
+export type ProjectCompat = "same" | "newer" | "older";
+
+/** How a project saved by `projectVersion` relates to editor `editor` (no version: saved before projects were versioned → same). */
+export function projectCompat(projectVersion: string | undefined, editor = APP_VERSION): ProjectCompat {
+  if (!projectVersion) return "same";
+  const c = compareVersions(majorMinor(projectVersion), majorMinor(editor));
+  return c > 0 ? "newer" : c < 0 ? "older" : "same";
+}
+
+/** Version to record when `editor` saves a compatible project: the higher of the two. */
+export function stampVersion(projectVersion: string | undefined, editor = APP_VERSION): string {
+  return projectVersion && projectCompat(projectVersion, editor) === "same" && compareVersions(projectVersion, editor) > 0
+    ? projectVersion : editor;
+}
+
+/** Highest deployed version that is compatible with `v` (same major.minor), or null. */
+export function nearestDeployed(index: VersionIndex, v: string): string | null {
+  const mm = majorMinor(v);
+  return index.versions.map((e) => e.version).filter((x) => majorMinor(x) === mm)
+    .sort((a, b) => compareVersions(b, a))[0] ?? null;
+}

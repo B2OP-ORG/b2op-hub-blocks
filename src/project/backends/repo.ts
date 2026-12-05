@@ -7,6 +7,7 @@ import { storeAssets } from "../assets";
 import type { MultiFileProject } from "../format";
 import { diskChanged, forgetDiskState, readProjectDir, writeProjectDir } from "./folder";
 import type { ProjectSource } from "./types";
+import { APP_VERSION, majorMinor, projectCompat, stampVersion } from "../../version/versions";
 
 // ── Disk roots (handles live here, not in the store) ─────────────────────────
 
@@ -105,10 +106,31 @@ async function drain(key: string, s: DiskSource): Promise<void> {
 }
 
 /**
+ * The project as this editor version writes it: a compatible one is stamped
+ * with this version (or its newer patch); an older one keeps its version (it was
+ * only copied / moved, not migrated). A newer one is never written: this
+ * version may have dropped what the newer one stored.
+ */
+export function versionedForSave(p: MultiFileProject): MultiFileProject {
+  const compat = projectCompat(p.version);
+  if (compat === "newer") {
+    throw new Error(`It was saved by editor version ${p.version}, newer than this one (${APP_VERSION}). Open it in ${majorMinor(p.version!)} to change it.`);
+  }
+  return compat === "same" ? { ...p, version: stampVersion(p.version) } : p;
+}
+
+/**
  * Save a project. This browser / guest: right away (false when storage is
  * full). Disk: queued; consecutive saves while a write runs collapse into one.
  */
-export function saveTo(p: MultiFileProject, s: ProjectSource): boolean {
+export function saveTo(project: MultiFileProject, s: ProjectSource): boolean {
+  let p: MultiFileProject;
+  try {
+    p = versionedForSave(project);
+  } catch (e) {
+    onSaveError(project.title, e as Error);
+    return false;
+  }
   switch (s.kind) {
     case "local": return saveProject(p);
     case "memory": memory.set(p.id, p); return true;
@@ -126,11 +148,12 @@ export function saveTo(p: MultiFileProject, s: ProjectSource): boolean {
 /** Save and wait until it's written; throws when it can't be (unlike saveTo, which reports errors later). */
 export async function saveNow(p: MultiFileProject, s: ProjectSource): Promise<void> {
   if (s.kind === "local" || s.kind === "memory") {
+    versionedForSave(p); // throws for a newer project
     if (!saveTo(p, s)) throw new Error("This browser's storage is full.");
     return;
   }
   await flushSaves();
-  await writeProjectDir(await dirOf(s), diskKey(s), p);
+  await writeProjectDir(await dirOf(s), diskKey(s), versionedForSave(p));
 }
 
 /** Whether a disk write of this project is queued or running. */

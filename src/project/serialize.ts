@@ -36,6 +36,8 @@ export interface Manifest {
   targets?: ProjectTarget[];
   /** path → the original an image file was made from (bytes in ORIGINALS_DIR/<hash>). */
   sources?: Record<string, ImageSource>;
+  /** Editor version that saved the project (MultiFileProject.version). */
+  editorVersion?: string;
 }
 
 // Copy into this realm's Uint8Array: fflate tells files from folders via `instanceof`.
@@ -62,6 +64,7 @@ export function manifestOf(p: MultiFileProject, opts: SerializeOptions = {}, sou
     folders: p.folders,
     ...(p.targets.length ? { targets: p.targets } : {}),
     ...(Object.keys(sources).length ? { sources } : {}),
+    ...(p.version ? { editorVersion: p.version } : {}),
   };
 }
 
@@ -187,8 +190,11 @@ export async function entriesToProject(
 
   const base = newMultiFileProject(typeof manifest?.title === "string" && manifest.title.trim() ? manifest.title : fallbackTitle);
   const first = out.find((f) => f.name === "main.py") ?? out[0];
+  const { version: _fresh, ...baseRest } = base;
   const project = normalizeProject({
-    ...base,
+    ...baseRest,
+    // No editorVersion: written before projects were versioned.
+    ...(typeof manifest?.editorVersion === "string" && manifest.editorVersion ? { version: manifest.editorVersion } : {}),
     ...(typeof manifest?.id === "string" && manifest.id ? { id: manifest.id } : {}),
     settings: { ...DEFAULT_SETTINGS, ...(manifest?.settings ?? {}) },
     files: out,

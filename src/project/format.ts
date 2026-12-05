@@ -1,4 +1,5 @@
 import { newId } from "../utils/id";
+import { APP_VERSION } from "../version/versions";
 
 export type ProjectType = "blocks" | "python";
 
@@ -154,9 +155,18 @@ export interface ProjectTarget {
   board?: string;
 }
 
+/** `format` of a saved project (the editor's name). */
+export const MFP_FORMAT = "b2op-hub";
+/** `format` of projects saved before they were versioned (their `version` was always "3.0.0"). */
+export const LEGACY_MFP_FORMAT = "b2op-hub-v3";
+
 export interface MultiFileProject {
-  format: "b2op-hub-v3";
-  version: "3.0.0";
+  format: typeof MFP_FORMAT;
+  /**
+   * Editor version that last saved the project (see projectCompat in
+   * version/versions.ts). Missing: saved before projects were versioned.
+   */
+  version?: string;
   id: string;
   title: string;
   createdAt: string;
@@ -276,8 +286,8 @@ export function newMultiFileProject(title = "Untitled", kind: FileMode = "blocks
   const main = newMainFile(kind);
   const now = new Date().toISOString();
   return {
-    format: "b2op-hub-v3",
-    version: "3.0.0",
+    format: MFP_FORMAT,
+    version: APP_VERSION,
     id: newId(),
     title,
     createdAt: now,
@@ -300,8 +310,9 @@ function normalizeTargets(raw: unknown): ProjectTarget[] {
 /** Fill defaults for projects stored by older versions (pre multi-project). */
 export function normalizeProject(raw: unknown): MultiFileProject | null {
   if (!raw || typeof raw !== "object") return null;
-  const p = raw as Partial<MultiFileProject>;
-  if (p.format !== "b2op-hub-v3" || !Array.isArray(p.files)) return null;
+  const p = raw as Omit<Partial<MultiFileProject>, "format"> & { format?: string };
+  const legacy = p.format === LEGACY_MFP_FORMAT;
+  if ((p.format !== MFP_FORMAT && !legacy) || !Array.isArray(p.files)) return null;
   const files = p.files.filter((f) => f && typeof f.id === "string" && typeof f.name === "string")
     .map((f) => ({ ...f, content: typeof f.content === "string" ? f.content : "" }))
     .map((f) => (f.asset && typeof f.asset.hash !== "string" ? { ...f, asset: undefined } : f));
@@ -311,8 +322,9 @@ export function normalizeProject(raw: unknown): MultiFileProject | null {
   if (activeFileId && !openFileIds.includes(activeFileId)) openFileIds.push(activeFileId);
   const now = new Date().toISOString();
   return {
-    format: "b2op-hub-v3",
-    version: "3.0.0",
+    format: MFP_FORMAT,
+    // A legacy project's "3.0.0" was the file format, not an editor version.
+    ...(!legacy && typeof p.version === "string" && p.version ? { version: p.version } : {}),
     id: typeof p.id === "string" ? p.id : newId(),
     title: typeof p.title === "string" && p.title.trim() ? p.title : "Untitled",
     createdAt: p.createdAt ?? now,

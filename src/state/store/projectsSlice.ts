@@ -10,6 +10,7 @@ import { sanitizeFilename } from "../../utils/sanitize";
 import { activate, projectHelpers, sourceIn, updateMeta } from "./helpers";
 import type { AppState } from "./types";
 import { newId } from "../../utils/id";
+import { APP_VERSION, majorMinor, projectCompat, stampVersion } from "../../version/versions";
 
 /** Where a new project goes: this browser, the guest session, or a new subfolder of a workspace. */
 export type NewProjectTarget = { kind: "local" } | { kind: "workspace"; rootId: string };
@@ -36,8 +37,12 @@ export interface ProjectsSlice {
   editorEpoch: number;
 
   createProject: (title: string, kind: FileMode, target?: NewProjectTarget) => Promise<string>;
-  /** Open another project (folder projects are read from disk). Resolves to whether it opened. */
-  switchProject: (id: string) => Promise<boolean>;
+  /**
+   * Open another project (folder projects are read from disk). Resolves to
+   * whether it opened; "cancelled" when it's from another editor version and
+   * the user didn't migrate it (see setProjectVersionGate).
+   */
+  switchProject: (id: string) => Promise<boolean | "cancelled">;
   renameProject: (id: string, title: string) => string | null;
   duplicateProject: (id: string) => Promise<void>;
   /** Remove a project (a workspace project's folder is deleted from disk). */
@@ -94,6 +99,26 @@ if (guest) saveTo(_initial, HOME);
 let lastSaved: MultiFileProject | null = null;
 /** Set by freezeStorage(): nothing is saved any more (the page is about to reload). */
 let frozen = false;
+
+/** What to do with a project saved by another major.minor editor version. */
+export type VersionGateResult = "migrate" | "cancel";
+let versionGate: (p: MultiFileProject) => Promise<VersionGateResult> = async () => "cancel";
+
+/**
+ * Ask the user about a project from another editor version before opening it
+ * (the UI may also switch the editor to the project's version and resolve "cancel").
+ * "migrate" is only honoured for projects older than this editor.
+ */
+export function setProjectVersionGate(fn: (p: MultiFileProject) => Promise<VersionGateResult>): void {
+  versionGate = fn;
+}
+
+/** Thrown when an action would rewrite a project saved by a newer editor version. */
+export class NewerProjectError extends Error {
+  constructor(title: string, version: string) {
+    super(`"${title}" was saved by editor version ${version}, newer than this one (${APP_VERSION}). Open it in ${majorMinor(version)} to change it.`);
+  }
+}
 
 export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> = (set, get) => {
   const { snapshot, mutateStored } = projectHelpers(set, get);
@@ -154,9 +179,11 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
 
     importProject: async (p, activateIt = true, target) => {
       const norm = normalizeProject(p) ?? newMultiFileProject();
+      if (norm.version && projectCompat(norm.version) === "newer") throw new NewerProjectError(norm.title, norm.version);
       const title = get().uniqueProjectTitle(norm.title);
       const src = await placeFor(target, title);
-      const mfp = { ...norm, id: newId(), title };
+      // An imported / copied older project becomes this version's (its source stays as it was).
+      const mfp = { ...norm, id: newId(), title, version: stampVersion(norm.version) };
       get().persist();
       saveTo(mfp, src);
       const projects = [...get().projects, metaOf(mfp, src)];
@@ -174,11 +201,17 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
       if (id === get().mfp.id) return true;
       if (!get().projects.some((m) => m.id === id)) return false;
       get().persist();
-      const target = await load(id);
+      let target = await load(id);
       if (!target) return false;
-      lastSaved = target;
+      const compat = projectCompat(target.version);
+      if (compat !== "same") {
+        if (compat === "newer" || (await versionGate(target)) !== "migrate") return "cancelled";
+        target = { ...target, version: APP_VERSION };
+      }
+      lastSaved = compat === "same" ? target : null;
       set(activate(target));
       set({ projects: updateMeta(get().projects, target) });
+      if (compat !== "same") get().persist(); // write the migrated project
       saveIndex();
       return true;
     },
@@ -188,6 +221,8 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
       if (!clean) return "Name cannot be empty.";
       const unique = get().uniqueProjectTitle(clean, id);
       if (unique !== clean) return `A project whose folder name matches "${clean}" already exists.`;
+      const meta = get().projects.find((m) => m.id === id);
+      if (meta?.version && projectCompat(meta.version) === "newer") return new NewerProjectError(meta.title, meta.version).message;
       if (id === get().mfp.id) {
         set((s) => ({ mfp: touch(s.mfp, { title: clean }) }));
         get().persist();
@@ -249,7 +284,13 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
 
     getProject: (id) => (id === get().mfp.id ? snapshot() : loadNow(id, get().sourceOf(id))),
 
-    loadAnyProject: async (id) => (id === get().mfp.id ? snapshot() : load(id)),
+    loadAnyProject: async (id) => {
+      if (id === get().mfp.id) return snapshot();
+      const p = await load(id);
+      // Copying / moving / uploading it would rewrite it in this version's format.
+      if (p?.version && projectCompat(p.version) === "newer") throw new NewerProjectError(p.title, p.version);
+      return p;
+    },
 
     addFilesToProject: (projectId, files, overwrite) => {
       const s = get();

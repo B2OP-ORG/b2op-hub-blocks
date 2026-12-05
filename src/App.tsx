@@ -11,7 +11,10 @@ import { setSaveErrorHandler } from "./project/backends/repo";
 import { TransferOverlay } from "./ui/workspace/TransferOverlay";
 import { useApp } from "./state/store";
 import { downloadProjectZip } from "./ui/actions";
-import { loadWorkspace, referencedAssetHashes } from "./project/storage";
+import { loadProject, loadWorkspace, metaOf, referencedAssetHashes, saveProject, type LoadedWorkspace } from "./project/storage";
+import { newMultiFileProject } from "./project/format";
+import { projectCompat } from "./version/versions";
+import { installProjectVersionGate } from "./ui/version/projectGate";
 import { gcAssets } from "./project/assets";
 import { useApplyPaletteVars, usePalette } from "./ui/theme";
 import { startRemoteSync } from "./remote/sync";
@@ -25,7 +28,6 @@ import "./ui/remote/actions"; // registers the block toolbox "Create remote name
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
 import { checkForNewVersion } from "./ui/version/versionActions";
-import { ReadOnlyBanner } from "./ui/version/ReadOnlyBanner";
 
 const FirmwareUpdatePage = lazy(() => import("./ui/firmware/FirmwareUpdatePage").then((m) => ({ default: m.FirmwareUpdatePage })));
 
@@ -48,11 +50,34 @@ setTimeout(() => {
   gcAssets(keep).catch(() => { /* IndexedDB unavailable */ });
 }, 5000);
 
+installProjectVersionGate();
+
+/**
+ * The last open project is from another editor version: start on the most
+ * recently changed project of this version (or a new one) and ask about it
+ * once the app is up.
+ */
+function compatibleStart(loaded: LoadedWorkspace): LoadedWorkspace {
+  if (projectCompat(loaded.active.version) === "same") return loaded;
+  const asked = loaded.active.id;
+  setTimeout(() => void useApp.getState().switchProject(asked), 0);
+  const byRecent = [...loaded.projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const m of byRecent) {
+    if (m.id === asked) continue;
+    const p = loadProject(m.id);
+    if (p && projectCompat(p.version) === "same") return { projects: loaded.projects, active: p };
+  }
+  const fresh = newMultiFileProject("My project");
+  saveProject(fresh);
+  return { projects: [...loaded.projects, metaOf(fresh)], active: fresh };
+}
+
 // Restore projects before the first render so nothing flashes the default project.
 // (A guest session starts with an empty in-memory project instead.)
 (() => {
   if (useApp.getState().guest) return;
-  const loaded = loadWorkspace();
+  const stored = loadWorkspace();
+  const loaded = stored && compatibleStart(stored);
   if (loaded) {
     const mfp = loaded.active;
     const ids = new Set(mfp.files.map((f) => f.id));
@@ -168,7 +193,6 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden", background: p.appBg, color: p.text, colorScheme: p.dark ? "dark" : "light" }}>
-        <ReadOnlyBanner />
         <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}>
           <SidebarSlot />
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", order: 1 }}>

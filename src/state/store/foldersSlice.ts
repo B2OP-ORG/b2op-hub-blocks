@@ -43,18 +43,18 @@ export const createFoldersSlice: StateCreator<AppState, [], [], FoldersSlice> = 
   /** Project metas of a root (reads manifests only, not whole projects). */
   const list = async (r: FolderRoot): Promise<ProjectMeta[]> => {
     const used = new Set(get().projects.filter((m) => !(isOnDisk(m.source) && m.source.rootId === r.id)).map((m) => m.id));
-    const meta = (src: Extract<ProjectSource, { rootId: string }>, manifestId: string | undefined, title: string, updatedAt: string): ProjectMeta => {
+    const meta = (src: Extract<ProjectSource, { rootId: string }>, manifestId: string | undefined, title: string, updatedAt: string, version?: unknown): ProjectMeta => {
       // A copied folder repeats the original's manifest id: fall back to a path-based one.
       const id = manifestId && !used.has(manifestId) ? manifestId : diskFallbackId(src);
       used.add(id);
-      return { id, title, updatedAt, fileCount: -1, source: src };
+      return { id, title, updatedAt, fileCount: -1, source: src, ...(typeof version === "string" && version ? { version } : {}) };
     };
     if (r.kind === "folder") {
       const m = await readManifest(r.handle);
-      return [meta({ kind: "folder", rootId: r.id }, m?.id, m?.title || r.name, new Date().toISOString())];
+      return [meta({ kind: "folder", rootId: r.id }, m?.id, m?.title || r.name, new Date().toISOString(), m?.editorVersion)];
     }
     return (await listWorkspace(r.handle)).map((e) =>
-      meta({ kind: "workspace", rootId: r.id, dir: e.dir }, e.manifest?.id, e.manifest?.title || e.dir, e.updatedAt));
+      meta({ kind: "workspace", rootId: r.id, dir: e.dir }, e.manifest?.id, e.manifest?.title || e.dir, e.updatedAt, e.manifest?.editorVersion));
   };
 
   const load = async (r: FolderRoot): Promise<void> => {

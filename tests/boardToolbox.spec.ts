@@ -73,7 +73,7 @@ describe("effective board of a file", () => {
   const hub = { ...B2OP_HUB_PROFILE };
   const s3 = { ...GENERIC_ESP32S3_PROFILE };
 
-  it("role board → project board → sole connected type → B2OP Hub", () => {
+  it("file board → project board → sole connected type → B2OP Hub", () => {
     const p = newMultiFileProject("P");
     expect(effectiveBoard(p, "main.py", []).source).toBe("default");
     expect(effectiveBoard(p, "main.py", []).modelName).toBe("B2OP Hub");
@@ -83,8 +83,8 @@ describe("effective board of a file", () => {
     p.settings = { ...p.settings, board: "Generic ESP32-S3" };
     expect(effectiveBoard(p, "main.py", [hub])).toMatchObject({ source: "project", modelName: "Generic ESP32-S3" });
 
-    p.targets = [{ id: "r", role: "Robot 1", entry: "main.py", board: "B2OP Hub" }];
-    expect(effectiveBoard(p, "main.py", [])).toMatchObject({ source: "role", role: "Robot 1", modelName: "B2OP Hub" });
+    p.settings = { ...p.settings, fileBoards: { "main.py": "B2OP Hub" } };
+    expect(effectiveBoard(p, "main.py", [])).toMatchObject({ source: "file", modelName: "B2OP Hub" });
     expect(effectiveBoard(p, "lib.py", []).source).toBe("project");
   });
 

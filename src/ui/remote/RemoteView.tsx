@@ -262,7 +262,7 @@ export function RemoteView({ file }: { file: ProjectFile }) {
       />
     ) : (
       <LayoutProperties layout={layout} fileName={file.name} conflicts={layout.widgets.filter(hasConflict).length}
-        onRolesChange={(roles) => commitEdit(file.id, serializeLayout({ ...layout, roles: roles.length ? roles : undefined }), selected)} />
+        onFilesChange={(files) => commitEdit(file.id, serializeLayout({ ...layout, files: files.length ? files : undefined }), selected)} />
     ),
     palette: (
       <PalettePanel ref={paletteRef}>

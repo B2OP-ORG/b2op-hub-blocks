@@ -26,8 +26,8 @@ import { modeSwitch } from "./modeSwitch";
 import { projects } from "./projects";
 import { props } from "./props";
 import { remote } from "./remote";
-import { roles } from "./roles";
-import { rolesDialog } from "./rolesDialog";
+import { hubs } from "./hubs";
+import { hubsDialog } from "./hubsDialog";
 import { run } from "./run";
 import { runs } from "./runs";
 import { scene } from "./scene";
@@ -64,8 +64,8 @@ export const en = {
   projects,
   props,
   remote,
-  roles,
-  rolesDialog,
+  hubs,
+  hubsDialog,
   run,
   runs,
   scene,

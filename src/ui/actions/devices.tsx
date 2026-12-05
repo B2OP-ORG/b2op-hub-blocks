@@ -11,8 +11,10 @@ import { runOnDevice, runProjectFile, uploadProject } from "../../run/deviceSync
 import { runnableKeys } from "../../run/runPlan";
 import { deviceLabel, useApp } from "../../state/store";
 import { openContextMenu, openMenuAt, type MenuItem } from "../components/menuStore";
-import { showAlert, showList, showPrompt } from "../dialog";
+import { showAlert, showPrompt } from "../dialog";
 import { t } from "../../i18n";
+import { hubFileMenu } from "./hubs";
+import { chipIdOfKey } from "../../project/hubBindings";
 
 /** Why a link kind can't be used now (null: it can). */
 export function linkUnavailable(kind: "ble" | "serial"): string | null {
@@ -84,27 +86,6 @@ export async function renameDeviceFlow(key: string): Promise<void> {
   }
 }
 
-/** Bind a device to one of the active project's roles. */
-export async function bindDeviceToRoleFlow(key: string): Promise<void> {
-  const st = useApp.getState();
-  const p = st.mfp;
-  if (p.targets.length === 0) {
-    await showAlert(t("devices.noRoles"), t("devices.noRolesBody", { project: p.title }));
-    return;
-  }
-  const bindings = st.bindingsFor(p.id);
-  const role = await showList(t("devices.roleOf", { device: deviceLabel(st, key), project: p.title }), [
-    ...p.targets.map((tg) => ({
-      value: tg.id, label: tg.role, detail: tg.entry + (bindings[tg.id] && bindings[tg.id] !== key ? t("devices.nowBound", { device: deviceLabel(st, bindings[tg.id]) }) : ""),
-      current: bindings[tg.id] === key,
-    })),
-    { value: "\u0000none", label: t("devices.noRole"), detail: t("devices.noRoleDetail") },
-  ]);
-  if (role === null) return;
-  for (const t of p.targets) if (bindings[t.id] === key) st.bindRole(p.id, t.id, null);
-  if (role !== "\u0000none") st.bindRole(p.id, role, key);
-}
-
 /** Device details (identity, firmware, protocol). */
 export async function showDeviceInfo(key: string): Promise<void> {
   const st = useApp.getState();
@@ -137,13 +118,15 @@ export function deviceMenu(e: React.MouseEvent, key: string): void {
   if (!d) return;
   const h = d.handle;
   const idle = !d.running && !d.busy && !d.transfer;
+  const chipId = chipIdOfKey(key);
+  const at = { clientX: e.clientX, clientY: e.clientY };
   openContextMenu(e, [
     h.program && { label: t("devices.runHere", { project: st.mfp.title }), icon: <Play size={13} />, disabled: !idle, onSelect: () => void runOnDevice(key) },
     h.program && { label: t("devices.runActiveFileHere"), icon: <Play size={13} />, disabled: !idle, onSelect: () => void runProjectFile(undefined, key) },
     h.program && { label: t("common.stop"), icon: <Square size={13} />, disabled: !d.running, onSelect: () => void stop(key) },
     h.files && { label: t("devices.uploadHere", { project: st.mfp.title }), icon: <Upload size={13} />, disabled: !idle, onSelect: () => void uploadProject(st.mfp.id, "changed", [key]) },
     "separator",
-    h.program && { label: t("devices.roleInProject"), icon: <Tag size={13} />, onSelect: () => void bindDeviceToRoleFlow(key) },
+    h.program && !!chipId && { label: t("devices.fileInProject"), icon: <Tag size={13} />, onSelect: () => hubFileMenu(at, chipId!) },
     { label: t("common.renameEllipsis"), icon: <Pencil size={13} />, disabled: !h.naming || d.busy, hint: h.naming ? undefined : t("devices.updateFirmwareHint"), onSelect: () => void renameDeviceFlow(key) },
     { label: t("devices.makeActive"), icon: <Plug size={13} />, disabled: st.activeDeviceKey === key, onSelect: () => st.setActiveDevice(key) },
     { label: t("devices.openInInspector"), icon: <Search size={13} />, onSelect: () => { st.setInspectorPin(key); st.openSidebarTab("inspector"); } },

@@ -1,6 +1,7 @@
 import { newId } from "../utils/id";
 import { APP_VERSION } from "../version/versions";
 import { t } from "../i18n";
+import { migrateRoles } from "./legacyRoles";
 
 export type ProjectType = "blocks" | "python";
 
@@ -15,9 +16,11 @@ export interface ProjectSettings {
   /**
    * Board the project is written for (HELLO board_name, e.g. "B2OP Hub"):
    * decides which blocks the toolbox offers. Unset: the connected board type
-   * when there is exactly one, else the B2OP Hub. Roles may override it.
+   * when there is exactly one, else the B2OP Hub. `fileBoards` may override it.
    */
   board?: string;
+  /** Per-file board override (project path → HELLO board_name), e.g. a file run by a different kind of hub. */
+  fileBoards?: Record<string, string>;
 }
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
@@ -142,18 +145,27 @@ export interface ProjectFile {
 }
 
 /**
- * A role in a multi-device project: "Robot 1 runs a.py". Saved with the
- * project; which physical device plays a role is a per-browser binding
- * (state/store/targetsSlice.ts).
+ * Which file a hub runs: "the hub with chip id 3C84… runs a.py". Saved with
+ * the project (and in its manifest on the hub, where the firmware looks itself
+ * up to run its file at boot / from the menu).
  */
-export interface ProjectTarget {
-  id: string;
-  /** Display name, e.g. "Robot 1". */
-  role: string;
-  /** Project path of the file the role runs. */
+export interface HubBinding {
+  /** Chip id the hub reports in HELLO (12 hex digits). */
+  chipId: string;
+  /** Project path of the file the hub runs. */
   entry: string;
-  /** Board this role runs on (HELLO board_name); unset = the project's board. */
-  board?: string;
+  /** The hub's friendly name when last seen (shown while it isn't connected; message target). */
+  name?: string;
+}
+
+/**
+ * A file of a role from before hub bindings (editor < 2.12) whose hub this
+ * browser didn't know: kept so the user can pick a hub for it.
+ */
+export interface UnassignedEntry {
+  /** The old role's name, e.g. "Robot 2". */
+  name: string;
+  entry: string;
 }
 
 /** `format` of a saved project (the editor's name). */
@@ -178,8 +190,10 @@ export interface MultiFileProject {
   folders: string[];
   openFileIds: string[];
   activeFileId: string;
-  /** Roles (multi-device projects). Empty: Run starts main.py on the active device. */
-  targets: ProjectTarget[];
+  /** Which hub runs which file. Empty: Run starts main.py on the active device. */
+  hubs: HubBinding[];
+  /** Files of old roles still waiting for a hub (see UnassignedEntry). */
+  unassigned?: UnassignedEntry[];
 }
 
 export const BLOCKS_HEADER_PREFIX = "# __blocks__: ";
@@ -298,14 +312,21 @@ export function newMultiFileProject(title: string = t("projects.untitled"), kind
     folders: [],
     openFileIds: [main.id],
     activeFileId: main.id,
-    targets: [],
+    hubs: [],
   };
 }
 
-function normalizeTargets(raw: unknown): ProjectTarget[] {
+function normalizeHubs(raw: unknown): HubBinding[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((t): t is ProjectTarget =>
-    !!t && typeof t === "object" && typeof t.id === "string" && typeof t.role === "string" && typeof t.entry === "string");
+  const seen = new Set<string>();
+  return raw.filter((h): h is HubBinding =>
+    !!h && typeof h === "object" && typeof h.chipId === "string" && !!h.chipId && typeof h.entry === "string" && !seen.has(h.chipId) && !!seen.add(h.chipId))
+    .map((h) => ({ chipId: h.chipId, entry: h.entry, ...(typeof h.name === "string" && h.name ? { name: h.name } : {}) }));
+}
+
+function normalizeUnassigned(raw: unknown): UnassignedEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((u): u is UnassignedEntry => !!u && typeof u === "object" && typeof u.name === "string" && typeof u.entry === "string");
 }
 
 /** Fill defaults for projects stored by older versions (pre multi-project). */
@@ -322,20 +343,35 @@ export function normalizeProject(raw: unknown): MultiFileProject | null {
   const activeFileId = p.activeFileId && ids.has(p.activeFileId) ? p.activeFileId : (openFileIds[0] ?? files[0]?.id ?? "");
   if (activeFileId && !openFileIds.includes(activeFileId)) openFileIds.push(activeFileId);
   const now = new Date().toISOString();
+  const id = typeof p.id === "string" ? p.id : newId();
+  const settings = { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) };
+  let hubs = normalizeHubs(p.hubs);
+  let unassigned = normalizeUnassigned(p.unassigned);
+  let outFiles: ProjectFile[] = files;
+  // Before 2.12: roles ("targets") with per-browser role → hub bindings.
+  const oldRoles = (p as { targets?: unknown }).targets;
+  if (Array.isArray(oldRoles) && oldRoles.length) {
+    const m = migrateRoles(id, oldRoles, files);
+    hubs = [...hubs, ...m.hubs.filter((h) => !hubs.some((x) => x.chipId === h.chipId))];
+    unassigned = [...unassigned, ...m.unassigned];
+    if (Object.keys(m.fileBoards).length) settings.fileBoards = { ...m.fileBoards, ...settings.fileBoards };
+    outFiles = m.files;
+  }
   return {
     format: MFP_FORMAT,
     // A legacy project's "3.0.0" was the file format, not an editor version.
     ...(!legacy && typeof p.version === "string" && p.version ? { version: p.version } : {}),
-    id: typeof p.id === "string" ? p.id : newId(),
+    id,
     title: typeof p.title === "string" && p.title.trim() ? p.title : t("projects.untitled"),
     createdAt: p.createdAt ?? now,
     updatedAt: p.updatedAt ?? p.createdAt ?? now,
-    settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
-    files,
+    settings,
+    files: outFiles,
     // ".b2op-originals" (editor data on disk) got in as a folder before: never a project folder.
     folders: Array.isArray(p.folders) ? p.folders.filter((x) => typeof x === "string" && !/^\.b2op-originals(\/|$)/.test(x)) : [],
     openFileIds,
     activeFileId,
-    targets: normalizeTargets(p.targets),
+    hubs,
+    ...(unassigned.length ? { unassigned } : {}),
   };
 }

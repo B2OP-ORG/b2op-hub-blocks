@@ -83,7 +83,7 @@ export interface ProjectsSlice {
   freezeStorage: () => void;
   /**
    * Move a project into a workspace folder (it keeps its id, so upload records
-   * and role bindings follow), or copy it there (`copy`: new id). Moving writes
+   * follow), or copy it there (`copy`: new id). Moving writes
    * the new folder first, then removes the original; a project folder opened on
    * its own is only taken off the list (its files stay). Resolves to the id in
    * the workspace, or null when nothing was done.

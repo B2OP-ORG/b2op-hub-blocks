@@ -1,0 +1,22 @@
+// Run ▾ → Hubs & board dialog.
+export const hubsDialog = {
+  title: "Hubs & board",
+  heading: "Hubs & board of “{{project}}”",
+  board: "Board",
+  projectBoard: "Project board",
+  boardAuto: "Automatic (the connected board type, else B2OP Hub)",
+  unknownBoard: "{{board}} (unknown here)",
+  boardNote: "The block toolbox shows only the blocks this board can run.",
+  colHub: "Hub",
+  colRuns: "Runs",
+  colStatus: "Status",
+  hubsNote: "Each hub runs one file of the project. Run starts them all at once; a hub also runs its file on its own at boot (no screen) or from its menu. Every project file is uploaded to each hub.",
+  hubsNoteEmpty: "No hub is bound yet: Run starts main.py on the active hub. Bind connected hubs here or in the Devices tab.",
+  connected: "connected",
+  notConnected: "not connected",
+  notInProject: "(not in this project)",
+  removeHub: "Remove {{hub}} from the project",
+  fileBoards: "Board per file",
+  fileBoardsNote: "A file run by another kind of hub can offer that board's blocks.",
+  fileBoardAria: "Board of {{file}}",
+} as const;

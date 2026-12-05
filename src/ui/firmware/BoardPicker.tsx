@@ -88,7 +88,7 @@ export function BoardPicker({ value, onChange }: Props) {
         ref={listRef}
         className={styles.list}
         role="listbox"
-        aria-label={tr("rolesDialog.board")}
+        aria-label={tr("hubsDialog.board")}
         tabIndex={0}
         onKeyDown={onKeyDown}
       >

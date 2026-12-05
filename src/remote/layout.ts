@@ -65,15 +65,15 @@ export interface RemoteLayout {
   version: number;
   widgets: Widget[];
   /**
-   * Project roles (ProjectTarget ids) whose devices get this controller.
-   * Missing / empty: every device that runs the project.
+   * Project files (entry paths): hubs running one of them get this controller.
+   * Missing / empty: every hub that runs the project.
    */
-  roles?: string[];
+  files?: string[];
 }
 
-/** Whether a layout applies to a device playing `deviceRoles` (none: the device has no role). */
-export function layoutAppliesTo(l: Pick<RemoteLayout, "roles">, deviceRoles: readonly string[]): boolean {
-  return !l.roles?.length || l.roles.some((r) => deviceRoles.includes(r));
+/** Whether a layout applies to a hub running `entry` (unknown: only layouts for every hub). */
+export function layoutAppliesTo(l: Pick<RemoteLayout, "files">, entry: string | undefined): boolean {
+  return !l.files?.length || (!!entry && l.files.includes(entry));
 }
 
 export const CONTROL_KINDS: ControlKind[] = ["slider", "switch", "button", "joystick", "text_input"];
@@ -125,8 +125,8 @@ export function parseLayout(content: string): RemoteLayout {
   const widgets = r.widgets.filter((w): w is Widget =>
     !!w && typeof w === "object" && typeof w.kind === "string" && w.kind in KIND_LABEL && typeof w.name === "string",
   ).map((w) => ({ ...defaultsFor(w.kind), ...w, uid: typeof w.uid === "string" && w.uid ? w.uid : newUid() }));
-  const roles = Array.isArray(r.roles) ? r.roles.filter((x): x is string => typeof x === "string") : [];
-  return { format: LAYOUT_FORMAT, version: LAYOUT_VERSION, widgets, ...(roles.length ? { roles } : {}) };
+  const files = Array.isArray(r.files) ? r.files.filter((x): x is string => typeof x === "string") : [];
+  return { format: LAYOUT_FORMAT, version: LAYOUT_VERSION, widgets, ...(files.length ? { files } : {}) };
 }
 
 /** Parse, or null when the content is broken. */

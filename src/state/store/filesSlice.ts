@@ -1,7 +1,8 @@
 import type { StateCreator } from "zustand";
-import { fileToProject, newBlocksProject, withBlocksHeader, type AssetRef, type FileMode, type ProjectFile, type ProjectSettings, type ProjectTarget } from "../../project/format";
+import { fileToProject, newBlocksProject, withBlocksHeader, type AssetRef, type FileMode, type ProjectFile, type HubBinding, type ProjectSettings, type UnassignedEntry } from "../../project/format";
 import { deriveProject, mergeFiles, pathTaken, touch, withFolders } from "../../project/ops";
 import { isWithin, normalizeRelPath, relJoin, uniqueName } from "../../project/paths";
+import { retargetEntries, withBinding } from "../../project/hubBindings";
 import { projectHelpers, reorder } from "./helpers";
 import type { AppState } from "./types";
 import { newId } from "../../utils/id";
@@ -32,20 +33,10 @@ export interface FilesSlice {
   // ── Blocks content update (workspace + generated python together) ────────
   setBlocksContent: (workspace: unknown, python: string) => void;
   updateSettings: (patch: Partial<ProjectSettings>) => void;
-  /** Replace the active project's roles. */
-  setTargets: (targets: ProjectTarget[]) => void;
-}
-
-/** Roles follow their entry file when it is renamed / moved. */
-function retarget(targets: ProjectTarget[], move: (path: string) => string): ProjectTarget[] {
-  let changed = false;
-  const out = targets.map((t) => {
-    const entry = move(t.entry);
-    if (entry === t.entry) return t;
-    changed = true;
-    return { ...t, entry };
-  });
-  return changed ? out : targets;
+  /** Bind a hub (chip id) of the active project to a file, or unbind it (`entry` null). `name`: its friendly name now. */
+  bindHub: (chipId: string, entry: string | null, name?: string) => void;
+  /** Replace the active project's hub bindings (and files of old roles waiting for a hub). */
+  setHubs: (hubs: HubBinding[], unassigned?: UnassignedEntry[]) => void;
 }
 
 export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set, get) => {
@@ -100,8 +91,8 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
       if (path === file.name) return null;
       if (pathTaken(s.mfp, path, id)) return t("files.exists", { path });
       const files = s.mfp.files.map((f) => (f.id === id ? { ...f, name: path } : f));
-      const targets = retarget(s.mfp.targets, (e) => (e === file.name ? path : e));
-      setActiveFiles(touch(s.mfp, { files, folders: withFolders(s.mfp.folders, [path]), targets }));
+      const moved = retargetEntries(s.mfp, files, (e) => (e === file.name ? path : e));
+      setActiveFiles(touch(s.mfp, { ...moved, folders: withFolders(s.mfp.folders, [path]) }));
       return null;
     },
 
@@ -158,7 +149,7 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
       const move = (p: string) => (isWithin(p, oldPath) ? to + p.slice(oldPath.length) : p);
       const files = s.mfp.files.map((f) => ({ ...f, name: move(f.name) }));
       const folders = withFolders([...s.mfp.folders.map(move), to], files.map((f) => f.name));
-      setActiveFiles(touch(s.mfp, { files, folders, targets: retarget(s.mfp.targets, move) }));
+      setActiveFiles(touch(s.mfp, { ...retargetEntries(s.mfp, files, move), folders }));
       return null;
     },
 
@@ -197,9 +188,15 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
       setActiveFiles(touch(s.mfp, { settings: { ...s.mfp.settings, ...patch } }));
     },
 
-    setTargets: (targets) => {
+    bindHub: (chipId, entry, name) => {
       const s = get();
-      setActiveFiles(touch(s.mfp, { targets }));
+      const hubs = withBinding(s.mfp.hubs, chipId, entry, name);
+      if (hubs !== s.mfp.hubs) setActiveFiles(touch(s.mfp, { hubs }));
+    },
+
+    setHubs: (hubs, unassigned) => {
+      const s = get();
+      setActiveFiles(touch(s.mfp, { hubs, ...(unassigned ? { unassigned: unassigned.length ? unassigned : undefined } : {}) }));
     },
   };
 };

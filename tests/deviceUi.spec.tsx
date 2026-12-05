@@ -7,7 +7,7 @@ import { DevicesTab } from "../src/ui/sidebar/DevicesTab";
 import { InspectorTab } from "../src/ui/sidebar/InspectorTab";
 import { RunToolbar } from "../src/ui/workspace/RunToolbar";
 import { TabBar } from "../src/ui/workspace/TabBar";
-import { RolesDialog } from "../src/ui/run/RolesDialog";
+import { HubsDialog } from "../src/ui/run/HubsDialog";
 import { TransferOverlay } from "../src/ui/workspace/TransferOverlay";
 import { ConsoleHeaderActions, ReplPanel } from "../src/ui/console/ReplPanel";
 import { ExplorerTab } from "../src/ui/sidebar/ExplorerTab";
@@ -71,25 +71,31 @@ describe("device UI", () => {
     expect(select.value).toBe(a);
   });
 
-  it("tab bar, run toolbar, roles dialog, console and transfer overlay render with several hubs", async () => {
+  it("tab bar, run toolbar, hubs dialog, devices tab, console and transfer overlay render with several hubs", async () => {
     const a = await hub("Rex", "00000000000A");
     await hub("Bolt", "00000000000B");
     const st = useApp.getState();
-    st.setTargets([{ id: "r1", role: "Robot 1", entry: "main.py" }]);
-    st.bindRole(st.mfp.id, "r1", a);
+    st.bindHub("00000000000A", "main.py", "Rex");
+    st.bindHub("0000000000FF", "main.py", "Away");
+    st.setHubs(useApp.getState().mfp.hubs, [{ name: "Robot 2", entry: "b.py" }]);
     st.appendConsole("out", "hello from rex\n", a);
     render(<>
       <TabBar />
       <RunToolbar />
-      <RolesDialog onClose={() => {}} />
+      <HubsDialog onClose={() => {}} />
+      <DevicesTab />
       <ConsoleHeaderActions />
       <ReplPanel />
       <TransferOverlay />
       <ExplorerTab />
       <ProjectsTab />
     </>);
-    expect(screen.getAllByText("1 role").length).toBeGreaterThan(0);
-    expect(screen.getByDisplayValue("Robot 1")).toBeTruthy();
+    expect(screen.getAllByText("1 hub").length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText("File Rex runs").length).toBe(2); // Devices tab chip + dialog select
+    expect(screen.getByText("main.py · not bound")).toBeTruthy(); // Bolt
+    expect(screen.getByText("This project's other hubs")).toBeTruthy();
+    expect(screen.getAllByText("Away").length).toBeGreaterThan(0);
+    expect(screen.getByText("was role “Robot 2”")).toBeTruthy();
     expect(screen.getAllByText("[Rex]").length).toBeGreaterThan(0);
     expect(screen.getByText("hello from rex")).toBeTruthy();
     act(() => useApp.getState().setTransfer(a, { label: "Uploading main.py…", sent: 10, total: 100, startedAt: Date.now() }));

@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { pyrightAssets } from './scripts/vite-pyright.ts'
 
@@ -40,9 +40,33 @@ function examplesList(): Plugin {
   }
 }
 
+const APP_VERSION: string = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')).version
+
+/**
+ * Emits `version.json` ({ version }) and `loader.html` (deploy/loader.html) into
+ * the build. deploy/receive.sh reads the version to install the build under
+ * v/<version>/ next to the older ones, and installs the latest version's loader
+ * as the site's root index.html.
+ */
+function versionFile(): Plugin {
+  return {
+    name: 'version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: APP_VERSION }) + '\n' })
+      this.emitFile({ type: 'asset', fileName: 'loader.html', source: readFileSync(path.resolve(__dirname, 'deploy/loader.html'), 'utf8') })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), examplesList(), pyrightAssets(__dirname)],
+  // Relative: each build is served from its own v/<version>/ folder (deploy/receive.sh).
+  base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+  },
+  plugins: [react(), examplesList(), pyrightAssets(__dirname), versionFile()],
   worker: {
     format: 'es',
   },

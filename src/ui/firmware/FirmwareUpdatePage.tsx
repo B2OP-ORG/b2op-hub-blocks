@@ -31,7 +31,8 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
   const dark = useApp((s) => s.editorSettings.darkMode);
   const [selected, setSelected] = useState<FirmwareEntry | undefined>(() => initialEntry(boardName, boardVersion));
   const entry = selected ? firmwareFor(selected.board, selected.revision) : undefined;
-  const manifestUrl = entry?.manifestFile ?? null;
+  // Catalog paths are site-absolute ("/firmware/…"); resolve them against this build's base.
+  const manifestUrl = entry ? `${import.meta.env.BASE_URL}${entry.manifestFile.replace(/^\//, "")}` : null;
   const revisions = entry ? firmwareRevisions(entry.board) : [];
   /** Opened for a device whose exact board revision has no hosted firmware. */
   const unknownDevice = !!boardName && !firmwareFor(boardName, boardVersion);

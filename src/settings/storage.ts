@@ -1,4 +1,5 @@
 import { DEFAULT_EDITOR_SETTINGS, mergeEditorSettings, type EditorSettings } from "./editorSettings";
+import { storageReadOnly } from "../project/dataVersion";
 
 // Per-browser UI state and global settings (localStorage).
 
@@ -106,6 +107,8 @@ export function loadEditorSettings(): EditorSettings {
 }
 
 export function saveEditorSettings(settings: EditorSettings): void {
+  // Settings stored by a newer editor version are left as they are (kept in memory for this tab).
+  if (storageReadOnly()) return;
   try {
     localStorage.setItem(KEY_EDITOR_SETTINGS, JSON.stringify(settings));
   } catch {

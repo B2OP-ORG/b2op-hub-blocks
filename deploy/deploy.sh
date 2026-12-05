@@ -5,6 +5,11 @@
 # Builds the Vite app, packages the dist/, then rsync + ssh to a
 # server identified by an alias in ~/.ssh/config.
 #
+# Deploys are versioned: receive.sh installs the build under
+# REMOTE_DIR/v/<package.json version>/ and keeps every older version
+# (redeploying the same version replaces it). Bump package.json's
+# version for each release, or the deploy overwrites the current one.
+#
 # Usage:
 #   deploy/deploy.sh [SERVER_ALIAS] [REMOTE_DIR]
 #
@@ -53,7 +58,9 @@ else
     [ -f "$DIST_DIR/index.html" ] || die "no prebuilt html in $DIST_DIR"
 fi
 
-log "packaging $DIST_DIR"
+VERSION="$(node -p "require('$REPO_ROOT/package.json').version" 2>/dev/null || true)"
+[ -f "$DIST_DIR/version.json" ] || die "$DIST_DIR/version.json missing (old build? rebuild with BLOCKS_BUILD=1)"
+log "packaging $DIST_DIR (version ${VERSION:-?})"
 tar -C "$DIST_DIR" -czf "$TARBALL" .
 
 COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo manual)"

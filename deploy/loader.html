@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  Root index.html of a versioned deploy (installed by deploy/receive.sh).
+  Opens the version saved in localStorage, else the latest from versions.json,
+  and saves it. Keep KEY in sync with VERSION_KEY in src/version/versions.ts.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<title>Code</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #eaf4f7; color: #0b3b48; }
+  @media (prefers-color-scheme: dark) { body { background: #06090b; color: #dff5fb; } a { color: #67e8f9; } }
+  #msg { padding: 24px; }
+</style>
+<script>
+(function () {
+  var KEY = "b2op.version";
+
+  function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function go(v) { location.replace("v/" + encodeURIComponent(v) + "/" + location.search + location.hash); }
+  function fail(text) {
+    var show = function () { document.getElementById("msg").textContent = text; };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show); else show();
+  }
+
+  fetch("versions.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (index) {
+      var saved = get();
+      var known = false;
+      for (var i = 0; i < index.versions.length; i++) if (index.versions[i].version === saved) known = true;
+      var v = known ? saved : index.latest;
+      if (!v) throw new Error("no versions");
+      if (v !== saved) set(v);
+      go(v);
+    })
+    .catch(function (e) {
+      // Index unreachable: fall back to the saved version, if any.
+      var saved = get();
+      if (saved) go(saved);
+      else fail("Couldn't load the editor's version list (" + e.message + "). Reload to try again.");
+    });
+})();
+</script>
+</head>
+<body>
+<div id="msg"></div>
+<noscript>The editor needs JavaScript.</noscript>
+</body>
+</html>

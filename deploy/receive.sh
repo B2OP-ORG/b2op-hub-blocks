@@ -8,11 +8,21 @@
 #   ./receive.sh --tarball /path/blocks-html.tar.gz \
 #                --dest    /var/www/code \
 #                --commit  <sha> \
-#                --ref     <ref>
+#                --ref     <ref> \
+#                [--version <x.y.z>]   (default: version.json in the tarball)
 #
-# Unpacks into <dest>.new, atomically swaps into <dest>, writes
-# <dest>/RELEASE metadata. Nothing outside <dest> or its parent is
-# touched.
+# Every version is kept. Layout of <dest>:
+#
+#   index.html      loader (deploy/loader.html, shipped in the build as
+#                   loader.html): opens the version saved in localStorage
+#                   ("b2op.version"), else the latest, and saves it
+#   versions.json   { "latest": "x.y.z", "versions": [{ "version", "date" }] }
+#   favicon.svg     copied from the latest version
+#   v/<version>/    one build each, with a RELEASE file
+#
+# Redeploying an existing version replaces just that version's folder
+# (atomic swap). A flat pre-versioning install in <dest> is removed on
+# the first versioned deploy. Nothing outside <dest> is touched.
 
 set -euo pipefail
 
@@ -20,6 +30,7 @@ TARBALL=""
 DEST=""
 COMMIT=""
 REF=""
+VERSION=""
 
 log() { printf '[receive] %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
@@ -30,8 +41,9 @@ while [ $# -gt 0 ]; do
         --dest)    DEST="${2:?}";    shift 2 ;;
         --commit)  COMMIT="${2:-}";  shift 2 ;;
         --ref)     REF="${2:-}";     shift 2 ;;
+        --version) VERSION="${2:-}"; shift 2 ;;
         -h|--help)
-            sed -n '2,17p' "$0"
+            sed -n '2,26p' "$0"
             exit 0
             ;;
         *) die "unknown argument: $1" ;;
@@ -48,33 +60,101 @@ case "$DEST" in
         ;;
 esac
 
+VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-NEW="${DEST}.new"
-OLD="${DEST}.old"
+VDIR="$DEST/v"
+INCOMING="$VDIR/.incoming-$$"
 
-mkdir -p -- "$(dirname -- "$DEST")"
+mkdir -p -- "$VDIR"
+rm -rf -- "$INCOMING"
+trap 'rm -rf -- "$INCOMING"' EXIT
 
-rm -rf -- "$NEW" "$OLD"
+log "unpacking into $INCOMING"
+mkdir -p -- "$INCOMING"
+tar -xzf "$TARBALL" -C "$INCOMING"
 
-log "unpacking into $NEW"
-mkdir -p -- "$NEW"
-tar -xzf "$TARBALL" -C "$NEW"
+[ -f "$INCOMING/index.html" ] || die "unpacked tree has no index.html"
 
-[ -f "$NEW/index.html" ] || die "unpacked tree has no index.html"
+if [ -z "$VERSION" ]; then
+    [ -f "$INCOMING/version.json" ] || die "no version.json in the build and no --version given"
+    VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$INCOMING/version.json" | head -n1)"
+fi
+printf '%s' "$VERSION" | grep -qE "$VERSION_RE" || die "bad version: '$VERSION'"
 
-cat > "$NEW/RELEASE" <<EOF
+cat > "$INCOMING/RELEASE" <<EOF
+version:   $VERSION
 timestamp: $STAMP
 commit:    $COMMIT
 ref:       $REF
 EOF
 
-log "swapping $DEST -> new tree"
-if [ -e "$DEST" ]; then
-    mv -Tf -- "$DEST" "$OLD"
+TARGET="$VDIR/$VERSION"
+OLD="$VDIR/.old-$VERSION"
+if [ -e "$TARGET" ]; then
+    log "replacing existing version $VERSION"
+    rm -rf -- "$OLD"
+    mv -Tf -- "$TARGET" "$OLD"
+else
+    log "installing new version $VERSION"
 fi
-mv -Tf -- "$NEW" "$DEST"
+mv -Tf -- "$INCOMING" "$TARGET"
 rm -rf -- "$OLD"
+
+# Flat install from before versioning (its RELEASE sits in <dest>): drop it,
+# keeping only v/ (the loader and index are rewritten below).
+if [ -f "$DEST/RELEASE" ]; then
+    log "removing pre-versioning install from $DEST"
+    find "$DEST" -mindepth 1 -maxdepth 1 ! -name v -exec rm -rf -- {} +
+fi
+
+# ── versions.json ────────────────────────────────────────────────────────────
+
+VERSIONS="$(
+    for d in "$VDIR"/*/; do
+        v="$(basename -- "$d")"
+        [ -f "$d/index.html" ] || continue
+        printf '%s' "$v" | grep -qE "$VERSION_RE" || continue
+        printf '%s\n' "$v"
+    done | sort -rV
+)"
+[ -n "$VERSIONS" ] || die "no versions installed in $VDIR"
+
+# Latest = highest release; a pre-release only when there is no release.
+LATEST="$(printf '%s\n' "$VERSIONS" | grep -v -- '-' | head -n1 || true)"
+[ -n "$LATEST" ] || LATEST="$(printf '%s\n' "$VERSIONS" | head -n1)"
+
+ENTRIES=""
+while IFS= read -r v; do
+    date="$(sed -n 's/^timestamp:[[:space:]]*//p' "$VDIR/$v/RELEASE" 2>/dev/null | head -n1 || true)"
+    entry="{\"version\":\"$v\""
+    [ -n "$date" ] && entry="$entry,\"date\":\"$date\""
+    entry="$entry}"
+    ENTRIES="${ENTRIES:+$ENTRIES,}$entry"
+done <<< "$VERSIONS"
+INDEX_JSON="{\"latest\":\"$LATEST\",\"versions\":[$ENTRIES]}"
+
+printf '%s\n' "$INDEX_JSON" > "$DEST/.versions.json.tmp"
+mv -f -- "$DEST/.versions.json.tmp" "$DEST/versions.json"
+
+if [ -f "$VDIR/$LATEST/favicon.svg" ]; then
+    cp -f -- "$VDIR/$LATEST/favicon.svg" "$DEST/.favicon.svg.tmp"
+    mv -f -- "$DEST/.favicon.svg.tmp" "$DEST/favicon.svg"
+fi
+
+# ── Loader (root index.html) ─────────────────────────────────────────────────
+# deploy/loader.html, shipped in each build as loader.html; the latest
+# version's copy wins (deploying an older version keeps the newer loader).
+
+LOADER="$VDIR/$LATEST/loader.html"
+[ -f "$LOADER" ] || LOADER="$TARGET/loader.html"
+if [ -f "$LOADER" ]; then
+    cp -f -- "$LOADER" "$DEST/.index.html.tmp"
+    mv -f -- "$DEST/.index.html.tmp" "$DEST/index.html"
+else
+    log "warning: no loader.html in $LATEST or $VERSION; root index.html left as is"
+fi
 
 rm -f -- "$TARBALL"
 
+log "versions: $(printf '%s' "$VERSIONS" | tr '\n' ' ')(latest $LATEST)"
 log "done"

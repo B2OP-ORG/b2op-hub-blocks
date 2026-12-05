@@ -13,6 +13,7 @@ import { ProjectsTab } from "./ProjectsTab";
 import { DevicesTab } from "./DevicesTab";
 import { InspectorTab } from "./InspectorTab";
 import { ExamplesTab } from "./ExamplesTab";
+import { SidebarHeader } from "./SidebarHeader";
 
 // Docs parse the bundled stubs (large), so load them on first open.
 const DocsTab = lazy(() => import("./DocsTab").then((m) => ({ default: m.DocsTab })));
@@ -116,6 +117,7 @@ export function Sidebar() {
       overflow: "hidden",
       minHeight: 0,
     }}>
+      <SidebarHeader />
       {/* Keep stateful tabs mounted so e.g. the SD card path survives tab switches. */}
       <div style={{ display: current === "explorer" ? "contents" : "none" }}><ExplorerTab /></div>
       <div style={{ display: current === "projects" ? "contents" : "none" }}><ProjectsTab /></div>

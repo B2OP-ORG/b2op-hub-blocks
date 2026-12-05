@@ -19,6 +19,7 @@ import { pythonPanelKind } from "./pythonPanel";
 import { EditorTab, TabLabel } from "./EditorTab";
 import { FileIcon } from "../sidebar/FileIcon";
 import { RunToolbar } from "./RunToolbar";
+import { useSidebarPanelOpen } from "../sidebar/panelOpen";
 
 const TAB_DND_TYPE = "application/x-b2op-editor-tab";
 type TabGroup = "file" | "extra";
@@ -73,6 +74,11 @@ function useTabReorder(onMove: (group: TabGroup, id: string, targetId: string, a
 /** Open files, then doc / example tabs. Double-click a file tab to rename it; drag a tab to reorder. */
 export function TabBar() {
   const p = usePalette();
+  const sidebarOpen = useSidebarPanelOpen();
+  const sidebarSide = useApp((s) => s.editorSettings.sidebar.side);
+  // Run controls live in the side panel's header; here only while it's collapsed,
+  // at the end next to the activity bar.
+  const runToolbar = !sidebarOpen && <RunToolbar />;
   const mfp = useApp((s) => s.mfp);
   const openFileIds = useApp((s) => s.openFileIds);
   const activeFileId = useApp((s) => s.activeFileId);
@@ -128,6 +134,7 @@ export function TabBar() {
 
   return (
     <div style={{ display: "flex", background: p.panelBg, borderBottom: `1px solid ${p.border}`, minHeight: 29, boxSizing: "border-box", flexShrink: 0 }}>
+    {sidebarSide === "left" && runToolbar}
     <div
       className={p.dark ? "tabbar-dark" : "tabbar-light"}
       style={{
@@ -187,7 +194,7 @@ export function TabBar() {
         );
       })}
     </div>
-    <RunToolbar />
+    {sidebarSide === "right" && runToolbar}
     </div>
   );
 }

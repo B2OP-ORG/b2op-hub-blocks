@@ -24,6 +24,7 @@ import { RolesDialog } from "./ui/run/RolesDialog";
 import "./ui/remote/actions"; // registers the block toolbox "Create remote name…" handler
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
+import { checkForNewVersion } from "./ui/version/versionActions";
 
 const FirmwareUpdatePage = lazy(() => import("./ui/firmware/FirmwareUpdatePage").then((m) => ({ default: m.FirmwareUpdatePage })));
 
@@ -33,6 +34,7 @@ startRemoteSync();
 startRemoteSession();
 startSceneSync();
 startAutoReload();
+void checkForNewVersion();
 setSyncAlertHandler(showAlert);
 setReplaceRootConfirm(confirmReplaceRoot);
 setRunPlanUi(async ({ title, body, choices, remember }) => {

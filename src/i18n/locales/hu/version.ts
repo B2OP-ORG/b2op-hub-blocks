@@ -1,0 +1,26 @@
+import type { Section } from "../../types";
+
+export const version = {
+  openIn: "Megnyitás itt: {{version}}",
+  newerTitle: "„{{title}}” egy újabb szerkesztőből származik",
+  olderTitle: "„{{title}}” egy régebbi szerkesztőből származik",
+  newerBody: "A(z) {{saved}} verzió mentette; ez a {{current}}. Ez a verzió nem tudja megnyitni anélkül, hogy kockáztatná, amit a {{savedMinor}} eltárolt benne.",
+  notAvailable: "A(z) {{savedMinor}} verzió itt nem érhető el; nyisd meg ott a projektet, ha módosítani akarod.",
+  olderBody: "A(z) {{saved}} verzió mentette; ez a {{current}}. Migráld, hogy itt megnyithasd: ezután {{currentMinor}} projektként lesz mentve, és a {{savedMinor}} már nem nyitja meg. Ha meg akarsz tartani egy régi másolatot, előbb töltsd le .zip-ként.",
+  orOpenIn: "Vagy nyisd meg változatlanul itt: {{version}}.",
+  migrateTo: "Migrálás: {{version}}",
+  olderSwitchTitle: "Váltás a régebbi {{version}} verzióra?",
+  olderSwitchBody: "A {{currentMinor}} vagy későbbi verzióval mentett projektek nem nyílnak meg a(z) {{version}} verzióban; azoknál felajánlja a visszaváltást egy újabb verzióra. A {{targetMinor}} és korábbi projektek a szokásos módon nyílnak meg és mentődnek.",
+  open: "{{version}} megnyitása",
+  newTitle: "Új szerkesztőverzió",
+  newBody: "Elérhető a(z) {{version}} verzió (te a(z) {{current}} verziót használod). A választásod megjegyezzük; bármikor válthatsz verziót az oldalpanel fölötti verziógombbal.",
+  skip: "{{version}} kihagyása",
+  stay: "Maradok a(z) {{version}} verziónál",
+  switchTo: "Váltás erre: {{version}}",
+  current: "jelenlegi",
+  latest: "legújabb",
+  listUnavailable: "A verziólista nem érhető el",
+  notDeployed: "Verziók csak a telepített oldalon vannak",
+  button: "Szerkesztő verziója: {{version}} · verzióváltás",
+  buttonNewer: "Szerkesztő verziója: {{version}} · elérhető: {{latest}}",
+} satisfies Section<"version">;

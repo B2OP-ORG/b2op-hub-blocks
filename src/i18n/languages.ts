@@ -23,12 +23,12 @@ export const LANGUAGES: LanguageInfo[] = [
     messages: () => import("./locales/en").then((m) => m.en),
     blockly: () => blocklyMsgs(import("blockly/msg/en")),
   },
-  // {
-  //   code: "hu",
-  //   name: "Magyar",
-  //   messages: () => import("./locales/hu").then((m) => m.hu),
-  //   blockly: () => blocklyMsgs(import("blockly/msg/hu")),
-  // },
+  {
+    code: "hu",
+    name: "Magyar",
+    messages: () => import("./locales/hu").then((m) => m.hu),
+    blockly: () => blocklyMsgs(import("blockly/msg/hu")),
+  },
 ];
 
 export const DEFAULT_LANGUAGE = "en";

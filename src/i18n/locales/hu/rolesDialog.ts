@@ -1,0 +1,27 @@
+import type { Section } from "../../types";
+
+export const rolesDialog = {
+  title: "Szerepek",
+  heading: "„{{project}}” szerepei és lapja",
+  board: "Lap",
+  projectBoard: "A projekt lapja",
+  boardAuto: "Automatikus (a csatlakoztatott lap típusa, egyébként B2OP Hub)",
+  unknownBoard: "{{board}} (itt ismeretlen)",
+  colRole: "Szerep",
+  colRuns: "Futtatja",
+  colHub: "Hub",
+  roleName: "Szerep neve",
+  fileRuns: "A szerep által futtatott fájl",
+  fileMissing: "Ez a fájl nincs a projektben",
+  roleBoard: "A szerep lapja",
+  roleHub: "A szerepet játszó hub",
+  askWhenRunning: "Kérdezze meg futtatáskor",
+  deleteRole: "{{role}} szerep törlése",
+  addRole: "Szerep hozzáadása",
+  boardNote: "A blokk-eszköztár csak azokat a blokkokat mutatja, amelyeket ez a lap futtatni tud. Egy szerep a saját fájljához más lapot is használhat.",
+  rolesNote: "Minden szerep egy hub, amely a saját fájlját futtatja. A Futtatás egyszerre indítja az összes szerepet; minden projektfájl feltöltődik minden hubra. Hogy melyik hub melyik szerepet játssza, azt ez a böngésző jegyzi meg.",
+  rolesNoteEmpty: "Minden szerep egy hub, amely a saját fájlját futtatja. A Futtatás egyszerre indítja az összes szerepet; minden projektfájl feltöltődik minden hubra. Szerepek nélkül a Futtatás az aktív hubon indítja a main.py-t. Hogy melyik hub melyik szerepet játssza, azt ez a böngésző jegyzi meg.",
+  pickFile: "(válassz fájlt)",
+  missingFile: "{{file}} (hiányzik)",
+  notConnected: "{{hub}} (nincs csatlakoztatva)",
+} satisfies Section<"rolesDialog">;

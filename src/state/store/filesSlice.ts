@@ -5,6 +5,7 @@ import { isWithin, normalizeRelPath, relJoin, uniqueName } from "../../project/p
 import { projectHelpers, reorder } from "./helpers";
 import type { AppState } from "./types";
 import { newId } from "../../utils/id";
+import { t } from "../../i18n";
 
 /** File management inside the active project. */
 export interface FilesSlice {
@@ -93,11 +94,11 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
     renameFile: (id, newPath) => {
       const s = get();
       const file = s.mfp.files.find((f) => f.id === id);
-      if (!file) return "File not found.";
+      if (!file) return t("files.notFound");
       const path = normalizeRelPath(newPath);
-      if (!path) return "Invalid name.";
+      if (!path) return t("files.nameInvalid");
       if (path === file.name) return null;
-      if (pathTaken(s.mfp, path, id)) return `"${path}" already exists.`;
+      if (pathTaken(s.mfp, path, id)) return t("files.exists", { path });
       const files = s.mfp.files.map((f) => (f.id === id ? { ...f, name: path } : f));
       const targets = retarget(s.mfp.targets, (e) => (e === file.name ? path : e));
       setActiveFiles(touch(s.mfp, { files, folders: withFolders(s.mfp.folders, [path]), targets }));
@@ -141,8 +142,8 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
     newFolder: (path) => {
       const s = get();
       const p = normalizeRelPath(path);
-      if (!p) return "Invalid folder name.";
-      if (pathTaken(s.mfp, p)) return `"${p}" already exists.`;
+      if (!p) return t("files.folderInvalid");
+      if (pathTaken(s.mfp, p)) return t("files.exists", { path: p });
       setActiveFiles(touch(s.mfp, { folders: withFolders([...s.mfp.folders, p], [p]) }));
       return null;
     },
@@ -150,10 +151,10 @@ export const createFilesSlice: StateCreator<AppState, [], [], FilesSlice> = (set
     renameFolder: (oldPath, newPath) => {
       const s = get();
       const to = normalizeRelPath(newPath);
-      if (!to) return "Invalid folder name.";
+      if (!to) return t("files.folderInvalid");
       if (to === oldPath) return null;
-      if (isWithin(to, oldPath)) return "Cannot move a folder into itself.";
-      if (pathTaken(s.mfp, to)) return `"${to}" already exists.`;
+      if (isWithin(to, oldPath)) return t("files.intoItself");
+      if (pathTaken(s.mfp, to)) return t("files.exists", { path: to });
       const move = (p: string) => (isWithin(p, oldPath) ? to + p.slice(oldPath.length) : p);
       const files = s.mfp.files.map((f) => ({ ...f, name: move(f.name) }));
       const folders = withFolders([...s.mfp.folders.map(move), to], files.map((f) => f.name));

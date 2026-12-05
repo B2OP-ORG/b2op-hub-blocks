@@ -7,10 +7,11 @@ import { ListRow, RowDetail, RowLabel } from "../components/ListRow";
 import { PanelHeader } from "../components/PanelHeader";
 import { SectionTitle } from "../components/SectionTitle";
 import { DocRow, ModuleTree } from "./DocsModuleTree";
-import { GUIDES } from "../../docs/guides";
+import { guides } from "../../docs/guides";
 import { apiModules, rootModules, searchIndex } from "../../docs/apiModel";
 import { pageContent } from "../../docs/pages";
 import { newId } from "../../utils/id";
+import { t } from "../../i18n";
 
 const GROUP_TITLE: React.CSSProperties = { padding: "10px 12px 3px", letterSpacing: 0.5 };
 
@@ -18,12 +19,13 @@ const DocPage = lazy(() => import("../docs/DocPage").then((m) => ({ default: m.D
 
 /** Open a doc page as an editor tab. */
 function openDocInTab(pageId: string) {
-  const title = pageContent(pageId)?.title ?? "Docs";
+  const title = pageContent(pageId)?.title ?? t("sidebar.tabs.docs");
   useApp.getState().openExtraTab({ id: `doc:${newId()}`, kind: "doc", title, ref: pageId });
 }
 
 export function DocsTab() {
   const p = usePalette();
+  const allGuides = guides();
   const [history, setHistory] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["hub", "lpf2"]));
@@ -38,23 +40,23 @@ export function DocsTab() {
   const q = query.trim().toLowerCase();
   const hits = useMemo(() => {
     if (!q) return [];
-    const guides = GUIDES.filter((g) => g.title.toLowerCase().includes(q) || g.markdown.toLowerCase().includes(q))
-      .map((g) => ({ id: `guide:${g.id}`, label: g.title, detail: "Guide", guide: true }));
+    const guideHits = allGuides.filter((g) => g.title.toLowerCase().includes(q) || g.markdown.toLowerCase().includes(q))
+      .map((g) => ({ id: `guide:${g.id}`, label: g.title, detail: t("docs.guide"), guide: true }));
     const api = index.filter((h) => h.label.toLowerCase().includes(q) || h.detail.toLowerCase().includes(q))
       .sort((a, b) => Number(!a.label.toLowerCase().includes(q)) - Number(!b.label.toLowerCase().includes(q)))
       .slice(0, 60)
       .map((h) => ({ ...h, guide: false }));
-    return [...guides, ...api];
-  }, [q, index]);
+    return [...guideHits, ...api];
+  }, [q, index, allGuides]);
 
   const title = current ? pageContent(current)?.title : undefined;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      <PanelHeader title="Docs" subtitle={title}>
-        {current && <IconButton title="Back" onClick={back}><ArrowLeft size={15} /></IconButton>}
-        {current && <IconButton title="All docs" onClick={() => setHistory([])}><House size={15} /></IconButton>}
-        {current && <IconButton title="Open in editor tab" onClick={() => openDocInTab(current)}><ExternalLink size={15} /></IconButton>}
+      <PanelHeader title={t("sidebar.tabs.docs")} subtitle={title}>
+        {current && <IconButton title={t("docs.back")} onClick={back}><ArrowLeft size={15} /></IconButton>}
+        {current && <IconButton title={t("docs.allDocs")} onClick={() => setHistory([])}><House size={15} /></IconButton>}
+        {current && <IconButton title={t("docs.openInTab")} onClick={() => openDocInTab(current)}><ExternalLink size={15} /></IconButton>}
       </PanelHeader>
 
       {!current && (
@@ -64,11 +66,11 @@ export function DocsTab() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); if (e.key === "Enter" && hits[0]) go(hits[0].id); }}
-            placeholder="Search docs…"
-            aria-label="Search docs"
+            placeholder={t("docs.searchPlaceholder")}
+            aria-label={t("docs.search")}
             style={{ flex: 1, minWidth: 0, background: p.inputBg, color: p.text, border: `1px solid ${p.border}`, borderRadius: 4, padding: "3px 6px", fontSize: 12, outline: "none" }}
           />
-          {query && <IconButton title="Clear search" onClick={() => setQuery("")}><X size={13} /></IconButton>}
+          {query && <IconButton title={t("docs.clearSearch")} onClick={() => setQuery("")}><X size={13} /></IconButton>}
         </div>
       )}
 
@@ -85,18 +87,18 @@ export function DocsTab() {
               </RowLabel>
               {h.detail && <RowDetail>{h.detail}</RowDetail>}
             </ListRow>
-          )) : <div style={{ padding: 12, color: p.dimText }}>Nothing found for “{query}”.</div>
+          )) : <div style={{ padding: 12, color: p.dimText }}>{t("docs.nothingFound", { query })}</div>
         ) : (
           <div style={{ paddingBottom: 24 }}>
-            {[...new Set(GUIDES.map((g) => g.group))].map((group) => (
+            {[...new Set(allGuides.map((g) => g.group))].map((group) => (
               <div key={group}>
-                <SectionTitle style={GROUP_TITLE}>{group}</SectionTitle>
-                {GUIDES.filter((g) => g.group === group).map((g) => (
+                <SectionTitle style={GROUP_TITLE}>{t(`docs.guideGroups.${group}`)}</SectionTitle>
+                {allGuides.filter((g) => g.group === group).map((g) => (
                   <DocRow key={g.id} icon={<FileText size={13} />} label={g.title} onClick={() => go(`guide:${g.id}`)} />
                 ))}
               </div>
             ))}
-            <SectionTitle style={GROUP_TITLE}>Reference</SectionTitle>
+            <SectionTitle style={GROUP_TITLE}>{t("docs.reference")}</SectionTitle>
             {rootModules(mods).map((r) => (
               <ModuleTree key={r} mod={mods.get(r)!} mods={mods} depth={0} expanded={expanded} toggle={toggle} go={go} />
             ))}

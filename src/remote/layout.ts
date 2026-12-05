@@ -13,6 +13,7 @@
 
 import { REMOTE_MAX_NAME, RemoteType, type RemoteValue } from "../device/protocol";
 import { newId } from "../utils/id";
+import { t } from "../i18n";
 
 export const REMOTE_EXT = ".remote";
 export const DEFAULT_REMOTE_FILE = "controller.remote";
@@ -79,14 +80,14 @@ export const CONTROL_KINDS: ControlKind[] = ["slider", "switch", "button", "joys
 export const INDICATOR_KINDS: IndicatorKind[] = ["display", "led", "gauge"];
 
 export const KIND_LABEL: Record<WidgetKind, string> = {
-  slider: "Slider",
-  switch: "Switch",
-  button: "Button",
-  joystick: "Joystick",
-  text_input: "Text input",
-  display: "Display",
-  led: "LED",
-  gauge: "Gauge",
+  slider: t("remote.kinds.slider"),
+  switch: t("remote.kinds.switch"),
+  button: t("remote.kinds.button"),
+  joystick: t("remote.kinds.joystick"),
+  text_input: t("remote.kinds.text_input"),
+  display: t("remote.kinds.display"),
+  led: t("remote.kinds.led"),
+  gauge: t("remote.kinds.gauge"),
 };
 
 export function roleOf(kind: WidgetKind): Role {
@@ -112,14 +113,14 @@ export function parseLayout(content: string): RemoteLayout {
   try {
     raw = JSON.parse(content);
   } catch (e) {
-    throw new Error(`Not valid JSON: ${(e as Error).message}`);
+    throw new Error(t("scene.errors.badJson", { error: (e as Error).message }));
   }
   const r = raw as Partial<RemoteLayout> | null;
   if (!r || typeof r !== "object" || r.format !== LAYOUT_FORMAT || !Array.isArray(r.widgets)) {
-    throw new Error("Not a remote controller layout.");
+    throw new Error(t("remote.errors.notLayout"));
   }
   if (typeof r.version === "number" && r.version > LAYOUT_VERSION) {
-    throw new Error(`Made by a newer version of the editor (layout v${r.version}).`);
+    throw new Error(t("remote.errors.newer", { version: r.version }));
   }
   const widgets = r.widgets.filter((w): w is Widget =>
     !!w && typeof w === "object" && typeof w.kind === "string" && w.kind in KIND_LABEL && typeof w.name === "string",
@@ -233,10 +234,10 @@ const utf8Len = (s: string) => new TextEncoder().encode(s).length;
 
 /** Problem with a widget name, or null. */
 export function nameProblem(name: string, kind: WidgetKind): string | null {
-  if (!name) return "Name is empty.";
+  if (!name) return t("scene.errors.nameEmpty");
   const names = kind === "joystick" ? joystickNames(name) : [name];
-  if (names.some((n) => utf8Len(n) > REMOTE_MAX_NAME)) return `Name is too long (max ${REMOTE_MAX_NAME} bytes${kind === "joystick" ? " with _x / _y" : ""}).`;
-  if (!isAttrName(name)) return "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name).";
+  if (names.some((n) => utf8Len(n) > REMOTE_MAX_NAME)) return t(kind === "joystick" ? "remote.errors.tooLongJoystick" : "remote.errors.tooLong", { max: REMOTE_MAX_NAME });
+  if (!isAttrName(name)) return t("remote.errors.nameChars");
   return null;
 }
 
@@ -340,7 +341,7 @@ export function previewIndicatorValue(w: Widget): RemoteValue | undefined {
       switch (w.valueType) {
         case "int": return 42;
         case "bool": return true;
-        case "str": return "Hello";
+        case "str": return t("remote.sampleText");
         default: return 12.5;
       }
     default: return undefined;

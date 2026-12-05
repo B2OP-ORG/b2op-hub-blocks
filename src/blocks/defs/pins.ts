@@ -1,5 +1,6 @@
 import * as Blockly from "blockly/core";
 import type { BoardPin } from "../../device/protocol/boardCaps";
+import { t } from "../../i18n";
 
 export const PINS_COLOUR = "20";
 
@@ -21,7 +22,7 @@ function currentPins(): readonly BoardPin[] {
 
 /** Dropdown text of a pin: "GPIO 0 · BOOT", "GPIO 45 (boot pin)". */
 export function pinLabel(p: BoardPin): string {
-  return `GPIO ${p.gpio}${p.label ? ` · ${p.label}` : ""}${p.strapping ? " (boot pin)" : ""}`;
+  return `GPIO ${p.gpio}${p.label ? ` · ${p.label}` : ""}${p.strapping ? t("blockFields.bootPin") : ""}`;
 }
 
 /**
@@ -49,14 +50,14 @@ export class FieldPin extends Blockly.FieldDropdown {
   override getOptions(): Blockly.MenuOption[] {
     const opts: Blockly.MenuOption[] = this.choices();
     const cur = this.getValue();
-    if (cur && !opts.some((o) => o[1] === cur)) opts.push([`GPIO ${cur} (not on this board)`, cur]);
+    if (cur && !opts.some((o) => o[1] === cur)) opts.push([t("blockFields.pinNotOnBoard", { pin: cur }), cur]);
     return opts.length ? opts : [["GPIO 0", "0"]];
   }
 
   protected override getText_(): string | null {
     const v = this.getValue() ?? "";
     const p = currentPins().find((x) => String(x.gpio) === v && (!this.adcOnly || x.adc));
-    return p ? pinLabel(p) : `GPIO ${v} (not on this board)`;
+    return p ? pinLabel(p) : t("blockFields.pinNotOnBoard", { pin: v });
   }
 
   protected override doClassValidation_(newValue?: string): string | null {
@@ -80,7 +81,7 @@ export function registerPinField(): void {
       if (this.isInFlyout) return;
       const f = this.getField("PIN");
       if (!(f instanceof FieldPin)) return;
-      this.setWarningText(f.onBoard() ? null : `GPIO ${f.getValue()} isn't one of this board's ${f.adcOnly ? "analog " : ""}pins.`, "pin");
+      this.setWarningText(f.onBoard() ? null : t(f.adcOnly ? "blockFields.notAnalogPin" : "blockFields.notBoardPin", { pin: f.getValue() ?? "" }), "pin");
     });
   });
 }
@@ -111,26 +112,21 @@ export const PIN_BLOCKS = [
   {
     // Shadow / value: one of the board's pins.
     type: "pin_number",
-    message0: "%1",
     args0: [{ type: "field_pin", name: "PIN" }],
     output: "Number",
     colour: PINS_COLOUR,
     extensions: ["pin_on_board_warning"],
-    tooltip: "A GPIO pin of the board.",
   },
   {
     // Shadow / value: one of the board's ADC pins.
     type: "pin_number_adc",
-    message0: "%1",
     args0: [{ type: "field_pin", name: "PIN", adc: true }],
     output: "Number",
     colour: PINS_COLOUR,
     extensions: ["pin_on_board_warning"],
-    tooltip: "A GPIO pin of the board that can read analog values.",
   },
   {
     type: "pin_write",
-    message0: "set pin %1 to %2",
     args0: [
       { type: "input_value", name: "PIN", check: "Number" },
       { type: "field_dropdown", name: "LEVEL", options: [...LEVEL_OPTIONS] },
@@ -139,11 +135,9 @@ export const PIN_BLOCKS = [
     nextStatement: null,
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Make the pin an output and set it high (3.3 V) or low (0 V).",
   },
   {
     type: "pin_write_value",
-    message0: "set pin %1 to %2",
     args0: [
       { type: "input_value", name: "PIN", check: "Number" },
       { type: "input_value", name: "VALUE", check: ["Boolean", "Number"] },
@@ -152,21 +146,17 @@ export const PIN_BLOCKS = [
     nextStatement: null,
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Make the pin an output: high when the value is true (or not 0), else low.",
   },
   {
     type: "pin_toggle",
-    message0: "toggle pin %1",
     args0: [{ type: "input_value", name: "PIN", check: "Number" }],
     previousStatement: null,
     nextStatement: null,
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Make the pin an output and flip it: high becomes low and low becomes high.",
   },
   {
     type: "pin_input_mode",
-    message0: "make pin %1 an input with %2",
     args0: [
       { type: "input_value", name: "PIN", check: "Number" },
       { type: "field_dropdown", name: "PULL", options: [...PULL_OPTIONS] },
@@ -175,20 +165,16 @@ export const PIN_BLOCKS = [
     nextStatement: null,
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Pull-up: the pin reads high until something connects it to ground (a button to GND). Pull-down: it reads low until connected to 3.3 V.",
   },
   {
     type: "pin_read",
-    message0: "pin %1 is high?",
     args0: [{ type: "input_value", name: "PIN", check: "Number" }],
     output: "Boolean",
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Read the pin as an input: true when it is high. Uses the pull set with 'make pin an input' (none if never set).",
   },
   {
     type: "pin_analog_read",
-    message0: "analog value of pin %1 in %2",
     args0: [
       { type: "input_value", name: "PIN", check: "Number" },
       { type: "field_dropdown", name: "UNIT", options: [...ANALOG_UNITS] },
@@ -196,11 +182,9 @@ export const PIN_BLOCKS = [
     output: "Number",
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Measure the voltage on an analog pin: 0–4095 (0 V – about 3.1 V), or millivolts.",
   },
   {
     type: "pin_pwm",
-    message0: "set PWM on pin %1 frequency %2 Hz duty %3 %",
     args0: [
       { type: "input_value", name: "PIN", check: "Number" },
       { type: "input_value", name: "FREQ", check: "Number" },
@@ -210,16 +194,13 @@ export const PIN_BLOCKS = [
     nextStatement: null,
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Switch the pin on and off FREQ times a second, on for DUTY % of each period (dims an LED, drives a servo or buzzer).",
   },
   {
     type: "pin_pwm_off",
-    message0: "stop PWM on pin %1",
     args0: [{ type: "input_value", name: "PIN", check: "Number" }],
     previousStatement: null,
     nextStatement: null,
     colour: PINS_COLOUR,
     inputsInline: true,
-    tooltip: "Stop PWM on the pin.",
   },
 ] as const;

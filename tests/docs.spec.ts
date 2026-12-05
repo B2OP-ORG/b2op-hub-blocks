@@ -146,19 +146,19 @@ describe("rstToMarkdown", () => {
   });
 });
 
-import { GUIDES } from "../src/docs/guides";
+import { guides } from "../src/docs/guides";
 import { pageContent } from "../src/docs/pages";
 import { apiModules as allModules } from "../src/docs/apiModel";
 import { exampleTitle, groupExamples, exampleDescription, pathInExample } from "../src/examples/model";
 
 describe("guides", () => {
   it("has all listed guides", () => {
-    expect(GUIDES.length).toBeGreaterThanOrEqual(20);
+    expect(guides().length).toBeGreaterThanOrEqual(20);
   });
 
   it("every ::: api embed and doc: link resolves", () => {
     const broken: string[] = [];
-    for (const g of GUIDES) {
+    for (const g of guides()) {
       for (const m of g.markdown.matchAll(/^:::\s*api\s+([\w.]+)\s*$/gm)) {
         if (!resolveQualified(m[1])?.member) broken.push(`${g.id}: ::: api ${m[1]}`);
       }

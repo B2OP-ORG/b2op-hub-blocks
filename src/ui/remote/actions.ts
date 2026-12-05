@@ -6,6 +6,7 @@ import {
   nameProblem, parseLayout, projectSymbols, serializeLayout, widgetSymbols, type RemoteSymbol, type WidgetKind,
 } from "../../remote/layout";
 import { setCreateRemoteNameHandler } from "../../remote/registry";
+import { t } from "../../i18n";
 
 /** The project's remote controller layout file (the first `.remote`), creating the default one if asked. */
 function layoutFile(create: boolean): string | null {
@@ -24,14 +25,14 @@ export function openRemoteController(): void {
 }
 
 export const KIND_HINT: Record<WidgetKind, string> = {
-  slider: "control · int or float",
-  switch: "control · bool",
-  button: "control · bool, True while held",
-  joystick: "control · two ints, name_x / name_y",
-  text_input: "control · str",
-  display: "indicator · number, bool or text",
-  led: "indicator · bool",
-  gauge: "indicator · number as bar or dial",
+  slider: t("remote.hints.slider"),
+  switch: t("remote.hints.switch"),
+  button: t("remote.hints.button"),
+  joystick: t("remote.hints.joystick"),
+  text_input: t("remote.hints.text_input"),
+  display: t("remote.hints.display"),
+  led: t("remote.hints.led"),
+  gauge: t("remote.hints.gauge"),
 };
 
 /** Palette icon per widget kind. */
@@ -48,8 +49,8 @@ export const KIND_ICON: Record<WidgetKind, LucideIcon> = {
 
 /** Palette groups. */
 export const PALETTE_CATEGORIES: { id: string; title: string; kinds: WidgetKind[] }[] = [
-  { id: "controls", title: "Controls", kinds: CONTROL_KINDS },
-  { id: "indicators", title: "Indicators", kinds: INDICATOR_KINDS },
+  { id: "controls", title: t("remote.controls"), kinds: CONTROL_KINDS },
+  { id: "indicators", title: t("remote.indicators"), kinds: INDICATOR_KINDS },
 ];
 
 /**
@@ -58,17 +59,17 @@ export const PALETTE_CATEGORIES: { id: string; title: string; kinds: WidgetKind[
  */
 export async function createRemoteNameFlow(): Promise<RemoteSymbol | null> {
   const kind = await showList(
-    "New remote name",
+    t("remote.newNameTitle"),
     [...CONTROL_KINDS, ...INDICATOR_KINDS].map((k) => ({ value: k, label: KIND_LABEL[k], detail: KIND_HINT[k] })),
-    "Controls are values your program reads; indicators show values your program sends. The widget is added to the remote controller.",
+    t("remote.newNameBody"),
   ) as WidgetKind | null;
   if (!kind) return null;
   // Controls and indicators share one set of names.
   const taken = new Set(projectSymbols(useApp.getState().mfp.files).map((s) => s.name));
-  const name = await showPrompt(`New ${KIND_LABEL[kind].toLowerCase()}`, "", {
+  const name = await showPrompt(t("remote.newWidgetTitle", { kind: KIND_LABEL[kind] }), "", {
     placeholder: "name",
-    confirmLabel: "Create",
-    validate: (v) => nameProblem(v.trim(), kind) ?? (taken.has(v.trim()) ? `There is already a control or indicator called "${v.trim()}".` : null),
+    confirmLabel: t("sceneEditor.create"),
+    validate: (v) => nameProblem(v.trim(), kind) ?? (taken.has(v.trim()) ? t("remote.nameTaken", { name: v.trim() }) : null),
   });
   if (name === null) return null;
   const id = layoutFile(true);
@@ -79,7 +80,7 @@ export async function createRemoteNameFlow(): Promise<RemoteSymbol | null> {
   try {
     layout = parseLayout(file.content);
   } catch (e) {
-    await showAlert(`Can't change ${file.name}`, (e as Error).message);
+    await showAlert(t("remote.changeFailed", { name: file.name }), (e as Error).message);
     return null;
   }
   const spot = freeSpot(layout);

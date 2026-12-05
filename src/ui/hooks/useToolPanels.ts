@@ -3,6 +3,7 @@
 
 import { useMemo } from "react";
 import { useApp } from "../../state/store";
+import { currentLanguage, t as tr } from "../../i18n";
 import { PANEL_TOOL_LABEL, panelSides, parsePanelLayout, type PanelTool } from "../../settings/panelLayout";
 import { useSidePanels } from "./useSidePanels";
 
@@ -40,7 +41,9 @@ export function useToolPanels(editor: "scene" | "remote", tools: readonly PanelT
     /** Toolbar toggle: close every column of the side if any is open, else open them all. */
     toggle: (side: Side) => panels.setOpenAll(columns(side), !isOpen(side)),
     /** Title for a side's toolbar toggle, naming its tools. */
-    toggleTitle: (side: Side) => `Show / hide ${sides[side].flat().map((t) => PANEL_TOOL_LABEL[t].toLowerCase()).join(", ")}`,
+    toggleTitle: (side: Side) => tr("editors.showHidePanels", {
+      tools: new Intl.ListFormat(currentLanguage(), { type: "unit" }).format(sides[side].flat().map((t) => tr(PANEL_TOOL_LABEL[t]))),
+    }),
   };
 }
 

@@ -7,6 +7,7 @@
 
 import { useApp, deviceLabel, sessionList } from "../state/store";
 import type { MultiFileProject, ProjectTarget } from "../project/format";
+import { t as tr } from "../i18n";
 
 export interface PlanItem {
   deviceKey: string;
@@ -63,12 +64,12 @@ export function defaultDevice(): string | null {
  */
 export async function resolveRunPlan(p: MultiFileProject): Promise<PlanItem[] | null> {
   if (runnableKeys().length === 0) {
-    await notice("No hub connected", "Connect a hub in the Devices tab first.");
+    await notice(tr("storage.noHubTitle"), tr("storage.noHubBody"));
     return null;
   }
   if (p.targets.length === 0) {
     if (!p.files.some((f) => f.name === "main.py")) {
-      await notice("No main.py", `Project "${p.title}" has no main.py at its top level. Create one, or right-click Run → "Run active file".`);
+      await notice(tr("runs.noMainTitle"), tr("runs.noMainBody", { project: p.title }));
       return null;
     }
     const key = defaultDevice() ?? await pick(p, null, []);
@@ -78,7 +79,7 @@ export async function resolveRunPlan(p: MultiFileProject): Promise<PlanItem[] | 
   const plan: PlanItem[] = [];
   for (const t of p.targets) {
     if (!p.files.some((f) => f.name === t.entry)) {
-      await notice("Missing role file", `Role "${t.role}" runs ${t.entry || "(no file)"}, which isn't in the project. Change it in Roles & board.`);
+      await notice(tr("runs.missingRoleFile"), tr("runs.missingRoleFileBody", { role: t.role, file: t.entry || tr("runs.noFile") }));
       return null;
     }
     const used = plan.map((x) => x.deviceKey);
@@ -96,14 +97,14 @@ async function pick(p: MultiFileProject, t: ProjectTarget | null, used: string[]
   const s = useApp.getState();
   const choices = runnableKeys().filter((k) => !used.includes(k)).map((k) => ({ key: k, label: deviceLabel(s, k) }));
   if (choices.length === 0) {
-    await notice("Not enough hubs", t
-      ? `Role "${t.role}" needs its own hub. Connect another one in the Devices tab.`
-      : "Connect a hub in the Devices tab first.");
+    await notice(tr("runs.notEnoughHubs"), t
+      ? tr("runs.roleNeedsHub", { role: t.role })
+      : tr("storage.noHubBody"));
     return null;
   }
   const r = await picker({
-    title: t ? `Which hub is "${t.role}"?` : `Run "${p.title}" on`,
-    body: t ? `Pick the hub that runs ${t.entry}.` : "Pick a hub (or click one in the Devices tab to make it active).",
+    title: t ? tr("runs.whichHub", { role: t.role }) : tr("runs.runOn", { project: p.title }),
+    body: t ? tr("runs.pickHubFor", { file: t.entry }) : tr("runs.pickHub"),
     choices,
     remember: !!t,
   });

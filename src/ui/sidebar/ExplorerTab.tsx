@@ -31,6 +31,8 @@ import { newSceneFlow } from "../scene/actions";
 import { fileModeMenuItem } from "../editor/modeSwitch";
 import { FileIcon } from "./FileIcon";
 import { buildTree, type DirNode, type TreeNode } from "./tree";
+import { Trans } from "react-i18next";
+import { t } from "../../i18n";
 
 type Renaming = { kind: "file"; id: string; value: string } | { kind: "dir"; path: string; value: string };
 
@@ -63,40 +65,40 @@ export function ExplorerTab() {
       if (baseName(r.path) === value) return;
       err = st.renameFolder(r.path, relJoin(relDirname(r.path), value));
     }
-    if (err) await showAlert("Can't rename", err);
+    if (err) await showAlert(t("explorer.renameFailed"), err);
   });
   const { renaming } = rename;
 
   const backgroundItems = (dir = ""): MenuItem[] => [
-    { label: "New Python file…", icon: <FilePlus size={13} />, onSelect: () => newFileFlow(dir, "python") },
-    { label: "New Blocks file…", icon: <Blocks size={13} />, onSelect: () => newFileFlow(dir, "blocks") },
-    { label: "New folder…", icon: <FolderPlus size={13} />, onSelect: () => newFolderFlow(dir) },
-    { label: "New scene (screen layout)…", icon: <Monitor size={13} />, onSelect: () => void newSceneFlow(dir) },
-    { label: hasRemote ? "Open remote controller" : "New remote controller", icon: <Gamepad2 size={13} />, onSelect: openRemoteController },
-    { label: "Import files from computer…", icon: <Import size={13} />, onSelect: () => importFilesFromComputer(dir) },
+    { label: t("explorer.newPython"), icon: <FilePlus size={13} />, onSelect: () => newFileFlow(dir, "python") },
+    { label: t("explorer.newBlocks"), icon: <Blocks size={13} />, onSelect: () => newFileFlow(dir, "blocks") },
+    { label: t("explorer.newFolder"), icon: <FolderPlus size={13} />, onSelect: () => newFolderFlow(dir) },
+    { label: t("explorer.newScene"), icon: <Monitor size={13} />, onSelect: () => void newSceneFlow(dir) },
+    { label: hasRemote ? t("explorer.openRemote") : t("explorer.newRemote"), icon: <Gamepad2 size={13} />, onSelect: openRemoteController },
+    { label: t("explorer.importFiles"), icon: <Import size={13} />, onSelect: () => importFilesFromComputer(dir) },
   ];
 
   const projectItems = (): Array<MenuItem | false> => [
     "separator",
-    { label: "Upload changed files", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "changed") },
-    { label: "Upload all files", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "all") },
-    { label: "Roles & board…", icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
+    { label: t("explorer.uploadChanged"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "changed") },
+    { label: t("explorer.uploadAll"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "all") },
+    { label: t("explorer.rolesBoard"), icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
   ];
 
   const fileMenu = (e: React.MouseEvent, f: ProjectFile) => {
     openContextMenu(e, [
-      { label: "Open", onSelect: () => openFile(f.id) },
+      { label: t("common.open"), onSelect: () => openFile(f.id) },
       fileModeMenuItem(f),
-      !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: "Run this file", icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(f.id) },
+      !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: t("explorer.runFile"), icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(f.id) },
       ...(runnable(f) && runnableKeys().length > 1 ? runOnItems((k) => void runProjectFile(f.id, k)) : []),
-      runnable(f) && { label: "Assign to role…", icon: <Users size={13} />, onSelect: () => void assignFileToRoleFlow(f.name) },
-      { label: "Upload this file", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(f.id) },
+      runnable(f) && { label: t("explorer.assignRole"), icon: <Users size={13} />, onSelect: () => void assignFileToRoleFlow(f.name) },
+      { label: t("explorer.uploadFile"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(f.id) },
       "separator",
-      { label: "Rename", icon: <Pencil size={13} />, hint: "F2", onSelect: () => rename.start({ kind: "file", id: f.id, value: baseName(f.name) }) },
-      { label: "Duplicate", icon: <Copy size={13} />, onSelect: () => useApp.getState().duplicateFile(f.id) },
-      { label: "Download", icon: <Download size={13} />, onSelect: () => downloadProjectFile(f.id) },
+      { label: t("common.rename"), icon: <Pencil size={13} />, hint: "F2", onSelect: () => rename.start({ kind: "file", id: f.id, value: baseName(f.name) }) },
+      { label: t("common.duplicate"), icon: <Copy size={13} />, onSelect: () => useApp.getState().duplicateFile(f.id) },
+      { label: t("common.download"), icon: <Download size={13} />, onSelect: () => downloadProjectFile(f.id) },
       "separator",
-      { label: "Delete", icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteFileFlow(f.id) },
+      { label: t("common.delete"), icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteFileFlow(f.id) },
     ]);
   };
 
@@ -104,8 +106,8 @@ export function ExplorerTab() {
     openContextMenu(e, [
       ...backgroundItems(d.path),
       "separator",
-      { label: "Rename", icon: <Pencil size={13} />, onSelect: () => rename.start({ kind: "dir", path: d.path, value: d.name }) },
-      { label: "Delete", icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteFolderFlow(d.path) },
+      { label: t("common.rename"), icon: <Pencil size={13} />, onSelect: () => rename.start({ kind: "dir", path: d.path, value: d.name }) },
+      { label: t("common.delete"), icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteFolderFlow(d.path) },
     ]);
   };
 
@@ -160,7 +162,7 @@ export function ExplorerTab() {
             ? <InlineInput {...rename.inputProps} />
             : <RowLabel style={{ fontWeight: isOpen ? 600 : 400, opacity: isOpen ? 1 : 0.85 }}>{n.name}</RowLabel>}
           {unsynced && !isRenaming && (
-            <span title="Changed since last upload" style={{ color: p.accent, fontSize: 9, lineHeight: "16px", flexShrink: 0 }}>●</span>
+            <span title={t("explorer.changedSinceUpload")} style={{ color: p.accent, fontSize: 9, lineHeight: "16px", flexShrink: 0 }}>●</span>
           )}
         </ListRow>
       );
@@ -168,8 +170,8 @@ export function ExplorerTab() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      <PanelHeader title="Explorer" subtitle={mfp.title}>
-        <IconButton title="More actions" onClick={(e) => openMenuAt(e.currentTarget, [...backgroundItems(), ...projectItems()])}>
+      <PanelHeader title={t("sidebar.tabs.explorer")} subtitle={mfp.title}>
+        <IconButton title={t("common.moreActions")} onClick={(e) => openMenuAt(e.currentTarget, [...backgroundItems(), ...projectItems()])}>
           <Ellipsis size={15} />
         </IconButton>
       </PanelHeader>
@@ -178,7 +180,7 @@ export function ExplorerTab() {
         onContextMenu={(e) => openContextMenu(e, [...backgroundItems(), ...projectItems()])}
       >
         {tree.length === 0
-          ? <EmptyNote>This project is empty. Right-click to create a file. Run needs a <code>main.py</code> at the top level.</EmptyNote>
+          ? <EmptyNote><Trans i18nKey="explorer.empty" /></EmptyNote>
           : renderNodes(tree, 0)}
       </div>
     </div>

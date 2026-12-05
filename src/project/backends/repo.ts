@@ -8,6 +8,7 @@ import type { MultiFileProject } from "../format";
 import { diskChanged, forgetDiskState, readProjectDir, writeProjectDir } from "./folder";
 import type { ProjectSource } from "./types";
 import { APP_VERSION, majorMinor, projectCompat, stampVersion } from "../../version/versions";
+import { t } from "../../i18n";
 
 // ── Disk roots (handles live here, not in the store) ─────────────────────────
 
@@ -39,7 +40,7 @@ export function diskFallbackId(s: DiskSource): string {
 
 async function dirOf(s: DiskSource): Promise<FileSystemDirectoryHandle> {
   const root = rootHandles.get(s.rootId);
-  if (!root) throw new Error("The folder isn't open any more. Reconnect it in the Projects tab.");
+  if (!root) throw new Error(t("storage.errors.folderClosed"));
   return s.kind === "workspace" ? root.getDirectoryHandle(s.dir) : root;
 }
 
@@ -114,7 +115,7 @@ async function drain(key: string, s: DiskSource): Promise<void> {
 export function versionedForSave(p: MultiFileProject): MultiFileProject {
   const compat = projectCompat(p.version);
   if (compat === "newer") {
-    throw new Error(`It was saved by editor version ${p.version}, newer than this one (${APP_VERSION}). Open it in ${majorMinor(p.version!)} to change it.`);
+    throw new Error(t("storage.errors.newerVersion", { version: p.version!, current: APP_VERSION, minor: majorMinor(p.version!) }));
   }
   return compat === "same" ? { ...p, version: stampVersion(p.version) } : p;
 }
@@ -149,7 +150,7 @@ export function saveTo(project: MultiFileProject, s: ProjectSource): boolean {
 export async function saveNow(p: MultiFileProject, s: ProjectSource): Promise<void> {
   if (s.kind === "local" || s.kind === "memory") {
     versionedForSave(p); // throws for a newer project
-    if (!saveTo(p, s)) throw new Error("This browser's storage is full.");
+    if (!saveTo(p, s)) throw new Error(t("storage.errors.full"));
     return;
   }
   await flushSaves();
@@ -182,7 +183,7 @@ export async function removeFrom(id: string, s: ProjectSource): Promise<void> {
     case "memory": memory.delete(id); return;
     case "workspace": {
       const root = rootHandles.get(s.rootId);
-      if (!root) throw new Error("The workspace folder isn't open any more. Reconnect it in the Projects tab.");
+      if (!root) throw new Error(t("storage.errors.workspaceClosed"));
       await root.removeEntry(s.dir, { recursive: true });
       forgetDiskState(diskKey(s));
       return;

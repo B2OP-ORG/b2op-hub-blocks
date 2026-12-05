@@ -5,6 +5,7 @@
 
 import type { MultiFileProject } from "../project/format";
 import { B2OP_HUB_MODEL, boardProfile, type BoardProfile } from "./boards";
+import { t } from "../i18n";
 
 export type BoardSource = "role" | "project" | "connected" | "default";
 
@@ -35,9 +36,9 @@ export function effectiveBoard(p: MultiFileProject, fileName: string | null, con
 /** Why this board is used, for tooltips. */
 export function boardSourceText(b: EffectiveBoard): string {
   switch (b.source) {
-    case "role": return `Board of role “${b.role}”, which runs this file.`;
-    case "project": return "The project's board.";
-    case "connected": return "No board chosen: using the connected board type.";
-    case "default": return "No board chosen.";
+    case "role": return t("board.sourceRole", { role: b.role ?? "" });
+    case "project": return t("board.sourceProject");
+    case "connected": return t("board.sourceConnected");
+    case "default": return t("board.sourceDefault");
   }
 }

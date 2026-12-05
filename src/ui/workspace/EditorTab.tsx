@@ -1,4 +1,5 @@
 import { usePalette } from "../theme";
+import { t } from "../../i18n";
 
 /** One tab in the editor tab bar (file or doc / example), with a close button. */
 export function EditorTab({ active, title, italic, padLeft = 9, gap = 5, dirty, onClick, onClose, onDoubleClick, onContextMenu, drag, dropSide, children }: {
@@ -44,7 +45,7 @@ export function EditorTab({ active, title, italic, padLeft = 9, gap = 5, dirty, 
       {children}
       <button
         type="button"
-        title={dirty ? "Changed since last upload · close" : "Close"}
+        title={dirty ? t("workspace.changedClose") : t("workspace.close")}
         onClick={(e) => { e.stopPropagation(); onClose(); }}
         style={{
           marginLeft: 2, background: "none", border: "none", cursor: "pointer", color: dirty ? p.accent : p.dimText,

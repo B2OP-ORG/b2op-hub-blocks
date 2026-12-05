@@ -3,6 +3,7 @@ import type { BoardProfile } from "../../device/boards";
 import { usePalette } from "../theme";
 import { deviceColors, deviceName, portColor } from "./deviceInfo";
 import { PanelSection } from "./PanelSection";
+import { t } from "../../i18n";
 
 /** Each port: attached device and its current value(s). */
 export function PortsSection({ live, profile }: { live: LiveState; profile: BoardProfile | null }) {
@@ -10,7 +11,7 @@ export function PortsSection({ live, profile }: { live: LiveState; profile: Boar
   const { sensorValues, portTypes: deviceType } = live;
   const ports = profile?.ports ?? [];
   return (
-    <PanelSection title="Ports" titleGap={8} last>
+    <PanelSection title={t("device.ports")} titleGap={8} last>
       {ports.map(({ name }) => {
         const vals = sensorValues[name];
         const type = deviceType[name];

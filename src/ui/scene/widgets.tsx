@@ -9,6 +9,7 @@ import { SceneAssetContext } from "./sceneAssets";
 import { LONG_MODES, chartPointCount, chartStartValues, type SceneWidget } from "../../scene/model";
 import { LV_ARC_WIDTH, arcStretch, lineSize, linePoints, lvArcCircle, qrLayout, triangulate } from "../../scene/geometry";
 import { CARD, FONT_FAMILY, LV, align, arcAngles, arcPath, boxCss, fill, fontCss, frac, lineHeightOf } from "./lvStyle";
+import { t as tr } from "../../i18n";
 
 /** "#rrggbb" darkened like lv_color_mix(c, black, mix). */
 function mixBlack(c: string, mix: number): string {
@@ -32,7 +33,7 @@ function ImageBody({ w }: { w: SceneWidget }) {
   }
   return (
     <div style={{ ...fill, ...boxCss(w), display: "flex", alignItems: "center", justifyContent: "center", outline: `1px dashed ${LV.muted}`, color: LV.muted, fontSize: 8, fontFamily: FONT_FAMILY, overflow: "hidden", textAlign: "center" }}>
-      {url === null && asset ? "image data missing" : w.src || "image"}
+      {url === null && asset ? tr("sceneEditor.imageDataMissing") : w.src || tr("sceneEditor.imagePlaceholder")}
     </div>
   );
 }
@@ -50,7 +51,7 @@ export function SceneWidgetBody({ w, focused, focusItem, editing }: { w: SceneWi
         <div style={{
           ...fill, ...boxCss(w), ...fontCss(w), color: w.color ?? LV.text, textAlign: align(w), overflow: "hidden",
           whiteSpace: mode === "wrap" ? "pre-wrap" : "pre", textOverflow: mode === "dots" ? "ellipsis" : "clip", wordBreak: "break-word",
-        }} title={LONG_MODES.includes(mode) && mode !== "wrap" ? `long mode: ${mode}` : undefined}>
+        }} title={LONG_MODES.includes(mode) && mode !== "wrap" ? tr("sceneEditor.longMode", { mode }) : undefined}>
           {w.text}
         </div>
       );
@@ -343,7 +344,7 @@ export function SceneWidgetBody({ w, focused, focusItem, editing }: { w: SceneWi
       );
     }
     case "tabview": {
-      const tabs = w.items?.length ? w.items : ["Tab"];
+      const tabs = w.items?.length ? w.items : [tr("scene.defaults.tab")];
       const bar = w.barSize ?? 20;
       const active = Math.min(Math.max(0, w.value ?? 0), tabs.length - 1);
       return (

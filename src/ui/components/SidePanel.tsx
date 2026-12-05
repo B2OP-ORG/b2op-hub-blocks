@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { SidePanelState } from "../hooks/useSidePanels";
 import { useResizeDrag } from "../hooks/useResizeDrag";
 import styles from "./SidePanel.module.css";
+import { t } from "../../i18n";
 
 /** Narrower than this when released → the panel closes. */
 const CLOSE_BELOW = 24;
@@ -48,7 +49,7 @@ export function SidePanel({ side, state, contentMinWidth, children }: {
       key="handle"
       role="separator"
       aria-orientation="vertical"
-      title={open ? "Drag to resize · double-click to reset" : "Drag or click to open"}
+      title={open ? t("components.resizeTitle") : t("components.openPanelTitle")}
       className={`${styles.handle} ${open ? styles.open : styles.closed} ${styles[side]}`}
       {...resize}
       onPointerDown={(e) => { press.current = { x: e.clientX, moved: false }; resize.onPointerDown(e); }}

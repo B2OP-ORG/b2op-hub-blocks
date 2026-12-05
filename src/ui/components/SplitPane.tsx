@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useResizeDrag } from "../hooks/useResizeDrag";
 import styles from "./SplitPane.module.css";
+import { t } from "../../i18n";
 
 function loadRatio(key: string, fallback: number): number {
   try {
@@ -45,7 +46,7 @@ export function SplitPane({ storageKey, defaultRatio, top, bottom }: {
       <div ref={topRef} className={styles.pane} style={hasBottom ? { flex: `0 0 ${ratio * 100}%` } : { flex: 1 }}>{top}</div>
       {hasBottom && (
         <>
-          <div role="separator" aria-orientation="horizontal" title="Drag to resize · double-click to reset"
+          <div role="separator" aria-orientation="horizontal" title={t("components.resizeTitle")}
             className={styles.handle} onDoubleClick={() => setRatio(defaultRatio)} {...resize} />
           <div className={styles.pane} style={{ flex: 1 }}>{bottom}</div>
         </>

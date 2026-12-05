@@ -3,6 +3,7 @@ import { APP_VERSION, compareVersions, versioned } from "../../version/versions"
 import { openMenuAt, type MenuItem } from "../components/menuStore";
 import { usePalette } from "../theme";
 import { chooseVersion, refreshIndex, useVersions } from "./versionActions";
+import { t } from "../../i18n";
 
 /** "v2.7.0 ▾": lists the deployed versions; picking one switches to it. */
 export function VersionSelector() {
@@ -16,10 +17,10 @@ export function VersionSelector() {
       ? idx.versions.map((e) => ({
         label: `v${e.version}`,
         icon: e.version === APP_VERSION ? <Check size={13} /> : <span style={{ width: 13 }} />,
-        hint: [e.version === APP_VERSION && "current", e.version === idx.latest && "latest"].filter(Boolean).join(" · ") || undefined,
+        hint: [e.version === APP_VERSION && t("version.current"), e.version === idx.latest && t("version.latest")].filter(Boolean).join(" · ") || undefined,
         onSelect: () => void chooseVersion(e.version),
       }))
-      : [{ label: versioned() ? "Version list unavailable" : "Versions only on the deployed site", disabled: true, onSelect: () => {} }];
+      : [{ label: versioned() ? t("version.listUnavailable") : t("version.notDeployed"), disabled: true, onSelect: () => {} }];
     openMenuAt(el, items);
   };
 
@@ -27,7 +28,7 @@ export function VersionSelector() {
     <button
       type="button"
       data-autoreload-ignore
-      title={newer ? `Editor version ${APP_VERSION} · ${index?.latest} is available` : `Editor version ${APP_VERSION} · switch version`}
+      title={newer ? t("version.buttonNewer", { version: APP_VERSION, latest: index?.latest ?? "" }) : t("version.button", { version: APP_VERSION })}
       onClick={(e) => void open(e.currentTarget)}
       style={{
         display: "inline-flex", alignItems: "center", gap: 2, height: 22, padding: "0 5px", borderRadius: 4,

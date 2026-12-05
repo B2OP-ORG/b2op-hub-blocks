@@ -9,6 +9,7 @@ import { EmptyNote } from "../components/EmptyNote";
 import { Select } from "../components/Select";
 import { DevicePanel } from "../device/DevicePanel";
 import { DeviceFilesPanel } from "./DeviceFilesPanel";
+import { t } from "../../i18n";
 
 /**
  * One device's live readings and SD card. Follows the active device unless
@@ -47,28 +48,28 @@ export function InspectorTab({ active }: { active: boolean }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      <PanelHeader title="Inspector" subtitle={subtitle} />
+      <PanelHeader title={t("sidebar.tabs.inspector")} subtitle={subtitle} />
       {keys.length === 0 ? (
-        <EmptyNote>Connect a hub in the Devices tab to see its live data and SD card.</EmptyNote>
+        <EmptyNote>{t("inspector.connectHub")}</EmptyNote>
       ) : (
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 8px 6px" }}>
-            <Select grow value={key ?? ""} onChange={(v) => setPin(v === activeKey ? null : v)} title="Device to inspect">
-              {keys.map((k, i) => <option key={k} value={k}>{labels[i]}{k === activeKey ? " (active)" : ""}</option>)}
+            <Select grow value={key ?? ""} onChange={(v) => setPin(v === activeKey ? null : v)} title={t("inspector.deviceToInspect")}>
+              {keys.map((k, i) => <option key={k} value={k}>{labels[i]}{k === activeKey ? t("inspector.activeSuffix") : ""}</option>)}
             </Select>
             <IconButton
-              title={pin ? "Unpin: follow the active device" : "Pin: keep showing this device when another one becomes active"}
+              title={pin ? t("inspector.unpin") : t("inspector.pin")}
               onClick={() => setPin(pin ? null : key)}
               disabled={!key}
             >
               {pin ? <PinOff size={13} /> : <Pin size={13} />}
             </IconButton>
           </div>
-          {section("live", "Live", (
+          {section("live", t("inspector.live"), (
             <button
               type="button"
               onClick={() => updateSettings({ liveMode: !liveMode })}
-              title="Toggle Pyodide live mode for this project"
+              title={t("inspector.liveModeTitle")}
               style={{
                 display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10, fontWeight: 600, padding: "1px 5px",
                 borderRadius: 4, cursor: "pointer", textTransform: "none",
@@ -77,10 +78,10 @@ export function InspectorTab({ active }: { active: boolean }) {
                 border: `1px solid ${liveMode ? (p.dark ? "#92400e" : "#f59e0b") : p.border}`,
               }}
             >
-              <Zap size={10} /> Live mode
+              <Zap size={10} /> {t("inspector.liveMode")}
             </button>
           ), <DevicePanel deviceKey={active ? key : null} />, false)}
-          {section("files", "Files", null, <DeviceFilesPanel deviceKey={key} active={active && open.files} />, true)}
+          {section("files", t("inspector.files"), null, <DeviceFilesPanel deviceKey={key} active={active && open.files} />, true)}
         </>
       )}
     </div>

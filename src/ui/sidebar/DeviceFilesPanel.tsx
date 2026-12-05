@@ -21,6 +21,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { DeviceFileIcon } from "./FileIcon";
 import { fileKindByName } from "./fileKind";
 import { useDeviceFiles } from "./useDeviceFiles";
+import { t } from "../../i18n";
 
 /** File browser of one device (Inspector → Files): its SD card, or flash on boards without one. */
 export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | null; active: boolean }) {
@@ -41,9 +42,9 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
   const copyOrMove = async (kind: "copy" | "move", name: string) => {
     if (!device) return;
     const src = devJoin(cwd, name);
-    const dst = await showPrompt(kind === "copy" ? `Copy "${name}" to` : `Move "${name}" to`, src, {
-      confirmLabel: kind === "copy" ? "Copy" : "Move",
-      validate: (v) => (v.trim().startsWith("/") ? null : "Enter an absolute path, e.g. /sd/folder/file.py"),
+    const dst = await showPrompt(kind === "copy" ? t("deviceFiles.copyTo", { name }) : t("deviceFiles.moveTo", { name }), src, {
+      confirmLabel: kind === "copy" ? t("deviceFiles.copy") : t("deviceFiles.move"),
+      validate: (v) => (v.trim().startsWith("/") ? null : t("deviceFiles.absolutePath")),
     });
     if (!dst || dst === src) return;
     await op(kind, () => (kind === "copy" ? device.cp(src, dst) : device.mv(src, dst)));
@@ -52,7 +53,7 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
   const remove = async (e: DirEntry) => {
     if (!device) return;
     const path = devJoin(cwd, e.name);
-    const ok = await showConfirm(`Delete "${path}"?`, `This deletes the ${e.isDir ? "folder" : "file"} from the hub. This can't be undone.`, { confirmLabel: "Delete", danger: true });
+    const ok = await showConfirm(t("deviceFiles.deleteTitle", { path }), e.isDir ? t("deviceFiles.deleteFolderBody") : t("deviceFiles.deleteFileBody"), { confirmLabel: t("common.delete"), danger: true });
     if (ok) await op("delete", () => device.rm(path));
   };
 
@@ -73,8 +74,8 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
           i++;
           const path = devJoin(cwd, file.name);
           const bytes = new Uint8Array(await file.arrayBuffer());
-          await uploadWithProgress(key, path, bytes, `Uploading ${file.name}…`, { allowRoot, fileIndex: i, fileCount: files.length, startedAt });
-          appendConsole("info", `[upload → ${path} (${bytes.length}B)]\n`, key);
+          await uploadWithProgress(key, path, bytes, t("deviceFiles.uploading", { name: file.name }), { allowRoot, fileIndex: i, fileCount: files.length, startedAt });
+          appendConsole("info", `[${t("runs.log.uploadFile", { path, bytes: bytes.length })}]\n`, key);
         }
       } finally {
         useApp.getState().setTransfer(key, null);
@@ -84,58 +85,58 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
 
   const newFolder = async () => {
     if (!device) return;
-    const name = await showPrompt("New folder", "folder", { validate: (v) => (v.trim() && !v.includes("/") ? null : "Enter a folder name without slashes.") });
+    const name = await showPrompt(t("deviceFiles.newFolderTitle"), t("deviceFiles.newFolderDefault"), { validate: (v) => (v.trim() && !v.includes("/") ? null : t("deviceFiles.folderNameNoSlash")) });
     if (!name) return;
-    await op("create folder", async () => {
+    await op("createFolder", async () => {
       try {
         await device.mkdir(devJoin(cwd, name));
       } catch (e) {
-        if (/unknown kind/i.test((e as Error).message)) throw new Error("The hub firmware doesn't support creating folders (MKDIR). Update the firmware.");
+        if (/unknown kind/i.test((e as Error).message)) throw new Error(t("deviceFiles.noMkdir"));
         throw e;
       }
     });
   };
 
   const disabled = !device || busy || running;
-  const hint = running ? "program running" : undefined;
+  const hint = running ? t("hints.programRunning") : undefined;
 
   const backgroundItems: MenuItem[] = [
-    { label: "Upload files from computer…", icon: <Upload size={13} />, disabled, hint, onSelect: uploadFromComputer },
-    { label: "New folder…", icon: <FolderPlus size={13} />, disabled, hint, onSelect: newFolder },
-    { label: "Load this folder as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", async () => { await loadDeviceDirAsProject(key, cwd); }, false) },
+    { label: t("deviceFiles.uploadFromComputer"), icon: <Upload size={13} />, disabled, hint, onSelect: uploadFromComputer },
+    { label: t("deviceFiles.newFolder"), icon: <FolderPlus size={13} />, disabled, hint, onSelect: newFolder },
+    { label: t("deviceFiles.loadThisFolder"), icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("loadFolder", async () => { await loadDeviceDirAsProject(key, cwd); }, false) },
     "separator",
-    { label: "Refresh", icon: <RefreshCw size={13} />, disabled: !device || busy, onSelect: () => void refresh() },
+    { label: t("common.refresh"), icon: <RefreshCw size={13} />, disabled: !device || busy, onSelect: () => void refresh() },
   ];
 
   const entryMenu = (ev: React.MouseEvent, e: DirEntry) => {
     const path = devJoin(cwd, e.name);
     const common: MenuItem[] = [
       "separator",
-      { label: "Rename", icon: <Pencil size={13} />, disabled, hint, onSelect: () => rename.start({ name: e.name, value: e.name }) },
-      { label: "Copy to…", icon: <Copy size={13} />, disabled, hint, onSelect: () => copyOrMove("copy", e.name) },
-      { label: "Move to…", icon: <Move size={13} />, disabled, hint, onSelect: () => copyOrMove("move", e.name) },
+      { label: t("common.rename"), icon: <Pencil size={13} />, disabled, hint, onSelect: () => rename.start({ name: e.name, value: e.name }) },
+      { label: t("deviceFiles.copyToMenu"), icon: <Copy size={13} />, disabled, hint, onSelect: () => copyOrMove("copy", e.name) },
+      { label: t("deviceFiles.moveToMenu"), icon: <Move size={13} />, disabled, hint, onSelect: () => copyOrMove("move", e.name) },
       "separator",
-      { label: "Delete", icon: <Trash2 size={13} />, danger: true, disabled, hint, onSelect: () => remove(e) },
+      { label: t("common.delete"), icon: <Trash2 size={13} />, danger: true, disabled, hint, onSelect: () => remove(e) },
     ];
     if (e.isDir) {
       openContextMenu(ev, [
-        { label: "Open", icon: <Folder size={13} />, onSelect: () => setCwd(path) },
-        { label: "Load as project", icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("load folder", async () => { await loadDeviceDirAsProject(key, path); }, false) },
+        { label: t("common.open"), icon: <Folder size={13} />, onSelect: () => setCwd(path) },
+        { label: t("deviceFiles.loadAsProject"), icon: <FolderInput size={13} />, disabled, hint, onSelect: () => op("loadFolder", async () => { await loadDeviceDirAsProject(key, path); }, false) },
         ...common,
       ]);
     } else {
       openContextMenu(ev, [
-        { label: `Load into "${projectTitle}"`, icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("load file", () => loadDeviceFileIntoProject(key, path, projectId), false) },
-        { label: "Load into project…", icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("load file", () => loadDeviceFileIntoPickedProject(key, path), false) },
-        { label: "Run", icon: <Play size={13} />, disabled, hint, onSelect: () => runDevicePath(key, path) },
-        { label: "Download to computer", icon: <Download size={13} />, disabled, hint, onSelect: () => download(e.name) },
+        { label: t("deviceFiles.loadInto", { project: projectTitle }), icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("loadFile", () => loadDeviceFileIntoProject(key, path, projectId), false) },
+        { label: t("deviceFiles.loadIntoPicked"), icon: <FileInput size={13} />, disabled, hint, onSelect: () => op("loadFile", () => loadDeviceFileIntoPickedProject(key, path), false) },
+        { label: t("common.run"), icon: <Play size={13} />, disabled, hint, onSelect: () => runDevicePath(key, path) },
+        { label: t("deviceFiles.download"), icon: <Download size={13} />, disabled, hint, onSelect: () => download(e.name) },
         ...common,
       ]);
     }
   };
 
   if (!device) {
-    return <EmptyNote>{deviceKey ? "This device has no file storage." : "Connect a hub to browse its SD card."}</EmptyNote>;
+    return <EmptyNote>{deviceKey ? t("deviceFiles.noStorage") : t("deviceFiles.connectHub")}</EmptyNote>;
   }
 
   return (
@@ -144,25 +145,25 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
         <div style={{ flex: 1, minWidth: 0 }}>
           <Breadcrumbs cwd={cwd} allowRoot={allowRoot} disabled={busy} onNavigate={setCwd} />
         </div>
-        <IconButton title="Up" disabled={cwd === minRoot || cwd === "/" || busy} onClick={() => setCwd(devParent(cwd))}><ArrowUp size={14} /></IconButton>
-        <IconButton title="Refresh" disabled={busy || loading} onClick={() => void refresh()}><RefreshCw size={14} /></IconButton>
+        <IconButton title={t("deviceFiles.up")} disabled={cwd === minRoot || cwd === "/" || busy} onClick={() => setCwd(devParent(cwd))}><ArrowUp size={14} /></IconButton>
+        <IconButton title={t("common.refresh")} disabled={busy || loading} onClick={() => void refresh()}><RefreshCw size={14} /></IconButton>
       </div>
       {error && <div style={{ padding: "6px 10px", color: p.danger, fontSize: 12, overflowWrap: "anywhere" }}>{error}</div>}
       <div
         style={{ flex: 1, overflowY: "auto", paddingBottom: 24, opacity: busy ? 0.6 : 1 }}
         onContextMenu={(e) => openContextMenu(e, backgroundItems)}
       >
-        {loading && entries.length === 0 && <EmptyNote>Loading…</EmptyNote>}
-        {!loading && !error && entries.length === 0 && <EmptyNote>Empty folder. Right-click to upload files or create a folder.</EmptyNote>}
+        {loading && entries.length === 0 && <EmptyNote>{t("common.loading")}</EmptyNote>}
+        {!loading && !error && entries.length === 0 && <EmptyNote>{t("deviceFiles.empty")}</EmptyNote>}
         {entries.map((e) => {
           const isRenaming = rename.renaming?.name === e.name;
           return (
             <ListRow
               key={e.name}
-              title={e.isDir ? devJoin(cwd, e.name) : `${devJoin(cwd, e.name)} · ${fileKindByName(e.name).label}`}
+              title={e.isDir ? devJoin(cwd, e.name) : `${devJoin(cwd, e.name)} · ${t(fileKindByName(e.name).label)}`}
               padX={10} gap={6}
               onClick={() => { if (e.isDir) setCwd(devJoin(cwd, e.name)); }}
-              onDoubleClick={() => { if (!e.isDir && !disabled) void op("load file", () => loadDeviceFileIntoProject(key, devJoin(cwd, e.name), projectId), false); }}
+              onDoubleClick={() => { if (!e.isDir && !disabled) void op("loadFile", () => loadDeviceFileIntoProject(key, devJoin(cwd, e.name), projectId), false); }}
               onContextMenu={(ev) => entryMenu(ev, e)}
             >
               <DeviceFileIcon name={e.name} isDir={e.isDir} />
@@ -174,7 +175,7 @@ export function DeviceFilesPanel({ deviceKey, active }: { deviceKey: string | nu
         })}
       </div>
       <div style={{ padding: "4px 10px", borderTop: `1px solid ${p.border}`, fontSize: 11, color: p.dimText }}>
-        Double-click a file to load it into the open project · right-click for more
+        {t("deviceFiles.footer")}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { t } from "../../i18n";
 
 interface Props {
   children: ReactNode;
@@ -36,7 +37,7 @@ export class ErrorBoundary extends Component<Props, State> {
         fontFamily: "monospace",
         gap: 16,
       }}>
-        <h2 style={{ margin: 0, color: "#ffb0b0" }}>Something went wrong</h2>
+        <h2 style={{ margin: 0, color: "#ffb0b0" }}>{t("components.error.title")}</h2>
         <pre style={{
           background: "#111a20",
           border: "1px solid #164e63",
@@ -66,7 +67,7 @@ export class ErrorBoundary extends Component<Props, State> {
             fontSize: 14,
           }}
         >
-          Try again
+          {t("components.error.retry")}
         </button>
       </div>
     );

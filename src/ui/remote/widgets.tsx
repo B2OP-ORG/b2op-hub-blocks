@@ -7,6 +7,7 @@ import type { RemoteValue } from "../../device/protocol";
 import { joystickNames, type Widget } from "../../remote/layout";
 import type { Palette } from "../theme";
 import { INSET, KNOB, fmt, isVertical, localPoint, num, quantize } from "./widgetUtils";
+import { t as tr } from "../../i18n";
 
 export interface WidgetProps {
   w: Widget;
@@ -202,14 +203,14 @@ function TextInput({ w, p, live, values, onChange }: WidgetProps) {
   return (
     <div style={{ display: "flex", gap: 6, alignItems: "stretch", height: "100%" }}>
       <input
-        value={live ? draft : ""} disabled={!live} placeholder={live ? (sent ? `sent: ${sent}` : "type, then Enter") : ""}
+        value={live ? draft : ""} disabled={!live} placeholder={live ? (sent ? tr("remote.sent", { value: sent }) : tr("remote.typeEnter")) : ""}
         onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
         maxLength={255}
         style={{ flex: 1, minWidth: 0, boxSizing: "border-box", padding: "5px 10px", borderRadius: 8, border: `1px solid ${p.border}`, background: p.inputBg, color: p.text, fontSize: 15 }}
       />
       <button type="button" disabled={!live} onClick={submit}
         style={{ padding: "5px 14px", borderRadius: 8, border: "none", background: p.accent, color: p.accentText, fontSize: 14, fontWeight: 600, cursor: live ? "pointer" : "default" }}>
-        Send
+        {tr("console.send")}
       </button>
     </div>
   );

@@ -7,6 +7,7 @@ import { EXAMPLES, fetchExample } from "../../examples";
 import { addExampleToProject, openExampleAsProject } from "../actions";
 import { pageContent } from "../../docs/pages";
 import { exampleFileUri, setExampleFiles } from "../../lsp/projectFiles";
+import { t } from "../../i18n";
 
 const DocPage = lazy(() => import("../docs/DocPage").then((m) => ({ default: m.DocPage })));
 const MonacoView = lazy(() => import("../editor/MonacoView").then((m) => ({ default: m.MonacoView })));
@@ -30,7 +31,7 @@ function DocTabView({ tab }: { tab: ExtraTab }) {
     <div style={{ height: "100%", display: "flex", flexDirection: "column", background: p.panelBg }}>
       {history.length > 0 && (
         <div style={{ padding: "4px 12px", borderBottom: `1px solid ${p.border}`, flexShrink: 0 }}>
-          <Button size="sm" icon={<ArrowLeft size={13} />} onClick={back}>Back</Button>
+          <Button size="sm" icon={<ArrowLeft size={13} />} onClick={back}>{t("docs.back")}</Button>
         </div>
       )}
       <div data-doc-scroll style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
@@ -70,9 +71,9 @@ function ExampleTabView({ tab }: { tab: ExtraTab }) {
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 12px", borderBottom: `1px solid ${p.border}`, background: p.panelBg, flexWrap: "wrap", flexShrink: 0 }}>
-        <span style={{ fontSize: 12, color: p.dimText, flex: 1, minWidth: 120 }}>Example · read-only preview</span>
-        {entry && <Button size="sm" icon={<FilePlus size={13} />} onClick={() => addExampleToProject(entry)}>Add to my project</Button>}
-        {entry && <Button size="sm" variant="primary" icon={<FolderPlus size={13} />} onClick={() => openExampleAsProject(entry)}>Open as new project</Button>}
+        <span style={{ fontSize: 12, color: p.dimText, flex: 1, minWidth: 120 }}>{t("workspace.examplePreview")}</span>
+        {entry && <Button size="sm" icon={<FilePlus size={13} />} onClick={() => addExampleToProject(entry)}>{t("workspace.addToMyProject")}</Button>}
+        {entry && <Button size="sm" variant="primary" icon={<FolderPlus size={13} />} onClick={() => openExampleAsProject(entry)}>{t("examples.openAsProject")}</Button>}
       </div>
       <div style={{ flex: 1, minHeight: 0 }}>
         {error ? <div style={{ padding: 16, color: p.danger }}>{error}</div>

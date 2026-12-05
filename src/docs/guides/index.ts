@@ -1,5 +1,7 @@
-// Friendly guide pages. Each is a Markdown file in this folder; the order and
-// grouping here is the order shown in the Docs tab.
+// Friendly guide pages: Markdown files in <lang>/<id>.md (English in en/,
+// bundled; other languages load with the UI language, and a guide that is not
+// translated yet shows in English). The order and grouping here is the order
+// shown in the Docs tab.
 //
 // Special syntax (handled by DocPage):
 //   [text](doc:guide:<id>)          link to another guide
@@ -8,30 +10,59 @@
 //                                   (docstring comes from the stubs, so the
 //                                   text stays in sync with editor hovers)
 
-const raw = import.meta.glob("./*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const english = import.meta.glob("./en/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const others = import.meta.glob(["./*/*.md", "!./en/*.md"], { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
+
+/** Translation key (under `docs.guideGroups`) of a group of guides. */
+export type GuideGroup = "startHere" | "hub" | "lego";
 
 export interface Guide {
   id: string;
   title: string;
-  group: string;
+  group: GuideGroup;
   markdown: string;
+  /** Language of `markdown` ("en" when the guide isn't translated). */
+  lang: string;
 }
 
-const ORDER: { group: string; ids: string[] }[] = [
-  { group: "Start here", ids: ["getting-started", "program-lifecycle", "examples"] },
-  { group: "The hub", ids: ["ports", "light", "buttons", "motion-sensor", "screen", "scenes", "sound", "battery", "i2c", "board", "app-controls"] },
-  { group: "LEGO devices", ids: ["lego-devices", "motors", "sensors", "colors-and-constants", "remote-control", "port-expander", "virtual-ports", "pretend-to-be-a-hub"] },
+const ORDER: { group: GuideGroup; ids: string[] }[] = [
+  { group: "startHere", ids: ["getting-started", "program-lifecycle", "examples"] },
+  { group: "hub", ids: ["ports", "light", "buttons", "motion-sensor", "screen", "scenes", "sound", "battery", "i2c", "board", "app-controls"] },
+  { group: "lego", ids: ["lego-devices", "motors", "sensors", "colors-and-constants", "remote-control", "port-expander", "virtual-ports", "pretend-to-be-a-hub"] },
 ];
 
 function titleOf(md: string, id: string): string {
   return /^#\s+(.+)$/m.exec(md)?.[1].trim() ?? id;
 }
 
-export const GUIDES: Guide[] = ORDER.flatMap(({ group, ids }) =>
-  ids
-    .map((id) => ({ id, md: raw[`./${id}.md`] }))
-    .filter((g): g is { id: string; md: string } => typeof g.md === "string")
-    .map(({ id, md }) => ({ id, group, title: titleOf(md, id), markdown: md })),
-);
+/** Guide id → translated Markdown, for the active language. */
+let translated: Record<string, string> = {};
+let translatedLang = "en";
+let cache: Guide[] | null = null;
 
-export const guideById = (id: string) => GUIDES.find((g) => g.id === id);
+/** Load the guides translated to `lang` (called by initI18n). */
+export async function loadGuideTranslations(lang: string): Promise<void> {
+  const prefix = `./${lang}/`;
+  const entries = await Promise.all(
+    Object.entries(others)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(async ([path, load]) => [path.slice(prefix.length, -3), await load()] as const),
+  );
+  translated = Object.fromEntries(entries);
+  translatedLang = lang;
+  cache = null;
+}
+
+/** All guides in Docs-tab order, in the active language where translated. */
+export function guides(): Guide[] {
+  cache ??= ORDER.flatMap(({ group, ids }) =>
+    ids.flatMap((id) => {
+      const own = translated[id];
+      const md = own ?? english[`./en/${id}.md`];
+      return typeof md === "string" ? [{ id, group, title: titleOf(md, id), markdown: md, lang: own ? translatedLang : "en" }] : [];
+    }),
+  );
+  return cache;
+}
+
+export const guideById = (id: string) => guides().find((g) => g.id === id);

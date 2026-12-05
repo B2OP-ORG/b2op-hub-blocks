@@ -6,6 +6,7 @@ import { DARK_THEME, LIGHT_THEME } from "../../highlight/shiki";
 import { loadHighlighter } from "../../highlight/core";
 import { pageContent } from "../../docs/pages";
 import "./docs.css";
+import { t } from "../../i18n";
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -18,7 +19,7 @@ function makeMarked(hl: HighlighterCore | null, dark: boolean): Marked {
         const inner = hl && language === "python"
           ? hl.codeToHtml(text, { lang: "python", theme: dark ? DARK_THEME : LIGHT_THEME })
           : `<pre><code>${escapeHtml(text)}</code></pre>`;
-        return `<div class="doc-code">${inner}<button type="button" class="doc-copy" data-copy title="Copy code">Copy</button></div>`;
+        return `<div class="doc-code">${inner}<button type="button" class="doc-copy" data-copy title="${escapeHtml(t("docs.copyCode"))}">${escapeHtml(t("docs.copy"))}</button></div>`;
       },
       link({ href, tokens }) {
         const text = this.parser.parseInline(tokens);
@@ -70,14 +71,14 @@ export function DocPage({ pageId, onNavigate, compact }: { pageId: string; onNav
     if (copy) {
       const code = copy.parentElement?.querySelector("pre")?.textContent ?? "";
       void navigator.clipboard?.writeText(code).then(() => {
-        copy.textContent = "Copied!";
-        setTimeout(() => { copy.textContent = "Copy"; }, 1200);
+        copy.textContent = t("docs.copied");
+        setTimeout(() => { copy.textContent = t("docs.copy"); }, 1200);
       });
     }
   };
 
   if (!content) {
-    return <div style={{ padding: 16, color: p.dimText }}>This page doesn't exist.</div>;
+    return <div style={{ padding: 16, color: p.dimText }}>{t("docs.missingPage")}</div>;
   }
 
   return (

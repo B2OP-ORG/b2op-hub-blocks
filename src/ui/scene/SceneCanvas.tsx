@@ -7,6 +7,7 @@ import { MARGIN } from "./constants";
 import type { PreviewState, Stop } from "./preview";
 import { SceneWidgetBody } from "./widgets";
 import { DragHeatTint } from "../components/DragGhost";
+import { t } from "../../i18n";
 
 /** What every widget node needs to draw itself and start drags. */
 export interface SceneNodeContext {
@@ -97,7 +98,7 @@ function SceneLevel({ ctx, parent, tab }: { ctx: SceneNodeContext; parent?: stri
                 label={rotating ? `${w.kind === "line" ? (w.angle ?? 0) : angle}°` : undefined} unrotate={ancestorAngle(ctx.shownDoc, w) + angle} />
             )}
             {isSel && w.kind !== "line" && (
-              <span onPointerDown={(e) => ctx.onBeginDrag(e, w0, "resize")} title="Resize (Shift: 4 px steps)"
+              <span onPointerDown={(e) => ctx.onBeginDrag(e, w0, "resize")} title={t("sceneEditor.resize")}
                 style={{ position: "absolute", right: -6 / scale * 2, bottom: -6 / scale * 2, width: 10 / scale * 2, height: 10 / scale * 2, borderRadius: 2 / scale, background: p.accent, cursor: "nwse-resize" }} />
             )}
           </div>
@@ -122,7 +123,7 @@ function CropHandles({ ctx, w, w0 }: { ctx: SceneNodeContext; w: SceneWidget; w0
     <>
       <span style={{ position: "absolute", left: c.x, top: c.y, width: c.w, height: c.h, boxSizing: "border-box", border: `${1 / ctx.scale}px dashed ${p.accent}`, pointerEvents: "none" }} />
       {edges.map(([x, y, ew, eh, cursor], i) => (
-        <span key={i} title="Drag to crop the arc"
+        <span key={i} title={t("sceneEditor.cropArc")}
           onPointerDown={(e) => { if (e.button === 0) ctx.onBeginDrag(e, w0, "crop", i); }}
           style={{ position: "absolute", left: x, top: y, width: ew, height: eh, borderRadius: 2 / ctx.scale, background: p.accent, border: `${1 / ctx.scale}px solid #fff`, boxSizing: "border-box", cursor, touchAction: "none" }} />
       ))}
@@ -146,7 +147,7 @@ function LineHandles({ ctx, w, w0 }: { ctx: SceneNodeContext; w: SceneWidget; w0
         const a = pts[i];
         const mid: [number, number] = [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)];
         return (
-          <span key={`m${i}`} title="Drag to add a point"
+          <span key={`m${i}`} title={t("sceneEditor.addPoint")}
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               const points = [...(w0.points ?? [])];
@@ -157,7 +158,7 @@ function LineHandles({ ctx, w, w0 }: { ctx: SceneNodeContext; w: SceneWidget; w0
         );
       })}
       {pts.map(([x, y], i) => (
-        <span key={`p${i}`} title={pts.length > 2 ? "Drag to move, double-click to remove (Shift: 4 px steps)" : "Drag to move (Shift: 4 px steps)"}
+        <span key={`p${i}`} title={pts.length > 2 ? t("sceneEditor.movePointRemovable") : t("sceneEditor.movePoint")}
           onPointerDown={(e) => { if (e.button === 0) ctx.onBeginDrag(e, w0, "point", i); }}
           onDoubleClick={(e) => { e.stopPropagation(); if (pts.length > 2) ctx.onRemovePoint(w0, i); }}
           style={{ ...dot(x, y, big), background: p.accent, border: `${1.5 / ctx.scale}px solid #fff` }} />
@@ -205,7 +206,7 @@ export function SceneCanvas({ ctx, canvasRef, screenRef, canvasProps, showHint, 
           </div>
           {showHint && (
             <div style={{ position: "absolute", left: MARGIN + 8, top: MARGIN + 40, width: SCREEN_W - 16, color: "#9ca3af", fontSize: 7, lineHeight: 1.4, textAlign: "center", pointerEvents: "none" }}>
-              Drag widgets here from the bar above (or click one). Drop one on the bin to delete it.
+              {t("sceneEditor.emptyCanvas")}
             </div>
           )}
         </div>

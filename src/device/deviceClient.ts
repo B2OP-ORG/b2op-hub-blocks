@@ -3,6 +3,7 @@ import { CmdId } from "./cmdHelpers";
 import { HubProtocolV1, HandshakeError, protoVersionError, type BoardCaps, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink, type HelloInfo } from "./protocol";
 import type { CmdName, KindName, ProtoFeatures } from "./protocolFeatures";
 import { sanitizeFilename } from "../utils/sanitize";
+import { t } from "../i18n";
 
 const dec = new TextDecoder("utf-8", { fatal: false });
 
@@ -112,15 +113,14 @@ export class DeviceClient {
       await this.proto.requestHello(DEFAULT_TIMEOUT_MS);
     } catch (e) {
       throw new HandshakeError(
-        `The device did not answer the hello request (${(e as Error).message}). ` +
-        "Is it a B2OP hub with current firmware? Try reconnecting or updating its firmware.",
+        t("deviceErrors.noHello", { error: (e as Error).message }),
       );
     }
     const board = { boardName: this.proto.boardName, boardVersion: this.proto.boardVersion };
     const versionError = protoVersionError(this.proto.protocolVersion);
     if (versionError) throw new HandshakeError(versionError, board);
     if (!this.proto.boardCaps) {
-      throw new HandshakeError("The device's hello did not include its board features and pins. Please update the hub firmware.", board);
+      throw new HandshakeError(t("deviceErrors.noBoardCaps"), board);
     }
     this.opts.onBoardInfo?.({
       protocolVersion: this.proto.protocolVersion,
@@ -356,7 +356,7 @@ export class DeviceClient {
    */
   async setName(name: string): Promise<string> {
     const bytes = new TextEncoder().encode(name.trim());
-    if (bytes.length > MAX_DEVICE_NAME_BYTES) throw new Error(`Name too long (max ${MAX_DEVICE_NAME_BYTES} bytes)`);
+    if (bytes.length > MAX_DEVICE_NAME_BYTES) throw new Error(t("deviceErrors.nameTooLong", { max: MAX_DEVICE_NAME_BYTES }));
     const reply = await this.cmd(CmdId.HUB_SET_NAME, bytes);
     const now = dec.decode(reply);
     this.proto.setDeviceName(now);

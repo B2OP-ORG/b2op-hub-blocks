@@ -1,9 +1,10 @@
 // Promise-based dialogs: `await showConfirm(...)` etc. Mount <DialogHost /> once.
 
 import { request, type ChoiceButton } from "./store";
+import { t } from "../../i18n";
 
 export async function showAlert(title: string, body?: React.ReactNode): Promise<void> {
-  await request({ title, body, buttons: [{ value: "ok", label: "OK", kind: "primary" }], cancelValue: "ok" });
+  await request({ title, body, buttons: [{ value: "ok", label: t("common.ok"), kind: "primary" }], cancelValue: "ok" });
 }
 
 export async function showConfirm(
@@ -15,8 +16,8 @@ export async function showConfirm(
     title,
     body,
     buttons: [
-      { value: "cancel", label: "Cancel" },
-      { value: "ok", label: opts.confirmLabel ?? "OK", kind: opts.danger ? "danger" : "primary" },
+      { value: "cancel", label: t("common.cancel") },
+      { value: "ok", label: opts.confirmLabel ?? t("common.ok"), kind: opts.danger ? "danger" : "primary" },
     ],
     cancelValue: "cancel",
   });
@@ -33,8 +34,8 @@ export async function showPrompt(
     body: opts.body,
     input: { initial, placeholder: opts.placeholder, selectStem: opts.selectStem, validate: opts.validate },
     buttons: [
-      { value: "cancel", label: "Cancel" },
-      { value: "ok", label: opts.confirmLabel ?? "OK", kind: "primary" },
+      { value: "cancel", label: t("common.cancel") },
+      { value: "ok", label: opts.confirmLabel ?? t("common.ok"), kind: "primary" },
     ],
     cancelValue: "cancel",
   });
@@ -58,7 +59,7 @@ export async function showList(
   items: { value: string; label: string; detail?: string; current?: boolean }[],
   body?: React.ReactNode,
 ): Promise<string | null> {
-  const r = await request({ title, body, list: items, buttons: [{ value: "\u0000cancel", label: "Cancel" }], cancelValue: "\u0000cancel" });
+  const r = await request({ title, body, list: items, buttons: [{ value: "\u0000cancel", label: t("common.cancel") }], cancelValue: "\u0000cancel" });
   return r.value === "\u0000cancel" ? null : r.value;
 }
 

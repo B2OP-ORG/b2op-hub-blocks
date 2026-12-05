@@ -11,6 +11,7 @@ import { SelectField } from "../components/SelectField";
 import { TextField } from "../components/TextField";
 import { CheckField } from "../components/CheckField";
 import { addSceneImage } from "./imageUpload";
+import { t } from "../../i18n";
 
 /** Image widget source: upload into the project, pick a project image, or type a path. */
 export function ImageField({ w, scenePath, onChange }: {
@@ -51,22 +52,22 @@ export function ImageField({ w, scenePath, onChange }: {
   return (
     <>
       <FieldRow>
-        <Button icon={<Upload size={13} />} onClick={upload} disabled={busy} title="Any image: the original is kept, the project gets a PNG that fits the screen (resize the widget to scale it, crop it in the image view)">
-          {busy ? "Converting…" : "Upload image…"}
+        <Button icon={<Upload size={13} />} onClick={upload} disabled={busy} title={t("sceneEditor.uploadImageTitle")}>
+          {busy ? t("sceneEditor.converting") : t("sceneEditor.uploadImage")}
         </Button>
         {file && (
-          <Button icon={<ExternalLink size={13} />} onClick={() => useApp.getState().openFile(file.id)} title={`Open ${file.name}`}>Open</Button>
+          <Button icon={<ExternalLink size={13} />} onClick={() => useApp.getState().openFile(file.id)} title={t("workspace.openFile", { name: file.name })}>{t("common.open")}</Button>
         )}
       </FieldRow>
       {error && <PropertyNote>{error}</PropertyNote>}
       {images.length > 0 && (
-        <SelectField grow label="Project image" value={file?.asset ? file.name : ""}
-          options={[["", file?.asset ? "—" : "(choose…)"], ...images.map((f): [string, string] => [f.name, f.name])]}
+        <SelectField grow label={t("sceneEditor.projectImage")} value={file?.asset ? file.name : ""}
+          options={[["", file?.asset ? "—" : t("sceneEditor.choose")], ...images.map((f): [string, string] => [f.name, f.name])]}
           onChange={pick} />
       )}
-      <CheckField label="Keep aspect ratio when resizing" value={w.keepAspect !== false} onChange={(v) => onChange({ keepAspect: v ? undefined : false })} />
-      <TextField label="Path (relative to this file, or /sd/…)" value={src} onCommit={(v) => onChange({ src: v.trim() })} />
-      {src && !src.startsWith("/") && !file?.asset && <PropertyNote tone="warn">Not in the project: upload it, or make sure the hub has it.</PropertyNote>}
+      <CheckField label={t("sceneEditor.keepAspect")} value={w.keepAspect !== false} onChange={(v) => onChange({ keepAspect: v ? undefined : false })} />
+      <TextField label={t("sceneEditor.imagePath")} value={src} onCommit={(v) => onChange({ src: v.trim() })} />
+      {src && !src.startsWith("/") && !file?.asset && <PropertyNote tone="warn">{t("sceneEditor.imageNotInProject")}</PropertyNote>}
       {file?.asset && <PropertyNote tone="dim">{file.asset.width && file.asset.height ? `${file.asset.width} × ${file.asset.height} px · ` : ""}{(file.asset.size / 1024).toFixed(1)} KB</PropertyNote>}
     </>
   );

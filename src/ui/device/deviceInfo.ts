@@ -1,27 +1,16 @@
 // LPF2 device type names and colours for the Device panel (port lists: device/boards.ts).
 
 import type { Palette } from "../theme";
+import i18n from "../../i18n";
 
 const MOTORS = new Set([1, 2, 38, 39, 41, 46, 47, 48, 49, 75, 76, 100, 101]);
 const SENSORS = new Set([37, 43, 61, 62, 63]);
 const IMU = new Set([57, 58, 59, 40, 54]);
 
-const DEVICE_NAMES: Record<number, string> = {
-  1: "Simple Motor", 2: "Train Motor", 8: "Light",
-  20: "Voltage", 21: "Current", 22: "Buzzer", 23: "Hub LED",
-  34: "Tilt", 35: "Motion", 37: "Color+Dist",
-  38: "Medium Motor", 39: "MoveHub Motor", 40: "MoveHub Tilt",
-  41: "Duplo Motor", 46: "Large Linear", 47: "XL Linear",
-  48: "Medium Angular", 49: "Large Angular", 54: "Gesture",
-  55: "Remote Btn", 56: "Remote RSSI", 57: "Accel", 58: "Gyro",
-  59: "Tilt", 60: "Temp", 61: "Color", 62: "Distance",
-  63: "Force", 75: "Medium Angular (Grey)", 76: "Large Angular (Grey)",
-  100: "EV3 Medium", 101: "EV3 Large",
-};
-
-/** Display name of an attached device type (hex id when unknown). */
+/** Display name of an attached device type (`device.types.<id>`; hex id when unknown). */
 export function deviceName(type: number): string {
-  return DEVICE_NAMES[type] ?? `0x${type.toString(16).padStart(4, "0")}`;
+  const key = `device.types.${type}`;
+  return i18n.exists(key) ? i18n.t(key as "device.types.1") : `0x${type.toString(16).padStart(4, "0")}`;
 }
 
 /** Colour by device class: motors blue, sensors green, hub LED amber, IMU cyan. */

@@ -9,6 +9,7 @@ import { SENSOR_BLOCKS } from "./defs/sensor";
 import { NEOPIXEL_BLOCKS, NEOPIXEL_INIT_TYPES } from "./defs/neopixel";
 import { LVGL_BLOCKS } from "./defs/lvgl";
 import { SCENE_BLOCKS } from "./defs/scene";
+import { currentLanguage, messageFor, t } from "../i18n";
 
 /** Board capabilities the toolbox filters by; null = everything (no board known / tools). */
 export interface ToolboxBoard {
@@ -57,7 +58,7 @@ const BLOCK_ANY_FEATURE: Record<string, readonly BoardFeature[]> = {
 
 /** Toolbox categories needing a feature (dynamic categories, whose blocks aren't listed up front). */
 export const CATEGORY_FEATURES: Record<string, BoardFeature> = {
-  Scenes: "lcd",
+  scenes: "lcd",
 };
 
 /** NeoPixel blocks that work on a strip however it was made (LPF2 port pin or GPIO). */
@@ -84,22 +85,10 @@ export function blockSupported(type: string, board: ToolboxBoard | null): boolea
   return missingFeatures(type, board).length === 0;
 }
 
-const FEATURE_TEXT: Record<string, string> = {
-  lpf2: "motor / sensor ports",
-  lcd: "screen",
-  buttons: "hub buttons",
-  imu: "motion sensor",
-  rgb_led: "hub LED",
-  power: "software power-off",
-  battery: "battery monitor",
-  sd: "SD card",
-  audio: "audio",
-  pins: "free GPIO pins",
-};
-
 /** Block warning for a block the board can't run, or null. */
 export function boardWarning(type: string, board: ToolboxBoard | null): string | null {
   const missing = missingFeatures(type, board);
   if (!board || !missing.length) return null;
-  return `${board.label} has no ${missing.map((f) => FEATURE_TEXT[f] ?? f).join(" or ")}: this block won't work on it.`;
+  const names = [...new Set(missing)].map((f) => messageFor(`toolbox.features.${f}`) ?? f);
+  return t("toolbox.boardWarning", { board: board.label, features: new Intl.ListFormat(currentLanguage(), { type: "disjunction" }).format(names) });
 }

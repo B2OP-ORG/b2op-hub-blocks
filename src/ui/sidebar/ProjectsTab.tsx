@@ -7,7 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useApp, type RootInfo } from "../../state/store";
 import type { ProjectMeta } from "../../project/storage";
 import { isOnDisk } from "../../project/backends/types";
-import { NO_FS, folderAccessSupported } from "../../project/backends/handles";
+import { folderAccessSupported } from "../../project/backends/handles";
 import { uploadProject, projectRoot } from "../../run/deviceSync";
 import { openContextMenu, openMenuAt, type MenuItem } from "../components/menuStore";
 import { deleteProjectFlow, downloadProjectZip, importZipFlow, newProjectFlow, renameProjectFlow } from "../actions";
@@ -24,14 +24,16 @@ import { useDeviceAvailability } from "../hooks/useDeviceAvailability";
 import { showAlert } from "../dialog";
 import { usePalette } from "../theme";
 import { majorMinor, projectCompat } from "../../version/versions";
+import { Trans } from "react-i18next";
+import { currentLanguage, t } from "../../i18n";
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime()) || d.getTime() === 0) return "";
   const today = new Date();
   return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString();
+    ? d.toLocaleTimeString(currentLanguage(), { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString(currentLanguage());
 }
 
 /** Drag payload: a project id. */
@@ -39,9 +41,9 @@ const DRAG_TYPE = "application/x-b2op-project";
 
 async function open(id: string): Promise<void> {
   try {
-    if (!(await useApp.getState().switchProject(id))) await showAlert("Couldn't open the project", "It isn't available any more.");
+    if (!(await useApp.getState().switchProject(id))) await showAlert(t("projects.openFailed"), t("projects.notAvailable"));
   } catch (e) {
-    await showAlert("Couldn't open the project", (e as Error).message);
+    await showAlert(t("projects.openFailed"), (e as Error).message);
   }
 }
 
@@ -67,15 +69,15 @@ export function ProjectsTab() {
   };
 
   const globalItems: (MenuItem | false)[] = [
-    { label: "New project…", icon: <Plus size={13} />, onSelect: newProjectFlow },
-    { label: "Open workspace folder…", icon: <FolderTree size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void openWorkspaceFlow() },
-    { label: "Open project folder…", icon: <Folder size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void openFolderFlow() },
-    { label: "Import from .zip…", icon: <Import size={13} />, onSelect: importZipFlow },
-    { label: "Open from hub…", icon: <HardDrive size={13} />, onSelect: () => void openFromHubFlow() },
+    { label: t("projects.new"), icon: <Plus size={13} />, onSelect: newProjectFlow },
+    { label: t("projects.openWorkspace"), icon: <FolderTree size={13} />, disabled: !fs, hint: fs ? undefined : t("projects.chromeEdge"), onSelect: () => void openWorkspaceFlow() },
+    { label: t("projects.openFolder"), icon: <Folder size={13} />, disabled: !fs, hint: fs ? undefined : t("projects.chromeEdge"), onSelect: () => void openFolderFlow() },
+    { label: t("projects.importZip"), icon: <Import size={13} />, onSelect: importZipFlow },
+    { label: t("projects.openFromHub"), icon: <HardDrive size={13} />, onSelect: () => void openFromHubFlow() },
     "separator",
     guest
-      ? { label: "End guest session…", icon: <UserRound size={13} />, onSelect: () => void endGuestFlow() }
-      : { label: "Start guest session…", icon: <UserRound size={13} />, onSelect: () => void startGuestFlow() },
+      ? { label: t("settings.general.endGuest"), icon: <UserRound size={13} />, onSelect: () => void endGuestFlow() }
+      : { label: t("settings.general.startGuest"), icon: <UserRound size={13} />, onSelect: () => void startGuestFlow() },
   ];
 
   const projectMenu = (e: React.MouseEvent, m: ProjectMeta) => {
@@ -83,25 +85,25 @@ export function ProjectsTab() {
     const onDisk = isOnDisk(src);
     // Saved by a newer editor: anything that rewrites it in this version's format is off.
     const newer = !!m.version && projectCompat(m.version) === "newer";
-    const off = newer ? { disabled: true, hint: `needs ${majorMinor(m.version!)}` } : {};
+    const off = newer ? { disabled: true, hint: t("projects.needsVersion", { version: majorMinor(m.version!) }) } : {};
     const workspaces = roots.filter((r) => r.kind === "workspace" && r.status === "ready" && !(src?.kind === "workspace" && src.rootId === r.id));
     openContextMenu(e, [
-      { label: "Open", icon: <FolderOpen size={13} />, disabled: m.id === activeId, onSelect: () => openAndShow(m.id) },
-      { label: "Upload all", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(m.id, "all"), ...off },
-      { label: "Download as .zip", icon: <Download size={13} />, onSelect: () => downloadProjectZip(m.id), ...off },
+      { label: t("common.open"), icon: <FolderOpen size={13} />, disabled: m.id === activeId, onSelect: () => openAndShow(m.id) },
+      { label: t("projects.uploadAll"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(m.id, "all"), ...off },
+      { label: t("common.downloadZip"), icon: <Download size={13} />, onSelect: () => downloadProjectZip(m.id), ...off },
       "separator",
-      { label: "Rename…", icon: <Pencil size={13} />, onSelect: () => renameProjectFlow(m.id), ...off },
-      { label: "Duplicate", icon: <Copy size={13} />, onSelect: () => void useApp.getState().duplicateProject(m.id), ...off },
-      onDisk && { label: guest ? "Copy to guest session" : "Copy to this browser", icon: <Monitor size={13} />, onSelect: () => void copyToBrowserFlow(m.id), ...off },
-      ...workspaces.flatMap((w) => [
-        { label: `Move to workspace ${w.name}`, icon: <ArrowRightToLine size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id), ...off },
-        { label: `Copy to workspace ${w.name}`, icon: <FolderTree size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id, true), ...off },
+      { label: t("common.renameEllipsis"), icon: <Pencil size={13} />, onSelect: () => renameProjectFlow(m.id), ...off },
+      { label: t("common.duplicate"), icon: <Copy size={13} />, onSelect: () => void useApp.getState().duplicateProject(m.id), ...off },
+      onDisk && { label: guest ? t("projects.copyToGuest") : t("projects.copyToBrowser"), icon: <Monitor size={13} />, onSelect: () => void copyToBrowserFlow(m.id), ...off },
+      ...workspaces.flatMap((w): MenuItem[] => [
+        { label: t("projects.moveToWorkspace", { name: w.name }), icon: <ArrowRightToLine size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id), ...off },
+        { label: t("projects.copyToWorkspace", { name: w.name }), icon: <FolderTree size={13} />, onSelect: () => void moveToWorkspaceFlow(m.id, w.id, true), ...off },
       ]),
-      { label: "Save to a folder…", icon: <Save size={13} />, disabled: !fs, hint: fs ? undefined : "Chrome / Edge", onSelect: () => void saveToFolderFlow(m.id), ...off },
+      { label: t("projects.saveToFolder"), icon: <Save size={13} />, disabled: !fs, hint: fs ? undefined : t("projects.chromeEdge"), onSelect: () => void saveToFolderFlow(m.id), ...off },
       "separator",
       src?.kind === "folder"
-        ? { label: "Remove from list", icon: <X size={13} />, onSelect: () => deleteProjectFlow(m.id) }
-        : { label: src?.kind === "workspace" ? "Delete folder…" : "Delete…", icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteProjectFlow(m.id) },
+        ? { label: t("projects.removeFromList"), icon: <X size={13} />, onSelect: () => deleteProjectFlow(m.id) }
+        : { label: src?.kind === "workspace" ? t("projects.deleteFolder") : t("common.deleteEllipsis"), icon: <Trash2 size={13} />, danger: true, onSelect: () => deleteProjectFlow(m.id) },
     ]);
   };
 
@@ -119,7 +121,7 @@ export function ProjectsTab() {
       <ListRow
         key={m.id}
         block bar active={active} padY={5} padX={10} depth={depth}
-        title={`Double-click to open · uploads to ${projectRoot(m.title)}/${roots.some((r) => r.kind === "workspace" && r.status === "ready") ? " · drag onto a workspace to move it there (Ctrl: copy)" : ""}`}
+        title={t(roots.some((r) => r.kind === "workspace" && r.status === "ready") ? "projects.rowTitleDrag" : "projects.rowTitle", { path: `${projectRoot(m.title)}/` })}
         draggable={!op}
         style={{
           ...(op ? { opacity: 0.6 } : {}),
@@ -141,13 +143,13 @@ export function ProjectsTab() {
       >
         <RowLabel style={{ fontWeight: active ? 700 : 500, fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
           {m.title}
-          {op && <Spinner size={12} color={p.accent} label={op.kind === "copy" ? "Copying" : "Moving"} />}
+          {op && <Spinner size={12} color={p.accent} label={op.kind === "copy" ? t("projects.copying") : t("projects.moving")} />}
         </RowLabel>
         <RowDetail>
-          {op ? `${op.kind === "copy" ? "Copying" : "Moving"} to ${opTarget ?? "workspace"}…` : m.fileCount < 0 ? (m.source?.kind === "workspace" ? m.source.dir + "/" : "folder") : `${m.fileCount} file${m.fileCount === 1 ? "" : "s"}`}
+          {op ? t(op.kind === "copy" ? "projects.copyingTo" : "projects.movingTo", { target: opTarget ?? t("projects.workspace") }) : m.fileCount < 0 ? (m.source?.kind === "workspace" ? m.source.dir + "/" : t("projects.folder")) : t("projects.fileCount", { count: m.fileCount })}
           {!op && fmtDate(m.updatedAt) && <> · {fmtDate(m.updatedAt)}</>}
           {!op && m.version && projectCompat(m.version) !== "same" && (
-            <span title={`Saved by editor version ${m.version}`}> · v{majorMinor(m.version)}</span>
+            <span title={t("projects.savedByVersion", { version: m.version })}> · v{majorMinor(m.version)}</span>
           )}
         </RowDetail>
       </ListRow>
@@ -195,27 +197,27 @@ export function ProjectsTab() {
   });
 
   const rootMenu = (e: React.MouseEvent, r: RootInfo) => openContextMenu(e, [
-    r.status === "permission" && { label: "Reconnect", icon: <Unplug size={13} />, onSelect: () => void useApp.getState().reconnectRoot(r.id) },
-    r.kind === "workspace" && r.status === "ready" && { label: "New project here…", icon: <Plus size={13} />, onSelect: newProjectFlow },
-    { label: "Refresh", icon: <RefreshCw size={13} />, disabled: r.status !== "ready" && r.status !== "error", onSelect: () => void useApp.getState().refreshRoot(r.id) },
+    r.status === "permission" && { label: t("projects.reconnect"), icon: <Unplug size={13} />, onSelect: () => void useApp.getState().reconnectRoot(r.id) },
+    r.kind === "workspace" && r.status === "ready" && { label: t("projects.newHere"), icon: <Plus size={13} />, onSelect: newProjectFlow },
+    { label: t("common.refresh"), icon: <RefreshCw size={13} />, disabled: r.status !== "ready" && r.status !== "error", onSelect: () => void useApp.getState().refreshRoot(r.id) },
     "separator",
-    { label: "Forget this folder", icon: <X size={13} />, onSelect: () => void useApp.getState().forgetRoot(r.id) },
+    { label: t("projects.forgetFolder"), icon: <X size={13} />, onSelect: () => void useApp.getState().forgetRoot(r.id) },
   ]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      <PanelHeader title="Projects">
-        <IconButton title="New project…" onClick={() => newProjectFlow()}><Plus size={15} /></IconButton>
-        <IconButton title="More actions" onClick={(e) => openMenuAt(e.currentTarget, globalItems)}><Ellipsis size={15} /></IconButton>
+      <PanelHeader title={t("sidebar.tabs.projects")}>
+        <IconButton title={t("projects.new")} onClick={() => newProjectFlow()}><Plus size={15} /></IconButton>
+        <IconButton title={t("common.moreActions")} onClick={(e) => openMenuAt(e.currentTarget, globalItems)}><Ellipsis size={15} /></IconButton>
       </PanelHeader>
       {guest && (
         <div style={{ margin: "6px 8px", padding: "6px 8px", borderRadius: 6, background: p.warnBg, border: `1px solid ${p.warnBorder}`, color: p.warnText, fontSize: 12, lineHeight: 1.4 }}>
-          <b>Guest session.</b> Nothing is stored in this browser; projects are gone when the tab closes.
-          <div style={{ marginTop: 4 }}><Button size="xs" onClick={() => void endGuestFlow()}>End session…</Button></div>
+          <Trans i18nKey="projects.guestBanner" />
+          <div style={{ marginTop: 4 }}><Button size="xs" onClick={() => void endGuestFlow()}>{t("projects.endSession")}</Button></div>
         </div>
       )}
       <div style={{ flex: 1, overflowY: "auto", paddingBottom: 24 }} onContextMenu={(e) => openContextMenu(e, globalItems)}>
-        {section(guest ? "Guest session" : "This browser", guest ? <UserRound size={12} /> : <Monitor size={12} />, null)}
+        {section(guest ? t("settings.general.guestSession") : t("projects.thisBrowser"), guest ? <UserRound size={12} /> : <Monitor size={12} />, null)}
         {home.map((m) => row(m))}
 
         {roots.map((r) => (
@@ -225,29 +227,29 @@ export function ProjectsTab() {
             style={dropRoot?.id === r.id ? { outline: `2px dashed ${p.accent}`, outlineOffset: -2, borderRadius: 6, background: p.hoverBg } : undefined}
           >
             {section(
-              <span title={r.kind === "workspace" ? "Workspace: a folder of projects" : "Project folder"}>{r.name}</span>,
+              <span title={r.kind === "workspace" ? t("projects.workspaceTitle") : t("projects.projectFolder")}>{r.name}</span>,
               r.kind === "workspace" ? <FolderTree size={12} /> : <Folder size={12} />,
               <>
-                {(r.status === "loading" || Object.values(ops).some((o) => o.rootId === r.id)) && <Spinner size={12} color={p.accent} label="Writing to the folder" />}
-                <IconButton title="Folder actions" onClick={(e) => rootMenu(e, r)}><Ellipsis size={13} /></IconButton>
+                {(r.status === "loading" || Object.values(ops).some((o) => o.rootId === r.id)) && <Spinner size={12} color={p.accent} label={t("projects.writing")} />}
+                <IconButton title={t("projects.folderActions")} onClick={(e) => rootMenu(e, r)}><Ellipsis size={13} /></IconButton>
               </>,
               (e) => rootMenu(e, r),
             )}
             {r.status === "permission" && (
               <div style={{ padding: "2px 10px 6px", fontSize: 12, color: p.dimText }}>
-                The browser needs your OK to open this folder again.{" "}
-                <Button size="xs" variant="primary" onClick={() => void useApp.getState().reconnectRoot(r.id)}>Reconnect</Button>
+                {t("projects.needsPermission")}{" "}
+                <Button size="xs" variant="primary" onClick={() => void useApp.getState().reconnectRoot(r.id)}>{t("projects.reconnect")}</Button>
               </div>
             )}
-            {r.status === "loading" && <div style={{ padding: "2px 10px", fontSize: 12, color: p.dimText }}>Reading…</div>}
+            {r.status === "loading" && <div style={{ padding: "2px 10px", fontSize: 12, color: p.dimText }}>{t("projects.reading")}</div>}
             {r.status === "error" && <div style={{ padding: "2px 10px", fontSize: 12, color: p.danger, overflowWrap: "anywhere" }}>{r.error}</div>}
             {r.status === "ready" && inRoot(r).length === 0 && (
-              <div style={{ padding: "2px 10px", fontSize: 12, color: p.dimText }}>{r.kind === "workspace" ? "No projects yet. Drag a project here, or right-click → New project here." : "Empty folder."}</div>
+              <div style={{ padding: "2px 10px", fontSize: 12, color: p.dimText }}>{r.kind === "workspace" ? t("projects.workspaceEmpty") : t("projects.folderEmpty")}</div>
             )}
             {inRoot(r).map((m) => row(m, 1))}
             {dropRoot?.id === r.id && (
               <div style={{ padding: "4px 10px 6px", fontSize: 12, color: p.accent, fontWeight: 600 }}>
-                {dropRoot.copy ? "Drop to copy here" : "Drop to move here · hold Ctrl to copy"}
+                {dropRoot.copy ? t("projects.dropCopy") : t("projects.dropMove")}
               </div>
             )}
           </div>
@@ -256,8 +258,8 @@ export function ProjectsTab() {
         {roots.length === 0 && (
           <div style={{ padding: "12px 10px", fontSize: 12, color: p.dimText, lineHeight: 1.5 }}>
             {fs
-              ? <>Keep projects in a folder on your computer (or a USB stick) instead of this browser: <Button size="xs" onClick={() => void openWorkspaceFlow()}>Open workspace folder…</Button></>
-              : NO_FS}
+              ? <>{t("projects.keepInFolder")} <Button size="xs" onClick={() => void openWorkspaceFlow()}>{t("projects.openWorkspace")}</Button></>
+              : t("projects.noFolderAccess")}
           </div>
         )}
       </div>

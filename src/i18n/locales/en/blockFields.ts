@@ -1,0 +1,36 @@
+// Block fields that pick project things (remote names, scenes, pins) and their warnings.
+export const blockFields = {
+  none: "(none)",
+  notDefined: "{{name}} (not defined)",
+  remotePick: {
+    any: "Pick a remote control or indicator.",
+    indicator: "Pick a remote indicator.",
+    control: "Pick a remote control.",
+    number: "Pick a remote number control.",
+    bool: "Pick a remote on/off control.",
+    text: "Pick a remote text control.",
+  },
+  remoteMissing: {
+    any: "\"{{name}}\" is not a control or indicator in the remote controller.",
+    indicator: "\"{{name}}\" is not an indicator in the remote controller.",
+    control: "\"{{name}}\" is not a control in the remote controller.",
+    number: "\"{{name}}\" is not a number control in the remote controller.",
+    bool: "\"{{name}}\" is not an on/off control in the remote controller.",
+    text: "\"{{name}}\" is not a text control in the remote controller.",
+  },
+  remoteWrongKind: {
+    number: "\"{{name}}\" is a number control: use the matching remote block.",
+    bool: "\"{{name}}\" is an on/off control: use the matching remote block.",
+    text: "\"{{name}}\" is a text control: use the matching remote block.",
+  },
+  pickScene: "Pick a scene.",
+  pickWidget: "Pick a scene widget.",
+  noScene: "There is no scene \"{{scene}}\".",
+  noWidget: "Scene \"{{scene}}\" has no widget \"{{name}}\".",
+  wrongWidget: "\"{{name}}\" is a {{kind}}: this block doesn't work with it.",
+  insideEvent: "Use this inside a \"when … is used\" block.",
+  bootPin: " (boot pin)",
+  pinNotOnBoard: "GPIO {{pin}} (not on this board)",
+  notBoardPin: "GPIO {{pin}} isn't one of this board's pins.",
+  notAnalogPin: "GPIO {{pin}} isn't one of this board's analog pins.",
+} as const;

@@ -1,4 +1,5 @@
 import styles from "./ModeToggle.module.css";
+import { t } from "../../i18n";
 
 export interface ModeOption<T extends string> {
   value: T;
@@ -27,7 +28,7 @@ export function ModeToggle<T extends string>({ value, options, onChange, disable
   const current = options[index];
   const title = [
     current ? `${iconOnly ? `${current.label}: ` : ""}${current.title}` : null,
-    !disabled && next ? `Click to switch to ${next.label.toLowerCase()}` : null,
+    !disabled && next ? t("components.modeToggle.switchTo", { mode: next.label }) : null,
   ].filter(Boolean).join(" · ");
   return (
     <button

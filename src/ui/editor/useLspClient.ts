@@ -9,6 +9,7 @@ import { createWorkerTransport, createWsTransport } from "../../lsp/transport";
 import { startLspService, type LspService } from "../../lsp/lspClient";
 import { attachRemoteStub } from "../../remote/sync";
 import { attachProjectFiles } from "../../lsp/projectFiles";
+import { t } from "../../i18n";
 
 interface Singleton {
   key: string;
@@ -65,7 +66,7 @@ function startSingleton(
     try {
       transport = mode === "worker" ? createWorkerTransport() : await createWsTransport(remoteUrl);
     } catch (e) {
-      onError(`LSP transport failed: ${(e as Error).message}`);
+      onError(t("editors.lspFailed", { error: (e as Error).message }));
       return null;
     }
     if (torndown) {

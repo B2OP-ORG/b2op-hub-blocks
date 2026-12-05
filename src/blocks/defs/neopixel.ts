@@ -30,7 +30,6 @@ export const NEOPIXEL_INIT_TYPES = ["neopixel_init", "neopixel_init_pin"] as con
 export const NEOPIXEL_BLOCKS = [
   {
     type: "neopixel_init",
-    message0: "set %1 to NeoPixels on port %2 pin %3 count %4",
     args0: [
       STRIP_FIELD,
       { type: "field_dropdown", name: "PORT", options: [...PORT_DROPDOWN] },
@@ -41,11 +40,9 @@ export const NEOPIXEL_BLOCKS = [
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
     inputsInline: true,
-    tooltip: "Disables the port and creates a NeoPixel strip on the chosen port pin. Place in setup.",
   },
   {
     type: "neopixel_init_pin",
-    message0: "set %1 to NeoPixels on pin %2 count %3",
     args0: [
       STRIP_FIELD,
       { type: "input_value", name: "PIN", check: "Number" },
@@ -55,11 +52,9 @@ export const NEOPIXEL_BLOCKS = [
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
     inputsInline: true,
-    tooltip: "Creates a NeoPixel strip whose data line is on a GPIO pin of the board. Place in setup.",
   },
   {
     type: "neopixel_set_rgb",
-    message0: "set %1 pixel %2 to R %3 G %4 B %5",
     args0: [
       STRIP_FIELD,
       { type: "input_value", name: "INDEX", check: "Number" },
@@ -71,11 +66,9 @@ export const NEOPIXEL_BLOCKS = [
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
     inputsInline: true,
-    tooltip: "Set one pixel (0 = first). Shows after 'update'.",
   },
   {
     type: "neopixel_set_hsv",
-    message0: "set %1 pixel %2 to hue %3 sat %4 val %5",
     args0: [
       STRIP_FIELD,
       { type: "input_value", name: "INDEX", check: "Number" },
@@ -87,11 +80,9 @@ export const NEOPIXEL_BLOCKS = [
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
     inputsInline: true,
-    tooltip: "Hue/saturation/value each 0.0-1.0. Hue wraps. Shows after 'update'.",
   },
   {
     type: "neopixel_fill",
-    message0: "fill %1 with R %2 G %3 B %4",
     args0: [
       STRIP_FIELD,
       { type: "input_value", name: "R", check: "Number" },
@@ -102,20 +93,16 @@ export const NEOPIXEL_BLOCKS = [
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
     inputsInline: true,
-    tooltip: "Set every pixel to one colour. Shows after 'update'.",
   },
   {
     type: "neopixel_clear",
-    message0: "clear %1",
     args0: [STRIP_FIELD],
     previousStatement: null,
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
-    tooltip: "Fill all pixels black and write.",
   },
   {
     type: "neopixel_rainbow",
-    message0: "rainbow on %1 start hue %2 step %3 sat %4 val %5",
     args0: [
       STRIP_FIELD,
       { type: "input_value", name: "START", check: "Number" },
@@ -127,20 +114,16 @@ export const NEOPIXEL_BLOCKS = [
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
     inputsInline: true,
-    tooltip: "Draw HSV rainbow across the strip and write. Values 0.0-1.0.",
   },
   {
     type: "neopixel_write",
-    message0: "update %1",
     args0: [STRIP_FIELD],
     previousStatement: null,
     nextStatement: null,
     colour: NEOPIXEL_COLOUR,
-    tooltip: "Push buffered pixel values to the strip.",
   },
   {
     type: "neopixel_length",
-    message0: "pixel count of %1",
     args0: [STRIP_FIELD],
     output: "Number",
     colour: NEOPIXEL_COLOUR,

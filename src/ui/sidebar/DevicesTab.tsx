@@ -12,6 +12,7 @@ import { Button } from "../components/Button";
 import { openContextMenu } from "../components/menuStore";
 import { canConnectAny, connectMenu, deviceMenu } from "../actions/devices";
 import { SectionTitle } from "../components/SectionTitle";
+import { currentLanguage, t } from "../../i18n";
 
 function LinkIcon({ kind, size = 12 }: { kind: string; size?: number }) {
   return kind === "ble" ? <Bluetooth size={size} /> : kind === "serial" ? <Usb size={size} /> : <Cpu size={size} />;
@@ -34,24 +35,24 @@ export function DevicesTab() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      <PanelHeader title="Devices" subtitle={sessions.length ? `${sessions.length} connected` : undefined}>
-        <IconButton title="Firmware updater…" onClick={openFirmwareUpdater}><Cpu size={14} /></IconButton>
-        <IconButton title="Connect a device" disabled={!canConnectAny()} onClick={(e) => connectMenu(e.currentTarget)}><Plug size={14} /></IconButton>
+      <PanelHeader title={t("sidebar.tabs.devices")} subtitle={sessions.length ? t("devices.connectedCount", { count: sessions.length }) : undefined}>
+        <IconButton title={t("devices.firmwareUpdater")} onClick={openFirmwareUpdater}><Cpu size={14} /></IconButton>
+        <IconButton title={t("devices.connectDevice")} disabled={!canConnectAny()} onClick={(e) => connectMenu(e.currentTarget)}><Plug size={14} /></IconButton>
       </PanelHeader>
       <div style={{ flex: 1, overflowY: "auto", paddingBottom: 16 }}>
         <div style={{ padding: "6px 10px" }}>
           <Button variant="primary" size="sm" disabled={!canConnectAny()} icon={<Plug size={13} />}
             onClick={(e) => connectMenu(e.currentTarget)} style={{ width: "100%", justifyContent: "center" }}>
-            {connecting ? "Connecting…" : "Connect"}
+            {connecting ? t("devices.connecting") : t("devices.connect")}
           </Button>
-          {!canConnectAny() && <div style={{ fontSize: 11, color: p.dimText, marginTop: 4 }}>This browser supports neither Web Bluetooth nor Web Serial. Use Chrome or Edge.</div>}
+          {!canConnectAny() && <div style={{ fontSize: 11, color: p.dimText, marginTop: 4 }}>{t("devices.unsupportedBrowser")}</div>}
           {error && <div style={{ fontSize: 11, color: p.danger, marginTop: 4, overflowWrap: "anywhere" }}>{error}</div>}
         </div>
-        {sessions.length === 0 && <EmptyNote>No hub connected. Connect one over Bluetooth or USB.</EmptyNote>}
+        {sessions.length === 0 && <EmptyNote>{t("devices.noneConnected")}</EmptyNote>}
         {sessions.map((d) => <DeviceRow key={d.key} d={d} />)}
         {known.length > 0 && (
           <>
-            <div style={{ padding: "10px 10px 2px" }}><SectionTitle>Seen before</SectionTitle></div>
+            <div style={{ padding: "10px 10px 2px" }}><SectionTitle>{t("devices.seenBefore")}</SectionTitle></div>
             {known.map((k) => <KnownRow key={k.key} k={k} />)}
           </>
         )}
@@ -71,13 +72,13 @@ function DeviceRow({ d }: { d: DeviceSession }) {
   });
   const id = d.handle.identity;
   const idle = !d.running && !d.busy && !d.transfer;
-  const status = d.transfer ? "Transferring…" : d.running ? "Running" : d.busy ? "Busy…" : "Idle";
+  const status = d.transfer ? t("devices.status.transferring") : d.running ? t("devices.status.running") : d.busy ? t("devices.status.busy") : t("devices.status.idle");
   const dot = d.running ? (p.dark ? "#ffd166" : "#b45309") : (p.dark ? "#4ade80" : "#15803d");
 
   return (
     <ListRow
       active={active} bar padX={10} gap={8}
-      title={`${label} · ${id.model.name} · fw ${id.model.fw}${active ? " · active (Run / Upload target)" : " · click to make active"}`}
+      title={t(active ? "devices.rowTitleActive" : "devices.rowTitle", { label, model: id.model.name, fw: id.model.fw })}
       onClick={() => useApp.getState().setActiveDevice(d.key)}
       onContextMenu={(e) => deviceMenu(e, d.key)}
     >
@@ -95,16 +96,16 @@ function DeviceRow({ d }: { d: DeviceSession }) {
             <> · <span
               role="button" tabIndex={0}
               style={{ color: p.warnText, cursor: "pointer", fontWeight: 600 }}
-              title={`Firmware ${d.latestFw} available (installed ${id.model.fw})`}
+              title={t("devices.fwAvailable", { latest: d.latestFw, installed: id.model.fw })}
               onClick={(e) => { e.stopPropagation(); useApp.getState().openFirmwarePage({ boardName: id.model.name, boardVersion: id.model.version }); }}
-            >update</span></>
+            >{t("devices.update")}</span></>
           )}
         </RowDetail>
       </div>
       {d.handle.program && (d.running
-        ? <IconButton title="Stop" disabled={d.busy} onClick={(e) => { e.stopPropagation(); void stop(d.key); }}><Square size={13} /></IconButton>
-        : <IconButton title={`Run "${projectTitle}" here`} disabled={!idle} onClick={(e) => { e.stopPropagation(); void runOnDevice(d.key); }}><Play size={13} /></IconButton>)}
-      <IconButton title="More" onClick={(e) => { e.stopPropagation(); deviceMenu(e, d.key); }}><MoreHorizontal size={13} /></IconButton>
+        ? <IconButton title={t("common.stop")} disabled={d.busy} onClick={(e) => { e.stopPropagation(); void stop(d.key); }}><Square size={13} /></IconButton>
+        : <IconButton title={t("devices.runHere", { project: projectTitle })} disabled={!idle} onClick={(e) => { e.stopPropagation(); void runOnDevice(d.key); }}><Play size={13} /></IconButton>)}
+      <IconButton title={t("common.more")} onClick={(e) => { e.stopPropagation(); deviceMenu(e, d.key); }}><MoreHorizontal size={13} /></IconButton>
     </ListRow>
   );
 }
@@ -113,17 +114,17 @@ function KnownRow({ k }: { k: KnownDevice }) {
   const p = usePalette();
   const label = useApp((s) => deviceLabel(s, k.key));
   const menu = (e: React.MouseEvent) => openContextMenu(e, [
-    { label: "Reconnect", icon: <RotateCw size={13} />, onSelect: () => void reconnect(k) },
-    { label: "Forget", icon: <X size={13} />, danger: true, onSelect: () => useApp.getState().forgetDevice(k.key) },
+    { label: t("devices.reconnect"), icon: <RotateCw size={13} />, onSelect: () => void reconnect(k) },
+    { label: t("devices.forget"), icon: <X size={13} />, danger: true, onSelect: () => useApp.getState().forgetDevice(k.key) },
   ]);
   return (
-    <ListRow padX={10} gap={8} title={`Last connected ${new Date(k.lastSeen).toLocaleString()} · click to reconnect`}
+    <ListRow padX={10} gap={8} title={t("devices.lastConnected", { when: new Date(k.lastSeen).toLocaleString(currentLanguage()) })}
       onClick={() => void reconnect(k)} onContextMenu={menu}>
       <span style={{ width: 8, height: 8, borderRadius: "50%", border: `1px solid ${p.dimText}`, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0, color: p.dimText }}>
         <RowLabel style={{ display: "flex", alignItems: "center", gap: 5 }}><LinkIcon kind={k.kind} />{label}</RowLabel>
       </div>
-      <IconButton title="Forget" onClick={(e) => { e.stopPropagation(); useApp.getState().forgetDevice(k.key); }}><X size={13} /></IconButton>
+      <IconButton title={t("devices.forget")} onClick={(e) => { e.stopPropagation(); useApp.getState().forgetDevice(k.key); }}><X size={13} /></IconButton>
     </ListRow>
   );
 }

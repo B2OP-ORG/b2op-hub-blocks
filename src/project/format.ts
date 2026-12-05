@@ -1,5 +1,6 @@
 import { newId } from "../utils/id";
 import { APP_VERSION } from "../version/versions";
+import { t } from "../i18n";
 
 export type ProjectType = "blocks" | "python";
 
@@ -282,7 +283,7 @@ export function newMainFile(kind: FileMode): ProjectFile {
     : { id: newId(), name: "main.py", content: "", mode: "python" };
 }
 
-export function newMultiFileProject(title = "Untitled", kind: FileMode = "blocks"): MultiFileProject {
+export function newMultiFileProject(title: string = t("projects.untitled"), kind: FileMode = "blocks"): MultiFileProject {
   const main = newMainFile(kind);
   const now = new Date().toISOString();
   return {
@@ -326,7 +327,7 @@ export function normalizeProject(raw: unknown): MultiFileProject | null {
     // A legacy project's "3.0.0" was the file format, not an editor version.
     ...(!legacy && typeof p.version === "string" && p.version ? { version: p.version } : {}),
     id: typeof p.id === "string" ? p.id : newId(),
-    title: typeof p.title === "string" && p.title.trim() ? p.title : "Untitled",
+    title: typeof p.title === "string" && p.title.trim() ? p.title : t("projects.untitled"),
     createdAt: p.createdAt ?? now,
     updatedAt: p.updatedAt ?? p.createdAt ?? now,
     settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },

@@ -1,6 +1,7 @@
 // Form primitives of the settings dialog (label | control grid rows).
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { usePalette } from "../theme";
 import { SectionTitle } from "../components/SectionTitle";
 
@@ -24,8 +25,9 @@ export function Row({ label, help, children }: { label: string; help?: React.Rea
 
 /** Heading of a group of rows; `onReset` adds "Reset to defaults". */
 export function GroupTitle({ children, onReset }: { children: React.ReactNode; onReset?: () => void }) {
+  const { t } = useTranslation();
   return (
-    <SectionTitle style={{ margin: "16px 0 2px" }} action={onReset && { label: "Reset to defaults", onClick: onReset }}>
+    <SectionTitle style={{ margin: "16px 0 2px" }} action={onReset && { label: t("common.resetToDefaults"), onClick: onReset }}>
       {children}
     </SectionTitle>
   );
@@ -39,10 +41,11 @@ export function Note({ children, pad = "6px 0" }: { children: React.ReactNode; p
 
 /** On / Off checkbox. */
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  const { t } = useTranslation();
   return (
     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 13 }}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
-      {checked ? "On" : "Off"}
+      {checked ? t("common.on") : t("common.off")}
     </label>
   );
 }

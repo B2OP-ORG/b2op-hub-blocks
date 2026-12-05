@@ -9,6 +9,7 @@ import { flushSaves } from "../../project/backends/repo";
 import { APP_VERSION, majorMinor, nearestDeployed, projectCompat, switchToVersion, versioned } from "../../version/versions";
 import { showChoice } from "../dialog";
 import { refreshIndex } from "./versionActions";
+import { t } from "../../i18n";
 
 /** Deployed version to open a project of version `v` in (same major.minor), or null. */
 async function versionFor(v: string): Promise<string | null> {
@@ -32,19 +33,18 @@ async function gate(p: MultiFileProject): Promise<VersionGateResult> {
   const pv = p.version!;
   const newer = projectCompat(pv) === "newer";
   const target = await versionFor(pv);
-  const open = target ? [{ value: "open" as const, label: `Open in ${target}`, kind: newer ? "primary" as const : "default" as const }] : [];
+  const open = target ? [{ value: "open" as const, label: t("version.openIn", { version: target }), kind: newer ? "primary" as const : "default" as const }] : [];
   const choice = await showChoice<"cancel" | "open" | "migrate">(
-    newer ? `"${p.title}" is from a newer editor` : `"${p.title}" is from an older editor`,
+    newer ? t("version.newerTitle", { title: p.title }) : t("version.olderTitle", { title: p.title }),
     newer
-      ? `It was saved by version ${pv}; this is ${APP_VERSION}. This version can't open it without risking what ${majorMinor(pv)} stored in it.`
-        + (target ? "" : ` Version ${majorMinor(pv)} isn't available here; open the project there to change it.`)
-      : `It was saved by version ${pv}; this is ${APP_VERSION}. Migrate it to open it here: it's then saved as a ${majorMinor(APP_VERSION)} project, `
-        + `and ${majorMinor(pv)} won't open it any more. Download it as .zip first to keep an old copy.`
-        + (target ? ` Or open it unchanged in ${target}.` : ""),
+      ? t("version.newerBody", { saved: pv, current: APP_VERSION, savedMinor: majorMinor(pv) })
+        + (target ? "" : " " + t("version.notAvailable", { savedMinor: majorMinor(pv) }))
+      : t("version.olderBody", { saved: pv, current: APP_VERSION, savedMinor: majorMinor(pv), currentMinor: majorMinor(APP_VERSION) })
+        + (target ? " " + t("version.orOpenIn", { version: target }) : ""),
     [
-      { value: "cancel", label: "Cancel" },
+      { value: "cancel", label: t("common.cancel") },
       ...open,
-      ...(newer ? [] : [{ value: "migrate" as const, label: `Migrate to ${majorMinor(APP_VERSION)}`, kind: "primary" as const }]),
+      ...(newer ? [] : [{ value: "migrate" as const, label: t("version.migrateTo", { version: majorMinor(APP_VERSION) }), kind: "primary" as const }]),
     ],
     "cancel",
   );

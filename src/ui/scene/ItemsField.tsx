@@ -3,6 +3,7 @@ import { SYMBOLS } from "../../scene/model";
 import { usePalette } from "../theme";
 import { Button } from "../components/Button";
 import fieldStyles from "../components/Field.module.css";
+import { t as tr } from "../../i18n";
 
 /** Editable list of item texts (list / roller / dropdown / tab names), optionally with an icon each. */
 export function ItemsField({ label, items, icons, onChange }: {
@@ -25,17 +26,17 @@ export function ItemsField({ label, items, icons, onChange }: {
       {items.map((t, i) => (
         <div key={i} style={{ display: "flex", gap: 4 }}>
           {icons && (
-            <select value={ic[i] ?? ""} onChange={(e) => set(i, t, e.target.value)} title="Icon" className={fieldStyles.input} style={{ width: 74, flexShrink: 0, padding: "4px 2px" }}>
+            <select value={ic[i] ?? ""} onChange={(e) => set(i, t, e.target.value)} title={tr("sceneEditor.icon")} className={fieldStyles.input} style={{ width: 74, flexShrink: 0, padding: "4px 2px" }}>
               {SYMBOLS.map((s) => <option key={s} value={s}>{s ? s.toLowerCase() : "—"}</option>)}
             </select>
           )}
           <ItemInput value={t} onCommit={(v) => set(i, v)} />
-          <button type="button" title="Remove" onClick={() => set(i, null)} style={{ border: "none", background: "transparent", color: p.dimText, cursor: "pointer", padding: "0 4px" }}>×</button>
+          <button type="button" title={tr("sceneEditor.remove")} onClick={() => set(i, null)} style={{ border: "none", background: "transparent", color: p.dimText, cursor: "pointer", padding: "0 4px" }}>×</button>
         </div>
       ))}
       <Button size="xs" style={{ alignSelf: "flex-start" }}
-        onClick={() => onChange([...items, `Item ${items.length + 1}`], [...items.map((_, j) => ic[j] ?? ""), ""])}>
-        + Add
+        onClick={() => onChange([...items, tr("scene.defaults.itemN", { n: items.length + 1 })], [...items.map((_, j) => ic[j] ?? ""), ""])}>
+        + {tr("sceneEditor.add")}
       </Button>
     </div>
   );

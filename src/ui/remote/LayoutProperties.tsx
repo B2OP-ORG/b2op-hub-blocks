@@ -3,6 +3,7 @@ import { useApp } from "../../state/store";
 import { usePalette } from "../theme";
 import { CodeUsage, PropertyPanel } from "../components/PropertyPanel";
 import { CheckField } from "../components/CheckField";
+import { t } from "../../i18n";
 
 /** Inspector when nothing is selected: the controller as a whole and how to use it. */
 export function LayoutProperties({ layout, fileName, conflicts, onRolesChange }: {
@@ -27,19 +28,18 @@ export function LayoutProperties({ layout, fileName, conflicts, onRolesChange }:
     ...(c ? [`${isAttrName(read) ? `remote.${read}` : `remote.get("${read}")`}  # read a control`] : []),
     ...(ind ? [`remote.send(${ind.id}, value)  # update ${ind.name}`] : []),
   ].join("\n");
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   return (
-    <PropertyPanel title="Controller" subtitle={fileName}>
-      <div style={{ fontSize: 12, color: p.text }}>{plural(controls.length, "control")} · {plural(indicators.length, "indicator")}</div>
+    <PropertyPanel title={t("remote.controller")} subtitle={fileName}>
+      <div style={{ fontSize: 12, color: p.text }}>{t("remote.controlCount", { count: controls.length })} · {t("remote.indicatorCount", { count: indicators.length })}</div>
       {conflicts > 0 && (
         <div style={{ color: p.danger, fontSize: 12 }}>
-          {conflicts === 1 ? "1 widget has" : `${conflicts} widgets have`} a name or id used elsewhere in the project (red outline).
+          {t("remote.conflicts", { count: conflicts })}
         </div>
       )}
       {targets.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: p.text }}>Used by</div>
-          <CheckField label="Every hub" value={roles.length === 0} onChange={(v) => { if (v) onRolesChange([]); }} />
+          <div style={{ fontSize: 12, fontWeight: 600, color: p.text }}>{t("remote.usedBy")}</div>
+          <CheckField label={t("remote.everyHub")} value={roles.length === 0} onChange={(v) => { if (v) onRolesChange([]); }} />
           {targets.map((t) => (
             <CheckField key={t.id} label={`${t.role} (${t.entry})`} value={roles.includes(t.id)} onChange={(v) => toggleRole(t.id, v)} />
           ))}
@@ -47,8 +47,7 @@ export function LayoutProperties({ layout, fileName, conflicts, onRolesChange }:
       )}
       <CodeUsage code={code} />
       <div style={{ fontSize: 12, color: p.dimText, lineHeight: 1.5 }}>
-        Select a widget to edit its properties. Drag one onto the bin, or back onto the toolbox, to delete it.
-        Run a program to use the controller, or try it in Preview.
+        {t("remote.help")}
       </div>
     </PropertyPanel>
   );

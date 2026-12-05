@@ -2,6 +2,7 @@ import { Cpu } from "lucide-react";
 import { useApp } from "../../state/store";
 import { boardSourceText, type EffectiveBoard } from "../../device/projectBoard";
 import { usePalette } from "../theme";
+import { t } from "../../i18n";
 
 /**
  * Board the toolbox follows (BlocklyView places it beside the toolbox). Click:
@@ -11,12 +12,12 @@ export function BoardChip({ board }: { board: EffectiveBoard }) {
   const p = usePalette();
   const label = board.profile?.label ?? board.modelName;
   const auto = board.source === "connected" || board.source === "default";
-  const title = `${boardSourceText(board)}${board.profile ? "" : " This browser hasn't seen this board yet: every block is offered."} Click to choose the board.`;
+  const title = [boardSourceText(board), !board.profile && t("board.unseen"), t("board.clickToChoose")].filter(Boolean).join(" ");
   return (
     <button
       type="button"
       title={title}
-      aria-label={`Board: ${label}. Choose board`}
+      aria-label={t("board.chipLabel", { board: label })}
       onClick={() => useApp.getState().setShowRoles(true)}
       style={{
         display: "flex", alignItems: "center", gap: 5, maxWidth: 220,

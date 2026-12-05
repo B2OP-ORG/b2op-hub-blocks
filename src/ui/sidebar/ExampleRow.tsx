@@ -6,6 +6,7 @@ import { openContextMenu, type MenuItem } from "../components/menuStore";
 import { ListRow, RowDetail, RowIcon, RowLabel } from "../components/ListRow";
 import { usePalette } from "../theme";
 import { addExampleToOtherProject, addExampleToProject, downloadExample, openExampleAsProject } from "../actions";
+import { t } from "../../i18n";
 
 function previewExample(path: string) {
   useApp.getState().openExtraTab({ id: EXAMPLE_PREVIEW_ID, kind: "example", title: path.split("/").pop()!, ref: path });
@@ -14,14 +15,14 @@ function previewExample(path: string) {
 function menuFor(entry: ExampleEntry, file?: string): MenuItem[] {
   const previewPath = file ?? entry.files.find((f) => f.endsWith("/main.py")) ?? entry.files[0];
   return [
-    { label: "Preview", icon: <Eye size={13} />, onSelect: () => previewExample(previewPath) },
+    { label: t("examples.preview"), icon: <Eye size={13} />, onSelect: () => previewExample(previewPath) },
     "separator",
-    { label: entry.folder ? "Open as new project" : "Open as new project (as main.py)", icon: <FolderPlus size={13} />, onSelect: () => openExampleAsProject(entry) },
-    { label: entry.folder ? "Add files to current project" : "Add to current project", icon: <FilePlus size={13} />, onSelect: () => addExampleToProject(entry) },
-    { label: "Add to another project…", icon: <FolderInput size={13} />, onSelect: () => addExampleToOtherProject(entry) },
+    { label: entry.folder ? t("examples.openAsProject") : t("examples.openAsProjectMain"), icon: <FolderPlus size={13} />, onSelect: () => openExampleAsProject(entry) },
+    { label: entry.folder ? t("examples.addFilesToCurrent") : t("examples.addToCurrent"), icon: <FilePlus size={13} />, onSelect: () => addExampleToProject(entry) },
+    { label: t("examples.addToOther"), icon: <FolderInput size={13} />, onSelect: () => addExampleToOtherProject(entry) },
     "separator",
-    { label: "Copy code", icon: <Copy size={13} />, onSelect: async () => { await navigator.clipboard?.writeText(await fetchExample(previewPath)); } },
-    { label: entry.folder && !file ? "Download as .zip" : "Download", icon: <Download size={13} />, onSelect: () => downloadExample(entry, file) },
+    { label: t("examples.copyCode"), icon: <Copy size={13} />, onSelect: async () => { await navigator.clipboard?.writeText(await fetchExample(previewPath)); } },
+    { label: entry.folder && !file ? t("common.downloadZip") : t("common.download"), icon: <Download size={13} />, onSelect: () => downloadExample(entry, file) },
   ];
 }
 
@@ -47,7 +48,7 @@ export function ExampleRow({ entry, previewRef }: { entry: ExampleEntry; preview
   return (
     <>
       <ListRow
-        title={entry.folder ? "Multi-file example · right-click for options" : `${entry.id} · right-click for options`}
+        title={entry.folder ? t("examples.multiFileTitle") : t("examples.fileTitle", { id: entry.id })}
         bar active={active} padY={5} padX={10} indent={16} gap={6}
         onClick={() => (entry.folder ? setOpen(!open) : previewExample(entry.files[0]))}
         onContextMenu={(e) => openContextMenu(e, menuFor(entry))}

@@ -3,6 +3,7 @@ import { showAlert, showPrompt } from "../dialog";
 import { emptyScene, moduleNameProblem, withSceneHeader } from "../../scene/model";
 import { sceneToPython } from "../../scene/codegen";
 import { setCreateSceneHandler } from "../../scene/registry";
+import { t } from "../../i18n";
 
 /** File content of a new, empty scene. */
 export function newSceneContent(module: string): string {
@@ -19,12 +20,12 @@ export async function newSceneFlow(dir = "", open = true): Promise<string | null
   const taken = (n: string) => st.mfp.files.some((f) => f.name.toLowerCase() === `${dir ? dir + "/" : ""}${n}.py`.toLowerCase());
   let suggestion = "scene";
   for (let i = 2; taken(suggestion); i++) suggestion = `scene${i}`;
-  const name = await showPrompt("New scene", suggestion, {
-    body: "Programs use the scene with \"import <name>\" and \"<name>.show()\", so pick a short Python name.",
+  const name = await showPrompt(t("sceneEditor.newTitle"), suggestion, {
+    body: t("sceneEditor.newBody"),
     placeholder: "menu",
-    confirmLabel: "Create",
+    confirmLabel: t("sceneEditor.create"),
     selectStem: true,
-    validate: (v) => moduleNameProblem(v.trim()) ?? (taken(v.trim()) ? `"${v.trim()}.py" already exists.` : null),
+    validate: (v) => moduleNameProblem(v.trim()) ?? (taken(v.trim()) ? t("sceneEditor.exists", { name: `${v.trim()}.py` }) : null),
   });
   if (name === null) return null;
   const n = name.trim();
@@ -32,7 +33,7 @@ export async function newSceneFlow(dir = "", open = true): Promise<string | null
   const module = path.replace(/\.py$/, "").split("/").join(".");
   const [id] = useApp.getState().addFilesToProject(st.mfp.id, [{ name: path, content: newSceneContent(module) }], false);
   if (!id) {
-    await showAlert("Can't create scene", `"${path}" could not be added.`);
+    await showAlert(t("sceneEditor.createFailed"), t("sceneEditor.notAdded", { path }));
     return null;
   }
   if (open) useApp.getState().openFile(id);

@@ -54,6 +54,8 @@ import {
 } from "../../remote/layout";
 import { messageByName, remoteOf, setControl, useRemoteSession } from "../../remote/session";
 import { deviceLabel } from "../../state/store";
+import { Trans } from "react-i18next";
+import { t as tr } from "../../i18n";
 
 const NO_WIDGETS: Widget[] = [];
 /** The remote editor has no outline. */
@@ -123,7 +125,7 @@ export function RemoteView({ file }: { file: ProjectFile }) {
 
   if (!parsed.layout) {
     return (
-      <FileLoadError fileName={file.name} error={parsed.error ?? ""} resetLabel="Replace with an empty layout"
+      <FileLoadError fileName={file.name} error={parsed.error ?? ""} resetLabel={tr("remote.replaceEmpty")}
         onReset={() => useApp.getState().updateFile(file.id, serializeLayout(emptyLayout()))} />
     );
   }
@@ -233,9 +235,9 @@ export function RemoteView({ file }: { file: ProjectFile }) {
   const sel = showing ? undefined : layout.widgets.find((w) => w.uid === selected);
 
   const status = live
-    ? session.phase === "starting" ? "Starting…" : "Running · stop the program to edit"
-    : preview ? "Preview · nothing is sent to the hub"
-    : connected ? "Edit mode · run a program to use the controller" : "Edit mode · connect a hub to run";
+    ? session.phase === "starting" ? tr("remote.status.starting") : tr("remote.status.running")
+    : preview ? tr("remote.status.preview")
+    : connected ? tr("remote.status.edit") : tr("remote.status.editNoHub");
 
   const startPreview = () => {
     const values: Record<string, RemoteValue> = {};
@@ -245,7 +247,7 @@ export function RemoteView({ file }: { file: ProjectFile }) {
   };
 
   const paletteGroup = (id: string, title: string, kinds: WidgetKind[]) => (
-    <PaletteGroup key={id} title={title} kinds={kinds} label={(k) => KIND_LABEL[k]} hint={(k) => `${KIND_HINT[k]} — drag onto the canvas or click to add`}
+    <PaletteGroup key={id} title={title} kinds={kinds} label={(k) => KIND_LABEL[k]} hint={(k) => tr("remote.paletteHint", { hint: KIND_HINT[k] })}
       chipProps={(k) => paletteDrag.chipProps(k, addAtFreeSpot)} icon={(k) => { const I = KIND_ICON[k]; return <I size={14} />; }}
       folded={paletteFolds.isFolded(id)} onToggle={() => paletteFolds.toggle(id)} />
   );
@@ -265,9 +267,9 @@ export function RemoteView({ file }: { file: ProjectFile }) {
     palette: (
       <PalettePanel ref={paletteRef}>
         {live ? (
-          <PaletteHint>Controls are live while the program runs. <b>Stop</b> the program to edit.</PaletteHint>
+          <PaletteHint><Trans i18nKey="remote.liveHint" /></PaletteHint>
         ) : preview ? (
-          <PaletteHint>Preview: the controls react, but nothing is sent. Indicators show sample values.</PaletteHint>
+          <PaletteHint>{tr("remote.previewHint")}</PaletteHint>
         ) : (
           PALETTE_CATEGORIES.map((c) => paletteGroup(c.id, c.title, c.kinds))
         )}
@@ -287,8 +289,8 @@ export function RemoteView({ file }: { file: ProjectFile }) {
           disabled={live}
           onChange={(m) => (m === "edit" ? setPreviewValues(null) : startPreview())}
           options={[
-            { value: "edit", label: "Edit", title: live ? "A program is running: stop it to edit" : "Edit mode", icon: <Pencil size={13} /> },
-            { value: "preview", label: "Preview", title: "Preview: try the controller without a hub; nothing is sent", icon: <Eye size={13} /> },
+            { value: "edit", label: tr("sceneEditor.edit"), title: live ? tr("remote.editLive") : tr("remote.editMode"), icon: <Pencil size={13} /> },
+            { value: "preview", label: tr("examples.preview"), title: tr("remote.previewTitle"), icon: <Eye size={13} /> },
           ]}
         />
         <UndoRedoButtons history={history} />
@@ -296,7 +298,7 @@ export function RemoteView({ file }: { file: ProjectFile }) {
           <ModeToggle
             value={shownKey}
             onChange={(k) => setViewKey(k)}
-            options={liveKeys.map((k, i) => ({ value: k, label: labels[i] ?? k, title: `Controls of ${labels[i] ?? k}` }))}
+            options={liveKeys.map((k, i) => ({ value: k, label: labels[i] ?? k, title: tr("remote.controlsOf", { device: labels[i] ?? k }) }))}
           />
         )}
         {c < 1 && <span style={{ color: live ? p.okText : p.dimText, fontSize: 12 }}>{status}</span>}
@@ -304,14 +306,14 @@ export function RemoteView({ file }: { file: ProjectFile }) {
           percent={zoom * 100}
           canZoomOut={zoom > MIN_ZOOM} canZoomIn={zoom < MAX_ZOOM}
           onZoomOut={() => cv.zoomTo(zoom / ZOOM_STEP)} onZoomIn={() => cv.zoomTo(zoom * ZOOM_STEP)} onReset={() => cv.zoomTo(1)}
-          resetTitle="Reset zoom to 100% (Ctrl 0)"
-          onFit={fitAll} fitTitle="Fit: move the widgets to the top-left and zoom to show them all" hidePercent={c >= 3}
+          resetTitle={tr("remote.resetZoom")}
+          onFit={fitAll} fitTitle={tr("remote.fit")} hidePercent={c >= 3}
         />
         {tp.has("right") && <PanelToggle open={tp.isOpen("right")} onToggle={() => tp.toggle("right")} title={tp.toggleTitle("right")} icon={<PanelRight size={15} />} />}
       </>}</Toolbar>
 
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <ToolColumns tp={tp} side="left" nodes={tools} emptyHint="Properties can be edited in edit mode." />
+        <ToolColumns tp={tp} side="left" nodes={tools} emptyHint={tr("sceneEditor.editModeOnly")} />
 
         <div style={{ flex: 1, minWidth: 0, position: "relative", display: "flex" }}>
           <RemoteCanvas
@@ -347,7 +349,7 @@ export function RemoteView({ file }: { file: ProjectFile }) {
         })()}
         {Math.max(bin.heat, newHeat) > 0 && <ToolboxBin rect={paletteRef.current?.getBoundingClientRect()} heat={Math.max(bin.heat, newHeat)} putBack={newHeat > 0} />}
 
-        <ToolColumns tp={tp} side="right" nodes={tools} emptyHint="Properties can be edited in edit mode." />
+        <ToolColumns tp={tp} side="right" nodes={tools} emptyHint={tr("sceneEditor.editModeOnly")} />
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { type FileMode, binaryTypeOf, getBlocksWorkspace } from "../../project/f
 import { normalizeRelPath } from "../../project/paths";
 import { type NewFileInput, useApp } from "../../state/store";
 import { showChoice } from "../dialog";
+import { t } from "../../i18n";
 
 // ── Small helpers ──────────────────────────────────────────────────────────────
 
@@ -30,8 +31,8 @@ export function modeFor(content: string): FileMode | undefined {
 
 /** Validator for project-relative names typed by the user. */
 export function validateRelName(v: string): string | null {
-  if (!v.trim()) return "Name cannot be empty.";
-  if (!normalizeRelPath(v)) return "Invalid name.";
+  if (!v.trim()) return t("files.nameEmpty");
+  if (!normalizeRelPath(v)) return t("files.nameInvalid");
   return null;
 }
 
@@ -45,17 +46,17 @@ async function resolveCollisions(projectId: string, names: string[]): Promise<bo
   const existing = names.filter((n) => p.files.some((f) => f.name.toLowerCase() === n.toLowerCase()));
   if (existing.length === 0) return false;
   const choice = await showChoice(
-    existing.length === 1 ? "File already exists" : "Files already exist",
+    t("files.existsTitle", { count: existing.length }),
     <>
-      <p style={{ marginTop: 0 }}>Project "{p.title}" already contains:</p>
+      <p style={{ marginTop: 0 }}>{t("files.existsBody", { project: p.title })}</p>
       <ul style={{ paddingLeft: 18, margin: 0, maxHeight: 160, overflowY: "auto" }}>
         {existing.map((n) => <li key={n}><code>{n}</code></li>)}
       </ul>
     </>,
     [
-      { value: "cancel", label: "Cancel" },
-      { value: "rename", label: "Keep both" },
-      { value: "overwrite", label: "Replace", kind: "danger" },
+      { value: "cancel", label: t("common.cancel") },
+      { value: "rename", label: t("files.keepBoth") },
+      { value: "overwrite", label: t("files.replace"), kind: "danger" },
     ],
     "cancel",
   );

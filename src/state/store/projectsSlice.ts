@@ -11,6 +11,7 @@ import { activate, projectHelpers, sourceIn, updateMeta } from "./helpers";
 import type { AppState } from "./types";
 import { newId } from "../../utils/id";
 import { APP_VERSION, majorMinor, projectCompat, stampVersion } from "../../version/versions";
+import { t } from "../../i18n";
 
 /** Where a new project goes: this browser, the guest session, or a new subfolder of a workspace. */
 export type NewProjectTarget = { kind: "local" } | { kind: "workspace"; rootId: string };
@@ -91,7 +92,7 @@ export interface ProjectsSlice {
 }
 
 const guest = isGuest();
-const _initial = newMultiFileProject(guest ? "Guest project" : "My project");
+const _initial = newMultiFileProject(guest ? t("projects.guestDefaultName") : t("projects.newDefaultName"));
 const HOME: ProjectSource = guest ? { kind: "memory" } : LOCAL;
 if (guest) saveTo(_initial, HOME);
 
@@ -116,7 +117,7 @@ export function setProjectVersionGate(fn: (p: MultiFileProject) => Promise<Versi
 /** Thrown when an action would rewrite a project saved by a newer editor version. */
 export class NewerProjectError extends Error {
   constructor(title: string, version: string) {
-    super(`"${title}" was saved by editor version ${version}, newer than this one (${APP_VERSION}). Open it in ${majorMinor(version)} to change it.`);
+    super(t("storage.errors.newerVersionNamed", { title, version, current: APP_VERSION, minor: majorMinor(version) }));
   }
 }
 
@@ -129,7 +130,7 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
     if (!target || target.kind === "local") return HOME;
     if (target.kind === "workspace" && !("dir" in target)) {
       const root = rootHandle(target.rootId);
-      if (!root) throw new Error("The workspace folder isn't open any more. Reconnect it in the Projects tab.");
+      if (!root) throw new Error(t("storage.errors.workspaceClosed"));
       const dir = await createProjectDir(root, title);
       return { kind: "workspace", rootId: target.rootId, dir: dir.name };
     }
@@ -218,9 +219,9 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
 
     renameProject: (id, title) => {
       const clean = title.trim();
-      if (!clean) return "Name cannot be empty.";
+      if (!clean) return t("files.nameEmpty");
       const unique = get().uniqueProjectTitle(clean, id);
-      if (unique !== clean) return `A project whose folder name matches "${clean}" already exists.`;
+      if (unique !== clean) return t("projects.folderNameTaken", { name: clean });
       const meta = get().projects.find((m) => m.id === id);
       if (meta?.version && projectCompat(meta.version) === "newer") return new NewerProjectError(meta.title, meta.version).message;
       if (id === get().mfp.id) {
@@ -275,7 +276,7 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
         saveIndex();
         return;
       }
-      const fresh = newMultiFileProject(guest ? "Guest project" : "My project");
+      const fresh = newMultiFileProject(guest ? t("projects.guestDefaultName") : t("projects.newDefaultName"));
       saveTo(fresh, HOME);
       lastSaved = fresh;
       set({ projects: [...get().projects, metaOf(fresh, guest ? HOME : undefined)], ...activate(fresh) });
@@ -357,7 +358,7 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
       if (id === get().mfp.id) get().persist();
       await flushSaves();
       const p = await get().loadAnyProject(id);
-      if (!p) throw new Error("Project not found.");
+      if (!p) throw new Error(t("runs.sync.noProject"));
       if (copy) return get().importProject(p, false, target);
 
       const dest = await placeFor(target, p.title);
@@ -372,7 +373,7 @@ export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsSlice> 
       if (id === get().mfp.id) lastSaved = get().mfp;
       set({ projects: updateMeta(get().projects.filter((m) => m.id !== id), { ...p, id }, dest) });
       saveIndex();
-      if (leftover) throw new Error(`The project was copied, but the original couldn't be removed: ${leftover}`);
+      if (leftover) throw new Error(t("projects.originalNotRemoved", { error: leftover }));
       return id;
     },
 

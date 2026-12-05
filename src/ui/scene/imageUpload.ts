@@ -11,6 +11,7 @@ import { useApp } from "../../state/store";
 import { sanitizeFilename } from "../../utils/sanitize";
 import { binaryTypeOf, type AssetRef, type ProjectFile } from "../../project/format";
 import { cropOf, fitSize, renderFromSource, sourceOf, storeSource } from "../image/imageOps";
+import { t } from "../../i18n";
 
 const dirOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const stemOf = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "");
@@ -59,7 +60,7 @@ export async function addSceneImage(scenePath: string, file: File): Promise<{ sr
   try {
     ({ source } = await storeSource(bytes, file.type || binaryTypeOf(file.name) || "image/png"));
   } catch (e) {
-    throw new Error(`Not a readable image: ${(e as Error).message}`);
+    throw new Error(t("scene.errors.notImage", { error: (e as Error).message }));
   }
   const size = fitSize(source.width, source.height, SCREEN_W, SCREEN_H);
   const asset = await renderFromSource(source, size.w, size.h);

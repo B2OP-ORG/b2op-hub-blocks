@@ -7,6 +7,7 @@ import { showAlert, showChoice } from "../ui/dialog/api";
 import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
+import { t } from "../i18n";
 
 const log = (kind: "info" | "err", text: string, key?: string) => useApp.getState().appendConsole(kind, text, key);
 
@@ -28,12 +29,12 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
         onProgramStart: (info) => {
           if (!key) { earlyRunning = true; return; }
           useApp.getState().setRunning(key, true);
-          log("info", `[program running: ${info.path}]\n`, key);
+          log("info", `[${t("runs.log.programRunning", { path: info.path })}]\n`, key);
         },
         onProgramEnd: (info) => {
           if (!key) { earlyRunning = false; return; }
           useApp.getState().setRunning(key, false);
-          log(info.ok ? "info" : "err", `[program ${info.ok ? "ended" : "error"}${info.message ? ": " + info.message : ""}]\n`, key);
+          log(info.ok ? "info" : "err", `[${info.ok ? t("runs.log.programEnded") : t("runs.log.programError")}${info.message ? ": " + info.message : ""}]\n`, key);
         },
         onStdout: (t) => useApp.getState().appendConsole("out", t, key ?? undefined),
         onStderr: (t) => useApp.getState().appendConsole("err", t, key ?? undefined),
@@ -45,7 +46,7 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
     if (useApp.getState().devices[k]) {
       const name = deviceLabel(useApp.getState(), k);
       await handle.disconnect().catch(() => {});
-      throw new Error(`${name} is already connected.`);
+      throw new Error(t("runs.alreadyConnected", { name }));
     }
     key = k;
     addSession(k, handle, earlyRunning ?? handle.program?.isRunning() ?? false);
@@ -55,7 +56,7 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
     // Closing the chooser: BLE "User cancelled the requestDevice() chooser", serial "No port selected by the user".
     const cancelled = (e as Error).name === "NotFoundError" && /cancel|no port selected/i.test(msg);
     useApp.getState().setConnecting(-1, cancelled ? null : msg);
-    if (!cancelled) log("err", `[connect failed: ${msg}]\n`);
+    if (!cancelled) log("err", `[${t("runs.log.connectFailed", { error: msg })}]\n`);
     // Unusable device (no / old HELLO): already disconnected, tell the user.
     if (e instanceof HandshakeError) void handshakeFailed(e);
     return null;
@@ -67,12 +68,12 @@ async function handshakeFailed(e: HandshakeError): Promise<void> {
   const b = e.board;
   const hosted = b && firmwareFor(b.boardName, b.boardVersion);
   if (!b || !hosted) {
-    await showAlert("Can't use this device", e.message);
+    await showAlert(t("runs.cantUseDevice"), e.message);
     return;
   }
-  const choice = await showChoice("Can't use this device", e.message, [
-    { value: "close", label: "Close" },
-    { value: "update", label: "Update firmware…", kind: "primary" },
+  const choice = await showChoice(t("runs.cantUseDevice"), e.message, [
+    { value: "close", label: t("workspace.close") },
+    { value: "update", label: t("runs.updateFirmware"), kind: "primary" },
   ], "close");
   if (choice === "update") useApp.getState().openFirmwarePage(b);
 }
@@ -92,7 +93,7 @@ function addSession(key: string, handle: DeviceHandle, running: boolean): void {
     });
   }
   st.setConnecting(-1, null);
-  log("info", `[connected: ${deviceLabel(useApp.getState(), key)}]\n`, key);
+  log("info", `[${t("runs.log.connected", { device: deviceLabel(useApp.getState(), key) })}]\n`, key);
 }
 
 /** The link dropped (unplugged, out of range, powered off). */
@@ -130,9 +131,9 @@ export async function stop(key: string): Promise<void> {
   try {
     await d.handle.program.stop();
     useApp.getState().setRunning(key, false);
-    log("info", "[stop]\n", key);
+    log("info", `[${t("runs.log.stop")}]\n`, key);
   } catch (e) {
-    log("err", `[stop failed: ${(e as Error).message}]\n`, key);
+    log("err", `[${t("runs.log.stopFailed", { error: (e as Error).message })}]\n`, key);
   } finally {
     useApp.getState().patchSession(key, { busy: false });
   }
@@ -145,15 +146,15 @@ export async function stop(key: string): Promise<void> {
 export async function rename(key: string, name: string): Promise<void> {
   const st = useApp.getState();
   const d = st.devices[key];
-  if (!d) throw new Error("Device not connected.");
-  if (!d.handle.naming) throw new Error("This device can't be renamed. Update the hub firmware.");
+  if (!d) throw new Error(t("runs.notConnected"));
+  if (!d.handle.naming) throw new Error(t("devices.cantRenameBody"));
   st.patchSession(key, { busy: true });
   try {
     const now = await d.handle.naming.setName(name);
     useApp.getState().patchSession(key, { friendlyName: now });
     const known = useApp.getState().knownDevices.find((k) => k.key === key);
     if (known) useApp.getState().rememberDevice({ ...known, friendlyName: now });
-    log("info", `[renamed: ${now}]\n`, key);
+    log("info", `[${t("runs.log.renamed", { name: now })}]\n`, key);
   } finally {
     useApp.getState().patchSession(key, { busy: false });
   }

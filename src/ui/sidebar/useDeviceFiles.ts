@@ -3,6 +3,7 @@ import { useApp } from "../../state/store";
 import type { DirEntry } from "../../device/protocol";
 import { CancelledError } from "../../run/deviceSync";
 import { showAlert } from "../dialog";
+import { t } from "../../i18n";
 
 /**
  * Browsing state of a hub's files (from /sd, or / on boards without an SD
@@ -10,6 +11,9 @@ import { showAlert } from "../dialog";
  * first), loading / error / busy flags, and `op` to run a device operation with
  * a busy state, console log + error popup, then refresh.
  */
+/** Device file operations; `deviceFiles.failed.<op>` titles the error. */
+export type DeviceFileOp = "rename" | "copy" | "move" | "delete" | "download" | "upload" | "createFolder" | "loadFolder" | "loadFile";
+
 export function useDeviceFiles(deviceKey: string | null, active: boolean) {
   const device = useApp((s) => (deviceKey ? s.devices[deviceKey]?.handle.files : undefined));
   const noSd = useApp((s) => {
@@ -55,17 +59,17 @@ export function useDeviceFiles(deviceKey: string | null, active: boolean) {
   useEffect(() => { setCwd(home); setEntries([]); }, [deviceKey, home]);
 
   /** Run a device operation with busy state + error popup, then refresh. */
-  const op = async (label: string, fn: () => Promise<void>, refreshAfter = true) => {
+  const op = async (label: DeviceFileOp, fn: () => Promise<void>, refreshAfter = true) => {
     setBusy(true);
     try {
       await fn();
       if (refreshAfter) await refresh();
     } catch (e) {
       if (e instanceof CancelledError || (e as Error).message === "Cancelled") {
-        appendConsole("info", `[${label} cancelled]\n`, deviceKey ?? undefined);
+        appendConsole("info", `[${t("deviceFiles.log.cancelled", { op: t(`deviceFiles.ops.${label}`) })}]\n`, deviceKey ?? undefined);
       } else {
-        appendConsole("err", `[${label} failed: ${(e as Error).message}]\n`, deviceKey ?? undefined);
-        await showAlert(`Couldn't ${label}`, (e as Error).message);
+        appendConsole("err", `[${t("deviceFiles.log.failed", { op: t(`deviceFiles.ops.${label}`), error: (e as Error).message })}]\n`, deviceKey ?? undefined);
+        await showAlert(t(`deviceFiles.failed.${label}`), (e as Error).message);
       }
     } finally {
       setBusy(false);

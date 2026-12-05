@@ -3,6 +3,7 @@ import { parseProject, DEFAULT_SETTINGS, newMultiFileProject, normalizeProject, 
 import { sanitizeFilename } from "../utils/sanitize";
 import { newId } from "../utils/id";
 import type { ProjectSource } from "./backends/types";
+import { t } from "../i18n";
 
 // ── Keys ──────────────────────────────────────────────────────────────────────
 
@@ -141,7 +142,7 @@ export function loadWorkspace(): LoadedWorkspace | null {
       if (active) return { projects, active };
     }
     if (projects.length) {
-      const fresh = newMultiFileProject("My project");
+      const fresh = newMultiFileProject(t("projects.newDefaultName"));
       saveProject(fresh);
       return { projects: [...projects, metaOf(fresh)], active: fresh };
     }

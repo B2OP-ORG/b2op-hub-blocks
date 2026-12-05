@@ -2,6 +2,7 @@ import { useApp } from "../../state/store";
 import { DEFAULT_PY_PREVIEW_WIDTH, type PythonPanelKind } from "../../settings/storage";
 import { useResizeDrag } from "../hooks/useResizeDrag";
 import styles from "./PythonPanel.module.css";
+import { t } from "../../i18n";
 
 /** Narrower than this → the panel closes. */
 const CLOSE_BELOW = 40;
@@ -30,7 +31,7 @@ export function PythonPanel({ kind, children }: { kind: PythonPanelKind; childre
   return (
     <div className={styles.panel}>
       <div role="separator" aria-orientation="vertical" className={styles.sep}
-        title={open ? "Drag to resize · double-click to hide the Python code" : "Drag or double-click to show the Python code"}
+        title={open ? t("workspace.pythonResize") : t("workspace.pythonShow")}
         onDoubleClick={() => setPyPanel(open ? { open: false } : { open: true, width: width || DEFAULT_PY_PREVIEW_WIDTH })}
         {...resize} />
       {open && <div className={styles.content}>{children}</div>}

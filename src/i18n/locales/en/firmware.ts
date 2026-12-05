@@ -1,0 +1,23 @@
+// Firmware update page and prompt.
+export const firmware = {
+  title: "Firmware update",
+  unknownBoard: "No firmware is hosted for {{board}}. Pick your board below.",
+  revision: "Revision",
+  installs: "Installs firmware <code>{{version}}</code>.",
+  step1: "Connect the board to your computer via USB.",
+  step2: "Click <strong>Connect</strong> and select the serial port in the browser dialog.",
+  portLinux: "<strong>Linux:</strong> <code>ttyACM0</code> (or <code>ttyACM1</code>…)",
+  portWindows: "<strong>Windows:</strong> <code>COM3</code> (or whichever appears)",
+  none: "No firmware available.",
+  available: "Firmware update available",
+  current: "Current",
+  latest: "Latest",
+  unknown: "unknown",
+  dontShow: "Don't show firmware update notifications",
+  skip: "Skip",
+  update: "Update",
+  search: "Search boards",
+  searchPlaceholder: "Search boards, modules, devkits…",
+  noMatch: "No board matches “{{query}}”.",
+  more: "+{{count}} more",
+} as const;

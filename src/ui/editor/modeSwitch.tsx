@@ -8,6 +8,8 @@ import { checkTranslation, emptyWorkspace, pythonFromWorkspace, samePython } fro
 import { showChoice, showConfirm } from "../dialog";
 import { Callout } from "../components/Callout";
 import type { MenuItem } from "../components/menuStore";
+import { Trans } from "react-i18next";
+import { t } from "../../i18n";
 
 let switching = false;
 
@@ -20,8 +22,8 @@ export function canSwitchFileMode(file: ProjectFile): boolean {
 export function fileModeMenuItem(file: ProjectFile): MenuItem | false {
   if (!canSwitchFileMode(file)) return false;
   return fileMode(file) === "blocks"
-    ? { label: "Switch to Python", icon: <Code2 size={13} />, onSelect: () => void switchFileMode(file.id) }
-    : { label: "Switch to Blocks", icon: <Layers size={13} />, onSelect: () => void switchFileMode(file.id) };
+    ? { label: t("modeSwitch.toPython"), icon: <Code2 size={13} />, onSelect: () => void switchFileMode(file.id) }
+    : { label: t("modeSwitch.toBlocks"), icon: <Layers size={13} />, onSelect: () => void switchFileMode(file.id) };
 }
 
 /** Switch a file between Blocks and Python. Opens it first so the result is visible. */
@@ -45,19 +47,16 @@ async function blocksToPython(fileId: string, content: string): Promise<void> {
   const check = await checkTranslation(body);
   if (check.hasRaw || !check.roundTripOk) {
     const choice = await showChoice(
-      "Switch to Python?",
+      t("modeSwitch.toPythonTitle"),
       <Callout kind="warn">
-        <strong>Going back to Blocks won't be lossless.</strong> The generated Python doesn't round-trip cleanly to the current blocks:
+        <Trans i18nKey="modeSwitch.lossyIntro" />
         <ul style={{ marginTop: 6, marginBottom: 0, paddingLeft: 18 }}>
-          {check.hasRaw && <li>It contains constructs that only exist as "raw Python" blocks.</li>}
-          {!check.roundTripOk && <li>Re-parsing the Python doesn't reproduce the current workspace exactly.</li>}
+          {check.hasRaw && <li>{t("modeSwitch.lossyRaw")}</li>}
+          {!check.roundTripOk && <li>{t("modeSwitch.lossyRoundTrip")}</li>}
         </ul>
-        <p style={{ marginTop: 8, marginBottom: 0 }}>
-          The saved blocks stay in the file's first line, so you can load them again when switching back.
-          Edits you make in Python would then be lost.
-        </p>
+        <p style={{ marginTop: 8, marginBottom: 0 }}>{t("modeSwitch.savedBlocksKept")}</p>
       </Callout>,
-      [{ value: "cancel", label: "Cancel" }, { value: "go", label: "Switch anyway", kind: "primary" }],
+      [{ value: "cancel", label: t("common.cancel") }, { value: "go", label: t("modeSwitch.switchAnyway"), kind: "primary" }],
       "cancel",
     );
     if (choice !== "go") return;
@@ -74,20 +73,20 @@ async function pythonToBlocksSwitch(fileId: string, content: string): Promise<vo
     const check = await checkTranslation(body);
     if (!check.hasRaw && check.roundTripOk) { set(check.workspace, check.regen); return; }
     const choice = await showChoice(
-      "Switch to Blocks?",
+      t("modeSwitch.toBlocksTitle"),
       <>
-        <p style={{ marginTop: 0 }}>This Python can't be fully translated to blocks:</p>
-        {check.hasRaw && <Callout kind="warn">Some code doesn't map to any block. It will stay inside "raw Python" blocks.</Callout>}
-        {!check.roundTripOk && <Callout kind="warn"><strong>Round-trip check failed:</strong> regenerating Python from the new blocks doesn't reproduce the original exactly. Behaviour may change.</Callout>}
+        <p style={{ marginTop: 0 }}>{t("modeSwitch.notFullyTranslatable")}</p>
+        {check.hasRaw && <Callout kind="warn">{t("modeSwitch.rawStays")}</Callout>}
+        {!check.roundTripOk && <Callout kind="warn"><Trans i18nKey="modeSwitch.roundTripFailed" /></Callout>}
         <ul style={{ paddingLeft: 18, marginBottom: 0 }}>
-          <li><strong>Best effort</strong>: translate what's possible and keep the rest as raw Python.</li>
-          <li><strong>Discard</strong>: start with an empty blocks workspace.</li>
+          <li><Trans i18nKey="modeSwitch.bestEffortExplain" /></li>
+          <li><Trans i18nKey="modeSwitch.discardExplain" /></li>
         </ul>
       </>,
       [
-        { value: "cancel", label: "Cancel" },
-        { value: "discard", label: "Discard", kind: "danger" },
-        { value: "best", label: "Best effort", kind: "primary" },
+        { value: "cancel", label: t("common.cancel") },
+        { value: "discard", label: t("modeSwitch.discard"), kind: "danger" },
+        { value: "best", label: t("modeSwitch.bestEffort"), kind: "primary" },
       ],
       "cancel",
     );
@@ -102,28 +101,28 @@ async function pythonToBlocksSwitch(fileId: string, content: string): Promise<vo
   // Nothing to decide: the saved blocks are the Python, and it translates back cleanly.
   if (!pythonEdited && gen.roundTripOk) { set(saved, savedPython); return; }
   const choice = await showChoice(
-    "Switch to Blocks",
+    t("modeSwitch.toBlocks"),
     <>
-      <p style={{ marginTop: 0 }}>This file has saved blocks. How do you want to continue?</p>
+      <p style={{ marginTop: 0 }}>{t("modeSwitch.hasSavedBlocks")}</p>
 
-      <div style={{ fontWeight: 700, marginTop: 10 }}>Load saved blocks</div>
+      <div style={{ fontWeight: 700, marginTop: 10 }}>{t("modeSwitch.loadSaved")}</div>
       {pythonEdited
-        ? <Callout kind="warn">The Python was edited since these blocks were saved. Loading them <strong>throws away those Python edits</strong>.</Callout>
-        : <Callout kind="ok">The saved blocks match the current Python.</Callout>}
+        ? <Callout kind="warn"><Trans i18nKey="modeSwitch.pythonEdited" /></Callout>
+        : <Callout kind="ok">{t("modeSwitch.savedMatches")}</Callout>}
 
-      <div style={{ fontWeight: 700, marginTop: 10 }}>Generate new blocks from the Python</div>
-      {gen.hasRaw && <Callout kind="warn">Some code doesn't map to any block. It will stay inside "raw Python" blocks.</Callout>}
-      {!gen.roundTripOk && <Callout kind="warn"><strong>Round-trip check failed:</strong> Python regenerated from the new blocks doesn't match the current source.</Callout>}
-      {!gen.hasRaw && gen.roundTripOk && <Callout kind="ok">The Python translates cleanly. Block positions will be reset.</Callout>}
+      <div style={{ fontWeight: 700, marginTop: 10 }}>{t("modeSwitch.generateHeading")}</div>
+      {gen.hasRaw && <Callout kind="warn">{t("modeSwitch.rawStays")}</Callout>}
+      {!gen.roundTripOk && <Callout kind="warn"><Trans i18nKey="modeSwitch.roundTripMismatch" /></Callout>}
+      {!gen.hasRaw && gen.roundTripOk && <Callout kind="ok">{t("modeSwitch.translatesCleanly")}</Callout>}
 
-      <div style={{ fontWeight: 700, marginTop: 10 }}>Discard</div>
-      <div style={{ fontSize: 13, opacity: 0.85 }}>Throw away the Python and the saved blocks, and start from an empty workspace.</div>
+      <div style={{ fontWeight: 700, marginTop: 10 }}>{t("modeSwitch.discard")}</div>
+      <div style={{ fontSize: 13, opacity: 0.85 }}>{t("modeSwitch.discardAllExplain")}</div>
     </>,
     [
-      { value: "cancel", label: "Cancel" },
-      { value: "discard", label: "Discard", kind: "danger" },
-      { value: "generate", label: "Generate new blocks" },
-      { value: "load", label: "Load saved blocks", kind: "primary" },
+      { value: "cancel", label: t("common.cancel") },
+      { value: "discard", label: t("modeSwitch.discard"), kind: "danger" },
+      { value: "generate", label: t("modeSwitch.generate") },
+      { value: "load", label: t("modeSwitch.loadSaved"), kind: "primary" },
     ],
     "cancel",
   );
@@ -134,8 +133,8 @@ async function pythonToBlocksSwitch(fileId: string, content: string): Promise<vo
 
 function confirmDiscard(): Promise<boolean> {
   return showConfirm(
-    "Discard this file's code?",
-    "The Python and any saved blocks in this file will be replaced by an empty blocks workspace. This can't be undone.",
-    { confirmLabel: "Discard", danger: true },
+    t("modeSwitch.discardTitle"),
+    t("modeSwitch.discardBody"),
+    { confirmLabel: t("modeSwitch.discard"), danger: true },
   );
 }

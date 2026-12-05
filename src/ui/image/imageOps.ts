@@ -4,6 +4,7 @@
 
 import { getAssetBytes, putAsset } from "../../project/assets";
 import type { AssetRef, CropRect, ImageSource } from "../../project/format";
+import { t } from "../../i18n";
 
 const decoded = new Map<string, Promise<HTMLImageElement>>();
 
@@ -54,13 +55,13 @@ export async function renderPng(img: HTMLImageElement, crop: CropRect | undefine
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is not available.");
+  if (!ctx) throw new Error(t("image.noCanvas"));
   ctx.imageSmoothingQuality = "high";
   const n = naturalSize(img);
   const c = crop ?? { x: 0, y: 0, w: n.w, h: n.h };
   ctx.drawImage(img, c.x, c.y, c.w, c.h, 0, 0, w, h);
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-  if (!blob) throw new Error("Couldn't encode the PNG.");
+  if (!blob) throw new Error(t("image.encodeFailed"));
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -77,7 +78,7 @@ export async function sourceOf(asset: AssetRef): Promise<ImageSource> {
   if (asset.source) return asset.source;
   if (asset.width && asset.height) return { hash: asset.hash, type: asset.type, size: asset.size, width: asset.width, height: asset.height };
   const bytes = await getAssetBytes(asset.hash);
-  if (!bytes) throw new Error("The image's data isn't stored in this browser.");
+  if (!bytes) throw new Error(t("image.dataMissing"));
   const n = naturalSize(await decodeImage(bytes, asset.type, asset.hash));
   return { hash: asset.hash, type: asset.type, size: asset.size, width: n.w, height: n.h };
 }
@@ -90,7 +91,7 @@ export function cropOf(source: ImageSource): CropRect {
 /** Render a source (with its crop) at w × h into a new PNG asset. */
 export async function renderFromSource(source: ImageSource, w: number, h: number): Promise<AssetRef> {
   const bytes = await getAssetBytes(source.hash);
-  if (!bytes) throw new Error("The original image isn't stored in this browser.");
+  if (!bytes) throw new Error(t("image.originalMissing"));
   const img = await decodeImage(bytes, source.type, source.hash);
   const png = await renderPng(img, source.crop, w, h);
   const hash = await putAsset(png);

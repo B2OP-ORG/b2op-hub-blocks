@@ -3,6 +3,7 @@ import type { SidebarTabId } from "../../settings/editorSettings";
 import { useApp } from "../../state/store";
 import { usePalette } from "../theme";
 import { TAB_INFO } from "./tabInfo";
+import { t as tr } from "../../i18n";
 
 const ACTIVITY_W = 42;
 
@@ -41,8 +42,8 @@ export function ActivityBar({ side, tabs, current, open, onIconClick, onMenu }: 
           <button
             key={t}
             type="button"
-            title={TAB_INFO[t].label}
-            aria-label={TAB_INFO[t].label}
+            title={tr(TAB_INFO[t].label)}
+            aria-label={tr(TAB_INFO[t].label)}
             aria-pressed={active}
             onClick={() => onIconClick(t)}
             onContextMenu={(e) => onMenu(e, t)}
@@ -67,8 +68,8 @@ export function ActivityBar({ side, tabs, current, open, onIconClick, onMenu }: 
       })}
       <button
         type="button"
-        title="Settings"
-        aria-label="Settings"
+        title={tr("settings.title")}
+        aria-label={tr("settings.title")}
         onClick={() => openSettings(true)}
         onContextMenu={(e) => e.stopPropagation()}
         style={{

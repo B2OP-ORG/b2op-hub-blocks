@@ -78,9 +78,6 @@ export function deleteHandleDb(): Promise<void> {
   });
 }
 
-/** Shown where folders can't be opened. */
-export const NO_FS = "Opening folders needs Chrome or Edge on a computer.";
-
 /** Whether the browser can open folders (File System Access API, Chromium). */
 export function folderAccessSupported(): boolean {
   return typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";

@@ -1,5 +1,6 @@
 import type { DataListener, Transport, TransportInfo, Unsubscribe } from "./types";
 import { TransportError } from "./types";
+import { t } from "../../i18n";
 
 const BAUD = 115200;
 const CHUNK = 4096;
@@ -41,7 +42,7 @@ export class SerialTransport implements Transport {
 
   async connect(): Promise<void> {
     if (!serialSupported()) {
-      throw new TransportError("Web Serial not supported in this browser");
+      throw new TransportError(t("devices.noWebSerial"));
     }
     const port = this.opts.port ?? await navigator.serial.requestPort(this.opts.filters ? { filters: this.opts.filters } : undefined);
     await port.open({ baudRate: BAUD });
@@ -50,7 +51,7 @@ export class SerialTransport implements Transport {
     const inf = port.getInfo();
     const name = inf.usbVendorId
       ? `USB ${inf.usbVendorId.toString(16)}:${(inf.usbProductId ?? 0).toString(16)}`
-      : "Serial device";
+      : t("deviceErrors.serialDevice");
     const id = inf.usbVendorId
       ? `usb:${inf.usbVendorId.toString(16)}:${(inf.usbProductId ?? 0).toString(16)}#${++serialCounter}`
       : `serial#${++serialCounter}`;

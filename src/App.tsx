@@ -28,6 +28,7 @@ import "./ui/remote/actions"; // registers the block toolbox "Create remote name
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
 import { checkForNewVersion } from "./ui/version/versionActions";
+import { t } from "./i18n";
 
 const FirmwareUpdatePage = lazy(() => import("./ui/firmware/FirmwareUpdatePage").then((m) => ({ default: m.FirmwareUpdatePage })));
 
@@ -67,7 +68,7 @@ function compatibleStart(loaded: LoadedWorkspace): LoadedWorkspace {
     const p = loadProject(m.id);
     if (p && projectCompat(p.version) === "same") return { projects: loaded.projects, active: p };
   }
-  const fresh = newMultiFileProject("My project");
+  const fresh = newMultiFileProject(t("projects.newDefaultName"));
   saveProject(fresh);
   return { projects: [...loaded.projects, metaOf(fresh)], active: fresh };
 }
@@ -94,8 +95,8 @@ function compatibleStart(loaded: LoadedWorkspace): LoadedWorkspace {
 // Folders on disk opened before (listed when the browser still allows access).
 void useApp.getState().restoreRoots();
 setSaveErrorHandler((title, err) => {
-  useApp.getState().appendConsole("err", `[save failed: ${title}: ${err.message}]\n`);
-  void showAlert(`Couldn't save "${title}"`, `${err.message} Your changes are still in the editor; reconnect the folder in the Projects tab, or download the project as .zip.`);
+  useApp.getState().appendConsole("err", `[${t("app.log.saveFailed", { title, error: err.message })}]\n`);
+  void showAlert(t("app.saveFailedTitle", { title }), t("app.saveFailedBody", { error: err.message }));
 });
 
 export default function App() {
@@ -143,11 +144,11 @@ export default function App() {
       checking = true;
       try {
         const r = await useApp.getState().checkDiskChanges();
-        if (r === "reloaded") useApp.getState().appendConsole("info", "[project reloaded: its files changed on disk]\n");
+        if (r === "reloaded") useApp.getState().appendConsole("info", `[${t("app.log.reloadedFromDisk")}]\n`);
         if (r === "conflict") {
-          const c = await showChoice("Files changed on disk", "The open project's folder was changed outside the editor, and the editor has changes that aren't saved yet.", [
-            { value: "keep", label: "Keep the editor's version" },
-            { value: "reload", label: "Reload from disk", kind: "primary" },
+          const c = await showChoice(t("app.diskChangedTitle"), t("app.diskChangedBody"), [
+            { value: "keep", label: t("app.keepEditor") },
+            { value: "reload", label: t("app.reloadFromDisk"), kind: "primary" },
           ], "keep");
           if (c === "reload") await useApp.getState().reloadFromDisk();
           else useApp.getState().overwriteDisk();

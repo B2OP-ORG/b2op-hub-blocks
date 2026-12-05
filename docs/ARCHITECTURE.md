@@ -154,6 +154,7 @@ Live controls for user programs over the REMOTE protocol kind (hub ≥ 1.2, see 
 | [PROGRAM_MODEL.md](PROGRAM_MODEL.md) | How programs execute on the hub, block categories, Hub Python API reference |
 | [HUB_PROTOCOL.md](HUB_PROTOCOL.md) | Full HubProtocol spec: frame format, command semantics, firmware requirements |
 | [PYTHON_EDITOR_LSP.md](PYTHON_EDITOR_LSP.md) | LSP pipeline, file map, how to extend completions, known limits |
+| [I18N.md](I18N.md) | UI translations: i18next setup, writing translatable code, adding a language |
 | [ROADMAP.md](ROADMAP.md) | Deferred features: LVGL blocks, advanced hub/motor, backend, scratch-blocks migration |
 | [lsp-server/README.md](lsp-server/README.md) | Running the optional remote Pyright server |
 

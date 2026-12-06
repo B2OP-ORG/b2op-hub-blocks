@@ -3,9 +3,9 @@ import type { Section } from "../../types";
 export const device = {
   battery: "Akkumulátor",
   orientation: "Helyzet",
-  pitchShort: "B",
-  yawShort: "L",
-  rollShort: "D",
+  pitchShort: "P",
+  yawShort: "Y",
+  rollShort: "R",
   ports: "Portok",
   buttons: "Gombok",
   noneSelected: "Nincs kiválasztott eszköz.",

@@ -165,10 +165,10 @@ export const settings = {
 
   device: {
     uploads: "Feltöltések",
-    uploadsNote: "A projektek ide töltődnek fel a hubon: <code>/sd/&lt;projekt-neve&gt;/</code>. Az SD-kártya nélküli lapok egy projektet tárolnak, közvetlenül a <code>/</code> mappában; ha oda másik projektet töltesz fel, előbb rákérdez, mielőtt törli, ami rajta van. A Feltöltés és a Futtatás csak az utolsó feltöltés óta módosult fájlokat küldi (jobb kattintás a Feltöltésen: „Összes feltöltése”). A Futtatás a projekt <code>main.py</code> fájlját indítja az aktív hubon, többhubos projektnél pedig minden szerepet a saját hubján (Futtatás ▾ → Szerepek és lap).",
+    uploadsNote: "A projektek ide töltődnek fel a hubon: <code>/sd/&lt;projekt-neve&gt;/</code>. Az SD-kártya nélküli eszközök egy projektet tárolnak, közvetlenül a <code>/</code> mappában; ha oda másik projektet töltesz fel, előbb rákérdez, mielőtt törli, ami rajta van. A Feltöltés és a Futtatás csak az utolsó feltöltés óta módosult fájlokat küldi (jobb kattintás a Feltöltésen: „Összes feltöltése”). A Futtatás a projekt <code>main.py</code> fájlját indítja az aktív hubon, többhubos projektnél pedig minden szerepet a saját hubján (Futtatás ▾ → Szerepek és eszköz).",
     fsAccess: "Fájlrendszer-hozzáférés",
     allowRoot: "Hozzáférés a /sd/ mappán kívül",
-    allowRootHelp: "A Vizsgáló Fájlok része böngészhet és feltölthet a <code>/</code> mappába is. SD-kártya nélküli lapokon mindig be van kapcsolva.",
+    allowRootHelp: "Az Eszköz részletei fül Fájlok része böngészhet és feltölthet a <code>/</code> mappába is. SD-kártya nélküli eszközökön mindig be van kapcsolva.",
     debugging: "Hibakeresés",
     bleEcho: "BLE-forgalom tükrözése USB-n",
     bleEchoHelp: "USB-s kapcsolatnál a hub a Bluetooth-kapcsolatának minden keretét átmásolja USB-re, a konzol pedig <code>[BLE …]</code> sorokként mutatja őket.",

@@ -4,7 +4,7 @@ export const runs = {
   noMainTitle: "Nincs main.py",
   noMainBody: "A(z) „{{project}}” projekt legfelső szintjén nincs main.py. Hozz létre egyet, vagy kattints jobb gombbal a Futtatásra → „Aktív fájl futtatása”.",
   missingRoleFile: "Hiányzó szerepfájl",
-  missingRoleFileBody: "A(z) „{{role}}” szerep ezt futtatja: {{file}}, de ez nincs a projektben. Módosítsd a Szerepek és lap ablakban.",
+  missingRoleFileBody: "A(z) „{{role}}” szerep ezt futtatja: {{file}}, de ez nincs a projektben. Módosítsd a Szerepek és eszköz ablakban.",
   noFile: "(nincs fájl)",
   notEnoughHubs: "Nincs elég hub",
   roleNeedsHub: "A(z) „{{role}}” szerepnek saját hub kell. Csatlakoztass még egyet az Eszközök fülön.",

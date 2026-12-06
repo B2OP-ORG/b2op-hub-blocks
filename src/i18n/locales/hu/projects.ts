@@ -57,7 +57,7 @@ export const projects = {
   workspaceNamed: "Munkaterület: {{name}}",
   newFolderInWorkspace: "Új mappa a munkaterületen",
   renameTitle: "Projekt átnevezése",
-  renameBody: "A feltöltések ide kerülnek: <code>/sd/&lt;név&gt;/</code>, így átnevezés után a következő feltöltés új mappába megy (az SD-kártya nélküli lapok továbbra is a <code>/</code> mappát használják).",
+  renameBody: "A feltöltések ide kerülnek: <code>/sd/&lt;név&gt;/</code>, így átnevezés után a következő feltöltés új mappába megy (az SD-kártya nélküli eszközök továbbra is a <code>/</code> mappát használják).",
   renameFailed: "Nem lehet átnevezni a projektet",
   deleteWorkspaceBody: "A(z) <code>{{dir}}</code> mappa és minden benne lévő fájl <b>törlődik a lemezedről</b> (<code>{{workspace}}</code> munkaterület). A hub SD-kártyáján már ott lévő fájlokhoz nem nyúl. Ez nem vonható vissza.",
   removeFolderBody: "A projekt lekerül a listáról. A(z) <code>{{folder}}</code> mappa és a fájljai a lemezeden maradnak.",

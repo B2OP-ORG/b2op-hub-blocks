@@ -164,10 +164,10 @@ export const settings = {
 
   device: {
     uploads: "Uploads",
-    uploadsNote: "Projects upload to <code>/sd/&lt;project-name&gt;/</code> on the hub. Boards without an SD card hold one project, directly in <code>/</code>; uploading a different project there asks before deleting what's on it. Upload and Run only send files that changed since the last upload (right-click Upload for \"Upload all\"). Run starts the project's <code>main.py</code> on the active hub, or every role of a multi-hub project on its own hub (Run ▾ → Roles & board).",
+    uploadsNote: "Projects upload to <code>/sd/&lt;project-name&gt;/</code> on the hub. Devices without an SD card hold one project, directly in <code>/</code>; uploading a different project there asks before deleting what's on it. Upload and Run only send files that changed since the last upload (right-click Upload for \"Upload all\"). Run starts the project's <code>main.py</code> on the active hub, or every role of a multi-hub project on its own hub (Run ▾ → Roles & device).",
     fsAccess: "File system access",
     allowRoot: "Allow access outside /sd/",
-    allowRootHelp: "Lets the Inspector's Files section browse and upload to <code>/</code>. Always on for boards without an SD card.",
+    allowRootHelp: "Lets the Inspector's Files section browse and upload to <code>/</code>. Always on for devices without an SD card.",
     debugging: "Debugging",
     bleEcho: "Echo BLE traffic over USB",
     bleEchoHelp: "When connected over USB, the hub copies every frame on its Bluetooth link to USB, and the console shows them as <code>[BLE …]</code> lines.",

@@ -1,10 +1,10 @@
 // The board a file's blocks are for (chip in the blocks editor toolbar).
 export const board = {
-  sourceRole: "Board of role “{{role}}”, which runs this file.",
-  sourceProject: "The project's board.",
-  sourceConnected: "No board chosen: using the connected board type.",
-  sourceDefault: "No board chosen.",
-  unseen: "This browser hasn't seen this board yet: every block is offered.",
-  clickToChoose: "Click to choose the board.",
-  chipLabel: "Board: {{board}}. Choose board",
+  sourceRole: "Device of role “{{role}}”, which runs this file.",
+  sourceProject: "The project's device.",
+  sourceConnected: "No device chosen: using the connected device type.",
+  sourceDefault: "No device chosen.",
+  unseen: "This browser hasn't seen this device yet: every block is offered.",
+  clickToChoose: "Click to choose the device.",
+  chipLabel: "Device: {{board}}. Choose device",
 } as const;

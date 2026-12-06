@@ -66,18 +66,18 @@ A `port.isDeviceConnected()` megmondja, hogy éppen be van-e dugva. A Példák f
 
 ## Kérj egy bizonyos fajta eszközt
 
-Adj át egy osztályt a `device()`-nek, és egy ehhez a fajta eszközhöz tartozó fogantyút kapsz, bármi legyen is most bedugva:
+Adj át egy osztályt a `device()`-nek, és egy ehhez a fajta eszközhöz tartozó objektumot kapsz, bármi legyen is most bedugva:
 
 ```python
 from lpf2 import devices
 
 motor = hub.ports.A.device(devices.encoder_motor)
 while True:
-    motor.startSpeed(50)   # csak akkor fut, ha jeladós motor van az A porton
+    motor.startSpeed(50)   # csak akkor fut, ha enkóderes motor van az A porton
     time.sleep_ms(100)
 ```
 
-Mindig ezt az osztályt kapod vissza, soha nem `None`-t. Akkor működik, ha ilyen fajta eszköz van bedugva, egyébként csendben nem csinál semmit — ha még nincs bedugva semmi, ha kihúzták, vagy ha más fajta eszköz van ott. Dugd be a megfelelő fajtát, akár miután más volt ott, és ugyanaz a fogantyú újra működik. A blokkokkal készült programok ezt használják, így egy rossz eszköz soha nem állítja le őket. A *Typed device handle* példa ezt mutatja be.
+Mindig ezt az osztályt kapod vissza, soha nem `None`-t. Akkor működik, ha ilyen fajta eszköz van bedugva, egyébként csendben nem csinál semmit — ha még nincs bedugva semmi, ha kihúzták, vagy ha más fajta eszköz van ott. Dugd be a megfelelő fajtát, akár miután más volt ott, és ugyanaz az objektum újra működik. A blokkokkal készült programok ezt használják, így egy rossz eszköz soha nem állítja le őket. A *Typed device handle* példa ezt mutatja be.
 
 ## Régebbi motorok (EV3)
 

@@ -36,7 +36,7 @@ Amikor [egy másik hubhoz csatlakozol](doc:guide:remote-control):
 - [Hub tulajdonságai](doc:api:lpf2.hub_property) — adatok, amelyeket lekérdezhetsz tőle
 - [Akkumulátortípusok](doc:api:lpf2.battery_type)
 
-## Hubnak tettetéshez
+## LEGO-hub utánzásához
 
 Amikor [a hubod LEGO-hubként viselkedik](doc:guide:pretend-to-be-a-hub):
 

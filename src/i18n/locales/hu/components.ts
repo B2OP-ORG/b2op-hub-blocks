@@ -26,7 +26,7 @@ export const components = {
     dropDelete: "Ejtsd ide a törléshez",
   },
   undo: "Visszavonás (Ctrl Z)",
-  redo: "Mégis (Ctrl Shift Z)",
+  redo: "Újra (Ctrl Shift Z)",
   zoom: {
     reset: "Nagyítás alaphelyzetbe (Ctrl 0)",
     out: "Kicsinyítés (Ctrl −)",

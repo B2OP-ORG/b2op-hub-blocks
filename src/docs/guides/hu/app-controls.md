@@ -27,7 +27,7 @@ Nyomd meg a **Futtatás** gombot (a szerkesztő jobb felső sarkában, a fájlf�
 
 Futás közben másik fülekre is válthatsz. Az elrendezés módosításához nyomd meg a **Leállítás** gombot: amikor a program véget ér (akkor is, ha magától ér véget), a távirányító visszaáll szerkesztő módba. Az **Újratöltés** (a Futtatás mellett) leállítja és újra elindítja a programot; a vezérlők megtartják jelenlegi értéküket (az a vezérlő, amelynek értékfajtája megváltozott, elölről kezd).
 
-Egy másképp elindított program (a Vizsgáló Fájlok részéből, vagy amely már futott, amikor csatlakoztál) akkor kapja meg a vezérlőket, amikor a szerkesztő látja, hogy fut.
+Egy másképp elindított program (az Eszköz részletei fül Fájlok részéből, vagy amely már futott, amikor csatlakoztál) akkor kapja meg a vezérlőket, amikor a szerkesztő látja, hogy fut.
 
 ### Több hub
 

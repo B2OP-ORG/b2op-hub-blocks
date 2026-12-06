@@ -4,7 +4,7 @@ import type { Section } from "../../types";
 export const blocks = {
   when_program_starts: {
     message: "amikor a program elindul %1 %2",
-    tooltip: "Egyszer fut le, amikor a program elindul, az „ismételd örökké” előtt. Ide jönnek az előkészületek: jelenet megjelenítése, a mozgásérzékelő nullázása, kezdőértékek beállítása.",
+    tooltip: "Egyszer fut le, amikor a program elindul, az „ismételd örökké” előtt. Ide jönnek a kezdő beállítások: jelenet megjelenítése, a mozgásérzékelő nullázása, kezdőértékek beállítása.",
   },
   program_forever: {
     message: "ismételd örökké %1 %2",
@@ -67,7 +67,7 @@ export const blocks = {
     message: "motor %1: menj a(z) %2 pozícióba %3 sebességgel",
   },
   motor_reset_encoder: {
-    message: "motor %1: jeladó nullázása",
+    message: "motor %1: enkóder nullázása",
   },
   color_get_color: {
     message: "szín itt: %1",
@@ -133,7 +133,7 @@ export const blocks = {
   },
   basic_motor_power: {
     message: "egyszerű motor %1 teljesítmény %2",
-    tooltip: "Jeladó nélküli motorokhoz (vonatmotor, sima DC). Csak teljesítmény.",
+    tooltip: "Enkóder nélküli motorokhoz (vonatmotor, sima DC). Csak teljesítmény.",
   },
   motor_get_position: {
     message: "motor %1 pozíciója",
@@ -173,11 +173,11 @@ export const blocks = {
   },
   neopixel_init: {
     message: "%1 legyen NeoPixel a(z) %2 port %3 lábán, darabszám %4",
-    tooltip: "Letiltja a portot, és NeoPixel LED-szalagot hoz létre a port kiválasztott lábán. Az előkészületekbe tedd.",
+    tooltip: "Letiltja a portot, és NeoPixel LED-szalagot hoz létre a port kiválasztott lábán. Az „amikor a program elindul” blokkba tedd.",
   },
   neopixel_init_pin: {
     message: "%1 legyen NeoPixel a(z) %2 lábon, darabszám %3",
-    tooltip: "NeoPixel LED-szalagot hoz létre, amelynek adatvonala a lap egyik GPIO-lábán van. Az előkészületekbe tedd.",
+    tooltip: "NeoPixel LED-szalagot hoz létre, amelynek adatvonala az eszköz egyik GPIO-lábán van. Az „amikor a program elindul” blokkba tedd.",
   },
   neopixel_set_rgb: {
     message: "%1 %2. pixele legyen R %3 G %4 B %5",
@@ -316,11 +316,11 @@ export const blocks = {
   },
   pin_number: {
     message: "%1",
-    tooltip: "A lap egyik GPIO-lába.",
+    tooltip: "Az eszköz egyik GPIO-lába.",
   },
   pin_number_adc: {
     message: "%1",
-    tooltip: "A lap egyik GPIO-lába, amely analóg értéket tud mérni.",
+    tooltip: "Az eszköz egyik GPIO-lába, amely analóg értéket tud mérni.",
   },
   pin_write: {
     message: "%1 láb legyen %2",
@@ -331,8 +331,8 @@ export const blocks = {
     tooltip: "A lábat kimenetté teszi: magas, ha az érték igaz (vagy nem 0), egyébként alacsony.",
   },
   pin_toggle: {
-    message: "%1 láb átbillentése",
-    tooltip: "A lábat kimenetté teszi és átbillenti: a magasból alacsony, az alacsonyból magas lesz.",
+    message: "%1 láb átkapcsolása",
+    tooltip: "A lábat kimenetté teszi és átkapcsolja: a magasból alacsony, az alacsonyból magas lesz.",
   },
   pin_input_mode: {
     message: "%1 láb legyen bemenet, %2",
@@ -363,9 +363,9 @@ export const blocks = {
       "right": "jobb",
     },
     AXIS: {
-      "pitch": "bólintás",
-      "yaw": "legyezés",
-      "roll": "dőlés",
+      "pitch": "pitch",
+      "yaw": "yaw",
+      "roll": "roll",
     },
     COLOR: {
       "BLACK": "fekete",

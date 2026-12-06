@@ -5,7 +5,7 @@ export const sidebar = {
     explorer: "Intéző",
     projects: "Projektek",
     devices: "Eszközök",
-    inspector: "Vizsgáló",
+    inspector: "Eszköz részletei",
     docs: "Súgó",
     examples: "Példák",
   },

@@ -31,7 +31,7 @@ export const blockFields = {
   wrongWidget: "„{{name}}” típusa {{kind}}: ez a blokk nem működik vele.",
   insideEvent: "Ezt egy „amikor … elemet használják” blokkon belül használd.",
   bootPin: " (boot láb)",
-  pinNotOnBoard: "GPIO {{pin}} (nincs ezen a lapon)",
-  notBoardPin: "A GPIO {{pin}} nem tartozik a lap lábai közé.",
-  notAnalogPin: "A GPIO {{pin}} nem tartozik a lap analóg lábai közé.",
+  pinNotOnBoard: "GPIO {{pin}} (nincs ezen az eszközön)",
+  notBoardPin: "A GPIO {{pin}} nem tartozik az eszköz lábai közé.",
+  notAnalogPin: "A GPIO {{pin}} nem tartozik az eszköz analóg lábai közé.",
 } satisfies Section<"blockFields">;

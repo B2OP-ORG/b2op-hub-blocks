@@ -6,13 +6,13 @@ A hub tudja, hogyan van megdöntve és merre néz. Ezt a `hub.imu` segítségév
 import hub, time
 
 while True:
-    print("bólintás", hub.imu.pitch, "dőlés", hub.imu.roll, "legyezés", hub.imu.yaw)
+    print("pitch", hub.imu.pitch, "roll", hub.imu.roll, "yaw", hub.imu.yaw)
     time.sleep_ms(100)
 ```
 
-- **pitch** (bólintás) — az orra fel vagy le néz
-- **roll** (dőlés) — balra vagy jobbra billen
-- **yaw** (legyezés) — merre néz, mint egy iránytű
+- **pitch** — az orra fel vagy le néz
+- **roll** — balra vagy jobbra billen
+- **yaw** — merre néz, mint egy iránytű
 
 Mindhárom fokban megadott szög -180 és 180 között.
 

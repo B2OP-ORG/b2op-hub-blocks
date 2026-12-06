@@ -1,6 +1,6 @@
-# LEGO-hubnak tettetés (haladó)
+# LEGO-hub utánzása (haladó)
 
-A hubod tettetheti magát LEGO-hubnak, így a hivatalos LEGO-alkalmazások Bluetooth-on csatlakozhatnak hozzá, és vezérelhetik, amit beledugsz.
+A hubod utánozhat egy LEGO-hubot, így a hivatalos LEGO-alkalmazások Bluetooth-on csatlakozhatnak hozzá, és vezérelhetik, amit beledugsz.
 
 ```python
 import lpf2, hub
@@ -35,6 +35,6 @@ emu.setAlert(lpf2.alerts.LOW_BATTERY, True)
 
 Leállítás: `emu.stop()`.
 
-[Tettetett eszközöket](doc:guide:virtual-ports) is csatolhatsz — ilyenkor az alkalmazás a saját Python-kódodat vezérli.
+[Szimulált eszközöket](doc:guide:virtual-ports) is csatolhatsz — ilyenkor az alkalmazás a saját Python-kódodat vezérli.
 
 A Példák fül *Hub emu* példája egy teljes program.

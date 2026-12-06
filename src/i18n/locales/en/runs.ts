@@ -3,7 +3,7 @@ export const runs = {
   noMainTitle: "No main.py",
   noMainBody: "Project \"{{project}}\" has no main.py at its top level. Create one, or right-click Run → \"Run active file\".",
   missingRoleFile: "Missing role file",
-  missingRoleFileBody: "Role \"{{role}}\" runs {{file}}, which isn't in the project. Change it in Roles & board.",
+  missingRoleFileBody: "Role \"{{role}}\" runs {{file}}, which isn't in the project. Change it in Roles & device.",
   noFile: "(no file)",
   notEnoughHubs: "Not enough hubs",
   roleNeedsHub: "Role \"{{role}}\" needs its own hub. Connect another one in the Devices tab.",

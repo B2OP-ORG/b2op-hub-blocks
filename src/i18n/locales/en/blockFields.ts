@@ -30,7 +30,7 @@ export const blockFields = {
   wrongWidget: "\"{{name}}\" is a {{kind}}: this block doesn't work with it.",
   insideEvent: "Use this inside a \"when … is used\" block.",
   bootPin: " (boot pin)",
-  pinNotOnBoard: "GPIO {{pin}} (not on this board)",
-  notBoardPin: "GPIO {{pin}} isn't one of this board's pins.",
-  notAnalogPin: "GPIO {{pin}} isn't one of this board's analog pins.",
+  pinNotOnBoard: "GPIO {{pin}} (not on this device)",
+  notBoardPin: "GPIO {{pin}} isn't one of this device's pins.",
+  notAnalogPin: "GPIO {{pin}} isn't one of this device's analog pins.",
 } as const;

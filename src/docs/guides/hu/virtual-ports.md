@@ -1,6 +1,6 @@
-# Tettetett eszközök (haladó)
+# Szimulált eszközök (haladó)
 
-Az `lpf2.virtual` segítségével Pythonban írhatsz olyan eszközt, amely úgy viselkedik, mint egy igazi LEGO-motor vagy -szenzor. Ez a [LEGO-hubnak tettetés](doc:guide:pretend-to-be-a-hub) funkcióval együtt hasznos: egy LEGO-alkalmazás azt hiszi, hogy egy LEGO-motorral beszél, de valójában a te kódoddal — ami bármit hajthat.
+Az `lpf2.virtual` segítségével Pythonban írhatsz olyan eszközt, amely úgy viselkedik, mint egy igazi LEGO-motor vagy -szenzor. Ez a [LEGO-hub utánzása](doc:guide:pretend-to-be-a-hub) funkcióval együtt hasznos: egy LEGO-alkalmazás azt hiszi, hogy egy LEGO-motorral beszél, de valójában a te kódoddal — ami bármit hajthat.
 
 ## 1. Írd le az eszközt
 
@@ -47,6 +47,6 @@ Most a `port` úgy viselkedik, mint egy igazi port, rajta egy motorral. Az `atta
 
 ::: api lpf2.virtual.device.setModeData
 
-A `port.device()` a tettetett eszközödhöz tartozó szokásos LEGO-eszközobjektumot adja (például egy `basic_motor`-t), nem magát a `motor`-t — használd úgy, mint bármelyik igazi eszközt.
+A `port.device()` a szimulált eszközödhöz tartozó szokásos LEGO-eszközobjektumot adja (például egy `basic_motor`-t), nem magát a `motor`-t — használd úgy, mint bármelyik igazi eszközt.
 
 > **Megjegyzés:** csatolás után a port életben tartja az eszközödet, a [hubemuláció](doc:guide:pretend-to-be-a-hub) pedig a csatolt portokat. Az alosztályod függvényei (mint a fenti `startPower`) csak addig futnak, amíg az objektuma létezik, ezért ha objektumokat hozol létre anélkül, hogy azonnal csatolnád őket, tartsd őket változókban.

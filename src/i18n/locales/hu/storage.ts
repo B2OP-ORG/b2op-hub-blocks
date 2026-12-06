@@ -23,7 +23,7 @@ export const storage = {
   pickHub: "Melyik hubról nyitsz meg projektet?",
   readHubFailed: "Nem sikerült beolvasni a hub fájljait",
   noProjectsTitle: "Nincsenek projektek",
-  noProjectsBody: "A hubon nincs a szerkesztővel feltöltött projekt. Tetszőleges mappa betöltéséhez használd a Vizsgáló Fájlok részét (jobb kattintás → Betöltés projektként).",
+  noProjectsBody: "A hubon nincs a szerkesztővel feltöltött projekt. Tetszőleges mappa betöltéséhez használd az Eszköz részletei fül Fájlok részét (jobb kattintás → Betöltés projektként).",
   projectsOn: "Projektek ezen: {{device}}",
   saveCopyIn: "Másolat mentése ide",
   guestStartTitle: "Vendégmunkamenetet indítasz?",

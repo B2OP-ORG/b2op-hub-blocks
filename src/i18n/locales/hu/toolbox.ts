@@ -12,7 +12,7 @@ export const toolbox = {
     remote: "Távirányító",
     control: "Vezérlés",
     logic: "Logika",
-    math: "Matek",
+    math: "Műveletek",
     text: "Szöveg",
     lists: "Listák",
     variables: "Változók",

@@ -11,7 +11,7 @@ export const explorer = {
   importFiles: "Fájlok importálása a számítógépről…",
   uploadChanged: "Módosított fájlok feltöltése",
   uploadAll: "Minden fájl feltöltése",
-  rolesBoard: "Szerepek és lap…",
+  rolesBoard: "Szerepek és eszköz…",
   runFile: "Fájl futtatása",
   assignRole: "Hozzárendelés szerephez…",
   uploadFile: "Fájl feltöltése",

@@ -28,4 +28,4 @@ Az *Expander replug* példa ezt egy motorral mutatja be.
 
 ## Saját bővítő készítése (haladó)
 
-Készíthetsz **tettetett** bővítőt is, amely több portot egyesít egybe — például hogy egy másik LEGO-hubnak több portot adj. Lásd: [lpf2.port_expander](doc:api:lpf2.port_expander) és [Tettetett eszközök](doc:guide:virtual-ports).
+Készíthetsz **szimulált** bővítőt is, amely több portot egyesít egybe — például hogy egy másik LEGO-hubnak több portot adj. Lásd: [lpf2.port_expander](doc:api:lpf2.port_expander) és [Szimulált eszközök](doc:guide:virtual-ports).

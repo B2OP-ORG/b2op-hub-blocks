@@ -178,7 +178,7 @@ export const blocks = {
   },
   neopixel_init_pin: {
     message: "set %1 to NeoPixels on pin %2 count %3",
-    tooltip: "Creates a NeoPixel strip whose data line is on a GPIO pin of the board. Place in setup.",
+    tooltip: "Creates a NeoPixel strip whose data line is on a GPIO pin of the device. Place in setup.",
   },
   neopixel_set_rgb: {
     message: "set %1 pixel %2 to R %3 G %4 B %5",
@@ -317,11 +317,11 @@ export const blocks = {
   },
   pin_number: {
     message: "%1",
-    tooltip: "A GPIO pin of the board.",
+    tooltip: "A GPIO pin of the device.",
   },
   pin_number_adc: {
     message: "%1",
-    tooltip: "A GPIO pin of the board that can read analog values.",
+    tooltip: "A GPIO pin of the device that can read analog values.",
   },
   pin_write: {
     message: "set pin %1 to %2",

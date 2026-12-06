@@ -10,7 +10,7 @@ export const explorer = {
   importFiles: "Import files from computer…",
   uploadChanged: "Upload changed files",
   uploadAll: "Upload all files",
-  rolesBoard: "Roles & board…",
+  rolesBoard: "Roles & device…",
   runFile: "Run this file",
   assignRole: "Assign to role…",
   uploadFile: "Upload this file",

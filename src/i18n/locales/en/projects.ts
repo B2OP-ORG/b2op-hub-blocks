@@ -56,7 +56,7 @@ export const projects = {
   workspaceNamed: "Workspace: {{name}}",
   newFolderInWorkspace: "A new folder in the workspace",
   renameTitle: "Rename project",
-  renameBody: "Uploads go to <code>/sd/&lt;name&gt;/</code>, so renaming means the next upload goes to a new folder (boards without an SD card keep using <code>/</code>).",
+  renameBody: "Uploads go to <code>/sd/&lt;name&gt;/</code>, so renaming means the next upload goes to a new folder (devices without an SD card keep using <code>/</code>).",
   renameFailed: "Can't rename project",
   deleteWorkspaceBody: "The folder <code>{{dir}}</code> and every file in it are <b>deleted from your disk</b> (workspace <code>{{workspace}}</code>). Files already on a hub's SD card are not touched. This can't be undone.",
   removeFolderBody: "The project is removed from the list. The folder <code>{{folder}}</code> and its files stay on your disk.",

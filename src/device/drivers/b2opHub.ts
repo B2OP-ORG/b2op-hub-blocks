@@ -4,12 +4,13 @@
 import { DeviceClient, MAX_DEVICE_NAME_BYTES } from "../deviceClient";
 import { CmdId, ParseReply } from "../cmdHelpers";
 import { NUS_SERVICE, b2opBleFilters } from "../transport/ble";
+import { LIVE_BUTTONS, type LiveFrame } from "../protocol";
 import { B2OP_HUB_PROFILE, profileFor, rememberBoardCaps, withCaps, type BoardProfile } from "../boards";
 import { isDevBuild, isNewer } from "../fwVersion";
 import { firmwareFor } from "../firmwareCatalog";
 import type { Transport } from "../transport/types";
 import type {
-  DeviceDriver, DeviceHandle, DeviceIdentity, DriverOpenOptions, FirmwareFacet, LiveFacet, LivePoller,
+  DeviceDriver, DeviceHandle, DeviceIdentity, DriverOpenOptions, FirmwareFacet, LiveFacet, LivePatch,
 } from "./types";
 
 export const B2OP_DRIVER_ID = "b2op-hub";
@@ -30,56 +31,140 @@ export function isB2opHandle(h: DeviceHandle | null | undefined): h is B2opHubHa
   return !!h && h.driverId === B2OP_DRIVER_ID;
 }
 
+/** One polling round of the fallback poller; reports through `emit`, stops early once `alive()` is false. */
+type PollRound = (emit: (patch: LivePatch) => void, alive: () => boolean) => Promise<void>;
+
 /**
- * Live polling: buttons + orientation every round, port types (once) + values
- * every 2nd round, battery every 20th.
+ * Live polling for hubs without the LIVE stream (protocol < 1.7): buttons +
+ * orientation every round, port types (once) + values every 2nd round,
+ * battery every 20th.
  */
-function livePoller(client: DeviceClient, profile: BoardProfile): LivePoller {
+function livePoller(client: DeviceClient, profile: BoardProfile): PollRound {
   let tick = 0;
   const types: Record<string, number> = {};
   const queried = new Set<string>();
   const sections = new Set(profile.liveSections);
-  return {
-    async poll(emit, alive) {
-      if (sections.has("buttons")) {
-        try {
-          const b = await client.cmd(CmdId.HUB_GET_BUTTONS);
-          if (alive()) emit({ buttons: ParseReply.hubGetButtons(b) });
-        } catch { /* ignore */ }
-      }
-      if (!alive()) return;
-      if (sections.has("orientation")) {
-        try {
-          const o = await client.cmd(CmdId.HUB_GET_ORIENTATION);
-          if (alive()) emit({ orientation: ParseReply.hubGetOrientation(o) });
-        } catch { /* ignore */ }
-      }
-      if (sections.has("ports") && tick % 2 === 0) {
-        for (const { name, idx } of profile.ports) {
-          if (!alive()) return;
-          if (!queried.has(name)) {
-            try {
-              const d = await client.cmd(CmdId.PORT_GET_DEVICE_TYPE, Uint8Array.of(idx));
-              types[name] = ParseReply.portGetDeviceType(d);
-              if (alive()) emit({ portTypes: { [name]: types[name] } });
-            } catch { /* ignore */ }
-            queried.add(name);
-          }
-          if (types[name]) {
-            try {
-              const d = await client.cmd(CmdId.PORT_GET_VALUE, Uint8Array.of(idx, 0, 0));
-              if (alive()) emit({ sensorValues: { [name]: ParseReply.portGetValue(d).filter(isFinite) } });
-            } catch { /* ignore */ }
-          }
+  return async (emit, alive) => {
+    if (sections.has("buttons")) {
+      try {
+        const b = await client.cmd(CmdId.HUB_GET_BUTTONS);
+        if (alive()) emit({ buttons: ParseReply.hubGetButtons(b) });
+      } catch { /* ignore */ }
+    }
+    if (!alive()) return;
+    if (sections.has("orientation")) {
+      try {
+        const o = await client.cmd(CmdId.HUB_GET_ORIENTATION);
+        if (alive()) emit({ orientation: ParseReply.hubGetOrientation(o) });
+      } catch { /* ignore */ }
+    }
+    if (sections.has("ports") && tick % 2 === 0) {
+      for (const { name, idx } of profile.ports) {
+        if (!alive()) return;
+        if (!queried.has(name)) {
+          try {
+            const d = await client.cmd(CmdId.PORT_GET_DEVICE_TYPE, Uint8Array.of(idx));
+            types[name] = ParseReply.portGetDeviceType(d);
+            if (alive()) emit({ portTypes: { [name]: types[name] } });
+          } catch { /* ignore */ }
+          queried.add(name);
+        }
+        if (types[name]) {
+          try {
+            const d = await client.cmd(CmdId.PORT_GET_VALUE, Uint8Array.of(idx, 0, 0));
+            if (alive()) emit({ sensorValues: { [name]: ParseReply.portGetValue(d).filter(isFinite) }, sensorModes: { [name]: 0 } });
+          } catch { /* ignore */ }
         }
       }
-      if (sections.has("battery") && tick % 20 === 0 && alive()) {
-        try {
-          const b = ParseReply.hubGetBattery(await client.cmd(CmdId.HUB_GET_BATTERY));
-          if (alive()) emit({ battery: { mv: b.mv, pct: b.pct } });
-        } catch { /* ignore */ }
-      }
-      tick++;
+    }
+    if (sections.has("battery") && tick % 20 === 0 && alive()) {
+      try {
+        const b = ParseReply.hubGetBattery(await client.cmd(CmdId.HUB_GET_BATTERY));
+        if (alive()) emit({ battery: { mv: b.mv, pct: b.pct } });
+      } catch { /* ignore */ }
+    }
+    tick++;
+  };
+}
+
+/** Pause between fallback polling rounds. */
+const POLL_INTERVAL_MS = 100;
+
+/** A LIVE STATE frame as a LivePatch (port indexes → the profile's port names). */
+export function livePatchFromFrame(f: LiveFrame, portName: (idx: number) => string | undefined): LivePatch {
+  const patch: LivePatch = {};
+  if (f.buttons) {
+    patch.buttons = Object.fromEntries(LIVE_BUTTONS.map((b, i) => [b, !!(f.buttons!.mask & (1 << i))]));
+    const presses = LIVE_BUTTONS.filter((_, i) => f.buttons!.edges & (1 << i));
+    if (presses.length) patch.buttonPresses = [...presses];
+  }
+  if (f.orientation) patch.orientation = f.orientation;
+  if (f.battery) patch.battery = f.battery;
+  if (f.portTypes) {
+    patch.portTypes = {};
+    for (const [idx, type] of f.portTypes) {
+      const name = portName(idx);
+      if (name) patch.portTypes[name] = type;
+    }
+  }
+  if (f.portValues) {
+    patch.sensorValues = {};
+    patch.sensorModes = {};
+    for (const v of f.portValues) {
+      const name = portName(v.port);
+      if (!name) continue;
+      patch.sensorValues[name] = v.values;
+      patch.sensorModes[name] = v.mode;
+    }
+  }
+  if (f.motion) patch.motion = f.motion;
+  return patch;
+}
+
+/**
+ * Live readings, shared by every subscriber: the hub's LIVE stream (WATCH
+ * while anyone listens; protocol 1.7+), else polling.
+ */
+function liveFacet(client: DeviceClient, profile: BoardProfile): LiveFacet {
+  const subs = new Set<(p: LivePatch) => void>();
+  const fan = (p: LivePatch) => { for (const s of subs) s(p); };
+  const names = new Map<number, string>(profile.ports.map((p) => [p.idx, p.name]));
+  const pushed = client.supportsLive;
+  let stop: (() => void) | null = null;
+
+  const startPolling = () => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const round = livePoller(client, profile);
+    const loop = async () => {
+      try { await round(fan, () => alive); } catch { /* keep polling */ }
+      if (alive) timer = setTimeout(loop, POLL_INTERVAL_MS);
+    };
+    void loop();
+    return () => { alive = false; clearTimeout(timer); };
+  };
+
+  const startStream = () => {
+    client.setLiveSink((f) => fan(livePatchFromFrame(f, (i) => names.get(i))));
+    return () => {
+      client.setLiveSink(null);
+      void client.liveWatch(false).catch(() => { /* link gone */ });
+    };
+  };
+
+  return {
+    sections: profile.liveSections,
+    pushed,
+    subscribe(emit) {
+      subs.add(emit);
+      if (!stop) stop = pushed ? startStream() : startPolling();
+      // (Re)WATCH: the hub starts over with a snapshot, which the new subscriber needs.
+      if (pushed) void client.liveWatch(true).catch(() => { /* link gone */ });
+      return () => {
+        if (!subs.delete(emit) || subs.size) return;
+        stop?.();
+        stop = null;
+      };
     },
   };
 }
@@ -130,8 +215,10 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
   // Simulated devices don't teach the editor about real boards.
   if (transport.kind !== "mock") rememberBoardCaps(name, caps);
 
-  const live: LiveFacet | undefined = profile.liveSections.length
-    ? { sections: profile.liveSections, intervalMs: 100, createPoller: () => livePoller(client, profile) }
+  // Hubs with the LIVE stream always have the facet (live-mode programs read
+  // it too); older hubs only when there is something to show.
+  const live: LiveFacet | undefined = profile.liveSections.length || client.supportsLive
+    ? liveFacet(client, profile)
     : undefined;
   const firmware: FirmwareFacet = {
     latestVersion: () => latestB2opFirmware(identity.model.name, identity.model.version, identity.model.fw),
@@ -160,6 +247,15 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
       mkdir: (path) => client.mkdir(path),
     },
     live,
+    liveRun: client.supportsLive
+      ? {
+          begin: (name) => client.liveSessionBegin(name),
+          end: (ok, message) => client.liveSessionEnd(ok, message),
+          cmd: (payload) => client.cmdRaw(payload),
+          exec: (code) => client.execOrThrow(code),
+          eval: (expr) => client.eval(expr),
+        }
+      : undefined,
     remote: client.supportsRemote
       ? {
           define: (defs) => client.remoteDefine(defs),

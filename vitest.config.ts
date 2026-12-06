@@ -11,5 +11,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["tests/setup.ts"],
     include: ["tests/**/*.spec.ts", "tests/**/*.spec.tsx"],
+    // Live-mode tests run Pyodide here; its run_sync needs JSPI.
+    execArgv: ["--experimental-wasm-jspi"],
   },
 });

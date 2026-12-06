@@ -22,6 +22,7 @@ import { firmware } from "./firmware";
 import { hints } from "./hints";
 import { image } from "./image";
 import { inspector } from "./inspector";
+import { live } from "./live";
 import { modeSwitch } from "./modeSwitch";
 import { projects } from "./projects";
 import { props } from "./props";
@@ -60,6 +61,7 @@ export const en = {
   hints,
   image,
   inspector,
+  live,
   modeSwitch,
   projects,
   props,

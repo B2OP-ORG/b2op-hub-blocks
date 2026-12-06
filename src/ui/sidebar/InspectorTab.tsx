@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Pin, PinOff, Zap } from "lucide-react";
+import { ChevronDown, ChevronRight, Pin, PinOff } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { deviceLabel, useApp } from "../../state/store";
 import { usePalette } from "../theme";
@@ -9,7 +9,19 @@ import { EmptyNote } from "../components/EmptyNote";
 import { Select } from "../components/Select";
 import { DevicePanel } from "../device/DevicePanel";
 import { DeviceFilesPanel } from "./DeviceFilesPanel";
+import { SplitPane } from "../components/SplitPane";
 import { t } from "../../i18n";
+
+interface SectionsOpen { live: boolean; files: boolean }
+const OPEN_KEY = "b2op.inspector.open";
+
+function loadOpen(): SectionsOpen {
+  try {
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "null") as Partial<SectionsOpen> | null;
+    if (v && typeof v === "object") return { live: v.live !== false, files: v.files !== false };
+  } catch { /* storage unavailable / bad value */ }
+  return { live: true, files: true };
+}
 
 /**
  * One device's live readings and SD card. Follows the active device unless
@@ -23,15 +35,20 @@ export function InspectorTab({ active }: { active: boolean }) {
   const activeKey = useApp((s) => s.activeDeviceKey);
   const key = pin ?? activeKey;
   const d = useApp((s) => (key ? s.devices[key] : undefined));
-  const liveMode = useApp((s) => s.mfp.settings.liveMode);
-  const updateSettings = useApp((s) => s.updateSettings);
   const setPin = useApp((s) => s.setInspectorPin);
-  const [open, setOpen] = useState({ live: true, files: true });
+  const [open, setOpenState] = useState(loadOpen);
+  const setOpen = (f: (o: SectionsOpen) => SectionsOpen) => setOpenState((o) => {
+    const next = f(o);
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify(next)); } catch { /* not remembered */ }
+    return next;
+  });
 
   const subtitle = d ? `${d.handle.identity.model.name}${d.handle.identity.model.version ? ` ${d.handle.identity.model.version}` : ""} · fw ${d.handle.identity.model.fw}` : undefined;
 
-  const section = (id: "live" | "files", title: string, extra: React.ReactNode, body: React.ReactNode, grow: boolean) => (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: open[id] && grow ? 1 : "0 0 auto", borderTop: `1px solid ${p.border}` }}>
+  // An open section fills its share of the height (scrolling inside); a closed
+  // one is just its header.
+  const section = (id: keyof SectionsOpen, title: string, extra: React.ReactNode, body: React.ReactNode) => (
+    <div style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: open[id] ? 1 : "0 0 auto", borderTop: `1px solid ${p.border}` }}>
       <div
         role="button" tabIndex={0}
         onClick={() => setOpen((o) => ({ ...o, [id]: !o[id] }))}
@@ -42,7 +59,7 @@ export function InspectorTab({ active }: { active: boolean }) {
         <span style={{ flex: 1 }}>{title}</span>
         <span onClick={(e) => e.stopPropagation()} style={{ display: "inline-flex" }}>{extra}</span>
       </div>
-      {open[id] && <div style={{ flex: grow ? 1 : undefined, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>{body}</div>}
+      {open[id] && <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}>{body}</div>}
     </div>
   );
 
@@ -65,23 +82,16 @@ export function InspectorTab({ active }: { active: boolean }) {
               {pin ? <PinOff size={13} /> : <Pin size={13} />}
             </IconButton>
           </div>
-          {section("live", t("inspector.live"), (
-            <button
-              type="button"
-              onClick={() => updateSettings({ liveMode: !liveMode })}
-              title={t("inspector.liveModeTitle")}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 3, fontSize: 10, fontWeight: 600, padding: "1px 5px",
-                borderRadius: 4, cursor: "pointer", textTransform: "none",
-                background: liveMode ? (p.dark ? "#3c2a05" : "#fde68a") : "transparent",
-                color: liveMode ? (p.dark ? "#fcd34d" : "#78350f") : p.dimText,
-                border: `1px solid ${liveMode ? (p.dark ? "#92400e" : "#f59e0b") : p.border}`,
-              }}
-            >
-              <Zap size={10} /> {t("inspector.liveMode")}
-            </button>
-          ), <DevicePanel deviceKey={active ? key : null} />, false)}
-          {section("files", t("inspector.files"), null, <DeviceFilesPanel deviceKey={key} active={active && open.files} />, true)}
+          {(() => {
+            // The live panel is only mounted while its section is open and the
+            // tab shown: that is when the hub streams its state.
+            const live = section("live", t("inspector.live"), null, <DevicePanel deviceKey={active ? key : null} />);
+            const files = section("files", t("inspector.files"), null, <DeviceFilesPanel deviceKey={key} active={active && open.files} />);
+            // Both open: a draggable split between them (remembered).
+            return open.live && open.files
+              ? <SplitPane storageKey="b2op.inspector.split" defaultRatio={0.45} top={live} bottom={files} />
+              : <>{live}{files}<div style={{ flex: open.live || open.files ? 0 : 1 }} /></>;
+          })()}
         </>
       )}
     </div>

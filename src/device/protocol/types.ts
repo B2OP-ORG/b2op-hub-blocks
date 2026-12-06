@@ -1,5 +1,6 @@
 import type { RemoteDef, RemoteSetEntry, RemoteSink } from "./remote";
 import type { NetSink } from "./net";
+import type { LiveSink } from "./live";
 import type { BoardCaps } from "./boardCaps";
 
 // ── Public types ──────────────────────────────────────────────────────────────
@@ -115,4 +116,13 @@ export interface IHubProtocol {
   setRemoteSink(sink: RemoteSink | null): void;
   /** Receives hub.net messages the program sent / received (unsolicited NET frames, 1.6+). */
   setNetSink(sink: NetSink | null): void;
+  /** Receives LIVE STATE frames (1.7+, after liveWatch(true)). */
+  setLiveSink(sink: LiveSink | null): void;
+  /** LIVE WATCH / UNWATCH this link's state stream (1.7+). */
+  liveWatch(on: boolean, timeoutMs?: number): Promise<void>;
+  /** EXEC with FLAGS EVAL (1.7+): OK carries repr(result). */
+  execEval(expr: string, timeoutMs?: number): Promise<FrameReply>;
+  /** LIVE SESSION_BEGIN / SESSION_END (1.7+). */
+  liveSessionBegin(name: string, timeoutMs?: number): Promise<void>;
+  liveSessionEnd(ok?: boolean, message?: string, timeoutMs?: number): Promise<void>;
 }

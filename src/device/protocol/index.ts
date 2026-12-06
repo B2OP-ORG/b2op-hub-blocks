@@ -1,5 +1,5 @@
 /**
- * Hub wire protocol v1.x (proto_ver = 1.6.0). Binary framing.
+ * Hub wire protocol v1.x (proto_ver = 1.7.0). Binary framing.
  *
  * Frame: [0x7E][LEN:varint][SEQ:u8][FLAGS:u8][KIND:u8][PAYLOAD:LEN bytes]
  *
@@ -9,6 +9,7 @@
  *        CP / DATA). SEQ is still a real counter (REMOTE SET drops stale SEQs).
  *        bit 1 ECHO   (device→host, USB only: copy of a BLE frame; see ECHO_BLE)
  *        bit 2 ECHO_RX (with ECHO: the copied frame was host→hub)
+ *        bit 3 EVAL   (host→device EXEC, ≥ 1.7: OK carries repr(result))
  * KIND   see KIND constants below.
  *
  * USB and BLE are separate device-side sessions. A request is answered only
@@ -40,6 +41,8 @@
  *                    op DEFINE 0x01 [id][type][name_len][name]…, SET 0x02 [id][value]…,
  *                    CLEAR 0x03 [id]… (none = all). SET is streamed with FLAGS NO_ACK.
  *   0x25  DATA       [offset:u32 BE][bytes]    UPLOAD chunks (SEQ = the UPLOAD's SEQ)
+ *   0x37  LIVE       [op:u8][args]             → OK  (≥ 1.7; WATCH / UNWATCH the state stream,
+ *                    SESSION_BEGIN [name] / SESSION_END a live session; see live.ts)
  *
  * Device → Host:
  *   0x20  HELLO      [proto_ver:u32 BE][board_name\0][board_ver\0][fw_ver\0][device_name\0][chip_id\0][features\0][pins\0]
@@ -58,6 +61,7 @@
  *                    remote.send): DEFINE / SET / CLEAR, same encoding as host → device
  *   0x36  NET        [dir:u8][peer][name][type:u8][value]  SEQ=0xFF (1.6+); hub.net message
  *                    the program sent (dir 0) / received (dir 1), see net.ts
+ *   0x37  LIVE       [0x80 STATE][field…]   SEQ=0xFF (1.7+); changed hub state for WATCHing links
  */
 
 export * from "./constants";
@@ -65,6 +69,7 @@ export * from "./version";
 export * from "./framing";
 export * from "./remote";
 export * from "./net";
+export * from "./live";
 export * from "./types";
 export * from "./frameParser";
 export * from "./payloads";

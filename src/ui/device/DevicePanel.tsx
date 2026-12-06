@@ -5,16 +5,17 @@ import { BatterySection } from "./BatterySection";
 import { ButtonsSection } from "./ButtonsSection";
 import { OrientationSection } from "./OrientationSection";
 import { PortsSection } from "./PortsSection";
-import { useDevicePolling } from "./useDevicePolling";
+import { useLiveSubscription } from "./useLiveSubscription";
 import { t } from "../../i18n";
 
-/** Live readings of one device (the sections its live facet fills); needs live mode. */
+/**
+ * Live readings of one device (the sections its live facet fills). Mounted =
+ * subscribed: the hub streams its state while this is shown.
+ */
 export function DevicePanel({ deviceKey }: { deviceKey: string | null }) {
   const d = useApp((s) => (deviceKey ? s.devices[deviceKey] : undefined));
-  const liveMode = useApp((s) => s.project.settings.liveMode);
-  const updateSettings = useApp((s) => s.updateSettings);
   const p = usePalette();
-  useDevicePolling(d ? d.key : null, liveMode);
+  useLiveSubscription(d ? d.key : null);
 
   const section = (id: LiveSectionId) => {
     if (!d) return null;
@@ -26,6 +27,7 @@ export function DevicePanel({ deviceKey }: { deviceKey: string | null }) {
     }
   };
 
+  const sections = d?.handle.live?.sections ?? [];
   return (
     <div style={{
       fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -36,22 +38,9 @@ export function DevicePanel({ deviceKey }: { deviceKey: string | null }) {
     }}>
       {!d && <div style={{ padding: 12, color: p.dimText }}>{t("device.noneSelected")}</div>}
 
-      {d && !d.handle.live && <div style={{ padding: 12, color: p.dimText }}>{t("device.noLiveData")}</div>}
+      {d && sections.length === 0 && <div style={{ padding: 12, color: p.dimText }}>{t("device.noLiveData")}</div>}
 
-      {d?.handle.live && !liveMode && (
-        <div style={{ padding: 12, color: p.dimText, lineHeight: 1.5 }}>
-          {t("device.needsLiveMode")}{" "}
-          <button
-            type="button"
-            onClick={() => updateSettings({ liveMode: true })}
-            style={{ background: p.accent, color: "#fff", border: "none", borderRadius: 4, padding: "2px 8px", cursor: "pointer", fontWeight: 600 }}
-          >
-            {t("device.enableLiveMode")}
-          </button>
-        </div>
-      )}
-
-      {d?.handle.live && liveMode && <div>{d.handle.live.sections.map(section)}</div>}
+      {sections.length > 0 && <div>{sections.map(section)}</div>}
     </div>
   );
 }

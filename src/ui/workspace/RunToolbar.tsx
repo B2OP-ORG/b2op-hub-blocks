@@ -1,4 +1,4 @@
-import { ChevronDown, Cpu, Play, RotateCw, Square, Upload, Users } from "lucide-react";
+import { ChevronDown, Cpu, Play, RotateCw, Square, Upload, Users, Zap } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { anyRunning, deviceLabel, useApp } from "../../state/store";
 import {
@@ -31,6 +31,7 @@ export function RunToolbar() {
     return [k ? deviceLabel(s, k) : s.deviceOrder.length ? tr("run.pickHub") : tr("run.noHub"), k ? tr("run.targetActive") : tr("run.targetPick")];
   }));
   const running = useApp(anyRunning);
+  const liveMode = useApp((s) => s.mfp.settings.liveMode);
   const busy = useApp((s) => s.deviceOrder.some((k) => !!s.devices[k]?.transfer));
   // Run's own target(s) (connected bound hubs / active hub) already run the program:
   // Run then offers the idle hubs instead of starting it again.
@@ -88,10 +89,22 @@ export function RunToolbar() {
       >
         <Cpu size={12} />{target[0]}
       </span>
+      <button type="button" aria-pressed={liveMode}
+        title={liveMode ? tr("run.liveOnTitle") : tr("run.liveOffTitle")}
+        onClick={() => useApp.getState().updateSettings({ liveMode: !liveMode })}
+        style={{
+          ...btn(liveMode ? (p.dark ? "#fcd34d" : "#78350f") : p.dimText),
+          background: liveMode ? (p.dark ? "#3c2a05" : "#fde68a") : p.surface,
+          borderColor: liveMode ? (p.dark ? "#92400e" : "#f59e0b") : p.border,
+        }}
+      >
+        <Zap size={12} /> {tr("run.liveMode")}
+      </button>
       <span style={{ display: "inline-flex" }}>
         <button type="button" style={{ ...btn(green), borderRadius: "4px 0 0 4px", opacity: runDisabled ? 0.45 : 1, cursor: runDisabled ? "default" : "pointer" }} disabled={runDisabled}
           title={runDisabled && targetRunning ? tr("run.alreadyRunning")
             : targetRunning ? tr("run.alreadyRunningHere")
+            : liveMode ? tr("run.runLiveTitle")
             : hasBound ? tr("run.runHubsTitle") : tr("run.runMainTitle")}
           onClick={(e) => (targetRunning ? runMenu(e.currentTarget) : void runProject())}
           onContextMenu={(e) => { e.preventDefault(); runMenu(e.currentTarget); }}

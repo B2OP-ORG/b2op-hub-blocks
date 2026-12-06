@@ -59,6 +59,8 @@ export const runs = {
     uploadedUnchanged_one: "upload OK: {{count}} file, {{unchanged}} unchanged",
     uploadedUnchanged_other: "upload OK: {{count}} files, {{unchanged}} unchanged",
     run: "run → {{path}}",
+    runLive: "run live (in the browser) → {{path}}",
+    loadingPython: "loading Python…",
     uploadFile: "upload → {{path}} ({{bytes}}B)",
     loadFile: "load ← {{path}} ({{bytes}}B)",
     connected: "connected: {{device}}",

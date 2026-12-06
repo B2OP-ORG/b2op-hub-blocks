@@ -1,6 +1,6 @@
 import { type FlagName, type ProtoFeatures, protoFeatures } from "../protocolFeatures";
 import type { Transport, Unsubscribe } from "../transport/types";
-import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
+import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_EVAL, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
 import { dec, enc, makeFrame } from "./framing";
 import { FrameParser } from "./frameParser";
 import { encodeHelloReq, encodeTwoPaths, parseLsPayload } from "./payloads";
@@ -8,6 +8,7 @@ import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type 
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
 import { type NetSink, decodeNet } from "./net";
+import { LIVE_OP, type LiveSink, decodeLive } from "./live";
 import { type BoardCaps, parseFeatureList, parsePinList } from "./boardCaps";
 
 // ── Waiter ────────────────────────────────────────────────────────────────────
@@ -57,6 +58,7 @@ export class HubProtocolV1 implements IHubProtocol {
   private onEcho: EchoSink | null = null;
   private onRemote: RemoteSink | null = null;
   private onNet: NetSink | null = null;
+  private onLive: LiveSink | null = null;
   /** Program message id → type, from device DEFINEs (needed to decode SET). */
   private remoteMsgTypes = new Map<number, RemoteType>();
   /**
@@ -150,6 +152,7 @@ export class HubProtocolV1 implements IHubProtocol {
   setEchoSink(sink: EchoSink | null): void               { this.onEcho = sink; }
   setRemoteSink(sink: RemoteSink | null): void           { this.onRemote = sink; }
   setNetSink(sink: NetSink | null): void                 { this.onNet = sink; }
+  setLiveSink(sink: LiveSink | null): void               { this.onLive = sink; }
   addStdoutSink(sink: StdoutSink): () => void {
     this.extraStdoutSinks.add(sink);
     return () => this.extraStdoutSinks.delete(sink);
@@ -400,12 +403,45 @@ export class HubProtocolV1 implements IHubProtocol {
     return this.sendRequest(KIND.EXEC, 0, enc.encode(code), { timeoutMs });
   }
 
+  /** EXEC with FLAGS EVAL (≥ 1.7): evaluate one expression; OK carries repr(result). */
+  async execEval(expr: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<FrameReply> {
+    if (!this.hasFlag("EXEC_EVAL")) throw new UnsupportedFeatureError("EXEC", this._protocolVersion);
+    return this.sendRequest(KIND.EXEC, FLAGS_EVAL, enc.encode(expr), { timeoutMs });
+  }
+
+  /** LIVE SESSION_BEGIN (≥ 1.7): the hub acts as if program `name` runs; the host runs it. */
+  async liveSessionBegin(name: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+    const n = enc.encode(name);
+    const p = new Uint8Array(1 + n.length);
+    p[0] = LIVE_OP.SESSION_BEGIN;
+    p.set(n, 1);
+    const reply = await this.sendRequest(KIND.LIVE, 0, p, { timeoutMs });
+    if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "LIVE failed");
+  }
+
+  /** LIVE SESSION_END: `ok` false = the host's program failed (`message` shown on the hub). */
+  async liveSessionEnd(ok = true, message = "", timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+    const m = enc.encode(message).subarray(0, 200);
+    const p = new Uint8Array(2 + m.length);
+    p[0] = LIVE_OP.SESSION_END;
+    p[1] = ok ? 1 : 0;
+    p.set(m, 2);
+    const reply = await this.sendRequest(KIND.LIVE, 0, p, { timeoutMs });
+    if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "LIVE failed");
+  }
+
   async cmd(payload: Uint8Array, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<FrameReply> {
     const cmdName = payload.length > 0 ? CMD_NAMES.get(payload[0]) : undefined;
     if (this._features && cmdName && !this._features.cmds[cmdName]) {
       throw new UnsupportedFeatureError(cmdName, this._protocolVersion);
     }
     return this.sendRequest(KIND.CMD, 0, payload, { timeoutMs });
+  }
+
+  /** LIVE WATCH / UNWATCH (≥ 1.7): STATE frames go to the sink set with setLiveSink(). */
+  async liveWatch(on: boolean, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+    const reply = await this.sendRequest(KIND.LIVE, 0, Uint8Array.of(on ? LIVE_OP.WATCH : LIVE_OP.UNWATCH), { timeoutMs });
+    if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "LIVE failed");
   }
 
   async setBleEcho(enabled: boolean, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<boolean> {
@@ -733,6 +769,13 @@ export class HubProtocolV1 implements IHubProtocol {
       case KIND.NET: {
         const ev = decodeNet(payload);
         if (ev) this.onNet?.(ev);
+        break;
+      }
+
+      case KIND.LIVE: {
+        // Only STATE frames are unsolicited; replies to our LIVE ops are OK / ERR.
+        const st = decodeLive(payload);
+        if (st) this.onLive?.(st);
         break;
       }
 

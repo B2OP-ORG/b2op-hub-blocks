@@ -27,6 +27,7 @@ import { entryFor, isReloading, lastRunOf, setBeforeRunHook, setReloadEndHook, t
 import { remoteDefault, type RemoteEvent, type RemoteType, type RemoteValue } from "../device/protocol";
 import { initialValue, isRemoteFile, layoutAppliesTo, symbolConflicts, tryParseLayout, widgetSymbols, type RemoteSymbol } from "./layout";
 import { t } from "../i18n";
+import { setLiveRemoteBridge } from "../run/live/liveRun";
 
 export const REFRESH_MS = 250;
 
@@ -345,6 +346,16 @@ export function startRemoteSession(): void {
     await define(key, target);
     r.prepared = true;
   });
+  // Live mode: the program runs in the editor and uses these controls directly.
+  setLiveRemoteBridge({
+    controls: (key) => {
+      const s = remoteOf(useRemoteSession.getState(), key);
+      if (s.phase === "idle") return null;
+      return [...rt(key).controls.values()].map((c) => ({ id: c.id, name: c.name, type: c.type, value: s.values[c.name] ?? remoteDefault(c.type) }));
+    },
+    subscribe: (cb) => useRemoteSession.subscribe(cb),
+    apply: applyRemoteEvent,
+  });
   // A reload that didn't start the program again: now it's really over.
   setReloadEndHook((key) => {
     if (remoteOf(useRemoteSession.getState(), key).phase !== "idle" && !useApp.getState().devices[key]?.running) ended(key, "programEnded");
@@ -371,6 +382,7 @@ export function startRemoteSession(): void {
     for (const [key, r] of runtimes) { stopTimers(key); ++r.generation; }
     setBeforeRunHook(null);
     setReloadEndHook(null);
+    setLiveRemoteBridge(null);
   });
   // Programs already running (hot reload mid-run): take them over.
   const st = useApp.getState();

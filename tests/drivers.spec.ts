@@ -31,7 +31,7 @@ const accessoryDriver: DeviceDriver = {
       transport,
       identity: { friendlyName: "", chipId: "", transportName: transport.info.name, model: { name: "Acc", version: "1", fw: "1" } },
       profile: null,
-      live: { sections: ["battery"], intervalMs: 1000, createPoller: () => ({ poll: async (emit) => emit({ battery: { mv: 3000, pct: 50 } }) }) },
+      live: { sections: ["battery"], pushed: false, subscribe: (emit) => { emit({ battery: { mv: 3000, pct: 50 } }); return () => {}; } },
       disconnect: () => transport.disconnect(),
     };
     return h;
@@ -80,11 +80,11 @@ describe("B2OP hub driver", () => {
     expect(isB2opHandle(h)).toBe(true);
     expect(h.identity).toMatchObject({
       friendlyName: "Rex", chipId: "0011223344AA", transportName: "MockDevice", transportId: "mock:0011223344AA",
-      model: { name: "B2OP Hub", version: "1.0.0", fw: "v1.1.0" }, protocolVersion: 0x01060000,
+      model: { name: "B2OP Hub", version: "1.0.0", fw: "v1.1.0" }, protocolVersion: 0x01070000,
     });
     expect(h.program && h.files && h.live && h.remote && h.naming && h.firmware).toBeTruthy();
     expect(h.echo).toBeUndefined(); // BLE echo is a USB-link feature
-    expect(h.profile).toMatchObject({ id: "b2op-hub", features: B2OP_HUB_PROFILE.features, liveSections: B2OP_HUB_PROFILE.liveSections });
+    expect(h.profile).toMatchObject({ id: "b2op-hub", features: [...B2OP_HUB_PROFILE.features, "live"], liveSections: B2OP_HUB_PROFILE.liveSections });
     await h.disconnect();
   });
 
@@ -92,12 +92,17 @@ describe("B2OP hub driver", () => {
     await expect(openMock({ protoVer: 0x01030000 })).rejects.toThrow(/too old/);
   });
 
-  it("opens a generic ESP32-S3: pins from HELLO, no live data", async () => {
+  it("opens a generic ESP32-S3: pins from HELLO, no live sections", async () => {
     const h = await openMock({ board: "generic" });
     expect(h.profile?.id).toBe("generic-esp32s3");
-    expect(h.profile?.features).toEqual(["net"]);
+    expect(h.profile?.features).toEqual(["net", "live"]);
     expect(h.profile?.pins).toEqual(GENERIC_ESP32S3_PROFILE.pins);
-    expect(h.live).toBeUndefined();
+    // 1.7 hubs always stream (live-mode programs read it); nothing for the Inspector.
+    expect(h.live?.sections).toEqual([]);
+    await h.disconnect();
+    const old = await openMock({ board: "generic", protoVer: 0x01060000 });
+    expect(old.live).toBeUndefined();
+    await old.disconnect();
     expect(h.program && h.files).toBeTruthy();
     await h.disconnect();
   });
@@ -152,10 +157,13 @@ describe("B2OP hub driver", () => {
     await h.disconnect();
   });
 
-  it("live poller reports buttons, orientation, port types and battery", async () => {
-    const h = await openMock();
+  it("hubs without the LIVE stream are polled: buttons, orientation, port types, battery", async () => {
+    const h = await openMock({ protoVer: 0x01060000 });
+    expect(h.live!.pushed).toBe(false);
     const patches: LivePatch[] = [];
-    await h.live!.createPoller().poll((p) => patches.push(p), () => true);
+    const stop = h.live!.subscribe((p) => patches.push(p));
+    await vi.waitFor(() => expect(patches.some((p) => p.battery)).toBe(true));
+    stop();
     const merged = Object.assign({}, ...patches) as LivePatch;
     expect(merged.buttons).toEqual({ center: false, up: false, down: false, left: false, right: false });
     expect(merged.orientation).toBeDefined();
@@ -164,12 +172,32 @@ describe("B2OP hub driver", () => {
     await h.disconnect();
   });
 
-  it("live poller stops once not alive", async () => {
-    const h = await openMock();
-    const emit = vi.fn();
-    await h.live!.createPoller().poll(emit, () => false);
-    expect(emit).not.toHaveBeenCalled();
-    await h.disconnect();
+  it("1.7 hubs push: WATCH on first subscriber, snapshot, changes, UNWATCH on the last", async () => {
+    const hub = await openMock();
+    const t = hub.transport as MockTransport;
+    expect(hub.live!.pushed).toBe(true);
+    const a: LivePatch[] = [];
+    const stopA = hub.live!.subscribe((p) => a.push(p));
+    await vi.waitFor(() => expect(a.length).toBeGreaterThan(0));
+    expect(t.liveWatching).toBe(true);
+    expect(a[0]).toMatchObject({ battery: { mv: 8000, pct: 80, state: 1 }, portTypes: { A: 0, F: 0 } });
+    expect(a[0].buttons).toEqual({ center: false, up: false, down: false, left: false, right: false });
+
+    // A second subscriber gets a fresh snapshot (WATCH again).
+    const b: LivePatch[] = [];
+    const stopB = hub.live!.subscribe((p) => b.push(p));
+    await vi.waitFor(() => expect(b.length).toBeGreaterThan(0));
+
+    t.emitLive({ buttons: { mask: 0b10, edges: 0b11 }, portValues: [{ port: 1, mode: 2, values: [90] }], portTypes: new Map([[1, 48]]) });
+    await vi.waitFor(() => expect(a.at(-1)?.buttonPresses).toEqual(["center", "up"]));
+    expect(a.at(-1)).toMatchObject({ buttons: { up: true, center: false }, sensorValues: { B: [90] }, sensorModes: { B: 2 }, portTypes: { B: 48 } });
+    expect(b.at(-1)?.sensorValues).toEqual({ B: [90] });
+
+    stopA();
+    expect(t.liveWatching).toBe(true); // b still listens
+    stopB();
+    await vi.waitFor(() => expect(t.liveWatching).toBe(false));
+    await hub.disconnect();
   });
 });
 

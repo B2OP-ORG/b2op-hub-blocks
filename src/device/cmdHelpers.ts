@@ -31,6 +31,12 @@ export const CmdId = {
   HUB_GET_ORIENTATION:    0x22,
   /** 1.3+: [name:utf8] → DATA [name:utf8] (the name now in use). */
   HUB_SET_NAME:           0x23,
+  /** 1.7+: [gpio:u8][level:u8] → OK (pin set up as output via EXEC first). */
+  GPIO_WRITE:             0x24,
+  /** 1.7+: [gpio:u8] → DATA [level:u8]. */
+  GPIO_READ:              0x25,
+  /** 1.7+: [gpio:u8][bytes…] WS2812 800 kHz → OK. */
+  NEOPIXEL_WRITE:         0x26,
 } as const;
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
@@ -107,6 +113,20 @@ export const Cmd = {
 
   hubGetOrientation: () =>
     buf(CmdId.HUB_GET_ORIENTATION),
+
+  gpioWrite: (gpio: number, level: boolean | number) =>
+    buf(CmdId.GPIO_WRITE, gpio & 0xFF, level ? 1 : 0),
+
+  gpioRead: (gpio: number) =>
+    buf(CmdId.GPIO_READ, gpio & 0xFF),
+
+  neopixelWrite: (gpio: number, bytes: Uint8Array) => {
+    const p = new Uint8Array(2 + bytes.length);
+    p[0] = CmdId.NEOPIXEL_WRITE;
+    p[1] = gpio & 0xFF;
+    p.set(bytes, 2);
+    return p;
+  },
 } as const;
 
 // ── Reply parsers ─────────────────────────────────────────────────────────────

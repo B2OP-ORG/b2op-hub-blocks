@@ -28,6 +28,7 @@ export const KIND = {
   EXEC:       0x34,
   CMD:        0x35,
   NET:        0x36,
+  LIVE:       0x37,
 } as const;
 
 export const FLAGS_NO_ACK = 0x01;
@@ -35,6 +36,8 @@ export const FLAGS_NO_ACK = 0x01;
 export const FLAGS_ECHO = 0x02;
 /** With FLAGS_ECHO: the copied frame went host→hub (else hub→host). */
 export const FLAGS_ECHO_RX = 0x04;
+/** Host→device EXEC (≥ 1.7): evaluate one expression, OK carries repr(result). */
+export const FLAGS_EVAL = 0x08;
 /** Device reply when the link's stream slot / the runner is taken. */
 export const ERR_BUSY = "busy";
 export const SEQ_UNSOLICITED = 0xFF;

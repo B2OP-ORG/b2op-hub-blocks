@@ -16,6 +16,7 @@ import { holdsFirmwareFiles, isFirmwareFile } from "../device/firmwareFs";
 import { CancelledError } from "../device/protocol";
 import { boundConnected, boundEntry, defaultDevice, resolveRunPlan, runnableKeys, type PlanItem } from "./runPlan";
 import { stop } from "./connections";
+import { LiveUnsupportedError, killLiveRun, startLiveRun } from "./live/liveRun";
 import { t, t as tr } from "../i18n";
 
 /** Shows an error/notice to the user; registered by the UI (see App.tsx). */
@@ -260,6 +261,8 @@ export interface SyncOptions {
   mode: "changed" | "all";
   /** Restrict to these file ids (still subject to `mode`). */
   onlyFileIds?: string[];
+  /** Only the project manifest (live mode: the hub's project for hub.net). */
+  manifestOnly?: boolean;
 }
 
 export interface SyncResult {
@@ -287,7 +290,7 @@ export async function syncProject(projectId: string, deviceKey: string, opts: Sy
   try {
     const single = isSingleProjectDevice(deviceKey);
     if (single) await claimRoot(deviceKey, p);
-    const pool = opts.onlyFileIds ? p.files.filter((f) => opts.onlyFileIds!.includes(f.id)) : p.files;
+    const pool = opts.manifestOnly ? [] : opts.onlyFileIds ? p.files.filter((f) => opts.onlyFileIds!.includes(f.id)) : p.files;
     const todo = opts.mode === "all" ? pool : changedFiles(p, deviceKey).filter((f) => pool.includes(f));
     const root = projectRootOn(deviceKey, p.title);
 
@@ -463,11 +466,39 @@ async function runEntry(deviceKey: string, projectId: string, entry: string): Pr
   }
   const target: RunTarget = { kind: "entry", projectId, entry };
   lastRun.set(deviceKey, target);
+  if (p.settings.liveMode) return runEntryLive(deviceKey, p, entry, target);
   try {
     await syncProject(projectId, deviceKey, { mode: "changed" });
     await startProgram(deviceKey, devicePathOn(deviceKey, p.title, entry), target);
     return true;
   } catch (e) {
+    await report("run", e, deviceKey);
+    return false;
+  }
+}
+
+/** Whether Python source uses hub.net (live mode then uploads the project manifest). */
+export function usesHubNet(src: string): boolean {
+  return /\bhub\.net\b|from\s+hub\s+import\s+[^\n]*\bnet\b|import\s+hub\.net\b/.test(src);
+}
+
+/** Live mode: run the file here in the browser; the hub runs a live session (nothing is uploaded). */
+async function runEntryLive(deviceKey: string, p: MultiFileProject, entry: string, target: RunTarget): Promise<boolean> {
+  try {
+    // hub.net only reaches hubs running the same project: the hub finds its
+    // project by the manifest next to the program, so that goes up (only it).
+    if (p.files.some((f) => !f.asset && usesHubNet(f.content))) {
+      await syncProject(p.id, deviceKey, { mode: "changed", manifestOnly: true });
+    }
+    if (beforeRun) await beforeRun(deviceKey, target);
+    const files = p.files.filter((f) => !f.asset).map((f) => ({ path: deviceRelPath(f.name), text: f.content }));
+    await startLiveRun({ deviceKey, name: devicePathOn(deviceKey, p.title, entry), files, entry: deviceRelPath(entry) });
+    return true;
+  } catch (e) {
+    if (e instanceof LiveUnsupportedError) {
+      await showAlert(e.title, e.message);
+      return false;
+    }
     await report("run", e, deviceKey);
     return false;
   }
@@ -574,6 +605,7 @@ export async function reloadProgram(deviceKey: string): Promise<boolean> {
     if (d.running) {
       try {
         await d.handle.program.stop();
+        killLiveRun(deviceKey);
         useApp.getState().setRunning(deviceKey, false);
         useApp.getState().appendConsole("info", `[${tr("runs.log.reload")}]\n`, deviceKey);
       } catch (e) {

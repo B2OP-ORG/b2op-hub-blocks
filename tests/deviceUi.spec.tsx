@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useApp } from "../src/state/store";
 import { connect, disconnectAll } from "../src/run/connections";
@@ -13,6 +13,7 @@ import { ConsoleHeaderActions, ReplPanel } from "../src/ui/console/ReplPanel";
 import { ExplorerTab } from "../src/ui/sidebar/ExplorerTab";
 import { ProjectsTab } from "../src/ui/sidebar/ProjectsTab";
 import { ContextMenuHost } from "../src/ui/components/ContextMenu";
+import type { MockTransport } from "../src/device/sim/mockHub";
 
 // Rendering with two connected (simulated) hubs: catches selectors that return
 // a fresh object per call (Zustand 5 then re-renders forever) and crashes.
@@ -69,6 +70,31 @@ describe("device UI", () => {
     expect(useApp.getState().inspectorPin).toBe(a);
     act(() => useApp.getState().setActiveDevice(b));
     expect(select.value).toBe(a);
+  });
+
+  it("Inspector streams the shown hub's state while open, and stops when closed / hidden", async () => {
+    const a = await hub("Rex", "00000000000A");
+    const t = useApp.getState().devices[a].handle.transport as MockTransport;
+    t.liveSnapshot = { ...t.liveSnapshot, battery: { mv: 7400, pct: 42, state: 1 } };
+    const view = render(<InspectorTab active />);
+    await vi.waitFor(() => expect(useApp.getState().devices[a].live.batteryPct).toBe(42));
+    expect(t.liveWatching).toBe(true);
+    await act(async () => { t.emitLive({ portTypes: new Map([[0, 48]]), portValues: [{ port: 0, mode: 2, values: [90] }] }); });
+    await vi.waitFor(() => expect(useApp.getState().devices[a].live.sensorValues.A).toEqual([90]));
+    expect(screen.getByText("m2")).toBeTruthy();
+    // Collapse the Live section: the panel unmounts, the hub stops streaming.
+    fireEvent.click(screen.getByText("Live"));
+    await vi.waitFor(() => expect(t.liveWatching).toBe(false));
+    fireEvent.click(screen.getByText("Live"));
+    await vi.waitFor(() => expect(t.liveWatching).toBe(true));
+    // Both open: a resizable split between them; one closed: no split, remembered.
+    expect(screen.getAllByRole("separator").length).toBe(1);
+    fireEvent.click(screen.getByText("Files"));
+    expect(screen.queryAllByRole("separator").length).toBe(0);
+    expect(JSON.parse(localStorage.getItem("b2op.inspector.open")!)).toEqual({ live: true, files: false });
+    // Tab hidden: stops too.
+    view.rerender(<InspectorTab active={false} />);
+    await vi.waitFor(() => expect(t.liveWatching).toBe(false));
   });
 
   it("tab bar, run toolbar, hubs dialog, devices tab, console and transfer overlay render with several hubs", async () => {

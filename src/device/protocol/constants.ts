@@ -27,6 +27,7 @@ export const KIND = {
   PROG_START: 0x33,
   EXEC:       0x34,
   CMD:        0x35,
+  NET:        0x36,
 } as const;
 
 export const FLAGS_NO_ACK = 0x01;

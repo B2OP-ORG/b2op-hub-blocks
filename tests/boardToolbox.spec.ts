@@ -32,9 +32,9 @@ describe("toolbox per board", () => {
     const tb = buildToolbox(true, asBoard(GENERIC_ESP32S3_PROFILE));
     const names = categories(tb);
     for (const gone of ["Motor", "Sensor", "Screen", "Scenes"]) expect(names).not.toContain(gone);
-    expect(names).toEqual(expect.arrayContaining(["Pins", "NeoPixel", "Remote", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
-    // Hub keeps only what needs no hardware (log level); no LED, buttons, IMU, power, LCD.
-    expect(blocksIn(tb, "Hub")).toEqual(["hub_log_level"]);
+    expect(names).toEqual(expect.arrayContaining(["Pins", "NeoPixel", "Remote", "Messages", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
+    // Hub keeps only what needs no hub hardware (stopping message scripts, log level); no LED, buttons, IMU, power, LCD.
+    expect(blocksIn(tb, "Hub")).toEqual(["hub_stop_callbacks", "hub_log_level"]);
     expect(blocksIn(tb, "Control")).toContain("when_program_starts");
   });
 
@@ -49,8 +49,9 @@ describe("toolbox per board", () => {
   });
 
   it("a board with no hub blocks at all has no Hub menu", () => {
-    const tb = buildToolbox(false, asBoard(GENERIC_ESP32S3_PROFILE));
+    const tb = buildToolbox(false, asBoard({ ...GENERIC_ESP32S3_PROFILE, features: [] }));
     expect(categories(tb)).not.toContain("Hub"); // log level is advanced
+    expect(categories(tb)).not.toContain("Messages"); // firmware without hub.net
   });
 });
 
@@ -73,7 +74,7 @@ describe("effective board of a file", () => {
   const hub = { ...B2OP_HUB_PROFILE };
   const s3 = { ...GENERIC_ESP32S3_PROFILE };
 
-  it("role board → project board → sole connected type → B2OP Hub", () => {
+  it("file board → project board → sole connected type → B2OP Hub", () => {
     const p = newMultiFileProject("P");
     expect(effectiveBoard(p, "main.py", []).source).toBe("default");
     expect(effectiveBoard(p, "main.py", []).modelName).toBe("B2OP Hub");
@@ -83,8 +84,8 @@ describe("effective board of a file", () => {
     p.settings = { ...p.settings, board: "Generic ESP32-S3" };
     expect(effectiveBoard(p, "main.py", [hub])).toMatchObject({ source: "project", modelName: "Generic ESP32-S3" });
 
-    p.targets = [{ id: "r", role: "Robot 1", entry: "main.py", board: "B2OP Hub" }];
-    expect(effectiveBoard(p, "main.py", [])).toMatchObject({ source: "role", role: "Robot 1", modelName: "B2OP Hub" });
+    p.settings = { ...p.settings, fileBoards: { "main.py": "B2OP Hub" } };
+    expect(effectiveBoard(p, "main.py", [])).toMatchObject({ source: "file", modelName: "B2OP Hub" });
     expect(effectiveBoard(p, "lib.py", []).source).toBe("project");
   });
 

@@ -2,6 +2,7 @@ import type { LiveState } from "../../state/store";
 import { usePalette } from "../theme";
 import { batteryColor, deviceColors } from "./deviceInfo";
 import { PanelSection } from "./PanelSection";
+import { t } from "../../i18n";
 
 /** Voltage, percentage and a coloured level bar. */
 export function BatterySection({ live }: { live: LiveState }) {
@@ -9,7 +10,7 @@ export function BatterySection({ live }: { live: LiveState }) {
   const { batteryMv, batteryPct } = live;
   const bColor = batteryColor(batteryPct);
   return (
-    <PanelSection title="Battery">
+    <PanelSection title={t("device.battery")}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 11 }}>
         <span style={{ color: c.value }}>{(batteryMv / 1000).toFixed(2)} V</span>
         <span style={{ color: bColor, fontWeight: 700 }}>{batteryPct}%</span>

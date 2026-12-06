@@ -1,8 +1,9 @@
+import { t } from "../src/i18n";
 import { describe, expect, it } from "vitest";
 import { fileKindByName, fileKindOf } from "../src/ui/sidebar/fileKind";
 import type { ProjectFile } from "../src/project/format";
 
-const label = (name: string) => fileKindByName(name).label;
+const label = (name: string) => t(fileKindByName(name).label);
 
 describe("fileKindByName", () => {
   it("resolves editor file types", () => {
@@ -32,12 +33,12 @@ describe("fileKindOf", () => {
   const file = (name: string, content = "", extra: Partial<ProjectFile> = {}) => ({ id: "x", name, content, ...extra }) as ProjectFile;
 
   it("tells blocks from plain Python", () => {
-    expect(fileKindOf(file("a.py", "print(1)")).label).toBe("Python");
-    expect(fileKindOf(file("a.py", "", { mode: "blocks" })).label).toBe("Blocks");
+    expect(t(fileKindOf(file("a.py", "print(1)")).label)).toBe("Python");
+    expect(t(fileKindOf(file("a.py", "", { mode: "blocks" })).label)).toBe("Blocks");
   });
 
   it("treats assets as images and others by name", () => {
-    expect(fileKindOf(file("a.png", "", { asset: { hash: "h" } as ProjectFile["asset"] })).label).toBe("Image");
-    expect(fileKindOf(file("notes.txt")).label).toBe("Text");
+    expect(t(fileKindOf(file("a.png", "", { asset: { hash: "h" } as ProjectFile["asset"] })).label)).toBe("Image");
+    expect(t(fileKindOf(file("notes.txt")).label)).toBe("Text");
   });
 });

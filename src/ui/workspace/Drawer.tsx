@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useResizeDrag } from "../hooks/useResizeDrag";
+import { t } from "../../i18n";
 
 interface DrawerProps {
   side: "right" | "bottom";
@@ -86,7 +87,7 @@ export function Drawer({ side, label, storageKey, defaultSize = 0, minOpenSize =
         style={handleStyle}
         {...resize}
         onDoubleClick={onDoubleClick}
-        title="Drag to resize · double-click to toggle"
+        title={t("workspace.drawerResize")}
       >
         <span style={labelStyle}>{size > 0 ? label : `▸ ${label}`}</span>
         {!isVertical && headerActions && (

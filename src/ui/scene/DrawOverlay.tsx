@@ -9,6 +9,7 @@ import { usePalette } from "../theme";
 import { openContextMenu } from "../components/menuStore";
 import { MARGIN, type DrawTool } from "./constants";
 import { arcPath } from "./lvStyle";
+import { t } from "../../i18n";
 
 type Pt = [number, number];
 
@@ -194,11 +195,11 @@ export function DrawOverlay({ tool, scale, onCommit, onCancel }: {
         if (tool !== "polyline" || !pts.length) return;
         const list = pts;
         openContextMenu(e, [
-          { label: "Finish", hint: "Enter", onSelect: () => finishPolyline(list) },
-          list.length >= 3 && { label: "Close loop", hint: "click start", onSelect: () => finishPolyline(list, true) },
+          { label: t("sceneEditor.finish"), hint: "Enter", onSelect: () => finishPolyline(list) }, // i18n-ignore: key names
+          list.length >= 3 && { label: t("sceneEditor.closeLoop"), hint: t("sceneEditor.closeLoopHint"), onSelect: () => finishPolyline(list, true) },
           "separator",
-          { label: "Undo last point", hint: "Backspace", onSelect: () => setPts(list.slice(0, -1)) },
-          { label: "Cancel", hint: "Esc", onSelect: () => setPts([]) },
+          { label: t("sceneEditor.undoPoint"), hint: "Backspace", onSelect: () => setPts(list.slice(0, -1)) }, // i18n-ignore: key names
+          { label: t("common.cancel"), hint: "Esc", onSelect: () => setPts([]) }, // i18n-ignore: key names
         ]);
       }}
       style={{ position: "absolute", left: -MARGIN, top: -MARGIN, width: W, height: H, cursor: "crosshair", touchAction: "none", zIndex: 10 }}>

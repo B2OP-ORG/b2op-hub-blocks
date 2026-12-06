@@ -2,10 +2,10 @@ import * as Blockly from "blockly/core";
 import { controlSymbols, findSymbol, indicatorSymbols, remoteSymbols } from "../../remote/registry";
 import type { RemoteSymbol, Role } from "../../remote/layout";
 import { REMOTE_GET_BLOCK, remoteValueKind, type RemoteValueKind } from "../remoteKinds";
+import { t } from "../../i18n";
 
 export const REMOTE_COLOUR = "330";
 
-const KIND_LABEL: Record<RemoteValueKind, string> = { number: "number", bool: "on/off", text: "text" };
 
 /** Names a remote field lists: controls, indicators, or both ("any": what a program can send to). */
 export type FieldRole = Role | "any";
@@ -23,7 +23,7 @@ export class FieldRemoteName extends Blockly.FieldDropdown {
   constructor(role: FieldRole, value?: string, valueKind?: RemoteValueKind) {
     // getOptions() is overridden, so the generator passed here is never used.
     // (The base constructor already calls getOptions(), before `role` is set.)
-    super(() => [["(none)", ""]]);
+    super(() => [[t("blockFields.none"), ""]]);
     this.role = role;
     this.valueKind = valueKind;
     // The base constructor picked its default before role / kind were set.
@@ -54,8 +54,8 @@ export class FieldRemoteName extends Blockly.FieldDropdown {
     const syms = this.symbols();
     const opts: Blockly.MenuOption[] = syms.map((s) => [s.name, s.name]);
     const cur = this.getValue();
-    if (cur && !syms.some((s) => s.name === cur)) opts.push([`${cur} (not defined)`, cur]);
-    if (!opts.length) opts.push(["(none)", ""]);
+    if (cur && !syms.some((s) => s.name === cur)) opts.push([t("blockFields.notDefined", { name: cur }), cur]);
+    if (!opts.length) opts.push([t("blockFields.none"), ""]);
     return opts;
   }
 
@@ -67,8 +67,8 @@ export class FieldRemoteName extends Blockly.FieldDropdown {
   // Text follows the registry, so a name that becomes (un)defined re-labels on rerender.
   protected override getText_(): string | null {
     const v = this.getValue();
-    if (!v) return "(none)";
-    return this.isDefined() ? v : `${v} (not defined)`;
+    if (!v) return t("blockFields.none");
+    return this.isDefined() ? v : t("blockFields.notDefined", { name: v });
   }
 
   protected override doClassValidation_(newValue?: string): string | null {
@@ -94,13 +94,13 @@ export function registerRemoteField(): void {
       const f = this.getField("NAME");
       if (!(f instanceof FieldRemoteName)) return;
       const v = f.getValue();
-      const what = f.role === "any" ? "control or indicator" : f.role === "indicator" ? "indicator" : f.valueKind ? `${KIND_LABEL[f.valueKind]} control` : "control";
+      const what = f.role === "any" ? "any" : f.role === "indicator" ? "indicator" : f.valueKind ?? "control";
       const other = f.otherKindSymbol();
       this.setWarningText(!v
-        ? `Pick a remote ${what}.`
+        ? t(`blockFields.remotePick.${what}`)
         : f.isDefined() ? null
-        : other ? `"${v}" is a ${KIND_LABEL[remoteValueKind(other.type)]} control: use the matching remote block.`
-        : `"${v}" is not a ${what} in the remote controller.`, "remote");
+        : other ? t(`blockFields.remoteWrongKind.${remoteValueKind(other.type)}`, { name: v })
+        : t(`blockFields.remoteMissing.${what}`, { name: v }), "remote");
     });
   });
 }
@@ -108,17 +108,14 @@ export function registerRemoteField(): void {
 export const REMOTE_BLOCKS = [
   ...(Object.entries(REMOTE_GET_BLOCK) as [RemoteValueKind, string][]).map(([kind, type]) => ({
     type,
-    message0: "remote %1",
     args0: [{ type: "field_remote_name", name: "NAME", role: "control", valueKind: kind }],
     output: kind === "bool" ? "Boolean" : kind === "text" ? "String" : "Number",
     colour: REMOTE_COLOUR,
     extensions: ["remote_name_warning"],
-    tooltip: `Current value of a ${KIND_LABEL[kind]} control in the remote controller.`,
   })),
   {
     // Type name kept from when it only set indicators (saved workspaces use it).
     type: "remote_set_indicator",
-    message0: "set remote %1 to %2",
     args0: [
       { type: "field_remote_name", name: "NAME", role: "any" },
       { type: "input_value", name: "VALUE" },
@@ -128,6 +125,5 @@ export const REMOTE_BLOCKS = [
     nextStatement: null,
     colour: REMOTE_COLOUR,
     extensions: ["remote_name_warning"],
-    tooltip: "Show a value on an indicator in the remote controller, or set a control (it moves in the remote controller too).",
   },
 ] as const;

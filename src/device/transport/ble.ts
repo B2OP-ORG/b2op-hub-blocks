@@ -1,5 +1,6 @@
 import type { DataListener, Transport, TransportInfo, Unsubscribe } from "./types";
 import { TransportError } from "./types";
+import { t } from "../../i18n";
 
 export const NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 export const NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // host -> device (write)
@@ -47,7 +48,7 @@ export function bleSupported(): boolean {
 // Session-scoped (in-memory, resets on reload) reason why BLE can't be used.
 // Checked once on load for the Web Bluetooth API; set later if connecting
 // fails because no Bluetooth adapter is present.
-let bleUnavailableReason: string | null = bleSupported() ? null : "Web Bluetooth unsupported in this browser";
+let bleUnavailableReason: string | null = bleSupported() ? null : t("deviceErrors.noWebBluetooth");
 
 /** Null when BLE may be used, otherwise a human-readable reason. */
 export function bleUnavailable(): string | null {
@@ -106,7 +107,7 @@ export class BleTransport implements Transport {
       });
     } catch (e) {
       if (isNoAdapterError(e)) {
-        bleUnavailableReason = "No Bluetooth adapter available";
+        bleUnavailableReason = t("deviceErrors.noAdapter");
         throw new TransportError(bleUnavailableReason);
       }
       throw e;

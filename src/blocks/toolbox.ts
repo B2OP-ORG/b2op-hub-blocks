@@ -8,6 +8,7 @@ import { LVGL_BLOCKS } from "./defs/lvgl";
 import { NEOPIXEL_BLOCKS, NEOPIXEL_COLOUR, NEOPIXEL_VAR_TYPE } from "./defs/neopixel";
 import { PIN_BLOCKS, PINS_COLOUR } from "./defs/pins";
 import { REMOTE_COLOUR } from "./defs/remote";
+import { NET_BLOCKS, NET_COLOUR } from "./defs/net";
 import { REMOTE_GET_BLOCK, remoteValueKind, type RemoteValueKind } from "./remoteKinds";
 import { controlSymbols, indicatorSymbols } from "../remote/registry";
 import type { RemoteSymbol } from "../remote/layout";
@@ -16,6 +17,7 @@ import { SCENE_BLOCKS, SCENE_COLOUR, SCENE_FIELD_KINDS, type SceneFieldKinds } f
 import { sceneList } from "../scene/registry";
 import type { SceneKind } from "../scene/model";
 import { CATEGORY_FEATURES, blockSupported, boardHasNeopixel, type ToolboxBoard } from "./boardFeatures";
+import { t } from "../i18n";
 
 /** Dynamic toolbox category: blocks for the project's scenes. */
 export const SCENE_CATEGORY = "SCENES";
@@ -36,14 +38,14 @@ const VALUE_SHADOW: Record<RemoteType, { type: string; fields: Record<string, st
 
 /** Flyout contents of the Remote category (rebuilt every time it opens). */
 export function remoteFlyout(): object[] {
-  const out: object[] = [{ kind: "button", text: "Create remote name…", callbackkey: REMOTE_CREATE_BUTTON }];
+  const out: object[] = [{ kind: "button", text: t("toolbox.createRemoteName"), callbackkey: REMOTE_CREATE_BUTTON }];
   const controls = controlSymbols();
   const indicators = indicatorSymbols();
   if (!controls.length && !indicators.length) {
-    out.push({ kind: "label", text: "Add controls in the remote controller tab." });
+    out.push({ kind: "label", text: t("toolbox.addControlsHint") });
     return out;
   }
-  const groups: [RemoteValueKind, string][] = [["number", "Number controls"], ["bool", "On/off controls"], ["text", "Text controls"]];
+  const groups: [RemoteValueKind, string][] = [["number", t("toolbox.numberControls")], ["bool", t("toolbox.boolControls")], ["text", t("toolbox.textControls")]];
   for (const [kind, label] of groups) {
     const syms = controls.filter((s) => remoteValueKind(s.type) === kind);
     if (!syms.length) continue;
@@ -52,10 +54,10 @@ export function remoteFlyout(): object[] {
   }
   const setBlock = (s: RemoteSymbol) =>
     ({ kind: "block", type: "remote_set_indicator", fields: { NAME: s.name }, inputs: { VALUE: { shadow: VALUE_SHADOW[s.type] } } });
-  if (indicators.length) out.push({ kind: "label", text: "Indicators" });
+  if (indicators.length) out.push({ kind: "label", text: t("remote.indicators") });
   for (const s of indicators) out.push(setBlock(s));
   // Controls share the id space with indicators: the program may set them too.
-  if (controls.length) out.push({ kind: "label", text: "Set controls" });
+  if (controls.length) out.push({ kind: "label", text: t("toolbox.setControls") });
   for (const s of controls) out.push(setBlock(s));
   return out;
 }
@@ -71,7 +73,7 @@ export const NEOPIXEL_CREATE_BUTTON = "CREATE_NEOPIXEL_STRIP";
  * first strip by name (a new block names a fresh "strip" when there is none).
  */
 export function neopixelFlyout(workspace: Blockly.Workspace, board: ToolboxBoard | null, preferred?: string): object[] {
-  const out: object[] = [{ kind: "button", text: "Create strip…", callbackkey: NEOPIXEL_CREATE_BUTTON }];
+  const out: object[] = [{ kind: "button", text: t("toolbox.createStrip"), callbackkey: NEOPIXEL_CREATE_BUTTON }];
   const names = workspace.getVariableMap().getVariablesOfType(NEOPIXEL_VAR_TYPE).map((v) => v.getName());
   const strip = preferred && names.includes(preferred) ? preferred : names.sort((a, b) => a.localeCompare(b))[0];
   for (const def of NEOPIXEL_BLOCKS as readonly ToolboxDef[]) {
@@ -84,10 +86,10 @@ export function neopixelFlyout(workspace: Blockly.Workspace, board: ToolboxBoard
 
 /** Flyout contents of the Scenes category (rebuilt every time it opens). */
 export function sceneFlyout(): object[] {
-  const out: object[] = [{ kind: "button", text: "Create scene…", callbackkey: SCENE_CREATE_BUTTON }];
+  const out: object[] = [{ kind: "button", text: t("toolbox.createScene"), callbackkey: SCENE_CREATE_BUTTON }];
   const scenes = sceneList();
   if (!scenes.length) {
-    out.push({ kind: "label", text: "Make a scene (a screen layout) to use it here." });
+    out.push({ kind: "label", text: t("toolbox.makeSceneHint") });
     return out;
   }
   const first = scenes[0].module;
@@ -104,17 +106,17 @@ export function sceneFlyout(): object[] {
     if (ref) out.push({ ...block(type), ...extra, fields: { ...(extra.fields as object ?? {}), WIDGET: ref } });
   };
 
-  out.push({ kind: "label", text: "Scenes" });
+  out.push({ kind: "label", text: t("toolbox.categories.scenes") });
   out.push({ ...block("scene_show"), fields: { SCENE: first } });
   out.push({ ...block("scene_hide"), fields: { SCENE: first } });
   out.push({ ...block("scene_is_shown"), fields: { SCENE: first } });
   out.push(block("lvgl_update_screen"));
   out.push(block("lvgl_no_screen_update"));
   if (!widgets.length) {
-    out.push({ kind: "label", text: "Add widgets to a scene to change them from blocks." });
+    out.push({ kind: "label", text: t("toolbox.addWidgetsHint") });
     return out;
   }
-  out.push({ kind: "label", text: "Widgets" });
+  out.push({ kind: "label", text: t("toolbox.widgets") });
   withWidget("scene_set_text", "text");
   withWidget("scene_set_value", "setValue");
   withWidget("scene_get_value", "getValue");
@@ -131,7 +133,7 @@ export function sceneFlyout(): object[] {
   withWidget("scene_move", "any");
   withWidget("scene_focus", "focus");
   if (pick("event")) {
-    out.push({ kind: "label", text: "Events (hub buttons)" });
+    out.push({ kind: "label", text: t("toolbox.events") });
     withWidget("scene_on_event", "event");
     out.push(block("scene_event_index"), block("scene_event_text"), block("scene_event_value"));
   }
@@ -169,8 +171,11 @@ const INPUT_DEFAULTS: Record<string, Record<string, ShadowState>> = {
   hub_wait: { SECONDS: num(1) },
   hub_lcd_backlight_duty: { DUTY: num(255) },
   hub_lcd_fill: { COLOR: num(0) },
+  // Messages
+  net_send_value: { VALUE: num(1) },
+  net_wait_timeout: { MS: num(1000) },
   // Scenes
-  scene_set_text: { TEXT: str("Hello") },
+  scene_set_text: { TEXT: str(t("toolbox.defaults.hello")) },
   scene_set_value: { VALUE: num(50) },
   scene_set_checked: { STATE: bool() },
   scene_set_color: { COLOR: color("RED") },
@@ -191,7 +196,7 @@ const INPUT_DEFAULTS: Record<string, Record<string, ShadowState>> = {
   distance_set_light: { L1: num(100), L2: num(100), L3: num(100), L4: num(100) },
   // Screen
   lvgl_screen_bg: { COLOR: color("BLACK") },
-  lvgl_label: { TEXT: str("hello"), X: num(10), Y: num(10) },
+  lvgl_label: { TEXT: str(t("toolbox.defaults.helloLower")), X: num(10), Y: num(10) },
   lvgl_rect: { X: num(10), Y: num(10), W: num(40), H: num(20), COLOR: color("RED") },
   lvgl_circle: { X: num(40), Y: num(40), D: num(20), COLOR: color("GREEN") },
   lvgl_line: { X1: num(0), Y1: num(0), X2: num(60), Y2: num(40), COLOR: color("WHITE"), WIDTH: num(2) },
@@ -227,8 +232,8 @@ const INPUT_DEFAULTS: Record<string, Record<string, ShadowState>> = {
   math_random_int: { FROM: num(1), TO: num(100) },
   math_change: { DELTA: num(1) },
   // Text
-  text_print: { TEXT: str("hello") },
-  text_join: { ADD0: str("hello "), ADD1: str("world") },
+  text_print: { TEXT: str(t("toolbox.defaults.helloLower")) },
+  text_join: { ADD0: str(t("toolbox.defaults.joinFirst")), ADD1: str(t("toolbox.defaults.joinSecond")) },
   text_append: { TEXT: str("text") },
   text_length: { VALUE: str("abc") },
   text_isEmpty: { VALUE: str("") },
@@ -291,22 +296,25 @@ function blockWithShadows(def: ToolboxDef) {
   return Object.keys(inputs).length ? { kind: "block", type: def.type, inputs } : { kind: "block", type: def.type };
 }
 
+/** Toolbox category ids (stable across languages); names come from `toolbox.categories.<id>`. */
+export type CategoryId = "hub" | "motor" | "sensor" | "screen" | "neopixel" | "pins" | "scenes" | "remote" | "messages" | "control"
+  | "logic" | "math" | "text" | "lists" | "variables" | "functions";
+
+/** Blockly's id of a category (also its DOM id, hence the prefix). */
+export const toolboxItemId = (id: CategoryId) => `toolbox-${id}`;
+
+const category = (id: CategoryId, rest: object) => ({ kind: "category", toolboxitemid: toolboxItemId(id), name: t(`toolbox.categories.${id}`), ...rest });
+
 const STANDARD_CATEGORIES = [
-  {
-    kind: "category",
-    name: "Logic",
+  category("logic", {
     categorystyle: "logic_category",
     contents: ["controls_if", "logic_compare", "logic_operation", "logic_negate"].map(tb),
-  },
-  {
-    kind: "category",
-    name: "Math",
+  }),
+  category("math", {
     categorystyle: "math_category",
     contents: ["math_arithmetic", "math_single", "math_modulo", "math_random_int"].map(tb),
-  },
-  {
-    kind: "category",
-    name: "Text",
+  }),
+  category("text", {
     categorystyle: "text_category",
     contents: [
       "text_print",
@@ -323,15 +331,13 @@ const STANDARD_CATEGORIES = [
       "text_replace",
       "text_reverse",
     ].map(tb),
-  },
-  {
-    kind: "category",
-    name: "Lists",
+  }),
+  category("lists", {
     categorystyle: "list_category",
     contents: ["lists_create_with", "lists_length", "lists_getIndex"].map(tb),
-  },
-  { kind: "category", name: "Variables", categorystyle: "variable_category", custom: "VARIABLE" },
-  { kind: "category", name: "Functions", categorystyle: "procedure_category", custom: "PROCEDURE" },
+  }),
+  category("variables", { categorystyle: "variable_category", custom: "VARIABLE" }),
+  category("functions", { categorystyle: "procedure_category", custom: "PROCEDURE" }),
 ];
 
 /**
@@ -351,11 +357,11 @@ export function variablesFlyout(workspace: Blockly.WorkspaceSvg): Blockly.utils.
 }
 
 /** A category of custom blocks: hidden ones (advanced, or not on `board`) left out; null when none remain. */
-function categoryOf(defs: readonly ToolboxDef[], name: string, colour: string, showAdvanced: boolean, board: ToolboxBoard | null) {
+function categoryOf(defs: readonly ToolboxDef[], id: CategoryId, colour: string, showAdvanced: boolean, board: ToolboxBoard | null) {
   const contents = defs
     .filter((d) => (showAdvanced || !d.advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
-  return contents.length ? [{ kind: "category", name, colour, contents }] : [];
+  return contents.length ? [category(id, { colour, contents })] : [];
 }
 
 const LOOP_BLOCKS = ["controls_repeat_ext", "controls_whileUntil", "controls_for"].map(tb);
@@ -365,31 +371,27 @@ const LOOP_BLOCKS = ["controls_repeat_ext", "controls_whileUntil", "controls_for
  * null offers every block (no board known, Python → Blocks templates).
  */
 export function buildToolbox(showAdvanced: boolean, board: ToolboxBoard | null = null) {
-  const screenCategory = showAdvanced ? categoryOf(LVGL_BLOCKS, "Screen", "280", true, board) : [];
-  const neopixelCategory = boardHasNeopixel(board) ? [{ kind: "category", name: "NeoPixel", colour: NEOPIXEL_COLOUR, custom: NEOPIXEL_CATEGORY }] : [];
+  const screenCategory = showAdvanced ? categoryOf(LVGL_BLOCKS, "screen", "280", true, board) : [];
+  const neopixelCategory = boardHasNeopixel(board) ? [category("neopixel", { colour: NEOPIXEL_COLOUR, custom: NEOPIXEL_CATEGORY })] : [];
   // The pin picker blocks are only shadows (filled in by blockWithShadows).
-  const pinsCategory = categoryOf(PIN_BLOCKS.filter((d) => !d.type.startsWith("pin_number")), "Pins", PINS_COLOUR, showAdvanced, board);
+  const pinsCategory = categoryOf(PIN_BLOCKS.filter((d) => !d.type.startsWith("pin_number")), "pins", PINS_COLOUR, showAdvanced, board);
   const eventContents = EVENT_BLOCKS
     .filter((d) => (showAdvanced || !(d as { advanced?: boolean }).advanced) && blockSupported(d.type, board))
     .map(blockWithShadows);
-  const controlCategory = {
-    kind: "category",
-    name: "Control",
-    colour: CONTROL_COLOUR,
-    contents: [...eventContents, ...LOOP_BLOCKS],
-  };
+  const controlCategory = category("control", { colour: CONTROL_COLOUR, contents: [...eventContents, ...LOOP_BLOCKS] });
   const has = (category: string) => !board || !CATEGORY_FEATURES[category] || board.features.includes(CATEGORY_FEATURES[category]);
   return {
     kind: "categoryToolbox",
     contents: [
-      ...categoryOf([...HUB_BLOCKS, ...ADVANCED_HUB_BLOCKS], "Hub", "210", showAdvanced, board),
-      ...categoryOf([...MOTOR_BLOCKS, ...ADVANCED_MOTOR_BLOCKS], "Motor", "160", showAdvanced, board),
-      ...categoryOf(SENSOR_BLOCKS, "Sensor", "260", showAdvanced, board),
+      ...categoryOf([...HUB_BLOCKS, ...ADVANCED_HUB_BLOCKS], "hub", "210", showAdvanced, board),
+      ...categoryOf([...MOTOR_BLOCKS, ...ADVANCED_MOTOR_BLOCKS], "motor", "160", showAdvanced, board),
+      ...categoryOf(SENSOR_BLOCKS, "sensor", "260", showAdvanced, board),
       ...screenCategory,
       ...neopixelCategory,
       ...pinsCategory,
-      ...(has("Scenes") ? [{ kind: "category", name: "Scenes", colour: SCENE_COLOUR, custom: SCENE_CATEGORY }] : []),
-      { kind: "category", name: "Remote", colour: REMOTE_COLOUR, custom: REMOTE_CATEGORY },
+      ...(has("scenes") ? [category("scenes", { colour: SCENE_COLOUR, custom: SCENE_CATEGORY })] : []),
+      category("remote", { colour: REMOTE_COLOUR, custom: REMOTE_CATEGORY }),
+      ...categoryOf(NET_BLOCKS, "messages", NET_COLOUR, showAdvanced, board),
       { kind: "sep" },
       controlCategory,
       ...STANDARD_CATEGORIES,

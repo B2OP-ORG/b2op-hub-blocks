@@ -1,15 +1,16 @@
 import type { LiveState } from "../../state/store";
 import { PanelSection } from "./PanelSection";
+import { t } from "../../i18n";
 
 /** Pitch / yaw / roll in degrees (bold past ±45°). */
 export function OrientationSection({ live }: { live: LiveState }) {
   const { orientation } = live;
   return (
-    <PanelSection title="Orientation">
+    <PanelSection title={t("device.orientation")}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <AxisVal label="P" value={orientation.pitch} color="#f97316" />
-        <AxisVal label="Y" value={orientation.yaw}   color="#a855f7" />
-        <AxisVal label="R" value={orientation.roll}  color="#22c55e" />
+        <AxisVal label={t("device.pitchShort")} value={orientation.pitch} color="#f97316" />
+        <AxisVal label={t("device.yawShort")} value={orientation.yaw}   color="#a855f7" />
+        <AxisVal label={t("device.rollShort")} value={orientation.roll}  color="#22c55e" />
       </div>
     </PanelSection>
   );

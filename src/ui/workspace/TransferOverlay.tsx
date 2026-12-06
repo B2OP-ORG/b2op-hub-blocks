@@ -5,6 +5,7 @@ import { deviceLabel, useApp } from "../../state/store";
 import { usePalette } from "../theme";
 import { Button } from "../components/Button";
 import { fmtBytes, fmtEta, fmtSpeed } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 /** Modal progress for device transfers: one row per device that is transferring. */
 export function TransferOverlay() {
@@ -50,7 +51,7 @@ function TransferRow({ deviceKey, device }: { deviceKey: string; device: string 
       {device && <div style={{ fontSize: 11, fontWeight: 700, color: p.dimText, textTransform: "uppercase", letterSpacing: 0.4 }}>{device}</div>}
       <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4, overflowWrap: "anywhere" }}>{t.label}</div>
       {t.fileCount !== undefined && t.fileCount > 1 && (
-        <div style={{ fontSize: 12, color: p.dimText, marginBottom: 10 }}>File {t.fileIndex} of {t.fileCount}</div>
+        <div style={{ fontSize: 12, color: p.dimText, marginBottom: 10 }}>{tr("workspace.fileOf", { index: t.fileIndex ?? 1, count: t.fileCount })}</div>
       )}
       <div style={{ height: 8, borderRadius: 4, background: p.dark ? "#1a2a35" : "#e0f0f5", overflow: "hidden", margin: "10px 0 8px" }}>
         <div style={{ height: "100%", width: `${pct}%`, background: p.accent, borderRadius: 4, transition: "width 0.1s linear" }} />
@@ -65,7 +66,7 @@ function TransferRow({ deviceKey, device }: { deviceKey: string; device: string 
         )}
       </div>
       <Button variant="dangerSoft" disabled={cancelled} onClick={() => cancel(deviceKey)} style={{ padding: "6px 18px" }}>
-        {cancelled ? "Cancelling…" : "Cancel"}
+        {cancelled ? tr("workspace.cancelling") : tr("common.cancel")}
       </Button>
     </div>
   );

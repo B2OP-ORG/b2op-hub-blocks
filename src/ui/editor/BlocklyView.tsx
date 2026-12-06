@@ -2,7 +2,7 @@ import * as Blockly from "blockly/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { registerAllBlocks } from "../../blocks";
 import { workspaceToPython } from "../../codegen/pythonGen";
-import { buildToolbox, NEOPIXEL_CATEGORY, NEOPIXEL_CREATE_BUTTON, neopixelFlyout, remoteFlyout, REMOTE_CATEGORY, REMOTE_CREATE_BUTTON, SCENE_CATEGORY, SCENE_CREATE_BUTTON, sceneFlyout, variablesFlyout } from "../../blocks/toolbox";
+import { buildToolbox, NEOPIXEL_CATEGORY, NEOPIXEL_CREATE_BUTTON, neopixelFlyout, remoteFlyout, REMOTE_CATEGORY, REMOTE_CREATE_BUTTON, SCENE_CATEGORY, SCENE_CREATE_BUTTON, sceneFlyout, toolboxItemId, variablesFlyout } from "../../blocks/toolbox";
 import { createStripVariable, installBlocklyDialogs } from "../../blocks/dialogs";
 import { autoShadowListener, fillAllShadows } from "../../blocks/autoShadow";
 import { migrateWorkspaceState } from "../../blocks/migrate";
@@ -114,7 +114,7 @@ export function BlocklyView({ initialState, showAdvanced, board = null, toolboxB
         if (!sym) return;
         // The dialog closed the flyout: reopen the Remote category to show the new block.
         const tb = workspace.getToolbox() as Blockly.Toolbox | null;
-        const item = tb?.getToolboxItems().find((i) => (i as Blockly.ToolboxCategory).getName?.() === "Remote");
+        const item = tb?.getToolboxItemById(toolboxItemId("remote"));
         if (tb && item) tb.setSelectedItem(item);
         else workspace.refreshToolboxSelection();
       });
@@ -129,7 +129,7 @@ export function BlocklyView({ initialState, showAdvanced, board = null, toolboxB
         newStrip = name;
         // The dialog closed the flyout: reopen the NeoPixel category to show the strip.
         const tb = workspace.getToolbox() as Blockly.Toolbox | null;
-        const item = tb?.getToolboxItems().find((i) => (i as Blockly.ToolboxCategory).getName?.() === "NeoPixel");
+        const item = tb?.getToolboxItemById(toolboxItemId("neopixel"));
         if (tb && item) tb.setSelectedItem(item);
         else workspace.refreshToolboxSelection();
       });
@@ -139,7 +139,7 @@ export function BlocklyView({ initialState, showAdvanced, board = null, toolboxB
       void createScene().then((module) => {
         if (!module) return;
         const tb = workspace.getToolbox() as Blockly.Toolbox | null;
-        const item = tb?.getToolboxItems().find((i) => (i as Blockly.ToolboxCategory).getName?.() === "Scenes");
+        const item = tb?.getToolboxItemById(toolboxItemId("scenes"));
         if (tb && item) tb.setSelectedItem(item);
         else workspace.refreshToolboxSelection();
       });

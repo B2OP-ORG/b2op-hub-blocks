@@ -9,6 +9,7 @@ import { type AutoReloadSettings } from "../settings/editorSettings";
 import { isSceneFile } from "../scene/project";
 import { isReloading, isSyncing, projectDevices, reloadProject } from "./deviceSync";
 import { anyRunning, useApp, type AppState } from "../state/store";
+import { t } from "../i18n";
 
 export type ReloadKind = keyof AutoReloadSettings;
 
@@ -70,7 +71,7 @@ async function reload(): Promise<void> {
   // The reload uploads the files as they are now.
   const uploaded = snapshot(s.mfp.files);
   const names = changedNames(uploaded);
-  s.appendConsole("info", `[auto-reload${names.length ? ": " + names.join(", ") : ""}]\n`);
+  s.appendConsole("info", `[${t("runs.log.autoReload")}${names.length ? ": " + names.join(", ") : ""}]\n`);
   if (await reloadProject()) baseline = uploaded;
 }
 

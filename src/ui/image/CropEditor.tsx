@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CropRect, ImageSource } from "../../project/format";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import { usePalette } from "../theme";
+import { t } from "../../i18n";
 
 type Handle = "nw" | "ne" | "sw" | "se";
 type Drag =
@@ -110,7 +111,7 @@ export function CropEditor({ source, crop, onChange }: {
           </div>
         </div>
       )}
-      {url === null && <div style={{ color: p.dimText }}>The original image isn't stored in this browser.</div>}
+      {url === null && <div style={{ color: p.dimText }}>{t("image.originalMissing")}</div>}
     </div>
   );
 }

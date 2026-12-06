@@ -2,7 +2,7 @@
 // sessions and clearing this browser's data.
 
 import { useApp, deviceLabel, pickedFolderKind, sessionList } from "../../state/store";
-import { NO_FS, deleteHandleDb } from "../../project/backends/handles";
+import { deleteHandleDb } from "../../project/backends/handles";
 import { writeProjectDir, forgetDiskState } from "../../project/backends/folder";
 import { flushSaves } from "../../project/backends/repo";
 import { setGuest } from "../../project/backends/guest";
@@ -12,18 +12,20 @@ import { newId } from "../../utils/id";
 import { showAlert, showChoice, showConfirm, showList } from "../dialog";
 import { downloadProjectZip, pickSaveTarget } from "./project";
 import { listHubProjects, loadDeviceDirAsProject } from "./device";
+import { Trans } from "react-i18next";
+import { t } from "../../i18n";
 
 
 async function pickDirectory(id: string): Promise<FileSystemDirectoryHandle | null> {
   if (!window.showDirectoryPicker) {
-    await showAlert("Not supported", NO_FS);
+    await showAlert(t("storage.notSupported"), t("projects.noFolderAccess"));
     return null;
   }
   try {
     return await window.showDirectoryPicker({ id, mode: "readwrite" });
   } catch (e) {
     if ((e as Error).name === "AbortError") return null;
-    await showAlert("Couldn't open the folder", (e as Error).message);
+    await showAlert(t("storage.openFolderFailed"), (e as Error).message);
     return null;
   }
 }
@@ -33,10 +35,10 @@ export async function openWorkspaceFlow(): Promise<void> {
   const h = await pickDirectory("b2op-workspace");
   if (!h) return;
   if ((await pickedFolderKind(h)) === "project") {
-    const c = await showChoice(`"${h.name}" is a project`, "It has project files at its top level, so it looks like one project rather than a folder of projects.", [
-      { value: "cancel", label: "Cancel" },
-      { value: "workspace", label: "Open as workspace" },
-      { value: "project", label: "Open as project", kind: "primary" },
+    const c = await showChoice(t("storage.isProjectTitle", { name: h.name }), t("storage.isProjectBody"), [
+      { value: "cancel", label: t("common.cancel") },
+      { value: "workspace", label: t("storage.openAsWorkspace") },
+      { value: "project", label: t("storage.openAsProject"), kind: "primary" },
     ], "cancel");
     if (c === "cancel") return;
     if (c === "project") { await openProjectFolder(h); return; }
@@ -50,10 +52,10 @@ export async function openFolderFlow(): Promise<void> {
   const h = await pickDirectory("b2op-project");
   if (!h) return;
   if ((await pickedFolderKind(h)) === "workspace") {
-    const c = await showChoice(`"${h.name}" holds projects`, "Its subfolders are projects, so it looks like a workspace (a folder of projects).", [
-      { value: "cancel", label: "Cancel" },
-      { value: "project", label: "Open as one project" },
-      { value: "workspace", label: "Open as workspace", kind: "primary" },
+    const c = await showChoice(t("storage.isWorkspaceTitle", { name: h.name }), t("storage.isWorkspaceBody"), [
+      { value: "cancel", label: t("common.cancel") },
+      { value: "project", label: t("storage.openAsOneProject") },
+      { value: "workspace", label: t("storage.openAsWorkspace"), kind: "primary" },
     ], "cancel");
     if (c === "cancel") return;
     if (c === "workspace") {
@@ -71,14 +73,14 @@ async function openProjectFolder(h: FileSystemDirectoryHandle): Promise<void> {
   const meta = useApp.getState().projects.find((m) => m.source?.kind === "folder" && m.source.rootId === rootId);
   if (!meta) {
     const err = useApp.getState().folderRoots.find((r) => r.id === rootId)?.error;
-    if (err) await showAlert("Couldn't open the folder", err);
+    if (err) await showAlert(t("storage.openFolderFailed"), err);
     return;
   }
   try {
     await useApp.getState().switchProject(meta.id);
     useApp.getState().openSidebarTab("explorer");
   } catch (e) {
-    await showAlert("Couldn't open the project", (e as Error).message);
+    await showAlert(t("projects.openFailed"), (e as Error).message);
   }
 }
 
@@ -91,9 +93,9 @@ export async function saveToFolderFlow(projectId: string): Promise<void> {
   if (!h) return;
   const kind = await pickedFolderKind(h);
   if (kind !== "empty") {
-    const ok = await showConfirm(`Write into "${h.name}"?`, kind === "project"
-      ? "This folder already holds a project. Files with the same names are replaced."
-      : "This folder isn't empty. The project's files are added to it.", { confirmLabel: "Write", danger: kind === "project" });
+    const ok = await showConfirm(t("storage.writeIntoTitle", { name: h.name }), kind === "project"
+      ? t("storage.writeIntoProject")
+      : t("storage.writeIntoNonEmpty"), { confirmLabel: t("storage.write"), danger: kind === "project" });
     if (!ok) return;
   }
   const copy = { ...p, id: newId(), title: st.uniqueProjectTitle(p.title) };
@@ -102,7 +104,7 @@ export async function saveToFolderFlow(projectId: string): Promise<void> {
     await writeProjectDir(h, tmp, copy);
     forgetDiskState(tmp);
   } catch (e) {
-    await showAlert("Couldn't write the folder", (e as Error).message);
+    await showAlert(t("storage.writeFailed"), (e as Error).message);
     return;
   }
   await openProjectFolder(h);
@@ -121,18 +123,18 @@ export async function copyToBrowserFlow(projectId: string): Promise<void> {
  */
 export async function moveToWorkspaceFlow(projectId: string, rootId: string, copy = false): Promise<void> {
   const st = useApp.getState();
-  const title = st.projects.find((m) => m.id === projectId)?.title ?? "project";
-  const ws = st.folderRoots.find((r) => r.id === rootId)?.name ?? "workspace";
+  const title = st.projects.find((m) => m.id === projectId)?.title ?? t("storage.projectFallback");
+  const ws = st.folderRoots.find((r) => r.id === rootId)?.name ?? t("projects.workspace");
   const fromFolder = st.sourceOf(projectId).kind === "folder";
   if (st.projectOps[projectId]) return; // already on its way
   st.setProjectOp(projectId, { kind: copy ? "copy" : "move", rootId });
   try {
     const id = await st.moveProjectTo(projectId, { kind: "workspace", rootId }, copy);
     if (!id) return;
-    useApp.getState().appendConsole("info", `[${copy ? "copied" : "moved"} "${title}" to workspace ${ws}${!copy && fromFolder ? " (its old folder stays on disk)" : ""}]\n`);
+    useApp.getState().appendConsole("info", `[${t(copy ? "storage.log.copied" : !fromFolder ? "storage.log.moved" : "storage.log.movedKeepFolder", { title, workspace: ws })}]\n`);
   } catch (e) {
     useApp.getState().setProjectOp(projectId, null);
-    await showAlert(copy ? "Couldn't copy the project" : "Couldn't move the project", (e as Error).message);
+    await showAlert(copy ? t("storage.copyFailed") : t("storage.moveFailed"), (e as Error).message);
   } finally {
     useApp.getState().setProjectOp(projectId, null);
   }
@@ -143,34 +145,31 @@ export async function openFromHubFlow(): Promise<void> {
   const st = useApp.getState();
   const hubs = sessionList(st).filter((d) => d.handle.files);
   if (hubs.length === 0) {
-    await showAlert("No hub connected", "Connect a hub in the Devices tab first.");
+    await showAlert(t("storage.noHubTitle"), t("storage.noHubBody"));
     return;
   }
-  const key = hubs.length === 1 ? hubs[0].key : await showList("Open a project from which hub?", hubs.map((d) => ({ value: d.key, label: deviceLabel(st, d.key), current: d.key === st.activeDeviceKey })));
+  const key = hubs.length === 1 ? hubs[0].key : await showList(t("storage.pickHub"), hubs.map((d) => ({ value: d.key, label: deviceLabel(st, d.key), current: d.key === st.activeDeviceKey })));
   if (!key) return;
   let found: { path: string; title: string }[];
   try {
     found = await listHubProjects(key);
   } catch (e) {
-    await showAlert("Couldn't read the hub's files", (e as Error).message);
+    await showAlert(t("storage.readHubFailed"), (e as Error).message);
     return;
   }
   if (found.length === 0) {
-    await showAlert("No projects found", "The hub has no projects uploaded by the editor. To load any folder, use the Inspector's Files section (right-click → Load as project).");
+    await showAlert(t("storage.noProjectsTitle"), t("storage.noProjectsBody"));
     return;
   }
-  const path = await showList(`Projects on ${deviceLabel(useApp.getState(), key)}`, found.map((f) => ({ value: f.path, label: f.title, detail: f.path })));
+  const path = await showList(t("storage.projectsOn", { device: deviceLabel(useApp.getState(), key) }), found.map((f) => ({ value: f.path, label: f.title, detail: f.path })));
   if (!path) return;
-  const where = await pickSaveTarget("Save the copy in");
+  const where = await pickSaveTarget(t("storage.saveCopyIn"));
   if (where) await loadDeviceDirAsProject(key, path, where);
 }
 
 /** Start a guest session: nothing is stored in this browser until the tab closes. */
 export async function startGuestFlow(): Promise<void> {
-  const ok = await showConfirm("Start a guest session?", <>
-    Projects you make are kept in memory only and are gone when you close the tab (download them as .zip to keep them).
-    This browser's projects and folders are hidden until the session ends. The page reloads; connected hubs disconnect.
-  </>, { confirmLabel: "Start guest session" });
+  const ok = await showConfirm(t("storage.guestStartTitle"), t("storage.guestStartBody"), { confirmLabel: t("storage.guestStartConfirm") });
   if (!ok) return;
   useApp.getState().persist();
   await flushSaves().catch(() => {});
@@ -182,10 +181,10 @@ export async function startGuestFlow(): Promise<void> {
 /** End the guest session (optionally downloading its projects first). */
 export async function endGuestFlow(): Promise<void> {
   const projects = useApp.getState().projects.filter((m) => m.source?.kind === "memory");
-  const c = await showChoice("End the guest session?", `Its ${projects.length} project${projects.length === 1 ? "" : "s"} will be gone. The page reloads.`, [
-    { value: "cancel", label: "Cancel" },
-    { value: "discard", label: "End without saving", kind: "danger" },
-    { value: "download", label: "Download as .zip and end", kind: "primary" },
+  const c = await showChoice(t("storage.guestEndTitle"), t("storage.guestEndBody", { count: projects.length }), [
+    { value: "cancel", label: t("common.cancel") },
+    { value: "discard", label: t("storage.guestEndDiscard"), kind: "danger" },
+    { value: "download", label: t("storage.guestEndDownload"), kind: "primary" },
   ], "cancel");
   if (c === "cancel") return;
   if (c === "download") {
@@ -199,10 +198,7 @@ export async function endGuestFlow(): Promise<void> {
 
 /** Remove everything this app stored in the browser (projects, images, settings, remembered folders and hubs). */
 export async function clearDataFlow(): Promise<void> {
-  const ok = await showConfirm("Clear all data in this browser?", <>
-    This deletes <b>every project stored in this browser</b>, their images, your settings, the remembered folders and hubs,
-    and upload records. Project folders on disk and files on hubs are not touched. The page reloads. This can't be undone.
-  </>, { confirmLabel: "Clear everything", danger: true });
+  const ok = await showConfirm(t("storage.clearTitle"), <Trans i18nKey="storage.clearBody" />, { confirmLabel: t("storage.clearConfirm"), danger: true });
   if (!ok) return;
   await disconnectAll().catch(() => {});
   await flushSaves().catch(() => {});

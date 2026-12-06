@@ -1,5 +1,6 @@
 import { useApp } from "../../state/store";
 import { defaultDevice } from "../../run/runPlan";
+import { t } from "../../i18n";
 
 /**
  * Whether device actions (upload / run) on the default target (the active
@@ -10,15 +11,21 @@ export function useDeviceAvailability(): { canDevice: boolean; deviceHint: strin
     void s.devices; void s.activeDeviceKey;
     const key = defaultDevice();
     const d = key ? s.devices[key] : undefined;
-    if (!d) return s.deviceOrder.length ? NO_ACTIVE : NO_HUB;
-    if (d.running) return RUNNING;
-    if (d.transfer) return BUSY;
-    return OK;
+    const h = hints();
+    if (!d) return s.deviceOrder.length ? h.noActive : h.noHub;
+    if (d.running) return h.running;
+    if (d.transfer) return h.busy;
+    return h.ok;
   });
 }
 
-const OK = { canDevice: true, deviceHint: undefined };
-const NO_HUB = { canDevice: false, deviceHint: "connect a hub" };
-const NO_ACTIVE = { canDevice: false, deviceHint: "pick a hub in Devices" };
-const RUNNING = { canDevice: false, deviceHint: "program running" };
-const BUSY = { canDevice: false, deviceHint: "transfer in progress" };
+type Availability = { canDevice: boolean; deviceHint: string | undefined };
+// Created once, after the UI language is loaded (stable objects for the selector).
+let cached: Record<"ok" | "noHub" | "noActive" | "running" | "busy", Availability> | null = null;
+const hints = () => cached ??= {
+  ok: { canDevice: true, deviceHint: undefined },
+  noHub: { canDevice: false, deviceHint: t("hints.connectHub") },
+  noActive: { canDevice: false, deviceHint: t("hints.pickHub") },
+  running: { canDevice: false, deviceHint: t("hints.programRunning") },
+  busy: { canDevice: false, deviceHint: t("hints.transferring") },
+};

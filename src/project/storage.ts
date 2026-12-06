@@ -1,32 +1,9 @@
 import type { AnyProject, MultiFileProject, ProjectFile } from "./format";
-import { parseProject, DEFAULT_SETTINGS, normalizeProject, withBlocksHeader } from "./format";
+import { parseProject, DEFAULT_SETTINGS, newMultiFileProject, normalizeProject, withBlocksHeader, LEGACY_MFP_FORMAT } from "./format";
 import { sanitizeFilename } from "../utils/sanitize";
 import { newId } from "../utils/id";
 import type { ProjectSource } from "./backends/types";
-import { storageReadOnly } from "./dataVersion";
-
-// ── Backing store ─────────────────────────────────────────────────────────────
-// localStorage; when it holds data from a newer editor version (dataVersion.ts),
-// writes go to an in-memory overlay instead, so this tab still sees its own
-// changes but the stored data stays as the newer version left it.
-
-/** Key → value written this session (null: removed). Only used when read-only. */
-const overlay = new Map<string, string | null>();
-
-function lsGet(key: string): string | null {
-  if (overlay.has(key)) return overlay.get(key) ?? null;
-  return localStorage.getItem(key);
-}
-
-function lsSet(key: string, value: string): void {
-  if (storageReadOnly()) overlay.set(key, value);
-  else localStorage.setItem(key, value);
-}
-
-function lsRemove(key: string): void {
-  if (storageReadOnly()) overlay.set(key, null);
-  else localStorage.removeItem(key);
-}
+import { t } from "../i18n";
 
 // ── Keys ──────────────────────────────────────────────────────────────────────
 
@@ -49,6 +26,8 @@ export interface ProjectMeta {
   fileCount: number;
   /** Where it is stored (missing: this browser). */
   source?: ProjectSource;
+  /** Editor version that saved it (MultiFileProject.version), when known. */
+  version?: string;
 }
 
 interface ProjectIndex {
@@ -58,7 +37,11 @@ interface ProjectIndex {
 }
 
 export function metaOf(p: MultiFileProject, source?: ProjectSource): ProjectMeta {
-  return { id: p.id, title: p.title, updatedAt: p.updatedAt, fileCount: p.files.length, ...(source && source.kind !== "local" ? { source } : {}) };
+  return {
+    id: p.id, title: p.title, updatedAt: p.updatedAt, fileCount: p.files.length,
+    ...(p.version ? { version: p.version } : {}),
+    ...(source && source.kind !== "local" ? { source } : {}),
+  };
 }
 
 /** Whether a project is stored in this browser's localStorage. */
@@ -76,7 +59,7 @@ export interface LoadedWorkspace {
 
 function readIndex(): ProjectIndex | null {
   try {
-    const raw = lsGet(KEY_PROJECT_INDEX);
+    const raw = localStorage.getItem(KEY_PROJECT_INDEX);
     if (!raw) return null;
     const idx = JSON.parse(raw) as ProjectIndex;
     if (idx.version !== 1 || !Array.isArray(idx.projects)) return null;
@@ -86,16 +69,33 @@ function readIndex(): ProjectIndex | null {
   }
 }
 
+type Loose = Record<string, unknown>;
+
+/**
+ * Store the index. Other editor versions share it, so fields this version
+ * doesn't know (on the index and on each entry) are kept, and an index in a
+ * newer format is never overwritten.
+ */
 function writeIndex(projects: ProjectMeta[], activeProjectId: string): void {
   try {
-    const idx: ProjectIndex = { version: 1, activeProjectId, projects };
-    lsSet(KEY_PROJECT_INDEX, JSON.stringify(idx));
+    let old: Loose = {};
+    try { old = JSON.parse(localStorage.getItem(KEY_PROJECT_INDEX) ?? "{}") as Loose; } catch { /* corrupt: replace */ }
+    if (old.version !== undefined && old.version !== 1) return;
+    const oldEntries = new Map<string, Loose>();
+    if (Array.isArray(old.projects)) for (const e of old.projects as Loose[]) if (e && typeof e.id === "string") oldEntries.set(e.id, e);
+    const idx: ProjectIndex & Loose = {
+      ...old,
+      version: 1,
+      activeProjectId,
+      projects: projects.map((m) => ({ ...oldEntries.get(m.id), ...m })),
+    };
+    localStorage.setItem(KEY_PROJECT_INDEX, JSON.stringify(idx));
   } catch { /* quota */ }
 }
 
 export function loadProject(id: string): MultiFileProject | null {
   try {
-    const raw = lsGet(projectKey(id));
+    const raw = localStorage.getItem(projectKey(id));
     if (!raw) return null;
     return normalizeProject(JSON.parse(raw));
   } catch {
@@ -106,7 +106,7 @@ export function loadProject(id: string): MultiFileProject | null {
 /** Persist one project. Returns false when storage is full / unavailable. */
 export function saveProject(p: MultiFileProject): boolean {
   try {
-    lsSet(projectKey(p.id), JSON.stringify(p));
+    localStorage.setItem(projectKey(p.id), JSON.stringify(p));
     return true;
   } catch {
     return false;
@@ -114,7 +114,7 @@ export function saveProject(p: MultiFileProject): boolean {
 }
 
 export function removeProject(id: string): void {
-  try { lsRemove(projectKey(id)); } catch { /* ignore */ }
+  try { localStorage.removeItem(projectKey(id)); } catch { /* ignore */ }
 }
 
 /** Store the index of this browser's projects (other metas in `projects` are left out) and the open project. */
@@ -132,11 +132,20 @@ export function loadWorkspace(): LoadedWorkspace | null {
   if (idx && idx.projects.length > 0) {
     // Drop index entries whose data is gone.
     const projects = idx.projects.filter((m) => {
-      try { return lsGet(projectKey(m.id)) != null; } catch { return false; }
+      try { return localStorage.getItem(projectKey(m.id)) != null; } catch { return false; }
     });
     const activeId = projects.some((m) => m.id === idx.activeProjectId) ? idx.activeProjectId : projects[0]?.id;
-    const active = activeId ? loadProject(activeId) : null;
-    if (active) return { projects, active };
+    // The last open project first; one this version can't read (e.g. a future
+    // format) is skipped, never dropped from the list.
+    for (const id of [activeId, ...projects.map((m) => m.id).filter((x) => x !== activeId)]) {
+      const active = id ? loadProject(id) : null;
+      if (active) return { projects, active };
+    }
+    if (projects.length) {
+      const fresh = newMultiFileProject(t("projects.newDefaultName"));
+      saveProject(fresh);
+      return { projects: [...projects, metaOf(fresh)], active: fresh };
+    }
   }
 
   const migrated = migrateLegacy();
@@ -156,12 +165,12 @@ interface SavedTabs {
 /** Build a project from the pre-multi-project storage keys, if any exist. */
 export function migrateLegacy(): MultiFileProject | null {
   try {
-    const raw = lsGet(KEY_PROJECT_V3);
+    const raw = localStorage.getItem(KEY_PROJECT_V3);
     if (raw) {
       const mfp = normalizeProject(JSON.parse(raw));
       if (mfp && mfp.files.length > 0) {
         try {
-          const openRaw = lsGet(KEY_OPEN_FILES);
+          const openRaw = localStorage.getItem(KEY_OPEN_FILES);
           if (openRaw) {
             const saved = JSON.parse(openRaw) as { openFileIds: string[]; activeFileId: string };
             const valid = (saved.openFileIds ?? []).filter((id) => mfp.files.some((f) => f.id === id));
@@ -178,7 +187,7 @@ export function migrateLegacy(): MultiFileProject | null {
     const files: ProjectFile[] = [];
     let title = "Untitled";
     let settings = { ...DEFAULT_SETTINGS };
-    const tabsRaw = lsGet(KEY_TABS);
+    const tabsRaw = localStorage.getItem(KEY_TABS);
     if (tabsRaw) {
       const saved = JSON.parse(tabsRaw) as SavedTabs;
       if (saved.version === 1 && Array.isArray(saved.tabs)) {
@@ -190,7 +199,7 @@ export function migrateLegacy(): MultiFileProject | null {
       }
     }
     if (files.length === 0) {
-      const legacy = lsGet(KEY_AUTOSAVE);
+      const legacy = localStorage.getItem(KEY_AUTOSAVE);
       if (legacy) {
         const result = parseProject(JSON.parse(legacy));
         if (result && !result.stale) {
@@ -210,8 +219,7 @@ export function migrateLegacy(): MultiFileProject | null {
       seen.add(n);
     }
     return normalizeProject({
-      format: "b2op-hub-v3",
-      version: "3.0.0",
+      format: LEGACY_MFP_FORMAT,
       title,
       settings,
       files,
@@ -239,7 +247,13 @@ export function referencedAssetHashes(extra: readonly MultiFileProject[] = []): 
       if (f.asset?.source) out.add(f.asset.source.hash);
     }
   };
-  for (const m of readIndex()?.projects ?? []) add(loadProject(m.id));
+  // Stored projects may come from another editor version that references images
+  // in ways this one doesn't know: keep every hash-like string in their JSON.
+  for (const m of readIndex()?.projects ?? []) {
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(projectKey(m.id)); } catch { /* unavailable */ }
+    for (const h of raw?.match(/[0-9a-f]{64}/g) ?? []) out.add(h);
+  }
   for (const p of extra) add(p);
   return out;
 }

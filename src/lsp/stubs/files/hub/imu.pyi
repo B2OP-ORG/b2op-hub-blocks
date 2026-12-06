@@ -59,7 +59,8 @@ calibrated: bool
 """``True`` once the sensor is ready and its readings can be trusted.
 
 Right after start-up (or after :func:`reset`) keep the hub still for
-about 2 seconds until this turns ``True``.
+about 2 seconds until this turns ``True``. Hubs with a compass need a
+little movement first (see :func:`start_calibration`).
 """
 
 def reset() -> None:
@@ -81,7 +82,9 @@ def start_calibration() -> bool:
 def save_calibration() -> bool:
     """Remember the current calibration, so it survives a restart.
 
-    Call it once :data:`calibrated` is ``True``. Not every hub can store a
-    calibration; on those this does nothing. Returns ``True`` on success.
+    Call it once :data:`calibrated` is ``True``. The saved calibration is
+    loaded again at every start-up. Not every hub can store a calibration;
+    on those this does nothing. Takes a moment (up to ~50 ms). Returns
+    ``True`` on success.
     """
     ...

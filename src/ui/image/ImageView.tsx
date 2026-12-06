@@ -16,6 +16,7 @@ import { showAlert } from "../dialog";
 import { cropImageFile } from "../scene/imageUpload";
 import { CropEditor } from "./CropEditor";
 import { cropOf, sourceOf } from "./imageOps";
+import { t } from "../../i18n";
 
 /** CSS px per image px at 100%. */
 const BASE = 3;
@@ -45,7 +46,7 @@ export function ImageView({ file }: { file: ProjectFile }) {
       const source = await sourceOf(asset);
       setCrop({ source, rect: cropOf(source) });
     } catch (e) {
-      await showAlert("Can't crop", (e as Error).message);
+      await showAlert(t("image.cropFailed"), (e as Error).message);
     }
   };
   const run = async (c: CropRect | undefined) => {
@@ -54,7 +55,7 @@ export function ImageView({ file }: { file: ProjectFile }) {
       await cropImageFile(file.id, c);
       setCrop(null);
     } catch (e) {
-      await showAlert(c ? "Can't crop" : "Can't restore", (e as Error).message);
+      await showAlert(c ? t("image.cropFailed") : t("image.restoreFailed"), (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -70,7 +71,7 @@ export function ImageView({ file }: { file: ProjectFile }) {
         <code style={{ fontSize: 11, color: p.dimText, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{file.name}</code>
         {c < 2 && asset && (
           <span style={{ fontSize: 11, color: p.dimText, whiteSpace: "nowrap" }}>
-            {w && h ? `${w} × ${h} px · ` : ""}{(asset.size / 1024).toFixed(1)} KB · {asset.type.replace("image/", "").toUpperCase()} · read-only
+            {w && h ? `${w} × ${h} px · ` : ""}{(asset.size / 1024).toFixed(1)} KB · {asset.type.replace("image/", "").toUpperCase()} · {t("image.readOnly")}
           </span>
         )}
         <span style={{ flex: 1 }} />
@@ -78,22 +79,22 @@ export function ImageView({ file }: { file: ProjectFile }) {
           percent={zoom * 100}
           canZoomOut={zoom > MIN_ZOOM} canZoomIn={zoom < MAX_ZOOM}
           onZoomOut={() => cv.zoomTo(zoom / ZOOM_STEP)} onZoomIn={() => cv.zoomTo(zoom * ZOOM_STEP)} onReset={() => cv.zoomTo(1)}
-          onFit={fit} fitTitle="Fit the image into view" hidePercent={c >= 1}
+          onFit={fit} fitTitle={t("image.fit")} hidePercent={c >= 1}
         />}
         {crop ? (
           <>
-            <span style={{ fontSize: 11, color: p.dimText, whiteSpace: "nowrap" }}>{crop.rect.w} × {crop.rect.h} of {crop.source.width} × {crop.source.height}</span>
-            <Button size="sm" onClick={() => setCrop({ ...crop, rect: { x: 0, y: 0, w: crop.source.width, h: crop.source.height } })} title="Select the whole original">All</Button>
-            <Button size="sm" variant="primary" icon={<Check size={13} />} disabled={busy} onClick={() => void run(crop.rect)} title="Crop to the rectangle (the original is kept)">Apply</Button>
-            <Button size="sm" icon={<X size={13} />} disabled={busy} onClick={() => setCrop(null)} title="Leave crop mode without changes">Cancel</Button>
+            <span style={{ fontSize: 11, color: p.dimText, whiteSpace: "nowrap" }}>{t("image.cropSize", { w: crop.rect.w, h: crop.rect.h, sw: crop.source.width, sh: crop.source.height })}</span>
+            <Button size="sm" onClick={() => setCrop({ ...crop, rect: { x: 0, y: 0, w: crop.source.width, h: crop.source.height } })} title={t("image.allTitle")}>{t("image.all")}</Button>
+            <Button size="sm" variant="primary" icon={<Check size={13} />} disabled={busy} onClick={() => void run(crop.rect)} title={t("image.applyTitle")}>{t("image.apply")}</Button>
+            <Button size="sm" icon={<X size={13} />} disabled={busy} onClick={() => setCrop(null)} title={t("image.cancelTitle")}>{t("common.cancel")}</Button>
           </>
         ) : asset && (
           <>
-            <Button size="sm" icon={<Crop size={13} />} onClick={() => void startCrop()} title="Crop the image (the full original stays stored)">{c < 1 ? "Crop" : null}</Button>
-            {cropped && <Button size="sm" icon={<RotateCcw size={13} />} disabled={busy} onClick={() => void run(undefined)} title="Undo the crop: back to the whole original">{c < 1 ? "Restore original" : null}</Button>}
+            <Button size="sm" icon={<Crop size={13} />} onClick={() => void startCrop()} title={t("image.cropTitle")}>{c < 1 ? t("image.crop") : null}</Button>
+            {cropped && <Button size="sm" icon={<RotateCcw size={13} />} disabled={busy} onClick={() => void run(undefined)} title={t("image.restoreTitle")}>{c < 1 ? t("image.restore") : null}</Button>}
           </>
         )}
-        <Button size="sm" icon={<Download size={13} />} onClick={() => void downloadProjectFile(file.id)} title="Download this image">{c < 1 ? "Download" : null}</Button>
+        <Button size="sm" icon={<Download size={13} />} onClick={() => void downloadProjectFile(file.id)} title={t("image.downloadTitle")}>{c < 1 ? t("common.download") : null}</Button>
       </>}</Toolbar>
 
       <div ref={canvasRef} tabIndex={0} className="pan-canvas" {...cv.handlers} onKeyDown={(e) => { cv.onKeyDown(e); }}
@@ -102,8 +103,7 @@ export function ImageView({ file }: { file: ProjectFile }) {
           <CropEditor source={crop.source} crop={crop.rect} onChange={(rect) => setCrop((c) => (c ? { ...c, rect } : c))} />
         ) : url === null ? (
           <div style={{ padding: 24, color: p.dimText, lineHeight: 1.5 }}>
-            This image's data isn't stored in this browser (it was removed, or the project came from another browser without it).
-            Import the image again, or load it from the hub.
+            {t("image.missingBody")}
           </div>
         ) : url && (
           <div style={{ position: "relative", width: (w + PAD * 2) * scale, height: (h + PAD * 2) * scale, margin: "0 auto" }}>

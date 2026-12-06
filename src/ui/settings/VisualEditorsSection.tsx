@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Columns2, Rows2 } from "lucide-react";
 import { useApp } from "../../state/store";
 import {
@@ -10,11 +11,12 @@ import { IconButton } from "../components/IconButton";
 import { DEFAULT_ROTATE_SNAP } from "../../settings/editorSettings";
 import { GroupTitle, Note, NumberInput, Row } from "./settingsFields";
 
-const label = (i: LayoutItem) => (i === "canvas" ? "Canvas" : PANEL_TOOL_LABEL[i]);
 
 /** Settings › Scene & remote: where the outline, properties and palette sit around the canvas; rotate handle snapping. */
 export function VisualEditorsSection() {
   const p = usePalette();
+  const { t } = useTranslation();
+  const label = (i: LayoutItem) => (i === "canvas" ? t("settings.visual.canvas") : t(PANEL_TOOL_LABEL[i]));
   const layoutStr = useApp((s) => s.editorSettings.panelLayout);
   const update = useApp((s) => s.updateEditorSettings);
   const snap = useApp((s) => s.editorSettings.rotateSnap);
@@ -31,12 +33,8 @@ export function VisualEditorsSection() {
 
   return (
     <>
-      <GroupTitle onReset={() => update({ panelLayout: DEFAULT_PANEL_LAYOUT })}>Panel layout</GroupTitle>
-      <Note>
-        Where the scene and remote editors put their tools, left to right. Use the arrows to move a tool (also past the canvas);
-        click the button between two neighbouring tools to stack them in one panel or give each its own panel.
-        The remote editor has no outline.
-      </Note>
+      <GroupTitle onReset={() => update({ panelLayout: DEFAULT_PANEL_LAYOUT })}>{t("settings.visual.panelLayout")}</GroupTitle>
+      <Note>{t("settings.visual.panelLayoutNote")}</Note>
 
       {/* Editor: items in screen order, join toggles between neighbouring tools */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", padding: "8px 0" }}>
@@ -47,18 +45,18 @@ export function VisualEditorsSection() {
             <div key={f.item} style={{ display: "contents" }}>
               {joiner && (
                 <IconButton variant="subtle" onClick={() => set(toggleStacked(layout, i))}
-                  title={f.stacked ? `${label(prev.item)} and ${label(f.item)} share a panel (stacked) — click to split` : `${label(prev.item)} and ${label(f.item)} have their own panels — click to stack them`}
+                  title={t(f.stacked ? "settings.visual.stackedTitle" : "settings.visual.splitTitle", { a: label(prev.item), b: label(f.item) })}
                   style={{ border: `1px solid ${p.border}`, color: f.stacked ? p.accent : p.dimText }}>
                   {f.stacked ? <Rows2 size={14} /> : <Columns2 size={14} />}
                 </IconButton>
               )}
               {f.item === "canvas" ? (
-                <div style={{ ...box, padding: "4px 16px", borderStyle: "dashed", color: p.dimText }}>Canvas</div>
+                <div style={{ ...box, padding: "4px 16px", borderStyle: "dashed", color: p.dimText }}>{t("settings.visual.canvas")}</div>
               ) : (
                 <div style={box}>
                   {label(f.item)}
-                  <IconButton variant="subtle" title={`Move ${label(f.item)} left`} disabled={i === 0} onClick={() => set(moveTool(layout, f.item as PanelTool, -1))}><ChevronLeft size={14} /></IconButton>
-                  <IconButton variant="subtle" title={`Move ${label(f.item)} right`} disabled={i === flat.length - 1} onClick={() => set(moveTool(layout, f.item as PanelTool, 1))}><ChevronRight size={14} /></IconButton>
+                  <IconButton variant="subtle" title={t("settings.visual.moveLeft", { tool: label(f.item) })} disabled={i === 0} onClick={() => set(moveTool(layout, f.item as PanelTool, -1))}><ChevronLeft size={14} /></IconButton>
+                  <IconButton variant="subtle" title={t("settings.visual.moveRight", { tool: label(f.item) })} disabled={i === flat.length - 1} onClick={() => set(moveTool(layout, f.item as PanelTool, 1))}><ChevronRight size={14} /></IconButton>
                 </div>
               )}
             </div>
@@ -86,19 +84,16 @@ export function VisualEditorsSection() {
         <code>{layoutStr}</code>
       </div>
 
-      <GroupTitle onReset={() => { update({ rotateSnap: DEFAULT_ROTATE_SNAP }); setSnapGen((g) => g + 1); }}>Rotating widgets</GroupTitle>
-      <Note>
-        Drag the round handle at a selected widget's top-right corner to rotate it. Near the widget it turns in big steps;
-        move the pointer further away for finer steps.
-      </Note>
-      <Row label="Step near the widget">
-        <NumberInput key={`n${snapGen}`} value={snap.near} min={1} max={90} onChange={(near) => update({ rotateSnap: { ...snap, near } })} suffix="°" />
+      <GroupTitle onReset={() => { update({ rotateSnap: DEFAULT_ROTATE_SNAP }); setSnapGen((g) => g + 1); }}>{t("settings.visual.rotating")}</GroupTitle>
+      <Note>{t("settings.visual.rotatingNote")}</Note>
+      <Row label={t("settings.visual.stepNear")}>
+        <NumberInput key={`n${snapGen}`} value={snap.near} min={1} max={90} onChange={(near) => update({ rotateSnap: { ...snap, near } })} suffix={t("settings.units.degrees")} />
       </Row>
-      <Row label="Step further away">
-        <NumberInput key={`f${snapGen}`} value={snap.far} min={1} max={90} onChange={(far) => update({ rotateSnap: { ...snap, far } })} suffix="°" />
+      <Row label={t("settings.visual.stepFar")}>
+        <NumberInput key={`f${snapGen}`} value={snap.far} min={1} max={90} onChange={(far) => update({ rotateSnap: { ...snap, far } })} suffix={t("settings.units.degrees")} />
       </Row>
-      <Row label="Switch distance" help="How far from the widget's edge (screen pixels) the finer steps start.">
-        <NumberInput key={`d${snapGen}`} value={snap.distance} min={0} max={1000} onChange={(distance) => update({ rotateSnap: { ...snap, distance } })} suffix="px" />
+      <Row label={t("settings.visual.switchDistance")} help={t("settings.visual.switchDistanceHelp")}>
+        <NumberInput key={`d${snapGen}`} value={snap.distance} min={0} max={1000} onChange={(distance) => update({ rotateSnap: { ...snap, distance } })} suffix={t("settings.units.px")} />
       </Row>
     </>
   );

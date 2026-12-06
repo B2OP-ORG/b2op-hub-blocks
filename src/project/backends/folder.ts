@@ -7,6 +7,7 @@ import { MANIFEST_NAME, ORIGINALS_DIR, entriesToProject, parseManifest, projectT
 import { loadProjectAssets, sha256Hex } from "../assets";
 import { sanitizeFilename } from "../../utils/sanitize";
 import type { MultiFileProject } from "../format";
+import { t } from "../../i18n";
 
 const SKIP_DIRS = new Set(["__pycache__", "node_modules", ".git", ".venv", ".idea", ".vscode"]);
 const MAX_FILES = 2000;
@@ -58,7 +59,7 @@ async function walk(dir: FileSystemDirectoryHandle, prefix: string, out: Walked,
       continue;
     }
     if (skipFile(name, prefix.startsWith(ORIGINALS_DIR + "/"))) continue;
-    if (out.mtimes.size >= MAX_FILES) throw new Error(`The folder has more than ${MAX_FILES} files. Open a folder that holds one project.`);
+    if (out.mtimes.size >= MAX_FILES) throw new Error(t("storage.errors.tooManyFiles", { max: MAX_FILES }));
     const file = await (h as FileSystemFileHandle).getFile();
     out.mtimes.set(path, file.lastModified);
     if (!readBytes) continue;

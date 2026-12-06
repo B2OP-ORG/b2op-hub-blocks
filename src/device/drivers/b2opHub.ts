@@ -97,6 +97,7 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
   client.addStderrSink((t) => l.onStderr?.(t));
   client.setEchoSink((f) => l.onEcho?.(f));
   client.setRemoteSink((ev) => l.onRemote?.(ev));
+  client.setNetSink((ev) => l.onNet?.(ev));
   await client.connect();
 
   const identity: DeviceIdentity = {

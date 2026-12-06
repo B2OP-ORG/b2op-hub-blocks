@@ -3,8 +3,6 @@
 // Content addressing means duplicating a file or project shares the blob and
 // deleting one never breaks another; unreferenced blobs are swept by gcAssets().
 
-import { storageReadOnly } from "./dataVersion";
-
 /** Where blobs are kept; swapped for an in-memory map in tests. */
 export interface AssetBackend {
   get(hash: string): Promise<Uint8Array | undefined>;
@@ -48,22 +46,7 @@ export const indexedDbBackend: AssetBackend = {
   async delete(hash) { await req((await store("readwrite")).delete(hash)); },
 };
 
-/**
- * Reads from `base`, keeps writes and deletes in memory: the store as seen by a
- * build that must not change browser data from a newer version (dataVersion.ts).
- * keys() lists only this session's blobs, so gcAssets() never deletes stored ones.
- */
-export function readOnlyOverlay(base: AssetBackend): AssetBackend {
-  const mem = memoryAssetBackend();
-  return {
-    get: async (h) => (await mem.get(h)) ?? base.get(h),
-    put: mem.put,
-    keys: mem.keys,
-    delete: mem.delete,
-  };
-}
-
-let backend: AssetBackend = storageReadOnly() ? readOnlyOverlay(indexedDbBackend) : indexedDbBackend;
+let backend: AssetBackend = indexedDbBackend;
 
 /** Replace the storage (tests). */
 export function setAssetBackend(b: AssetBackend): void {

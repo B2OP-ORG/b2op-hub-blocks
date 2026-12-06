@@ -1,0 +1,23 @@
+// Editor area: tabs, panels, console drawer, transfer overlay.
+export const workspace = {
+  hidePython: "Hide Python preview",
+  showPython: "Show Python preview",
+  close: "Close",
+  closeOthers: "Close others",
+  closeAll: "Close all",
+  changedTitle: "{{name}} · changed since last upload",
+  changedClose: "Changed since last upload · close",
+  exampleTabTitle: "Example preview (read-only): {{ref}}",
+  docsTabTitle: "Docs: {{title}}",
+  examplePreview: "Example · read-only preview",
+  addToMyProject: "Add to my project",
+  noFile: "No file open.",
+  openFile: "Open {{name}}",
+  newFile: "New file…",
+  pythonResize: "Drag to resize · double-click to hide the Python code",
+  pythonShow: "Drag or double-click to show the Python code",
+  drawerResize: "Drag to resize · double-click to toggle",
+  console: "Console",
+  fileOf: "File {{index}} of {{count}}",
+  cancelling: "Cancelling…",
+} as const;

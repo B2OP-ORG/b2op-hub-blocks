@@ -1,5 +1,4 @@
 import { DEFAULT_EDITOR_SETTINGS, mergeEditorSettings, type EditorSettings } from "./editorSettings";
-import { storageReadOnly } from "../project/dataVersion";
 
 // Per-browser UI state and global settings (localStorage).
 
@@ -106,11 +105,23 @@ export function loadEditorSettings(): EditorSettings {
   return mergeEditorSettings(DEFAULT_EDITOR_SETTINGS);
 }
 
+type Loose = Record<string, unknown>;
+const isPlain = (v: unknown): v is Loose => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** `next` over `stored`, keeping keys `next` doesn't have (recursively in plain objects). */
+export function mergeKeepingUnknown(stored: unknown, next: Loose): Loose {
+  if (!isPlain(stored)) return next;
+  const out: Loose = { ...stored };
+  for (const [k, v] of Object.entries(next)) out[k] = isPlain(v) && isPlain(stored[k]) ? mergeKeepingUnknown(stored[k], v) : v;
+  return out;
+}
+
+/** Store the settings. Other editor versions share them, so settings this version doesn't know are kept. */
 export function saveEditorSettings(settings: EditorSettings): void {
-  // Settings stored by a newer editor version are left as they are (kept in memory for this tab).
-  if (storageReadOnly()) return;
   try {
-    localStorage.setItem(KEY_EDITOR_SETTINGS, JSON.stringify(settings));
+    let stored: unknown = null;
+    try { stored = JSON.parse(localStorage.getItem(KEY_EDITOR_SETTINGS) ?? "null"); } catch { /* corrupt: replace */ }
+    localStorage.setItem(KEY_EDITOR_SETTINGS, JSON.stringify(mergeKeepingUnknown(stored, settings as unknown as Loose)));
   } catch {
     // storage quota — silent
   }

@@ -11,7 +11,7 @@ function useConnectedProfiles(): BoardProfile[] {
     .map((d) => d.handle.profile!)));
 }
 
-/** Board of the active file (role → project → sole connected type → B2OP Hub); follows every input. */
+/** Board of the active file (file's own → project → sole connected type → B2OP Hub); follows every input. */
 export function useToolboxBoard(): EffectiveBoard {
   const mfp = useApp((s) => s.mfp);
   const fileName = useApp((s) => s.mfp.files.find((f) => f.id === s.activeFileId)?.name ?? null);
@@ -19,8 +19,8 @@ export function useToolboxBoard(): EffectiveBoard {
   const capsVersion = useSyncExternalStore(onBoardCapsChange, boardCapsVersion);
   return useMemo(
     () => effectiveBoard(mfp, fileName, connected),
-    // mfp changes on every edit; only settings / targets matter here.
+    // mfp changes on every edit; only the board settings matter here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mfp.settings.board, mfp.targets, fileName, connected, capsVersion],
+    [mfp.settings.board, mfp.settings.fileBoards, fileName, connected, capsVersion],
   );
 }

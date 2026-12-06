@@ -1,22 +1,28 @@
 import { isAttrName, roleOf, type RemoteLayout } from "../../remote/layout";
+import { useShallow } from "zustand/react/shallow";
 import { useApp } from "../../state/store";
+import { hubName, runnableEntries } from "../actions/hubs";
 import { usePalette } from "../theme";
 import { CodeUsage, PropertyPanel } from "../components/PropertyPanel";
 import { CheckField } from "../components/CheckField";
+import { t } from "../../i18n";
 
 /** Inspector when nothing is selected: the controller as a whole and how to use it. */
-export function LayoutProperties({ layout, fileName, conflicts, onRolesChange }: {
+export function LayoutProperties({ layout, fileName, conflicts, onFilesChange }: {
   layout: RemoteLayout;
   fileName: string;
   /** Widgets whose name or id clashes with another one of the project. */
   conflicts: number;
-  /** Bind the controller to project roles ([] = every device). */
-  onRolesChange: (roles: string[]) => void;
+  /** Bind the controller to hubs running these files ([] = every hub). */
+  onFilesChange: (files: string[]) => void;
 }) {
   const p = usePalette();
-  const targets = useApp((s) => s.mfp.targets);
-  const roles = (layout.roles ?? []).filter((r) => targets.some((t) => t.id === r));
-  const toggleRole = (id: string, on: boolean) => onRolesChange(on ? [...roles, id] : roles.filter((r) => r !== id));
+  // Offered once the project binds hubs: every runnable file, with the hubs running it.
+  const bound = useApp((s) => s.mfp.hubs.length > 0);
+  const entries = useApp(useShallow((s) => runnableEntries(s.mfp)));
+  const hubsOf = useApp(useShallow((s) => entries.map((e) => s.mfp.hubs.filter((h) => h.entry === e).map((h) => hubName(h.chipId)).join(", "))));
+  const chosen = layout.files ?? [];
+  const toggleFile = (f: string, on: boolean) => onFilesChange(on ? [...chosen, f] : chosen.filter((x) => x !== f));
   const controls = layout.widgets.filter((w) => roleOf(w.kind) === "control");
   const indicators = layout.widgets.filter((w) => roleOf(w.kind) === "indicator");
   const c = controls.find((w) => w.kind !== "joystick") ?? controls[0];
@@ -27,28 +33,27 @@ export function LayoutProperties({ layout, fileName, conflicts, onRolesChange }:
     ...(c ? [`${isAttrName(read) ? `remote.${read}` : `remote.get("${read}")`}  # read a control`] : []),
     ...(ind ? [`remote.send(${ind.id}, value)  # update ${ind.name}`] : []),
   ].join("\n");
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   return (
-    <PropertyPanel title="Controller" subtitle={fileName}>
-      <div style={{ fontSize: 12, color: p.text }}>{plural(controls.length, "control")} · {plural(indicators.length, "indicator")}</div>
+    <PropertyPanel title={t("remote.controller")} subtitle={fileName}>
+      <div style={{ fontSize: 12, color: p.text }}>{t("remote.controlCount", { count: controls.length })} · {t("remote.indicatorCount", { count: indicators.length })}</div>
       {conflicts > 0 && (
         <div style={{ color: p.danger, fontSize: 12 }}>
-          {conflicts === 1 ? "1 widget has" : `${conflicts} widgets have`} a name or id used elsewhere in the project (red outline).
+          {t("remote.conflicts", { count: conflicts })}
         </div>
       )}
-      {targets.length > 0 && (
+      {(bound || chosen.length > 0) && (
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: p.text }}>Used by</div>
-          <CheckField label="Every hub" value={roles.length === 0} onChange={(v) => { if (v) onRolesChange([]); }} />
-          {targets.map((t) => (
-            <CheckField key={t.id} label={`${t.role} (${t.entry})`} value={roles.includes(t.id)} onChange={(v) => toggleRole(t.id, v)} />
+          <div style={{ fontSize: 12, fontWeight: 600, color: p.text }}>{t("remote.usedBy")}</div>
+          <CheckField label={t("remote.everyHub")} value={chosen.length === 0} onChange={(v) => { if (v) onFilesChange([]); }} />
+          {[...entries, ...chosen.filter((f) => !entries.includes(f))].map((f, i) => (
+            <CheckField key={f} label={hubsOf[i] ? t("remote.hubsRunning", { file: f, hubs: hubsOf[i] }) : t("remote.hubsRunningFile", { file: f })}
+              value={chosen.includes(f)} onChange={(v) => toggleFile(f, v)} />
           ))}
         </div>
       )}
       <CodeUsage code={code} />
       <div style={{ fontSize: 12, color: p.dimText, lineHeight: 1.5 }}>
-        Select a widget to edit its properties. Drag one onto the bin, or back onto the toolbox, to delete it.
-        Run a program to use the controller, or try it in Preview.
+        {t("remote.help")}
       </div>
     </PropertyPanel>
   );

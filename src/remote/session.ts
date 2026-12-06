@@ -1,6 +1,6 @@
 // Remote controller run mode, one session per device. Follows each device's
 // program state: whenever a program runs, the project's controllers that apply
-// to that device (layouts bound to its role, or to every device) are live for
+// to that device (layouts bound to the file it runs, or to every device) are live for
 // it; when it ends, they go back to edit mode. Each device has its own control
 // values and program messages. Lives outside React so values keep streaming
 // while the user looks at other tabs.
@@ -23,10 +23,10 @@
 
 import { create } from "zustand";
 import { useApp } from "../state/store";
-import { isReloading, lastRunOf, setBeforeRunHook, setReloadEndHook, type RunTarget } from "../run/deviceSync";
-import { rolesOf } from "../run/runPlan";
+import { entryFor, isReloading, lastRunOf, setBeforeRunHook, setReloadEndHook, type RunTarget } from "../run/deviceSync";
 import { remoteDefault, type RemoteEvent, type RemoteType, type RemoteValue } from "../device/protocol";
 import { initialValue, isRemoteFile, layoutAppliesTo, symbolConflicts, tryParseLayout, widgetSymbols, type RemoteSymbol } from "./layout";
+import { t } from "../i18n";
 
 export const REFRESH_MS = 250;
 
@@ -186,22 +186,21 @@ function stopTimers(key: string): void {
   r.refresh = null;
 }
 
-/** Roles a device plays in the active project for this run. */
-function deviceRoles(key: string, target?: RunTarget): string[] {
-  const projectId = useApp.getState().mfp.id;
+/** File a device runs of the active project in this run (its bound file when unknown). */
+function deviceEntry(key: string, target?: RunTarget): string {
   const t = target ?? lastRunOf(key);
-  if (t?.kind === "entry" && t.projectId === projectId && t.roleId) return [t.roleId];
-  return rolesOf(projectId, key);
+  if (t?.kind === "entry" && t.projectId === useApp.getState().mfp.id) return t.entry;
+  return entryFor(key);
 }
 
 /** Layout files of the active project that apply to a device. */
 function layoutsFor(key: string, target?: RunTarget): { name: string; layout: NonNullable<ReturnType<typeof tryParseLayout>> }[] {
-  const roles = deviceRoles(key, target);
+  const entry = deviceEntry(key, target);
   const out = [];
   for (const f of useApp.getState().mfp.files) {
     if (!isRemoteFile(f.name)) continue;
     const layout = tryParseLayout(f.content);
-    if (layout && layoutAppliesTo(layout, roles)) out.push({ name: f.name, layout });
+    if (layout && layoutAppliesTo(layout, entry)) out.push({ name: f.name, layout });
   }
   return out;
 }
@@ -221,7 +220,7 @@ function deviceControls(key: string, target?: RunTarget): { syms: RemoteSymbol[]
   }
   const conflicts = symbolConflicts(syms);
   if (conflicts.names.size || conflicts.ids.size) {
-    throw new Error("Two remote controller widgets for the same hub use the same name or id. Open the controllers, select the widgets marked in red and change them.");
+    throw new Error(t("remote.session.conflict"));
   }
   return { syms: syms.filter((s) => s.role === "control"), values, layouts: layouts.map((l) => l.name) };
 }
@@ -237,7 +236,7 @@ async function define(key: string, target?: RunTarget): Promise<boolean> {
   const remote = device.handle.remote;
   if (!remote) {
     toIdle(key);
-    st.appendConsole("info", "[remote controller: needs hub firmware with protocol 1.2 or newer]\n", key);
+    st.appendConsole("info", `[${t("remote.session.log", { reason: t("remote.session.needsFirmware") })}]\n`, key);
     return false;
   }
   let syms: RemoteSymbol[], values: Record<string, RemoteValue>, layouts: string[];
@@ -297,7 +296,7 @@ function toIdle(key: string): void {
  * the session waits in "starting" for the restart instead (values kept,
  * control changes go out with the next DEFINE).
  */
-function ended(key: string, reason: string): void {
+function ended(key: string, reason: "disconnected" | "programEnded"): void {
   ++rt(key).generation;
   if (remoteOf(useRemoteSession.getState(), key).phase === "idle") return;
   stopTimers(key);
@@ -308,12 +307,12 @@ function ended(key: string, reason: string): void {
     return;
   }
   patchRemote(key, () => ({ phase: "idle" }));
-  useApp.getState().appendConsole("info", `[remote controller: ${reason}]\n`, key);
+  useApp.getState().appendConsole("info", `[${t("remote.session.log", { reason: t(`remote.session.${reason}`) })}]\n`, key);
 }
 
 /** The device disconnected: end its session and drop its state. */
 export function remoteDeviceGone(key: string): void {
-  ended(key, "hub disconnected");
+  ended(key, "disconnected");
   stopTimers(key);
   runtimes.delete(key);
   useRemoteSession.setState((s) => {
@@ -329,7 +328,7 @@ async function attachLate(key: string): Promise<void> {
   try {
     if (await define(key) && useApp.getState().devices[key]?.running) stream(key);
   } catch (e) {
-    useApp.getState().appendConsole("err", `[remote controller: ${(e as Error).message}]\n`, key);
+    useApp.getState().appendConsole("err", `[${t("remote.session.log", { reason: (e as Error).message })}]\n`, key);
   }
 }
 
@@ -348,7 +347,7 @@ export function startRemoteSession(): void {
   });
   // A reload that didn't start the program again: now it's really over.
   setReloadEndHook((key) => {
-    if (remoteOf(useRemoteSession.getState(), key).phase !== "idle" && !useApp.getState().devices[key]?.running) ended(key, "program ended");
+    if (remoteOf(useRemoteSession.getState(), key).phase !== "idle" && !useApp.getState().devices[key]?.running) ended(key, "programEnded");
   });
   const unsub = useApp.subscribe((s, prev) => {
     if (s.devices === prev.devices) return;
@@ -357,7 +356,7 @@ export function startRemoteSession(): void {
       const before = prev.devices[key]?.running ?? false;
       if (now === before) continue;
       const r = rt(key);
-      if (!now) { r.prepared = false; ended(key, "program ended"); continue; }
+      if (!now) { r.prepared = false; ended(key, "programEnded"); continue; }
       const wasPrepared = r.prepared;
       r.prepared = false;
       const phase = remoteOf(useRemoteSession.getState(), key).phase;

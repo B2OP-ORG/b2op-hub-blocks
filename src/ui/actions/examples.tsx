@@ -10,6 +10,7 @@ import { showAlert } from "../dialog";
 import { addFilesWithPrompt, modeFor } from "./common";
 import { pickProject } from "./project";
 import { newId } from "../../utils/id";
+import { t } from "../../i18n";
 
 // ── Example flows ─────────────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ async function loadExampleFiles(entry: ExampleEntry, asMain: boolean): Promise<N
       mode: modeFor(texts[i]),
     }));
   } catch (e) {
-    await showAlert("Couldn't load example", (e as Error).message);
+    await showAlert(t("examples.loadFailed"), (e as Error).message);
     return null;
   }
 }
@@ -58,7 +59,7 @@ export async function addExampleToProject(entry: ExampleEntry, projectId?: strin
 }
 
 export async function addExampleToOtherProject(entry: ExampleEntry): Promise<void> {
-  const id = await pickProject(`Add "${entry.title}" to…`);
+  const id = await pickProject(t("examples.addTo", { title: entry.title }));
   if (id) await addExampleToProject(entry, id);
 }
 

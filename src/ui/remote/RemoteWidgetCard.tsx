@@ -5,6 +5,7 @@ import { DragGhost, DragHeatTint } from "../components/DragGhost";
 import { RotateHandle } from "../components/RotateHandle";
 import { WidgetBody } from "./widgets";
 import { uprightFrame } from "./widgetUtils";
+import { t } from "../../i18n";
 
 const CARD_RADIUS = 8;
 const noop = () => {};
@@ -92,7 +93,7 @@ export function RemoteWidgetCard({ w, showing, selected, conflict, dragging, rot
       {selected && (
         <span
           onPointerDown={(e) => onBeginDrag(e, w, "resize")}
-          title="Resize"
+          title={t("remote.resize")}
           style={{ position: "absolute", ...at(f.quarter + 1, 5), width: 12, height: 12, borderRadius: 3, background: p.accent, cursor: f.quarter % 2 ? "nesw-resize" : "nwse-resize" }}
         />
       )}

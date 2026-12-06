@@ -317,7 +317,7 @@ describe("remote session messages", () => {
     const session = { key: "R", handle, kind: "mock", friendlyName: "R", running: false, busy: false, live: EMPTY_LIVE, latestFw: null, transfer: null, transferCancel: false, transferController: null };
     useApp.setState({
       devices: { R: session as never }, deviceOrder: ["R"],
-      mfp: { ...prev.mfp, targets: [], files: [{ id: "r", name: DEFAULT_REMOTE_FILE, content: serializeLayout(l) }] } as never,
+      mfp: { ...prev.mfp, hubs: [], files: [{ id: "r", name: DEFAULT_REMOTE_FILE, content: serializeLayout(l) }] } as never,
     });
     const phase = () => remoteOf(useRemoteSession.getState(), "R").phase;
     try {
@@ -337,12 +337,13 @@ describe("remote session messages", () => {
     }
   });
 
-  it("gives each device only the controllers bound to its role", async () => {
-    const { layoutAppliesTo } = await import("../src/remote/layout");
-    expect(layoutAppliesTo({}, [])).toBe(true);
-    expect(layoutAppliesTo({ roles: [] }, ["r1"])).toBe(true);
-    expect(layoutAppliesTo({ roles: ["r1"] }, ["r1"])).toBe(true);
-    expect(layoutAppliesTo({ roles: ["r1"] }, ["r2"])).toBe(false);
-    expect(layoutAppliesTo({ roles: ["r1"] }, [])).toBe(false);
+  it("gives each device only the controllers bound to the file it runs", async () => {
+    const { layoutAppliesTo, parseLayout } = await import("../src/remote/layout");
+    expect(layoutAppliesTo({}, undefined)).toBe(true);
+    expect(layoutAppliesTo({ files: [] }, "a.py")).toBe(true);
+    expect(layoutAppliesTo({ files: ["a.py"] }, "a.py")).toBe(true);
+    expect(layoutAppliesTo({ files: ["a.py"] }, "b.py")).toBe(false);
+    expect(layoutAppliesTo({ files: ["a.py"] }, undefined)).toBe(false);
+    expect(parseLayout(JSON.stringify({ format: "b2op-remote", version: 1, widgets: [], files: ["a.py"] })).files).toEqual(["a.py"]);
   });
 });

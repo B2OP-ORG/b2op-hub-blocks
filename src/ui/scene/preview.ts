@@ -2,6 +2,7 @@
 // simulated on a local copy of the scene.
 
 import { creationOrder, subtree, type SceneDoc, type SceneKind, type SceneWidget } from "../../scene/model";
+import { t } from "../../i18n";
 
 export type Stop = { uid: string; item?: number };
 export type PreviewKey = "up" | "down" | "enter" | "left";
@@ -15,7 +16,7 @@ export interface PreviewState {
 }
 
 export function startPreviewState(doc: SceneDoc): PreviewState {
-  return { doc: structuredClone(doc), focus: 0, editing: false, log: "↑ ↓ move focus · Enter = center · ← / Esc leaves edit mode" };
+  return { doc: structuredClone(doc), focus: 0, editing: false, log: t("sceneEditor.previewStart") };
 }
 
 /** Focusable stops in hub order (list / tab view items count separately). */
@@ -29,7 +30,7 @@ export function focusStops(doc: SceneDoc): Stop[] {
     const parent = w.parent ? doc.widgets.find((o) => o.uid === w.parent) : undefined;
     if (parent?.kind === "tabview" && (w.tab ?? 0) !== (parent.value ?? 0)) continue;
     if (w.kind === "list") (w.items ?? []).forEach((_, i) => out.push({ uid: w.uid, item: i }));
-    else if (w.kind === "tabview") (w.items ?? ["Tab"]).forEach((_, i) => out.push({ uid: w.uid, item: i }));
+    else if (w.kind === "tabview") (w.items ?? [t("scene.defaults.tab")]).forEach((_, i) => out.push({ uid: w.uid, item: i }));
     else if (["button", "roller", "dropdown", "slider", "checkbox", "switch", "scrollbox"].includes(w.kind)) out.push({ uid: w.uid });
   }
   return out;
@@ -51,10 +52,10 @@ export function applyPreviewKey(preview: PreviewState, key: PreviewKey, module: 
   const set = (patch: Partial<SceneWidget>, log?: string): PreviewState =>
     ({ ...preview, doc: w ? { ...pd, widgets: pd.widgets.map((x) => (x.uid === w.uid ? { ...x, ...patch } : x)) } : pd, log: log ?? preview.log });
   const ev = (args: string) => `${module}.on("${w?.name}") → cb(${args})`;
-  if (key === "left") return preview.editing ? { ...preview, editing: false, log: "left: leave edit mode" } : preview;
+  if (key === "left") return preview.editing ? { ...preview, editing: false, log: t("sceneEditor.previewLeftLeave") } : preview;
   if (preview.editing && w) {
     const d = key === "up" ? 1 : key === "down" ? -1 : 0;
-    if (key === "enter") return { ...preview, editing: false, log: w.kind === "roller" || w.kind === "dropdown" ? ev(`${w.value ?? 0}, "${w.items?.[w.value ?? 0] ?? ""}"`) : "leave edit mode" };
+    if (key === "enter") return { ...preview, editing: false, log: w.kind === "roller" || w.kind === "dropdown" ? ev(`${w.value ?? 0}, "${w.items?.[w.value ?? 0] ?? ""}"`) : t("sceneEditor.previewLeave") };
     if (w.kind === "roller" || w.kind === "dropdown") {
       const v = Math.min(Math.max(0, (w.value ?? 0) + d), Math.max(0, (w.items?.length ?? 1) - 1));
       return set({ value: v }, ev(`${v}, "${w.items?.[v] ?? ""}"`));
@@ -72,7 +73,7 @@ export function applyPreviewKey(preview: PreviewState, key: PreviewKey, module: 
     return { ...preview, focus: n };
   }
   if (!w || !st) return preview;
-  if (EDITABLE.includes(w.kind)) return { ...preview, editing: true, log: `${w.name}: edit mode (↑ ↓ change, Enter / ← done)` };
+  if (EDITABLE.includes(w.kind)) return { ...preview, editing: true, log: t("sceneEditor.previewEditing", { name: w.name }) };
   switch (w.kind) {
     case "button": return { ...preview, log: ev("") };
     case "checkbox": case "switch": return set({ checked: !w.checked }, ev(w.checked ? "False" : "True"));

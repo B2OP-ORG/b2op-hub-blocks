@@ -5,6 +5,7 @@
 import * as Blockly from "blockly/core";
 import { showAlert, showConfirm, showPrompt } from "../ui/dialog/api";
 import { NEOPIXEL_VAR_TYPE } from "./defs/neopixel";
+import { t } from "../i18n";
 
 /** Blockly messages end in ":" ("New variable name:"): fine as a dialog title without it. */
 const title = (message: string) => message.replace(/:\s*$/, "");
@@ -33,13 +34,13 @@ export async function createStripVariable(workspace: Blockly.Workspace): Promise
   const taken = (n: string) => workspace.getVariableMap().getAllVariables().some((v) => v.getName().toLowerCase() === n.toLowerCase());
   let initial = "strip";
   for (let i = 2; taken(initial); i++) initial = `strip${i}`;
-  const name = await showPrompt("New NeoPixel strip", initial, {
-    body: "Name the strip; its blocks pick it by this name.",
-    confirmLabel: "Create",
+  const name = await showPrompt(t("toolbox.newStripTitle"), initial, {
+    body: t("toolbox.newStripBody"),
+    confirmLabel: t("sceneEditor.create"),
     validate: (v) => {
       const n = v.trim();
-      if (!n) return "Enter a name.";
-      if (taken(n)) return `"${n}" is already used.`;
+      if (!n) return t("devices.enterName");
+      if (taken(n)) return t("toolbox.nameUsed", { name: n });
       return null;
     },
   });

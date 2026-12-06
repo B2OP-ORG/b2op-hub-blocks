@@ -2,24 +2,20 @@
 export const LVGL_BLOCKS = [
   {
     type: "lvgl_screen_bg",
-    message0: "set screen background %1",
     args0: [{ type: "input_value", name: "COLOR", check: "Number" }],
     previousStatement: null,
     nextStatement: null,
     colour: 280,
     inputsInline: true,
-    tooltip: "Hex color e.g. 0xFF0000 for red.",
   },
   {
     type: "lvgl_clear_screen",
-    message0: "clear screen",
     previousStatement: null,
     nextStatement: null,
     colour: 280,
   },
   {
     type: "lvgl_label",
-    message0: "show text %1 at x %2 y %3",
     args0: [
       { type: "input_value", name: "TEXT", check: ["String", "Number"] },
       { type: "input_value", name: "X", check: "Number" },
@@ -32,7 +28,6 @@ export const LVGL_BLOCKS = [
   },
   {
     type: "lvgl_rect",
-    message0: "rectangle x %1 y %2 w %3 h %4 color %5",
     args0: [
       { type: "input_value", name: "X", check: "Number" },
       { type: "input_value", name: "Y", check: "Number" },
@@ -47,7 +42,6 @@ export const LVGL_BLOCKS = [
   },
   {
     type: "lvgl_circle",
-    message0: "circle x %1 y %2 diameter %3 color %4",
     args0: [
       { type: "input_value", name: "X", check: "Number" },
       { type: "input_value", name: "Y", check: "Number" },
@@ -61,7 +55,6 @@ export const LVGL_BLOCKS = [
   },
   {
     type: "lvgl_line",
-    message0: "line from x %1 y %2 to x %3 y %4 color %5 width %6",
     args0: [
       { type: "input_value", name: "X1", check: "Number" },
       { type: "input_value", name: "Y1", check: "Number" },
@@ -77,23 +70,18 @@ export const LVGL_BLOCKS = [
   },
   {
     type: "lvgl_update_screen",
-    message0: "update screen",
     previousStatement: null,
     nextStatement: null,
     colour: 280,
-    tooltip: "Redraw the screen and handle button presses for scenes. The screen only changes when this runs. Loops (and 'repeat forever') already do it at the end of every round when the program uses the screen; use it to update the screen in the middle of a round.",
   },
   {
     type: "lvgl_no_screen_update",
-    message0: "don't update screen in this loop",
     previousStatement: null,
     nextStatement: null,
     colour: 280,
-    tooltip: "Put this directly inside a loop (or 'repeat forever') to stop it updating the screen at the end of every round. Loops inside it still update the screen. Use 'update screen' to update it yourself.",
   },
   {
     type: "lvgl_hex_color",
-    message0: "color hex %1",
     args0: [{ type: "field_input", name: "HEX", text: "FF0000" }],
     output: "Number",
     colour: 280,

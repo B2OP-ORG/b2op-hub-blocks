@@ -1,5 +1,5 @@
 /**
- * Hub wire protocol v1.x (proto_ver = 1.5.0). Binary framing.
+ * Hub wire protocol v1.x (proto_ver = 1.6.0). Binary framing.
  *
  * Frame: [0x7E][LEN:varint][SEQ:u8][FLAGS:u8][KIND:u8][PAYLOAD:LEN bytes]
  *
@@ -56,12 +56,15 @@
  *   0x33  PROG_START path:utf8              SEQ=0xFF; menu-initiated run started, or hub already running on BLE connect
  *   0x1D  REMOTE     [op:u8][entries…]      SEQ=0xFF; program messages (remote.create_message /
  *                    remote.send): DEFINE / SET / CLEAR, same encoding as host → device
+ *   0x36  NET        [dir:u8][peer][name][type:u8][value]  SEQ=0xFF (1.6+); hub.net message
+ *                    the program sent (dir 0) / received (dir 1), see net.ts
  */
 
 export * from "./constants";
 export * from "./version";
 export * from "./framing";
 export * from "./remote";
+export * from "./net";
 export * from "./types";
 export * from "./frameParser";
 export * from "./payloads";

@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "./Button";
 import styles from "./PropertyPanel.module.css";
+import { t } from "../../i18n";
 
 /** Inspector of the scene / remote editors; fills its side panel and scrolls. */
 export function PropertyPanel({ title, subtitle, children }: {
@@ -27,7 +28,7 @@ export function PropertyPanel({ title, subtitle, children }: {
 export function CodeUsage({ code }: { code: string }) {
   return (
     <div className={styles.usage}>
-      <div className={styles.usageLabel}>In Python</div>
+      <div className={styles.usageLabel}>{t("components.inPython")}</div>
       <pre className={styles.usageCode}>{code}</pre>
     </div>
   );
@@ -38,7 +39,7 @@ export function PropertyNote({ tone = "danger", children }: { tone?: "danger" | 
   return <div className={`${styles.note} ${styles[tone]}`}>{children}</div>;
 }
 
-export function DeleteButton({ onClick, label = "Delete" }: { onClick: () => void; label?: string }) {
+export function DeleteButton({ onClick, label = t("common.delete") }: { onClick: () => void; label?: string }) {
   return (
     <Button variant="danger" icon={<Trash2 size={13} />} onClick={onClick} style={{ alignSelf: "flex-start" }}>
       {label}

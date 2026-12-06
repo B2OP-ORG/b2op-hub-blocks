@@ -1,4 +1,5 @@
 import type { RemoteDef, RemoteSetEntry, RemoteSink } from "./remote";
+import type { NetSink } from "./net";
 import type { BoardCaps } from "./boardCaps";
 
 // ── Public types ──────────────────────────────────────────────────────────────
@@ -112,4 +113,6 @@ export interface IHubProtocol {
   remoteClear(ids?: number[], timeoutMs?: number): Promise<void>;
   /** Receives program messages and program-set control values (unsolicited REMOTE frames). */
   setRemoteSink(sink: RemoteSink | null): void;
+  /** Receives hub.net messages the program sent / received (unsolicited NET frames, 1.6+). */
+  setNetSink(sink: NetSink | null): void;
 }

@@ -166,6 +166,8 @@ export interface RotateSnapSettings {
 export const DEFAULT_ROTATE_SNAP: RotateSnapSettings = { near: 15, far: 1, distance: 80 };
 
 export interface EditorSettings {
+  /** UI language tag ("en", …), or "auto" = the browser's language. Applied on page load. */
+  language: string;
   darkMode: boolean;
   showAdvanced: boolean;
   allowRoot: boolean;
@@ -185,6 +187,7 @@ export interface EditorSettings {
 }
 
 export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
+  language: "auto",
   darkMode: true,
   showAdvanced: true,
   allowRoot: false,
@@ -219,5 +222,6 @@ export function mergeEditorSettings(raw: unknown): EditorSettings {
     },
     panelLayout: normalizePanelLayout(r.panelLayout ?? DEFAULT_PANEL_LAYOUT),
     rotateSnap: { ...DEFAULT_ROTATE_SNAP, ...(r.rotateSnap ?? {}) },
+    language: typeof r.language === "string" && r.language ? r.language : DEFAULT_EDITOR_SETTINGS.language,
   };
 }

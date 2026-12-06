@@ -1,3 +1,5 @@
+"""Bluetooth Low Energy. Not available on boards without BLE (ESP32-S2, ESP32-P4)."""
+
 from typing import Any, Callable, Iterable, Tuple
 
 class UUID:

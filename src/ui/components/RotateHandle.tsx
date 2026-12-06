@@ -3,6 +3,7 @@
 
 import { RotateCw } from "lucide-react";
 import { usePalette } from "../theme";
+import { t } from "../../i18n";
 
 /**
  * The handle itself, positioned on the top-right corner of its (relatively
@@ -21,7 +22,7 @@ export function RotateHandle({ size, offset, corner, label, unrotate = 0, onPoin
 }) {
   const p = usePalette();
   return (
-    <span onPointerDown={onPointerDown} title="Rotate (close to the widget: big steps, further away: small steps)"
+    <span onPointerDown={onPointerDown} title={t("components.rotateTitle")}
       style={{
         position: "absolute", ...(corner ?? { right: -offset, top: -offset }), width: size, height: size, boxSizing: "border-box",
         display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%",

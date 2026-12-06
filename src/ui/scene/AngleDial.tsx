@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { sweepOf } from "../../scene/geometry";
 import { usePalette } from "../theme";
 import { arcPath } from "./lvStyle";
+import { t } from "../../i18n";
 
 const SIZE = 112, C = SIZE / 2, R = 40;
 
@@ -37,7 +38,7 @@ export function AngleDial({ start, end, rotation, onChange }: {
     return (
       <circle cx={x} cy={y} r={7} fill={which === "start" ? p.accent : p.panelBg} stroke={p.accent} strokeWidth={2.5} style={{ cursor: "grab" }}
         onPointerDown={(ev) => { ev.preventDefault(); ref.current?.setPointerCapture(ev.pointerId); setDrag({ which, angle: which === "start" ? start : end }); }}>
-        <title>{which === "start" ? `Start ${a}°` : `End ${a}°`} (drag; Shift: 1° steps)</title>
+        <title>{which === "start" ? t("sceneEditor.angleStart", { angle: a }) : t("sceneEditor.angleEnd", { angle: a })}</title>
       </circle>
     );
   };

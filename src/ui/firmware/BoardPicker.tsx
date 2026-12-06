@@ -2,6 +2,7 @@ import { Search, X } from "lucide-react";
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { firmwareBoardGroups, searchTokens } from "../../device/firmwareCatalog";
 import styles from "./BoardPicker.module.css";
+import { t as tr } from "../../i18n";
 
 interface Props {
   /** Selected board name. */
@@ -64,8 +65,8 @@ export function BoardPicker({ value, onChange }: Props) {
         <input
           type="search"
           className={styles.search}
-          placeholder="Search boards, modules, devkits…"
-          aria-label="Search boards"
+          placeholder={tr("firmware.searchPlaceholder")}
+          aria-label={tr("firmware.search")}
           aria-controls="fw-board-list"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -77,7 +78,7 @@ export function BoardPicker({ value, onChange }: Props) {
           }}
         />
         {query && (
-          <button type="button" className={styles.clear} aria-label="Clear search" onClick={() => setQuery("")}>
+          <button type="button" className={styles.clear} aria-label={tr("docs.clearSearch")} onClick={() => setQuery("")}>
             <X size={13} />
           </button>
         )}
@@ -87,7 +88,7 @@ export function BoardPicker({ value, onChange }: Props) {
         ref={listRef}
         className={styles.list}
         role="listbox"
-        aria-label="Board"
+        aria-label={tr("hubsDialog.board")}
         tabIndex={0}
         onKeyDown={onKeyDown}
       >
@@ -115,7 +116,7 @@ export function BoardPicker({ value, onChange }: Props) {
                           {highlight(a, tokens)}
                         </Fragment>
                       ))}
-                      {more > 0 && <span className={styles.more}> +{more} more</span>}
+                      {more > 0 && <span className={styles.more}> {tr("firmware.more", { count: more })}</span>}
                     </div>
                   )}
                 </div>
@@ -123,7 +124,7 @@ export function BoardPicker({ value, onChange }: Props) {
             })}
           </Fragment>
         ))}
-        {!groups.length && <div className={styles.empty}>No board matches “{query.trim()}”.</div>}
+        {!groups.length && <div className={styles.empty}>{tr("firmware.noMatch", { query: query.trim() })}</div>}
       </div>
     </div>
   );

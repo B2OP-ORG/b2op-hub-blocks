@@ -1,0 +1,28 @@
+import type { Section } from "../../types";
+
+export const hubs = {
+  defaultMain: "main.py · nincs hozzárendelve",
+  defaultMainTitle: "Nincs hozzárendelve a projekt egyik fájljához: a ▶ itt a main.py-t futtatja. Kattints egy fájl kiválasztásához.",
+  boundTitle: "Ezt futtatja: {{file}}, ha a Futtatásra kattintasz, és magától is, indításkor vagy a hub menüjéből. Kattints a módosításhoz.",
+  hubFileAria: "A(z) {{hub}} által futtatott fájl",
+  missingFile: "{{file}} (hiányzik)",
+  noRunnable: "Nincs Python-fájl ebben a projektben",
+  unbind: "Nincs ebben a projektben",
+  unbindHint: "main.py-t futtat",
+  connectFirst: "Előbb csatlakoztasd a hubot, amelynek ezt kell futtatnia: {{file}}.",
+  runsItAlready: "már ezt futtatja",
+  runsNow: "most ezt futtatja: {{file}}",
+  notInProject: "még nincs ebben a projektben",
+  notConnected: "nincs csatlakoztatva",
+  whichHubRuns: "Melyik hub futtassa ezt: {{file}}?",
+  whichHubBody: "A hub ezt a fájlt futtatja, ha a Futtatásra kattintasz, és magától is: indításkor (képernyő nélküli hubok) vagy a menüjéből.",
+  projectHubs: "A projekt további hubjai",
+  awayTitle: "{{hub}} ezt futtatja: {{file}} · nincs csatlakoztatva",
+  waiting: "Hubra váró fájlok",
+  waitingDetail: "korábban a(z) „{{role}}” szerepé",
+  waitingTitle: "A 2.12 előtt készült projektekben szerepek voltak. Ez a böngésző nem tudta, melyik hub játszotta a(z) „{{role}}” szerepet: válassz egyet.",
+  pickHub: "Hub kiválasztása",
+  dismiss: "Elvetés",
+  chooseFile: "Futtatandó fájl…",
+  removeHub: "Eltávolítás a projektből",
+} satisfies Section<"hubs">;

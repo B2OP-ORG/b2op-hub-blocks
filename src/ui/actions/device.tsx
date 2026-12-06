@@ -13,32 +13,34 @@ import { type NewProjectTarget, useApp } from "../../state/store";
 import { showAlert, showConfirm } from "../dialog";
 import { addFilesWithPrompt, fileInputFromBytes } from "./common";
 import { pickProject, pickSaveTarget } from "./project";
+import { Trans } from "react-i18next";
+import { t } from "../../i18n";
 
 // ── Device → project ─────────────────────────────────────────────────────────
 
 /** Ask before an upload replaces what a single-project device (no SD card) holds. */
 export function confirmReplaceRoot(info: RootReplaceInfo): Promise<boolean> {
   const shown = info.entries.slice(0, 12);
-  return showConfirm(`Replace what's on ${info.device}?`, <>
+  return showConfirm(t("deviceFiles.replaceTitle", { device: info.device }), <>
     <p style={{ marginTop: 0 }}>
-      This hub has no SD card, so it holds one project. {info.existing
-        ? <>It holds the project <b>{info.existing}</b>.</>
-        : <>It holds files that aren't from "{info.project}".</>}
+      {info.existing
+        ? <Trans i18nKey="deviceFiles.replaceHoldsProject" values={{ project: info.existing }} />
+        : t("deviceFiles.replaceHoldsOther", { project: info.project })}
     </p>
     <ul style={{ margin: "4px 0" }}>
       {shown.map((e) => <li key={e}><code>/{e}</code></li>)}
-      {info.entries.length > shown.length && <li>…and {info.entries.length - shown.length} more</li>}
+      {info.entries.length > shown.length && <li>{t("deviceFiles.andMore", { count: info.entries.length - shown.length })}</li>}
     </ul>
-    <p style={{ marginBottom: 0 }}>Uploading "{info.project}" deletes all of this first (firmware files stay). This can't be undone.</p>
-  </>, { confirmLabel: "Delete and upload", danger: true });
+    <p style={{ marginBottom: 0 }}>{t("deviceFiles.replaceWarning", { project: info.project })}</p>
+  </>, { confirmLabel: t("deviceFiles.deleteAndUpload"), danger: true });
 }
 
 /** Read a file from a device with progress + cancel through the transfer overlay. */
 export async function readDeviceFile(deviceKey: string, path: string): Promise<Uint8Array> {
   const { devices, setTransfer, transferSignal } = useApp.getState();
   const files = devices[deviceKey]?.handle.files;
-  if (!files) throw new Error("No hub connected.");
-  const label = `Reading ${devBaseName(path)}…`;
+  if (!files) throw new Error(t("storage.noHubTitle") + ".");
+  const label = t("deviceFiles.reading", { name: devBaseName(path) });
   const startedAt = Date.now();
   setTransfer(deviceKey, { label, sent: 0, total: 0, startedAt });
   try {
@@ -54,15 +56,15 @@ export async function readDeviceFile(deviceKey: string, path: string): Promise<U
   }
 }
 
-async function reportDeviceError(action: string, e: unknown, deviceKey?: string): Promise<void> {
+async function reportDeviceError(action: "loadFile" | "loadFolder", e: unknown, deviceKey?: string): Promise<void> {
   const { appendConsole } = useApp.getState();
   if (e instanceof CancelledError || (e as Error)?.message === "Cancelled") {
     // The protocol layer already sent ABORT for the cancelled stream.
-    appendConsole("info", `[${action} cancelled]\n`, deviceKey);
+    appendConsole("info", `[${t("deviceFiles.log.cancelled", { op: t(`deviceFiles.ops.${action}`) })}]\n`, deviceKey);
     return;
   }
-  appendConsole("err", `[${action} failed: ${(e as Error).message}]\n`, deviceKey);
-  await showAlert(`Couldn't ${action}`, (e as Error).message);
+  appendConsole("err", `[${t("deviceFiles.log.failed", { op: t(`deviceFiles.ops.${action}`), error: (e as Error).message })}]\n`, deviceKey);
+  await showAlert(t(`deviceFiles.failed.${action}`), (e as Error).message);
 }
 
 /** Load one SD file into a project (top level). */
@@ -71,21 +73,21 @@ export async function loadDeviceFileIntoProject(deviceKey: string, path: string,
     const bytes = await readDeviceFile(deviceKey, path);
     const input = await fileInputFromBytes(devBaseName(path), bytes);
     if (!input) {
-      await showAlert("Not a text file", `"${devBaseName(path)}" isn't UTF-8 text or an image and can't be used here.`);
+      await showAlert(t("deviceFiles.notTextTitle"), t("deviceFiles.notTextBody", { name: devBaseName(path) }));
       return;
     }
     const ids = await addFilesWithPrompt(projectId, [input]);
     if (!ids) return;
     const s = useApp.getState();
     if (projectId === s.mfp.id && ids[0]) s.openFile(ids[0]);
-    s.appendConsole("info", `[load ← ${path} (${bytes.length}B)]\n`, deviceKey);
+    s.appendConsole("info", `[${t("runs.log.loadFile", { path, bytes: bytes.length })}]\n`, deviceKey);
   } catch (e) {
-    await reportDeviceError("load file", e, deviceKey);
+    await reportDeviceError("loadFile", e, deviceKey);
   }
 }
 
 export async function loadDeviceFileIntoPickedProject(deviceKey: string, path: string): Promise<void> {
-  const id = await pickProject(`Load "${devBaseName(path)}" into project`);
+  const id = await pickProject(t("deviceFiles.loadIntoTitle", { name: devBaseName(path) }));
   if (id) await loadDeviceFileIntoProject(deviceKey, path, id);
 }
 
@@ -123,20 +125,20 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string,
     };
     await walk(dirPath, "");
   } catch (e) {
-    await reportDeviceError("load folder", e, deviceKey);
+    await reportDeviceError("loadFolder", e, deviceKey);
     return null;
   }
 
   const manifestBytes = files.get(MANIFEST_NAME);
-  const { project, skipped, assets } = await entriesToProject(files, devBaseName(dirPath) || "Imported", sha256Hex, { dirs });
+  const { project, skipped, assets } = await entriesToProject(files, devBaseName(dirPath) || t("projects.importedName"), sha256Hex, { dirs });
   await storeAssets(assets);
-  const where = target ?? await pickSaveTarget(`Save "${project.title}" in`);
+  const where = target ?? await pickSaveTarget(t("projects.saveIn", { title: project.title }));
   if (!where) return null;
   let id: string;
   try {
     id = await useApp.getState().importProject(project, true, where);
   } catch (e) {
-    await showAlert("Couldn't save the project", (e as Error).message);
+    await showAlert(t("deviceFiles.saveProjectFailed"), (e as Error).message);
     return null;
   }
 
@@ -152,8 +154,8 @@ export async function loadDeviceDirAsProject(deviceKey: string, dirPath: string,
   }
   useApp.getState().persist();
   useApp.getState().openSidebarTab("explorer");
-  useApp.getState().appendConsole("info", `[loaded ${dirPath} as project "${project.title}": ${project.files.length} file${project.files.length === 1 ? "" : "s"}]\n`, deviceKey);
-  if (skipped.length) await showAlert("Some files were skipped", <>Not text or image files:<ul>{skipped.map((x) => <li key={x}><code>{x}</code></li>)}</ul></>);
+  useApp.getState().appendConsole("info", `[${t("deviceFiles.log.loadedProject", { path: dirPath, title: project.title, count: project.files.length })}]\n`, deviceKey);
+  if (skipped.length) await showAlert(t("projects.filesSkipped"), <>{t("deviceFiles.notTextOrImage")}<ul>{skipped.map((x) => <li key={x}><code>{x}</code></li>)}</ul></>);
   return id;
 }
 
@@ -175,7 +177,7 @@ export async function listHubProjects(deviceKey: string): Promise<{ path: string
     return { path, title };
   };
   if (isSingleProjectDevice(deviceKey)) {
-    const p = await projectAt("/", "Project");
+    const p = await projectAt("/", t("deviceFiles.projectFallback"));
     return p ? [p] : [];
   }
   const out: { path: string; title: string }[] = [];

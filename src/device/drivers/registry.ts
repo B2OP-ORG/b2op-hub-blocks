@@ -7,6 +7,7 @@ import { SerialTransport } from "../transport/serial";
 import { MockTransport, type MockOptions } from "../sim/mockHub";
 import type { Transport, TransportKind } from "../transport/types";
 import type { DeviceDriver, DeviceHandle, DriverOpenOptions } from "./types";
+import { t } from "../../i18n";
 
 const drivers: DeviceDriver[] = [];
 
@@ -79,12 +80,12 @@ export function pickDriver(transport: Transport): DeviceDriver | undefined {
  * run its handshake. The transport is closed again when anything fails.
  */
 export async function connectDevice(req: ConnectRequest, opts: DriverOpenOptions = {}): Promise<DeviceHandle> {
-  if (driversFor(req.kind).length === 0) throw new Error(`No device driver supports ${req.kind} connections`);
+  if (driversFor(req.kind).length === 0) throw new Error(t("deviceErrors.noDriver", { kind: req.kind }));
   const transport = createTransport(req);
   await transport.connect();
   try {
     const driver = pickDriver(transport);
-    if (!driver) throw new Error(`Unsupported device: ${transport.info.name}`);
+    if (!driver) throw new Error(t("deviceErrors.unsupported", { name: transport.info.name }));
     return await driver.open(transport, opts);
   } catch (e) {
     try { await transport.disconnect(); } catch { /* noop */ }

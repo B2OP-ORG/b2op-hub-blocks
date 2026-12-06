@@ -9,6 +9,8 @@ import { SENSOR_BLOCKS } from "./defs/sensor";
 import { NEOPIXEL_BLOCKS, NEOPIXEL_INIT_TYPES } from "./defs/neopixel";
 import { LVGL_BLOCKS } from "./defs/lvgl";
 import { SCENE_BLOCKS } from "./defs/scene";
+import { NET_BLOCKS } from "./defs/net";
+import { currentLanguage, messageFor, t } from "../i18n";
 
 /** Board capabilities the toolbox filters by; null = everything (no board known / tools). */
 export interface ToolboxBoard {
@@ -27,7 +29,6 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
   hub_led_rgb: ["rgb_led"],
   hub_button_pressed: ["buttons"],
   on_button_pressed: ["buttons"],
-  hub_stop_callbacks: ["buttons"],
   hub_imu_axis: ["imu"],
   hub_imu_reset: ["imu"],
   hub_imu_accel: ["imu"],
@@ -45,6 +46,8 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
   neopixel_init: ["lpf2"],
   // Screen
   ...Object.fromEntries([...typesOf(LVGL_BLOCKS), ...typesOf(SCENE_BLOCKS)].map((t) => [t, ["lcd"]])),
+  // Messages between hubs (Wi-Fi chips, firmware protocol 1.6+)
+  ...Object.fromEntries(typesOf(NET_BLOCKS).map((t) => [t, ["net"]])),
 };
 
 /**
@@ -53,11 +56,13 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
  */
 const BLOCK_ANY_FEATURE: Record<string, readonly BoardFeature[]> = {
   color_literal: ["rgb_led", "lcd"],
+  // Stops button and message callbacks.
+  hub_stop_callbacks: ["buttons", "net"],
 };
 
 /** Toolbox categories needing a feature (dynamic categories, whose blocks aren't listed up front). */
 export const CATEGORY_FEATURES: Record<string, BoardFeature> = {
-  Scenes: "lcd",
+  scenes: "lcd",
 };
 
 /** NeoPixel blocks that work on a strip however it was made (LPF2 port pin or GPIO). */
@@ -84,22 +89,10 @@ export function blockSupported(type: string, board: ToolboxBoard | null): boolea
   return missingFeatures(type, board).length === 0;
 }
 
-const FEATURE_TEXT: Record<string, string> = {
-  lpf2: "motor / sensor ports",
-  lcd: "screen",
-  buttons: "hub buttons",
-  imu: "motion sensor",
-  rgb_led: "hub LED",
-  power: "software power-off",
-  battery: "battery monitor",
-  sd: "SD card",
-  audio: "audio",
-  pins: "free GPIO pins",
-};
-
 /** Block warning for a block the board can't run, or null. */
 export function boardWarning(type: string, board: ToolboxBoard | null): string | null {
   const missing = missingFeatures(type, board);
   if (!board || !missing.length) return null;
-  return `${board.label} has no ${missing.map((f) => FEATURE_TEXT[f] ?? f).join(" or ")}: this block won't work on it.`;
+  const names = [...new Set(missing)].map((f) => messageFor(`toolbox.features.${f}`) ?? f);
+  return t("toolbox.boardWarning", { board: board.label, features: new Intl.ListFormat(currentLanguage(), { type: "disjunction" }).format(names) });
 }

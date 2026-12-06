@@ -4,6 +4,7 @@ import { deviceLabel, useApp } from "../../state/store";
 import { useDark } from "../theme";
 import { parseAnsi } from "./ansi";
 import { useInputHistory } from "./useInputHistory";
+import { t } from "../../i18n";
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -21,17 +22,17 @@ export function ConsoleHeaderActions() {
         value={filter ?? ""}
         onChange={(e) => setFilter(e.target.value || null)}
         onClick={(e) => e.stopPropagation()}
-        title="Show the output of one hub (the REPL then talks to it)"
+        title={t("console.filterTitle")}
         style={{ height: 16, fontSize: 10, background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", borderRadius: 3 }}
       >
-        <option value="" style={{ color: "#000" }}>All hubs</option>
+        <option value="" style={{ color: "#000" }}>{t("console.allHubs")}</option>
         {keys.map((k, i) => <option key={k} value={k} style={{ color: "#000" }}>{labels[i]}</option>)}
       </select>
     )}
     <button
       type="button"
       onClick={clear}
-      title="Clear console (Ctrl+L)"
+      title={t("console.clearTitle")}
       style={{
         background: "rgba(255,255,255,0.14)",
         color: "#ffffff",
@@ -47,7 +48,7 @@ export function ConsoleHeaderActions() {
         textTransform: "uppercase",
       }}
     >
-      Clear
+      {t("console.clear")}
     </button>
     </span>
   );
@@ -168,8 +169,8 @@ export function ReplPanel() {
           style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 12, opacity: available ? 1 : 0.4 }}
           value={input}
           disabled={!available}
-          placeholder={!program ? (targetKey ? "This device has no REPL" : "Connect a hub to use the REPL") : running ? "Program running…"
-            : `${multi && targetKey ? `${names[targetKey] ?? ""}: ` : ""}Python expression or statement · Enter to send`}
+          placeholder={!program ? (targetKey ? t("console.noRepl") : t("console.connectHub")) : running ? t("console.programRunning")
+            : multi && targetKey ? t("console.inputOnDevice", { device: names[targetKey] ?? "" }) : t("console.input")}
           onChange={(e) => hist.setInput(e.target.value)}
           onKeyDown={onKeyDown}
         />
@@ -181,7 +182,7 @@ export function ReplPanel() {
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => void submit()}
         >
-          Send
+          {t("console.send")}
         </button>
       </div>
     </div>

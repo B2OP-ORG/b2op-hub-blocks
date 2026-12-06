@@ -7,6 +7,8 @@ import { storeAssets } from "../assets";
 import type { MultiFileProject } from "../format";
 import { diskChanged, forgetDiskState, readProjectDir, writeProjectDir } from "./folder";
 import type { ProjectSource } from "./types";
+import { APP_VERSION, majorMinor, projectCompat, stampVersion } from "../../version/versions";
+import { t } from "../../i18n";
 
 // ── Disk roots (handles live here, not in the store) ─────────────────────────
 
@@ -38,7 +40,7 @@ export function diskFallbackId(s: DiskSource): string {
 
 async function dirOf(s: DiskSource): Promise<FileSystemDirectoryHandle> {
   const root = rootHandles.get(s.rootId);
-  if (!root) throw new Error("The folder isn't open any more. Reconnect it in the Projects tab.");
+  if (!root) throw new Error(t("storage.errors.folderClosed"));
   return s.kind === "workspace" ? root.getDirectoryHandle(s.dir) : root;
 }
 
@@ -105,10 +107,31 @@ async function drain(key: string, s: DiskSource): Promise<void> {
 }
 
 /**
+ * The project as this editor version writes it: a compatible one is stamped
+ * with this version (or its newer patch); an older one keeps its version (it was
+ * only copied / moved, not migrated). A newer one is never written: this
+ * version may have dropped what the newer one stored.
+ */
+export function versionedForSave(p: MultiFileProject): MultiFileProject {
+  const compat = projectCompat(p.version);
+  if (compat === "newer") {
+    throw new Error(t("storage.errors.newerVersion", { version: p.version!, current: APP_VERSION, minor: majorMinor(p.version!) }));
+  }
+  return compat === "same" ? { ...p, version: stampVersion(p.version) } : p;
+}
+
+/**
  * Save a project. This browser / guest: right away (false when storage is
  * full). Disk: queued; consecutive saves while a write runs collapse into one.
  */
-export function saveTo(p: MultiFileProject, s: ProjectSource): boolean {
+export function saveTo(project: MultiFileProject, s: ProjectSource): boolean {
+  let p: MultiFileProject;
+  try {
+    p = versionedForSave(project);
+  } catch (e) {
+    onSaveError(project.title, e as Error);
+    return false;
+  }
   switch (s.kind) {
     case "local": return saveProject(p);
     case "memory": memory.set(p.id, p); return true;
@@ -126,11 +149,12 @@ export function saveTo(p: MultiFileProject, s: ProjectSource): boolean {
 /** Save and wait until it's written; throws when it can't be (unlike saveTo, which reports errors later). */
 export async function saveNow(p: MultiFileProject, s: ProjectSource): Promise<void> {
   if (s.kind === "local" || s.kind === "memory") {
-    if (!saveTo(p, s)) throw new Error("This browser's storage is full.");
+    versionedForSave(p); // throws for a newer project
+    if (!saveTo(p, s)) throw new Error(t("storage.errors.full"));
     return;
   }
   await flushSaves();
-  await writeProjectDir(await dirOf(s), diskKey(s), p);
+  await writeProjectDir(await dirOf(s), diskKey(s), versionedForSave(p));
 }
 
 /** Whether a disk write of this project is queued or running. */
@@ -159,7 +183,7 @@ export async function removeFrom(id: string, s: ProjectSource): Promise<void> {
     case "memory": memory.delete(id); return;
     case "workspace": {
       const root = rootHandles.get(s.rootId);
-      if (!root) throw new Error("The workspace folder isn't open any more. Reconnect it in the Projects tab.");
+      if (!root) throw new Error(t("storage.errors.workspaceClosed"));
       await root.removeEntry(s.dir, { recursive: true });
       forgetDiskState(diskKey(s));
       return;

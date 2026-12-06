@@ -11,22 +11,25 @@ import { runOnDevice, runProjectFile, uploadProject } from "../../run/deviceSync
 import { runnableKeys } from "../../run/runPlan";
 import { deviceLabel, useApp } from "../../state/store";
 import { openContextMenu, openMenuAt, type MenuItem } from "../components/menuStore";
-import { showAlert, showList, showPrompt } from "../dialog";
+import { showAlert, showPrompt } from "../dialog";
+import { t } from "../../i18n";
+import { hubFileMenu } from "./hubs";
+import { chipIdOfKey } from "../../project/hubBindings";
 
 /** Why a link kind can't be used now (null: it can). */
 export function linkUnavailable(kind: "ble" | "serial"): string | null {
-  if (driversFor(kind).length === 0) return "No device type supports this link";
+  if (driversFor(kind).length === 0) return t("devices.noDriver");
   if (kind === "ble") return bleUnavailable();
-  return serialSupported() ? null : "Web Serial unsupported in this browser";
+  return serialSupported() ? null : t("devices.noWebSerial");
 }
 
 /** Ask for a name, then open the Bluetooth chooser listing only devices with that name. */
 export async function connectByNameFlow(): Promise<void> {
-  const name = await showPrompt("Connect to a hub by name", "", {
-    body: "Only hubs whose name is (or starts with) this are listed. Useful when many hubs are around.",
-    placeholder: "e.g. Rex",
-    confirmLabel: "Search",
-    validate: (v) => (v.trim() ? null : "Enter a name."),
+  const name = await showPrompt(t("devices.byNameTitle"), "", {
+    body: t("devices.byNameBody"),
+    placeholder: t("devices.byNamePlaceholder"),
+    confirmLabel: t("devices.search"),
+    validate: (v) => (v.trim() ? null : t("devices.enterName")),
   });
   if (name) await connect({ kind: "ble", name: name.trim() });
 }
@@ -36,12 +39,12 @@ export function connectMenu(el: HTMLElement): void {
   const ble = linkUnavailable("ble");
   const serial = linkUnavailable("serial");
   openMenuAt(el, [
-    { label: "Bluetooth", icon: <Bluetooth size={13} />, disabled: !!ble, hint: ble ?? undefined, onSelect: () => void connect({ kind: "ble" }) },
-    { label: "USB Serial", icon: <Usb size={13} />, disabled: !!serial, hint: serial ?? undefined, onSelect: () => void connect({ kind: "serial" }) },
-    { label: "Bluetooth: hub by name…", icon: <Search size={13} />, disabled: !!ble, hint: ble ?? undefined, onSelect: () => void connectByNameFlow() },
+    { label: t("devices.bluetooth"), icon: <Bluetooth size={13} />, disabled: !!ble, hint: ble ?? undefined, onSelect: () => void connect({ kind: "ble" }) },
+    { label: t("devices.usbSerial"), icon: <Usb size={13} />, disabled: !!serial, hint: serial ?? undefined, onSelect: () => void connect({ kind: "serial" }) },
+    { label: t("devices.byName"), icon: <Search size={13} />, disabled: !!ble, hint: ble ?? undefined, onSelect: () => void connectByNameFlow() },
     import.meta.env.DEV && "separator",
-    import.meta.env.DEV && { label: "Simulated hub (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub("hub") },
-    import.meta.env.DEV && { label: "Simulated generic ESP32-S3 (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub("generic") },
+    import.meta.env.DEV && { label: "Simulated hub (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub("hub") }, // i18n-ignore: dev only
+    import.meta.env.DEV && { label: "Simulated generic ESP32-S3 (dev)", icon: <Cpu size={13} />, onSelect: () => void simulatedHub("generic") }, // i18n-ignore: dev only
   ]);
 }
 
@@ -63,45 +66,24 @@ export async function renameDeviceFlow(key: string): Promise<void> {
   const d = st.devices[key];
   if (!d) return;
   if (!d.handle.naming) {
-    await showAlert("Can't rename", "This hub's firmware can't store a name. Update the hub firmware (protocol 1.3 or newer).");
+    await showAlert(t("devices.cantRename"), t("devices.cantRenameBody"));
     return;
   }
   const max = d.handle.naming.maxBytes;
-  const name = await showPrompt(`Rename ${deviceLabel(st, key)}`, d.friendlyName, {
-    body: "The name is stored on the hub and shown when connecting. Leave empty for the hub's default name.",
-    confirmLabel: "Rename",
+  const name = await showPrompt(t("devices.renameTitle", { device: deviceLabel(st, key) }), d.friendlyName, {
+    body: t("devices.renameBody"),
+    confirmLabel: t("common.rename"),
     validate: (v) => {
-      if (new TextEncoder().encode(v.trim()).length > max) return `At most ${max} bytes.`;
-      return [...v].some((c) => c.charCodeAt(0) < 0x20) ? "No control characters." : null;
+      if (new TextEncoder().encode(v.trim()).length > max) return t("devices.maxBytes", { max });
+      return [...v].some((c) => c.charCodeAt(0) < 0x20) ? t("devices.noControlChars") : null;
     },
   });
   if (name === null) return;
   try {
     await rename(key, name.trim());
   } catch (e) {
-    await showAlert("Rename failed", (e as Error).message);
+    await showAlert(t("devices.renameFailed"), (e as Error).message);
   }
-}
-
-/** Bind a device to one of the active project's roles. */
-export async function bindDeviceToRoleFlow(key: string): Promise<void> {
-  const st = useApp.getState();
-  const p = st.mfp;
-  if (p.targets.length === 0) {
-    await showAlert("No roles", `Project "${p.title}" has no roles. Add them with Run ▾ → Roles & board.`);
-    return;
-  }
-  const bindings = st.bindingsFor(p.id);
-  const role = await showList(`Role of ${deviceLabel(st, key)} in "${p.title}"`, [
-    ...p.targets.map((t) => ({
-      value: t.id, label: t.role, detail: t.entry + (bindings[t.id] && bindings[t.id] !== key ? ` · now ${deviceLabel(st, bindings[t.id])}` : ""),
-      current: bindings[t.id] === key,
-    })),
-    { value: "\u0000none", label: "No role", detail: "Unbind this hub from every role" },
-  ]);
-  if (role === null) return;
-  for (const t of p.targets) if (bindings[t.id] === key) st.bindRole(p.id, t.id, null);
-  if (role !== "\u0000none") st.bindRole(p.id, role, key);
 }
 
 /** Device details (identity, firmware, protocol). */
@@ -111,15 +93,15 @@ export async function showDeviceInfo(key: string): Promise<void> {
   if (!d) return;
   const id = d.handle.identity;
   const rows: [string, string][] = [
-    ["Name", d.friendlyName || "(none)"],
-    ["Chip id", id.chipId || "(unknown)"],
-    ["Link", `${d.kind === "ble" ? "Bluetooth" : d.kind === "serial" ? "USB" : "Simulated"} · ${id.transportName}`],
-    ["Board", `${id.model.name} ${id.model.version}`.trim()],
-    ["Firmware", id.model.fw + (d.latestFw ? ` (update ${d.latestFw} available)` : "")],
-    ...(id.protocolVersion ? [["Protocol", formatProtoVersion(id.protocolVersion)] as [string, string]] : []),
+    [t("devices.info.name"), d.friendlyName || t("devices.info.none")],
+    [t("devices.info.chipId"), id.chipId || t("devices.info.unknown")],
+    [t("devices.info.link"), `${d.kind === "ble" ? t("devices.bluetooth") : d.kind === "serial" ? t("devices.usb") : t("devices.simulated")} · ${id.transportName}`],
+    [t("devices.info.board"), `${id.model.name} ${id.model.version}`.trim()],
+    [t("devices.info.firmware"), id.model.fw + (d.latestFw ? t("devices.info.updateAvailable", { version: d.latestFw }) : "")],
+    ...(id.protocolVersion ? [[t("devices.info.protocol"), formatProtoVersion(id.protocolVersion)] as [string, string]] : []),
     ...(d.handle.profile ? [
-      ["Features", d.handle.profile.features.join(", ") || "(none)"] as [string, string],
-      ["Pins", d.handle.profile.pins.length ? `${d.handle.profile.pins.length} GPIOs` : "(none)"] as [string, string],
+      [t("devices.info.features"), d.handle.profile.features.join(", ") || t("devices.info.none")] as [string, string],
+      [t("devices.info.pins"), d.handle.profile.pins.length ? t("devices.info.gpioCount", { count: d.handle.profile.pins.length }) : t("devices.info.none")] as [string, string],
     ] : []),
   ];
   await showAlert(deviceLabel(st, key), (
@@ -136,25 +118,27 @@ export function deviceMenu(e: React.MouseEvent, key: string): void {
   if (!d) return;
   const h = d.handle;
   const idle = !d.running && !d.busy && !d.transfer;
+  const chipId = chipIdOfKey(key);
+  const at = { clientX: e.clientX, clientY: e.clientY };
   openContextMenu(e, [
-    h.program && { label: `Run "${st.mfp.title}" here`, icon: <Play size={13} />, disabled: !idle, onSelect: () => void runOnDevice(key) },
-    h.program && { label: "Run active file here", icon: <Play size={13} />, disabled: !idle, onSelect: () => void runProjectFile(undefined, key) },
-    h.program && { label: "Stop", icon: <Square size={13} />, disabled: !d.running, onSelect: () => void stop(key) },
-    h.files && { label: `Upload "${st.mfp.title}" here`, icon: <Upload size={13} />, disabled: !idle, onSelect: () => void uploadProject(st.mfp.id, "changed", [key]) },
+    h.program && { label: t("devices.runHere", { project: st.mfp.title }), icon: <Play size={13} />, disabled: !idle, onSelect: () => void runOnDevice(key) },
+    h.program && { label: t("devices.runActiveFileHere"), icon: <Play size={13} />, disabled: !idle, onSelect: () => void runProjectFile(undefined, key) },
+    h.program && { label: t("common.stop"), icon: <Square size={13} />, disabled: !d.running, onSelect: () => void stop(key) },
+    h.files && { label: t("devices.uploadHere", { project: st.mfp.title }), icon: <Upload size={13} />, disabled: !idle, onSelect: () => void uploadProject(st.mfp.id, "changed", [key]) },
     "separator",
-    h.program && { label: "Role in this project…", icon: <Tag size={13} />, onSelect: () => void bindDeviceToRoleFlow(key) },
-    { label: "Rename…", icon: <Pencil size={13} />, disabled: !h.naming || d.busy, hint: h.naming ? undefined : "update firmware", onSelect: () => void renameDeviceFlow(key) },
-    { label: "Make active", icon: <Plug size={13} />, disabled: st.activeDeviceKey === key, onSelect: () => st.setActiveDevice(key) },
-    { label: "Open in Inspector", icon: <Search size={13} />, onSelect: () => { st.setInspectorPin(key); st.openSidebarTab("inspector"); } },
-    { label: "Details", icon: <Info size={13} />, onSelect: () => void showDeviceInfo(key) },
-    h.firmware && { label: d.latestFw ? `Update firmware to ${d.latestFw}…` : "Firmware updater…", icon: <Cpu size={13} />, onSelect: () => st.openFirmwarePage({ boardName: h.identity.model.name, boardVersion: h.identity.model.version }) },
+    h.program && !!chipId && { label: t("devices.fileInProject"), icon: <Tag size={13} />, onSelect: () => hubFileMenu(at, chipId!) },
+    { label: t("common.renameEllipsis"), icon: <Pencil size={13} />, disabled: !h.naming || d.busy, hint: h.naming ? undefined : t("devices.updateFirmwareHint"), onSelect: () => void renameDeviceFlow(key) },
+    { label: t("devices.makeActive"), icon: <Plug size={13} />, disabled: st.activeDeviceKey === key, onSelect: () => st.setActiveDevice(key) },
+    { label: t("devices.openInInspector"), icon: <Search size={13} />, onSelect: () => { st.setInspectorPin(key); st.openSidebarTab("inspector"); } },
+    { label: t("devices.details"), icon: <Info size={13} />, onSelect: () => void showDeviceInfo(key) },
+    h.firmware && { label: d.latestFw ? t("devices.updateFirmwareTo", { version: d.latestFw }) : t("devices.firmwareUpdater"), icon: <Cpu size={13} />, onSelect: () => st.openFirmwarePage({ boardName: h.identity.model.name, boardVersion: h.identity.model.version }) },
     "separator",
-    { label: "Disconnect", icon: <Power size={13} />, danger: true, disabled: d.busy, onSelect: () => void disconnect(key) },
+    { label: t("devices.disconnect"), icon: <Power size={13} />, danger: true, disabled: d.busy, onSelect: () => void disconnect(key) },
   ]);
 }
 
 /** "Run on <device>" items for menus (one per connected runnable device). */
-export function runOnItems(run: (key: string) => void, label = (name: string) => `Run on ${name}`): MenuItem[] {
+export function runOnItems(run: (key: string) => void, label: (name: string) => string = (name) => t("devices.runOn", { device: name })): MenuItem[] {
   const st = useApp.getState();
   return runnableKeys().map((k) => ({
     label: label(deviceLabel(st, k)),

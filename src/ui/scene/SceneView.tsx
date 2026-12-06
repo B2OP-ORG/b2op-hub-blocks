@@ -48,6 +48,7 @@ import { sceneOps } from "./sceneOps";
 import { SceneProperties } from "./SceneProperties";
 import { WidgetProperties } from "./WidgetProperties";
 import { SceneAssetContext } from "./sceneAssets";
+import { t as tr } from "../../i18n";
 
 const SCENE_TOOLS: PanelTool[] = ["outline", "properties", "palette"];
 
@@ -101,7 +102,7 @@ export function SceneView({ file }: { file: ProjectFile }) {
       setSelected(restored?.widgets.some((w) => w.uid === s.selected) ? s.selected : null);
       // Image PNGs follow their widget's size (a no-op when they already match).
       for (const w of restored?.widgets ?? []) {
-        if (w.kind === "image") fitSceneImage(file.name, w.uid).catch((e: Error) => useApp.getState().appendConsole("err", `[image resize failed: ${e.message}]\n`));
+        if (w.kind === "image") fitSceneImage(file.name, w.uid).catch((e: Error) => useApp.getState().appendConsole("err", `[${tr("sceneEditor.log.resizeFailed", { error: e.message })}]\n`));
       }
     },
   });
@@ -127,7 +128,7 @@ export function SceneView({ file }: { file: ProjectFile }) {
 
   if (!parsed.doc) {
     return (
-      <FileLoadError fileName={file.name} error={parsed.error ?? ""} resetLabel="Replace with an empty scene"
+      <FileLoadError fileName={file.name} error={parsed.error ?? ""} resetLabel={tr("sceneEditor.replaceEmpty")}
         onReset={() => { const d = emptyScene(); useApp.getState().updateFile(file.id, withSceneHeader(d, sceneToPython(d, module))); }} />
     );
   }
@@ -140,7 +141,7 @@ export function SceneView({ file }: { file: ProjectFile }) {
     update: (uid: string, patch: Partial<SceneWidget>, coalesce = false) => {
       ops0.update(uid, patch, coalesce);
       if ((patch.w !== undefined || patch.h !== undefined) && doc.widgets.find((x) => x.uid === uid)?.kind === "image") {
-        fitSceneImage(file.name, uid).catch((e: Error) => useApp.getState().appendConsole("err", `[image resize failed: ${e.message}]\n`));
+        fitSceneImage(file.name, uid).catch((e: Error) => useApp.getState().appendConsole("err", `[${tr("sceneEditor.log.resizeFailed", { error: e.message })}]\n`));
       }
     },
   };
@@ -278,7 +279,7 @@ export function SceneView({ file }: { file: ProjectFile }) {
   };
   const chipProps = (k: SceneKind) => paletteDrag.chipProps(k, ops.addDefault);
   const paletteGroup = (id: string, title: string, kinds: SceneKind[]) => (
-    <PaletteGroup key={id} title={title} kinds={kinds} label={(k) => PALETTE_LABEL[k] ?? KIND_LABEL[k]} hint={(k) => `${KIND_HINT[k]} — drag onto the screen or click to add`}
+    <PaletteGroup key={id} title={title} kinds={kinds} label={(k) => PALETTE_LABEL[k] ?? KIND_LABEL[k]} hint={(k) => tr("sceneEditor.paletteHint", { hint: KIND_HINT[k] })}
       chipProps={chipProps} icon={(k) => { const I = KIND_ICON[k]; return <I size={14} />; }}
       folded={paletteFolds.isFolded(id)} onToggle={() => paletteFolds.toggle(id)} />
   );
@@ -297,8 +298,8 @@ export function SceneView({ file }: { file: ProjectFile }) {
           <PaletteHint>{preview.log}</PaletteHint>
         ) : (
           <>
-            <PaletteGroup title="Draw" kinds={DRAW_TOOLS.map((d) => d.tool)} label={(t) => drawTool(t).label}
-              hint={(t) => `${drawTool(t).hint} — click to pick, again (or Esc) to stop`}
+            <PaletteGroup title={tr("sceneEditor.draw")} kinds={DRAW_TOOLS.map((d) => d.tool)} label={(t) => drawTool(t).label}
+              hint={(t) => tr("sceneEditor.drawHint", { hint: drawTool(t).hint })}
               icon={(t) => { const I = drawTool(t).icon; return <I size={14} />; }} active={(t) => tool === t}
               chipProps={(t) => ({ onClick: () => pickTool(t) })}
               folded={paletteFolds.isFolded("draw")} onToggle={() => paletteFolds.toggle("draw")} />
@@ -315,14 +316,14 @@ export function SceneView({ file }: { file: ProjectFile }) {
       <Toolbar maxCompact={3}>{(c) => <>
         {tp.has("left") && <PanelToggle open={tp.isOpen("left")} onToggle={() => tp.toggle("left")} title={tp.toggleTitle("left")} icon={<PanelLeft size={15} />} />}
         {c < 3 && <Monitor size={15} color={p.accent} />}
-        {c < 1 && <code style={{ fontSize: 11, color: p.dimText }}>import {module}</code>}
+        {c < 1 && <code style={{ fontSize: 11, color: p.dimText }}>{`import ${module}`}</code>}
         <ModeToggle
           iconOnly={c >= 2}
           value={preview ? "preview" : "edit"}
           onChange={(m) => (m === "edit" ? setPreview(null) : startPreview())}
           options={[
-            { value: "edit", label: "Edit", title: "Edit the scene", icon: <Pencil size={13} /> },
-            { value: "preview", label: "Preview", title: "Try the hub buttons: ↑ ↓ = up / down, Enter = center, ← = left", icon: <Eye size={13} /> },
+            { value: "edit", label: tr("sceneEditor.edit"), title: tr("sceneEditor.editTitle"), icon: <Pencil size={13} /> },
+            { value: "preview", label: tr("examples.preview"), title: tr("sceneEditor.previewTitle"), icon: <Eye size={13} /> },
           ]}
         />
         <UndoRedoButtons history={history} />
@@ -330,13 +331,13 @@ export function SceneView({ file }: { file: ProjectFile }) {
           percent={scale * 100}
           canZoomOut={zoom > MIN_ZOOM} canZoomIn={zoom < MAX_ZOOM}
           onZoomOut={() => cv.zoomTo(zoom / ZOOM_STEP)} onZoomIn={() => cv.zoomTo(zoom * ZOOM_STEP)} onReset={() => cv.zoomTo(1)}
-          onFit={fitAll} fitTitle="Fit the screen into view" hidePercent={c >= 3}
+          onFit={fitAll} fitTitle={tr("sceneEditor.fit")} hidePercent={c >= 3}
         />
         {tp.has("right") && <PanelToggle open={tp.isOpen("right")} onToggle={() => tp.toggle("right")} title={tp.toggleTitle("right")} icon={<PanelRight size={15} />} />}
       </>}</Toolbar>
 
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <ToolColumns tp={tp} side="left" nodes={tools} emptyHint="Properties can be edited in edit mode." />
+        <ToolColumns tp={tp} side="left" nodes={tools} emptyHint={tr("sceneEditor.editModeOnly")} />
 
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
           <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex" }}>
@@ -365,7 +366,7 @@ export function SceneView({ file }: { file: ProjectFile }) {
         })()}
         {Math.max(bin.heat, newHeat) > 0 && <ToolboxBin rect={paletteRef.current?.getBoundingClientRect()} heat={Math.max(bin.heat, newHeat)} putBack={newHeat > 0} />}
 
-        <ToolColumns tp={tp} side="right" nodes={tools} emptyHint="Properties can be edited in edit mode." />
+        <ToolColumns tp={tp} side="right" nodes={tools} emptyHint={tr("sceneEditor.editModeOnly")} />
       </div>
     </div>
   );

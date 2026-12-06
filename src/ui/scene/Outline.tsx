@@ -6,6 +6,7 @@ import { canDrop, type TreeDrop } from "../../scene/reorder";
 import { usePalette } from "../theme";
 import { IconButton } from "../components/IconButton";
 import { ListRow } from "../components/ListRow";
+import { t } from "../../i18n";
 
 /** Id of the scene's own row in `collapsed`. */
 export const OUTLINE_ROOT = "__scene__";
@@ -86,7 +87,7 @@ export function Outline({ doc, selected, collapsed, onToggle, onSelect, onMove, 
   const twisty = (id: string, hasKids: boolean) => (
     <span
       onClick={hasKids ? (e) => { e.stopPropagation(); onToggle(id); } : undefined}
-      title={hasKids ? (collapsed.has(id) ? "Expand" : "Collapse") : undefined}
+      title={hasKids ? (collapsed.has(id) ? t("sceneEditor.expand") : t("sceneEditor.collapse")) : undefined}
       style={{ width: 14, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", color: p.dimText }}
     >
       {hasKids && (collapsed.has(id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />)}
@@ -106,13 +107,13 @@ export function Outline({ doc, selected, collapsed, onToggle, onSelect, onMove, 
           {twisty(w.uid, hasKids)}
           <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {w.name}
-            {off && <span style={{ color: p.danger, fontSize: 11 }} title="Outside its parent / the screen: it won't be visible"> off screen</span>}
-            <span style={{ color: p.dimText, fontSize: 11 }}> {KIND_LABEL[w.kind]}{w.tab !== undefined && doc.widgets.find((o) => o.uid === w.parent)?.kind === "tabview" ? ` · tab ${w.tab + 1}` : ""}</span>
+            {off && <span style={{ color: p.danger, fontSize: 11 }} title={t("sceneEditor.offScreenTitle")}> {t("sceneEditor.offScreen")}</span>}
+            <span style={{ color: p.dimText, fontSize: 11 }}> {KIND_LABEL[w.kind]}{w.tab !== undefined && doc.widgets.find((o) => o.uid === w.parent)?.kind === "tabview" ? t("sceneEditor.tabSuffix", { n: w.tab + 1 }) : ""}</span>
           </span>
           {isSel && (
             <>
-              <IconButton variant="toolbar" title="Move back (drawn earlier, earlier in focus order)" onClick={() => onMove(w.uid, -1)}><ArrowUp size={12} /></IconButton>
-              <IconButton variant="toolbar" title="Move forward (drawn later, later in focus order)" onClick={() => onMove(w.uid, 1)}><ArrowDown size={12} /></IconButton>
+              <IconButton variant="toolbar" title={t("sceneEditor.moveBack")} onClick={() => onMove(w.uid, -1)}><ArrowUp size={12} /></IconButton>
+              <IconButton variant="toolbar" title={t("sceneEditor.moveForward")} onClick={() => onMove(w.uid, 1)}><ArrowDown size={12} /></IconButton>
             </>
           )}
         </ListRow>,
@@ -130,9 +131,9 @@ export function Outline({ doc, selected, collapsed, onToggle, onSelect, onMove, 
         {...dnd(null, () => ({ at: "into", parent: undefined }))}
         style={{ alignItems: "center", fontWeight: 600, ...marker(undefined) }}>
         {twisty(OUTLINE_ROOT, doc.widgets.length > 0)}
-        Scene
+        {t("sceneEditor.scene")}
       </ListRow>
-      {rootOpen && (rows.length ? rows : <div style={{ padding: "4px 8px 4px 30px", color: p.dimText }}>No widgets yet.</div>)}
+      {rootOpen && (rows.length ? rows : <div style={{ padding: "4px 8px 4px 30px", color: p.dimText }}>{t("sceneEditor.noWidgets")}</div>)}
     </div>
   );
 }

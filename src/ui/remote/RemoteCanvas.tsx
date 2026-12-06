@@ -1,6 +1,7 @@
 import { GRID } from "../../remote/layout";
 import { usePalette } from "../theme";
 import type { Bounds } from "./bounds";
+import { Trans } from "react-i18next";
 
 /**
  * Scrollable, zoomable remote canvas; `children` are the widget cards.
@@ -46,8 +47,7 @@ export function RemoteCanvas({ canvasRef, canvasProps, showing, bounds, zoom, pa
         <div style={{ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", transform: `scale(${zoom}) translate(${-bounds.left}px, ${-bounds.top}px)` }}>
           {empty && (
             <div style={{ position: "absolute", left: 24, top: 24, color: p.dimText, maxWidth: 360, lineHeight: 1.5 }}>
-              Drag controls and indicators here from the toolbox (or click one).
-              Programs read controls as <code>remote.&lt;name&gt;</code> and send indicator values with <code>remote.send()</code>.
+              <Trans i18nKey="remote.emptyCanvas" />
             </div>
           )}
           {children}

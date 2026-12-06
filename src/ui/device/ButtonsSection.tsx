@@ -1,6 +1,7 @@
 import type { LiveState } from "../../state/store";
 import type { BoardProfile } from "../../device/boards";
 import { PanelSection } from "./PanelSection";
+import { t } from "../../i18n";
 
 const DPAD = ["up", "left", "center", "right", "down"];
 
@@ -10,7 +11,7 @@ export function ButtonsSection({ live, profile }: { live: LiveState; profile: Bo
   const btn = (label: string) => <Btn label={label} pressed={!!live.buttons[label]} />;
   const dpad = names.length === DPAD.length && DPAD.every((b) => names.includes(b));
   return (
-    <PanelSection title="Buttons" titleGap={8}>
+    <PanelSection title={t("device.buttons")} titleGap={8}>
       <div style={{ display: "flex", justifyContent: "center" }}>
         {dpad ? (
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4, width: 120 }}>

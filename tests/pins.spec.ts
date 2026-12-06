@@ -33,7 +33,7 @@ describe("pin picker field", () => {
     const f = new FieldPin(false, "33");
     expect(f.getValue()).toBe("33");
     expect(f.onBoard()).toBe(false);
-    expect(f.getOptions().at(-1)).toEqual(["GPIO 33 (not on this board)", "33"]);
+    expect(f.getOptions().at(-1)).toEqual(["GPIO 33 (not on this device)", "33"]);
     expect(new FieldPin(true, "2").onBoard()).toBe(false); // not an ADC pin
   });
 });

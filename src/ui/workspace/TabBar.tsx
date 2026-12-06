@@ -20,6 +20,7 @@ import { EditorTab, TabLabel } from "./EditorTab";
 import { FileIcon } from "../sidebar/FileIcon";
 import { RunToolbar } from "./RunToolbar";
 import { useSidebarPanelOpen } from "../sidebar/panelOpen";
+import { t as tr } from "../../i18n";
 
 const TAB_DND_TYPE = "application/x-b2op-editor-tab";
 type TabGroup = "file" | "extra";
@@ -83,7 +84,7 @@ export function TabBar() {
   const openFileIds = useApp((s) => s.openFileIds);
   const activeFileId = useApp((s) => s.activeFileId);
   // Unsynced dots compare with the devices Run / Upload would use.
-  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.roleBindings; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
+  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.mfp.hubs; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
   useApp((s) => s.uploads[s.mfp.id]);
   const openFile = useApp((s) => s.openFile);
   const closeFile = useApp((s) => s.closeFile);
@@ -101,7 +102,7 @@ export function TabBar() {
     const f = useApp.getState().mfp.files.find((x) => x.id === r.id);
     if (!f || baseName(f.name) === value) return;
     const err = useApp.getState().renameFile(r.id, relJoin(relDirname(f.name), value));
-    if (err) await showAlert("Can't rename", err);
+    if (err) await showAlert(tr("explorer.renameFailed"), err);
   });
 
   const tabMenu = (e: React.MouseEvent, id: string) => {
@@ -118,17 +119,17 @@ export function TabBar() {
     };
     openContextMenu(e, [
       fileModeMenuItem(f),
-      pyKind && { label: pyOpen ? "Hide Python preview" : "Show Python preview", icon: <FileCode size={13} />, onSelect: togglePython },
+      pyKind && { label: pyOpen ? tr("workspace.hidePython") : tr("workspace.showPython"), icon: <FileCode size={13} />, onSelect: togglePython },
       "separator",
-      !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: "Run this file", icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(id) },
-      { label: "Upload this file", icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(id) },
+      !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: tr("explorer.runFile"), icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(id) },
+      { label: tr("explorer.uploadFile"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(id) },
       "separator",
-      { label: "Rename", icon: <Pencil size={13} />, onSelect: () => rename.start({ id, value: baseName(f.name) }) },
-      { label: "Download", icon: <Download size={13} />, onSelect: () => downloadProjectFile(id) },
+      { label: tr("common.rename"), icon: <Pencil size={13} />, onSelect: () => rename.start({ id, value: baseName(f.name) }) },
+      { label: tr("common.download"), icon: <Download size={13} />, onSelect: () => downloadProjectFile(id) },
       "separator",
-      { label: "Close", icon: <X size={13} />, onSelect: () => closeFile(id) },
-      { label: "Close others", disabled: openFileIds.length <= 1, onSelect: () => useApp.getState().closeOtherFiles(id) },
-      { label: "Close all", onSelect: () => useApp.getState().closeAllFiles() },
+      { label: tr("workspace.close"), icon: <X size={13} />, onSelect: () => closeFile(id) },
+      { label: tr("workspace.closeOthers"), disabled: openFileIds.length <= 1, onSelect: () => useApp.getState().closeOtherFiles(id) },
+      { label: tr("workspace.closeAll"), onSelect: () => useApp.getState().closeAllFiles() },
     ]);
   };
 
@@ -157,7 +158,7 @@ export function TabBar() {
           <EditorTab
             key={fileId}
             active={fileId === activeFileId && !activeExtraTab}
-            title={`${file.name}${unsynced ? " · changed since last upload" : ""}`}
+            title={unsynced ? tr("workspace.changedTitle", { name: file.name }) : file.name}
             dirty={unsynced}
             onClick={() => { if (!isRenaming) openFile(fileId); }}
             onClose={() => closeFile(fileId)}
@@ -177,15 +178,15 @@ export function TabBar() {
           <EditorTab
             key={t.id}
             active={t.id === activeExtraTab}
-            title={t.kind === "example" ? `Example preview (read-only): ${t.ref}` : `Docs: ${t.title}`}
+            title={t.kind === "example" ? tr("workspace.exampleTabTitle", { ref: t.ref }) : tr("workspace.docsTabTitle", { title: t.title })}
             italic
             onClick={() => useApp.getState().openExtraTab(t)}
             onClose={close}
             drag={reorder.handlers("extra", t.id)}
             dropSide={reorder.dropSide("extra", t.id)}
             onContextMenu={(e) => openContextMenu(e, [
-              { label: "Close", icon: <X size={13} />, onSelect: close },
-              { label: "Close others", disabled: extraTabs.length <= 1, onSelect: () => useApp.getState().closeOtherExtraTabs(t.id) },
+              { label: tr("workspace.close"), icon: <X size={13} />, onSelect: close },
+              { label: tr("workspace.closeOthers"), disabled: extraTabs.length <= 1, onSelect: () => useApp.getState().closeOtherExtraTabs(t.id) },
             ])}
           >
             <span style={{ display: "inline-flex", color: p.dimText, flexShrink: 0 }}>{t.kind === "doc" ? <BookOpen size={12} /> : <Eye size={12} />}</span>

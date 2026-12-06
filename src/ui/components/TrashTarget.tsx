@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { usePalette } from "../theme";
+import { t } from "../../i18n";
 
 /** Bin in the canvas corner: drop a widget here to delete it (or to cancel a palette drag). */
 export function TrashTarget({ trashRef, over, active }: {
@@ -11,7 +12,7 @@ export function TrashTarget({ trashRef, over, active }: {
 }) {
   const p = usePalette();
   return (
-    <div ref={trashRef} title="Drag a widget here to delete it"
+    <div ref={trashRef} title={t("components.trash.title")}
       style={{
         position: "absolute", right: 14, bottom: 14, width: 52, height: 52, borderRadius: 12, pointerEvents: "none",
         display: "flex", alignItems: "center", justifyContent: "center",
@@ -40,7 +41,7 @@ export function ToolboxBin({ rect, heat, putBack }: { rect: DOMRect | undefined;
       color: p.danger, opacity: Math.max(0.2, heat), transition: "background .1s",
     }}>
       <Trash2 size={over ? 52 : 40} style={{ transition: "width .12s, height .12s" }} />
-      <span style={{ fontSize: 12, fontWeight: 600 }}>{putBack ? (over ? "Release to put it back" : "Drop here to put it back") : over ? "Release to delete" : "Drop here to delete"}</span>
+      <span style={{ fontSize: 12, fontWeight: 600 }}>{putBack ? (over ? t("components.trash.releasePutBack") : t("components.trash.dropPutBack")) : over ? t("components.trash.releaseDelete") : t("components.trash.dropDelete")}</span>
     </div>
   );
 }

@@ -1,0 +1,23 @@
+// Image viewer and crop.
+export const image = {
+  cropFailed: "Can't crop",
+  restoreFailed: "Can't restore",
+  fit: "Fit the image into view",
+  cropSize: "{{w}} × {{h}} of {{sw}} × {{sh}}",
+  all: "All",
+  allTitle: "Select the whole original",
+  apply: "Apply",
+  applyTitle: "Crop to the rectangle (the original is kept)",
+  cancelTitle: "Leave crop mode without changes",
+  crop: "Crop",
+  cropTitle: "Crop the image (the full original stays stored)",
+  restore: "Restore original",
+  restoreTitle: "Undo the crop: back to the whole original",
+  downloadTitle: "Download this image",
+  originalMissing: "The original image isn't stored in this browser.",
+  dataMissing: "The image's data isn't stored in this browser.",
+  noCanvas: "Canvas is not available.",
+  encodeFailed: "Couldn't encode the PNG.",
+  missingBody: "This image's data isn't stored in this browser (it was removed, or the project came from another browser without it). Import the image again, or load it from the hub.",
+  readOnly: "read-only",
+} as const;

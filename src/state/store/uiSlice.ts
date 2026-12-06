@@ -31,9 +31,9 @@ export interface UiSlice {
   /** Projects being moved / copied into a workspace (project id → what and where). */
   projectOps: Record<string, { kind: "move" | "copy"; rootId: string }>;
   setProjectOp: (id: string, op: { kind: "move" | "copy"; rootId: string } | null) => void;
-  /** Roles editor of the active project. */
-  showRoles: boolean;
-  setShowRoles: (v: boolean) => void;
+  /** Hubs & device dialog. */
+  showHubs: boolean;
+  setShowHubs: (v: boolean) => void;
   /** Device whose Inspector is pinned (null: follows the active device). */
   inspectorPin: string | null;
   setInspectorPin: (key: string | null) => void;
@@ -81,8 +81,8 @@ export const createUiSlice: StateCreator<AppState, [], [], UiSlice> = (set, get)
       else delete projectOps[id];
       return { projectOps };
     }),
-    showRoles: false,
-    setShowRoles: (showRoles) => set({ showRoles }),
+    showHubs: false,
+    setShowHubs: (showHubs) => set({ showHubs }),
     inspectorPin: null,
     setInspectorPin: (inspectorPin) => set({ inspectorPin }),
 

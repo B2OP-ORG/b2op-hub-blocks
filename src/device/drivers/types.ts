@@ -7,7 +7,7 @@
 
 import type { Transport, TransportKind } from "../transport/types";
 import type {
-  DirEntry, EchoFrame, ProgramEndInfo, ProgramStartInfo, RemoteDef, RemoteEvent, RemoteSetEntry,
+  DirEntry, EchoFrame, ProgramEndInfo, ProgramStartInfo, RemoteDef, RemoteEvent, RemoteSetEntry, NetEvent,
 } from "../protocol";
 import type { ExecResult, UploadResult, UploadRunOptions } from "../deviceClient";
 import type { BoardProfile, LiveSectionId } from "../boards";
@@ -51,6 +51,8 @@ export interface DeviceListeners {
   onProgramEnd?(info: ProgramEndInfo): void;
   /** Remote-control program messages / program-set controls. */
   onRemote?(ev: RemoteEvent): void;
+  /** hub.net messages the program sent / received (B2OP protocol 1.6+). */
+  onNet?(ev: NetEvent): void;
   /** Debug echo of another link's traffic. */
   onEcho?(frame: EchoFrame): void;
   /** The link dropped (not called for disconnect() initiated here). */

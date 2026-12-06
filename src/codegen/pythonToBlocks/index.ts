@@ -21,7 +21,7 @@ import type { BlockSpec, Translation } from "./types";
  */
 
 export { hasRawBlock, normalizePython } from "./helpers";
-export type { BlockSpec, ButtonHat, SceneHat, Translation } from "./types";
+export type { BlockSpec, ButtonHat, NetHat, SceneHat, Translation } from "./types";
 
 export function pythonToBlocks(source: string): Translation {
   // The version tag older editors wrote is metadata, not a comment to keep.
@@ -105,6 +105,7 @@ function assemble(t: ModuleTranslation, main = t.main): Translation {
     forever: t.foreverHat ? { chain: foreverChain } : undefined,
     buttonHats: t.buttonHats,
     sceneHats: t.sceneHats,
+    netHats: t.netHats,
     procedures: t.procedures,
     variables: [...t.ctx.vars].map((name) => {
       const type = t.ctx.varTypes.get(name);
@@ -118,6 +119,7 @@ function* allSpecs(t: Translation): Generator<BlockSpec> {
   yield* walkSpecs(t.forever?.chain);
   for (const h of t.buttonHats) yield* walkSpecs(h.chain);
   for (const h of t.sceneHats) yield* walkSpecs(h.chain);
+  for (const h of t.netHats) yield* walkSpecs(h.chain);
   for (const p of t.procedures) yield* walkSpecs(p);
 }
 
@@ -145,6 +147,10 @@ export function translationToWorkspace(t: Translation): Record<string, unknown> 
   }
   for (const h of t.sceneHats) {
     hat("scene_on_event", 420, y, h.chain, { fields: { WIDGET: h.widget }, ...(h.data ? { data: h.data } : {}) });
+    y += 80 + blockCount(h.chain) * 40;
+  }
+  for (const h of t.netHats) {
+    hat("net_on_message", 420, y, h.chain, { fields: { NAME: h.msg }, ...(h.data ? { data: h.data } : {}) });
     y += 80 + blockCount(h.chain) * 40;
   }
   y = 40;

@@ -14,6 +14,7 @@ import { DevicesTab } from "./DevicesTab";
 import { InspectorTab } from "./InspectorTab";
 import { ExamplesTab } from "./ExamplesTab";
 import { SidebarHeader } from "./SidebarHeader";
+import { t as tr } from "../../i18n";
 
 // Docs parse the bundled stubs (large), so load them on first open.
 const DocsTab = lazy(() => import("./DocsTab").then((m) => ({ default: m.DocsTab })));
@@ -71,15 +72,15 @@ export function Sidebar() {
   const activityMenu = (e: React.MouseEvent, t?: SidebarTabId) => {
     const vi = t ? visible.indexOf(t) : -1;
     openContextMenu(e, [
-      t && { label: `Hide "${TAB_INFO[t].label}"`, disabled: visible.length <= 1, onSelect: () => update({ sidebar: { ...settings, hiddenTabs: [...settings.hiddenTabs, t] } }) },
-      t && { label: "Move up", disabled: vi <= 0, onSelect: () => moveTab(t, -1) },
-      t && { label: "Move down", disabled: vi === -1 || vi >= visible.length - 1, onSelect: () => moveTab(t, 1) },
+      t && { label: tr("sidebar.hideTab", { tab: tr(TAB_INFO[t].label) }), disabled: visible.length <= 1, onSelect: () => update({ sidebar: { ...settings, hiddenTabs: [...settings.hiddenTabs, t] } }) },
+      t && { label: tr("sidebar.moveUp"), disabled: vi <= 0, onSelect: () => moveTab(t, -1) },
+      t && { label: tr("sidebar.moveDown"), disabled: vi === -1 || vi >= visible.length - 1, onSelect: () => moveTab(t, 1) },
       "separator",
-      ...settings.hiddenTabs.map((h) => ({ label: `Show "${TAB_INFO[h].label}"`, onSelect: () => update({ sidebar: { ...settings, hiddenTabs: settings.hiddenTabs.filter((x) => x !== h) } }) })),
+      ...settings.hiddenTabs.map((h) => ({ label: tr("sidebar.showTab", { tab: tr(TAB_INFO[h].label) }), onSelect: () => update({ sidebar: { ...settings, hiddenTabs: settings.hiddenTabs.filter((x) => x !== h) } }) })),
       "separator",
-      { label: `Move sidebar to the ${side === "left" ? "right" : "left"}`, onSelect: () => update({ sidebar: { ...settings, side: side === "left" ? "right" : "left" } }) },
-      { label: "Reset width", onSelect: () => setWidth(DEFAULT_SIDEBAR_WIDTH) },
-      { label: collapsed ? "Expand sidebar" : "Collapse sidebar", onSelect: () => setCollapsed(!collapsed) },
+      { label: side === "left" ? tr("sidebar.moveRight") : tr("sidebar.moveLeft"), onSelect: () => update({ sidebar: { ...settings, side: side === "left" ? "right" : "left" } }) },
+      { label: tr("settings.sidebar.resetWidth"), onSelect: () => setWidth(DEFAULT_SIDEBAR_WIDTH) },
+      { label: collapsed ? tr("sidebar.expand") : tr("sidebar.collapse"), onSelect: () => setCollapsed(!collapsed) },
     ]);
   };
 
@@ -100,7 +101,7 @@ export function Sidebar() {
   );
 
   const handle = (
-    <ResizeHandle side={side} title="Drag to resize · double-click to reset" onDoubleClick={() => setWidth(DEFAULT_SIDEBAR_WIDTH)} handlers={resize} />
+    <ResizeHandle side={side} title={tr("components.resizeTitle")} onDoubleClick={() => setWidth(DEFAULT_SIDEBAR_WIDTH)} handlers={resize} />
   );
 
   const panel = open && (

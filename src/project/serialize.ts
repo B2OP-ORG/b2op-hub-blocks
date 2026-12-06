@@ -2,11 +2,11 @@
 // on disk and the copy on the hub's SD card:
 //
 //   main.py, lib/x.py, img.png …     the project files, as they are
-//   b2op-project.json                manifest: title, id, roles, modes, folders, settings
+//   b2op-project.json                manifest: title, id, hub bindings, modes, folders, settings
 //   .b2op-originals/<sha256>         full images that image files were cropped from (optional)
 
 import { strFromU8, strToU8 } from "fflate";
-import type { FileMode, ImageSource, MultiFileProject, ProjectFile, ProjectSettings, ProjectTarget } from "./format";
+import type { FileMode, ImageSource, MultiFileProject, ProjectFile, ProjectSettings, HubBinding, UnassignedEntry } from "./format";
 import { DEFAULT_SETTINGS, binaryTypeOf, newMultiFileProject, normalizeProject } from "./format";
 import { normalizeRelPath } from "./paths";
 import { newId } from "../utils/id";
@@ -19,23 +19,33 @@ export const ORIGINALS_DIR = ".b2op-originals";
 export const isOriginalsPath = (p: string) => p === ORIGINALS_DIR || p.startsWith(ORIGINALS_DIR + "/");
 
 export const MANIFEST_FORMAT = "b2op-project";
-export const MANIFEST_VERSION = 2;
+export const MANIFEST_VERSION = 3;
 
-/** b2op-project.json. Version 1 (format "b2op-project-zip", zip exports) had no id / targets. */
+/**
+ * b2op-project.json. Version 1 (format "b2op-project-zip", zip exports) had no
+ * id / targets; version 2 had roles (`targets`), version 3 hub bindings (`hubs`).
+ * The hub firmware reads `hubs` to find the file it runs (by its chip id).
+ */
 export interface Manifest {
   format: typeof MANIFEST_FORMAT | "b2op-project-zip";
   version: number;
-  /** Stable project id (upload records and role bindings are keyed by it). v2+. */
+  /** Stable project id (upload records are keyed by it; hubs scope their messages by it). v2+. */
   id?: string;
   title: string;
   settings: ProjectSettings;
   /** path → explicit editor mode (only when set). */
   modes: Record<string, FileMode>;
   folders: string[];
-  /** Roles of a multi-device project. v2+. */
-  targets?: ProjectTarget[];
+  /** Roles of a multi-device project (v2 only; migrated to `hubs` on load). */
+  targets?: unknown[];
+  /** Which hub (chip id) runs which file. v3+. */
+  hubs?: HubBinding[];
+  /** Files of old roles still waiting for a hub. v3+. */
+  unassigned?: UnassignedEntry[];
   /** path → the original an image file was made from (bytes in ORIGINALS_DIR/<hash>). */
   sources?: Record<string, ImageSource>;
+  /** Editor version that saved the project (MultiFileProject.version). */
+  editorVersion?: string;
 }
 
 // Copy into this realm's Uint8Array: fflate tells files from folders via `instanceof`.
@@ -60,8 +70,10 @@ export function manifestOf(p: MultiFileProject, opts: SerializeOptions = {}, sou
     settings: p.settings,
     modes,
     folders: p.folders,
-    ...(p.targets.length ? { targets: p.targets } : {}),
+    ...(p.hubs.length ? { hubs: p.hubs } : {}),
+    ...(p.unassigned?.length ? { unassigned: p.unassigned } : {}),
     ...(Object.keys(sources).length ? { sources } : {}),
+    ...(p.version ? { editorVersion: p.version } : {}),
   };
 }
 
@@ -135,7 +147,7 @@ function decodeText(bytes: Uint8Array): string | null {
 
 /**
  * Build a project from files (paths relative to the project root; "dir/"
- * keys or `dirs` are folders). The manifest's id and roles are kept; file ids
+ * keys or `dirs` are folders). The manifest's id and hub bindings are kept; file ids
  * are new unless `reuseIds` maps a path to an id (e.g. reloading a project).
  */
 export async function entriesToProject(
@@ -187,15 +199,20 @@ export async function entriesToProject(
 
   const base = newMultiFileProject(typeof manifest?.title === "string" && manifest.title.trim() ? manifest.title : fallbackTitle);
   const first = out.find((f) => f.name === "main.py") ?? out[0];
+  const { version: _fresh, ...baseRest } = base;
   const project = normalizeProject({
-    ...base,
+    ...baseRest,
+    // No editorVersion: written before projects were versioned.
+    ...(typeof manifest?.editorVersion === "string" && manifest.editorVersion ? { version: manifest.editorVersion } : {}),
     ...(typeof manifest?.id === "string" && manifest.id ? { id: manifest.id } : {}),
     settings: { ...DEFAULT_SETTINGS, ...(manifest?.settings ?? {}) },
     files: out,
     folders: [...folders].sort(),
     openFileIds: first ? [first.id] : [],
     activeFileId: first?.id ?? "",
-    targets: manifest?.targets ?? [],
+    hubs: manifest?.hubs ?? [],
+    unassigned: manifest?.unassigned ?? [],
+    ...(manifest?.targets ? { targets: manifest.targets } : {}),
   })!;
   return { project, skipped, assets, manifest };
 }

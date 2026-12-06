@@ -11,21 +11,25 @@ import { setSaveErrorHandler } from "./project/backends/repo";
 import { TransferOverlay } from "./ui/workspace/TransferOverlay";
 import { useApp } from "./state/store";
 import { downloadProjectZip } from "./ui/actions";
-import { loadWorkspace, referencedAssetHashes } from "./project/storage";
+import { loadProject, loadWorkspace, metaOf, referencedAssetHashes, saveProject, type LoadedWorkspace } from "./project/storage";
+import { newMultiFileProject } from "./project/format";
+import { projectCompat } from "./version/versions";
+import { installProjectVersionGate } from "./ui/version/projectGate";
 import { gcAssets } from "./project/assets";
 import { useApplyPaletteVars, usePalette } from "./ui/theme";
 import { startRemoteSync } from "./remote/sync";
 import { startRemoteSession } from "./remote/session";
 import { startAutoReload } from "./run/autoReload";
+import { startHubNameSync } from "./run/hubNames";
 import { setReplaceRootConfirm, setSyncAlertHandler } from "./run/deviceSync";
 import { confirmReplaceRoot } from "./ui/actions/device";
 import { setRunPlanUi } from "./run/runPlan";
-import { RolesDialog } from "./ui/run/RolesDialog";
+import { HubsDialog } from "./ui/run/HubsDialog";
 import "./ui/remote/actions"; // registers the block toolbox "Create remote name…" handler
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
 import { checkForNewVersion } from "./ui/version/versionActions";
-import { ReadOnlyBanner } from "./ui/version/ReadOnlyBanner";
+import { t } from "./i18n";
 
 const FirmwareUpdatePage = lazy(() => import("./ui/firmware/FirmwareUpdatePage").then((m) => ({ default: m.FirmwareUpdatePage })));
 
@@ -35,24 +39,45 @@ startRemoteSync();
 startRemoteSession();
 startSceneSync();
 startAutoReload();
+startHubNameSync();
 void checkForNewVersion();
 setSyncAlertHandler(showAlert);
 setReplaceRootConfirm(confirmReplaceRoot);
-setRunPlanUi(async ({ title, body, choices, remember }) => {
-  const key = await showList(title, choices.map((c) => ({ value: c.key, label: c.label })), body);
-  return key ? { key, remember } : null;
-}, showAlert);
+setRunPlanUi(({ title, body, choices }) => showList(title, choices.map((c) => ({ value: c.key, label: c.label })), body), showAlert);
 // Sweep image blobs no stored project uses any more (deleted files / projects).
 setTimeout(() => {
   const keep = referencedAssetHashes(useApp.getState().projects.map((m) => useApp.getState().getProject(m.id)).filter((p) => !!p));
   gcAssets(keep).catch(() => { /* IndexedDB unavailable */ });
 }, 5000);
 
+installProjectVersionGate();
+
+/**
+ * The last open project is from another editor version: start on the most
+ * recently changed project of this version (or a new one) and ask about it
+ * once the app is up.
+ */
+function compatibleStart(loaded: LoadedWorkspace): LoadedWorkspace {
+  if (projectCompat(loaded.active.version) === "same") return loaded;
+  const asked = loaded.active.id;
+  setTimeout(() => void useApp.getState().switchProject(asked), 0);
+  const byRecent = [...loaded.projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const m of byRecent) {
+    if (m.id === asked) continue;
+    const p = loadProject(m.id);
+    if (p && projectCompat(p.version) === "same") return { projects: loaded.projects, active: p };
+  }
+  const fresh = newMultiFileProject(t("projects.newDefaultName"));
+  saveProject(fresh);
+  return { projects: [...loaded.projects, metaOf(fresh)], active: fresh };
+}
+
 // Restore projects before the first render so nothing flashes the default project.
 // (A guest session starts with an empty in-memory project instead.)
 (() => {
   if (useApp.getState().guest) return;
-  const loaded = loadWorkspace();
+  const stored = loadWorkspace();
+  const loaded = stored && compatibleStart(stored);
   if (loaded) {
     const mfp = loaded.active;
     const ids = new Set(mfp.files.map((f) => f.id));
@@ -69,14 +94,14 @@ setTimeout(() => {
 // Folders on disk opened before (listed when the browser still allows access).
 void useApp.getState().restoreRoots();
 setSaveErrorHandler((title, err) => {
-  useApp.getState().appendConsole("err", `[save failed: ${title}: ${err.message}]\n`);
-  void showAlert(`Couldn't save "${title}"`, `${err.message} Your changes are still in the editor; reconnect the folder in the Projects tab, or download the project as .zip.`);
+  useApp.getState().appendConsole("err", `[${t("app.log.saveFailed", { title, error: err.message })}]\n`);
+  void showAlert(t("app.saveFailedTitle", { title }), t("app.saveFailedBody", { error: err.message }));
 });
 
 export default function App() {
   const showSettings = useApp((s) => s.showSettings);
   const setShowSettings = useApp((s) => s.setShowSettings);
-  const showRoles = useApp((s) => s.showRoles);
+  const showHubs = useApp((s) => s.showHubs);
   const firmwarePage = useApp((s) => s.firmwarePage);
   const openFirmwarePage = useApp((s) => s.openFirmwarePage);
   /** Device whose firmware-update prompt is shown. */
@@ -118,11 +143,11 @@ export default function App() {
       checking = true;
       try {
         const r = await useApp.getState().checkDiskChanges();
-        if (r === "reloaded") useApp.getState().appendConsole("info", "[project reloaded: its files changed on disk]\n");
+        if (r === "reloaded") useApp.getState().appendConsole("info", `[${t("app.log.reloadedFromDisk")}]\n`);
         if (r === "conflict") {
-          const c = await showChoice("Files changed on disk", "The open project's folder was changed outside the editor, and the editor has changes that aren't saved yet.", [
-            { value: "keep", label: "Keep the editor's version" },
-            { value: "reload", label: "Reload from disk", kind: "primary" },
+          const c = await showChoice(t("app.diskChangedTitle"), t("app.diskChangedBody"), [
+            { value: "keep", label: t("app.keepEditor") },
+            { value: "reload", label: t("app.reloadFromDisk"), kind: "primary" },
           ], "keep");
           if (c === "reload") await useApp.getState().reloadFromDisk();
           else useApp.getState().overwriteDisk();
@@ -168,7 +193,6 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden", background: p.appBg, color: p.text, colorScheme: p.dark ? "dark" : "light" }}>
-        <ReadOnlyBanner />
         <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}>
           <SidebarSlot />
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", order: 1 }}>
@@ -181,7 +205,7 @@ export default function App() {
           </div>
         </div>
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
-        {showRoles && <RolesDialog onClose={() => useApp.getState().setShowRoles(false)} />}
+        {showHubs && <HubsDialog onClose={() => useApp.getState().setShowHubs(false)} />}
         {fwDevice?.latestFw && (
           <FirmwareUpdatePrompt
             boardName={fwDevice.handle.identity.model.name}

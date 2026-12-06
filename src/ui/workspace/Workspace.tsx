@@ -14,6 +14,7 @@ import { PY_SEPARATOR } from "./pythonPanel";
 import { useToolboxBoard } from "../editor/useToolboxBoard";
 import { BoardChip } from "../editor/BoardChip";
 import type { ToolboxBoard } from "../../blocks/boardFeatures";
+import { t } from "../../i18n";
 
 // Heavy editors (Blockly, Monaco + LSP) are split into their own chunks.
 const BlocklyView = lazy(() => import("../editor/BlocklyView").then((m) => ({ default: m.BlocklyView })));
@@ -81,7 +82,7 @@ export function Workspace() {
   const bottomRow = conSize + DRAWER_HANDLE;
 
   const consoleDrawer = (
-    <Drawer side="bottom" label="Console" storageKey="drawer.console" defaultSize={200} dark={p.dark} onSizeChange={setConSize} headerActions={<ConsoleHeaderActions />}>
+    <Drawer side="bottom" label={t("workspace.console")} storageKey="drawer.console" defaultSize={200} dark={p.dark} onSizeChange={setConSize} headerActions={<ConsoleHeaderActions />}>
       <ReplPanel />
     </Drawer>
   );

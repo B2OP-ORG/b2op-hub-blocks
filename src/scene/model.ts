@@ -7,6 +7,7 @@
 // and call `<module>.show()`; every widget is a module global (`label0`, …).
 
 import { newId } from "../utils/id";
+import { t } from "../i18n";
 
 export const SCENE_FORMAT = "b2op-scene";
 export const SCENE_VERSION = 1;
@@ -142,31 +143,31 @@ export interface SceneDoc {
 }
 
 export const KIND_LABEL: Record<SceneKind, string> = {
-  label: "Label",
-  panel: "Panel",
-  line: "Line",
-  bar: "Bar",
-  arc: "Arc",
-  led: "LED",
-  spinner: "Spinner",
-  image: "Image",
-  qrcode: "QR code",
-  chart: "Chart",
-  scale: "Scale",
-  table: "Table",
-  textarea: "Text box",
-  button: "Button",
-  list: "Menu list",
-  roller: "Roller",
-  dropdown: "Dropdown",
-  slider: "Slider",
-  checkbox: "Checkbox",
-  switch: "Switch",
-  scrollbox: "Scroll box",
-  tabview: "Tabs",
-  rect: "Rectangle",
-  ellipse: "Circle / oval",
-  arcline: "Arc stroke",
+  label: t("scene.kinds.label"),
+  panel: t("scene.kinds.panel"),
+  line: t("scene.kinds.line"),
+  bar: t("scene.kinds.bar"),
+  arc: t("scene.kinds.arc"),
+  led: t("scene.kinds.led"),
+  spinner: t("scene.kinds.spinner"),
+  image: t("scene.kinds.image"),
+  qrcode: t("scene.kinds.qrcode"),
+  chart: t("scene.kinds.chart"),
+  scale: t("scene.kinds.scale"),
+  table: t("scene.kinds.table"),
+  textarea: t("scene.kinds.textarea"),
+  button: t("scene.kinds.button"),
+  list: t("scene.kinds.list"),
+  roller: t("scene.kinds.roller"),
+  dropdown: t("scene.kinds.dropdown"),
+  slider: t("scene.kinds.slider"),
+  checkbox: t("scene.kinds.checkbox"),
+  switch: t("scene.kinds.switch"),
+  scrollbox: t("scene.kinds.scrollbox"),
+  tabview: t("scene.kinds.tabview"),
+  rect: t("scene.kinds.rect"),
+  ellipse: t("scene.kinds.ellipse"),
+  arcline: t("scene.kinds.arcline"),
 };
 
 export const DISPLAY_KINDS: SceneKind[] = [
@@ -250,14 +251,14 @@ export function parseScene(json: string): SceneDoc {
   try {
     raw = JSON.parse(json);
   } catch (e) {
-    throw new Error(`Not valid JSON: ${(e as Error).message}`);
+    throw new Error(t("scene.errors.badJson", { error: (e as Error).message }));
   }
   const r = raw as Partial<SceneDoc> | null;
   if (!r || typeof r !== "object" || r.format !== SCENE_FORMAT || !Array.isArray(r.widgets)) {
-    throw new Error("Not a scene.");
+    throw new Error(t("scene.errors.notScene"));
   }
   if (typeof r.version === "number" && r.version > SCENE_VERSION) {
-    throw new Error(`Made by a newer version of the editor (scene v${r.version}).`);
+    throw new Error(t("scene.errors.newer", { version: r.version }));
   }
   const widgets = r.widgets
     .filter((w): w is SceneWidget =>
@@ -292,7 +293,7 @@ export function newUid(): string {
 /** Kind-specific defaults (size + options). */
 export function defaultsFor(kind: SceneKind): Partial<SceneWidget> {
   switch (kind) {
-    case "label": return { w: 80, h: 16, text: "Text", color: "#ffffff" };
+    case "label": return { w: 80, h: 16, text: t("scene.defaults.text"), color: "#ffffff" };
     case "panel": return { w: 60, h: 40, bg: "#2196f3", radius: 4, border: 0 };
     case "line": return { w: 60, h: 20, points: [[0, 0], [60, 20]], width: 2, color: "#ffffff" };
     case "bar": return { w: 100, h: 10, min: 0, max: 100, value: 50 };
@@ -304,16 +305,16 @@ export function defaultsFor(kind: SceneKind): Partial<SceneWidget> {
     case "chart": return { w: 120, h: 60, min: 0, max: 100, values: [10, 40, 30, 70, 50], chartType: "line", pointCount: 5 };
     case "scale": return { w: 120, h: 24, min: 0, max: 100, ticks: 11, majorEvery: 5 };
     case "table": return { w: 140, h: 60, cells: [["A", "1"], ["B", "2"]] };
-    case "textarea": return { w: 140, h: 48, text: "Line 1\nLine 2" };
+    case "textarea": return { w: 140, h: 48, text: t("scene.defaults.textarea") };
     case "button": return { w: 60, h: 24, text: "OK" };
-    case "list": return { w: 120, h: 80, items: ["Start", "Settings", "About"], icons: ["PLAY", "SETTINGS", ""] };
-    case "roller": return { w: 80, h: 60, items: ["One", "Two", "Three"], value: 0 };
-    case "dropdown": return { w: 100, h: 24, items: ["Low", "Medium", "High"], value: 0 };
+    case "list": return { w: 120, h: 80, items: [t("scene.defaults.listStart"), t("scene.defaults.listSettings"), t("scene.defaults.listAbout")], icons: ["PLAY", "SETTINGS", ""] };
+    case "roller": return { w: 80, h: 60, items: [t("scene.defaults.one"), t("scene.defaults.two"), t("scene.defaults.three")], value: 0 };
+    case "dropdown": return { w: 100, h: 24, items: [t("scene.defaults.low"), t("scene.defaults.medium"), t("scene.defaults.high")], value: 0 };
     case "slider": return { w: 100, h: 8, min: 0, max: 100, value: 50 };
-    case "checkbox": return { w: 80, h: 20, text: "Enable", checked: false };
+    case "checkbox": return { w: 80, h: 20, text: t("scene.defaults.checkbox"), checked: false };
     case "switch": return { w: 40, h: 20, checked: false };
     case "scrollbox": return { w: 120, h: 80, border: 1 };
-    case "tabview": return { w: 160, h: 128, items: ["Tab 1", "Tab 2"], value: 0, barSize: 20 };
+    case "tabview": return { w: 160, h: 128, items: [t("scene.defaults.tabN", { n: 1 }), t("scene.defaults.tabN", { n: 2 })], value: 0, barSize: 20 };
     case "rect": return { w: 40, h: 24, bg: "#2196f3", border: 0, radius: 0 };
     case "ellipse": return { w: 32, h: 32, bg: "#2196f3", border: 0 };
     case "arcline": return { w: 48, h: 48, startAngle: 180, endAngle: 0, width: 3, color: "#ffffff" };
@@ -364,25 +365,25 @@ export function isIdentifier(name: string): boolean {
 
 /** Problem with a widget name inside `doc` (ignoring widget `uid`), or null. */
 export function nameProblem(name: string, doc: SceneDoc, uid?: string, kind?: SceneKind): string | null {
-  if (!name) return "Name is empty.";
-  if (!isIdentifier(name) || name.startsWith("_")) return "Use letters, digits and _ (not starting with a digit or _, not a Python keyword).";
-  if (MODULE_NAMES.has(name)) return `"${name}" is used by the scene module itself.`;
+  if (!name) return t("scene.errors.nameEmpty");
+  if (!isIdentifier(name) || name.startsWith("_")) return t("scene.errors.nameWidgetChars");
+  if (MODULE_NAMES.has(name)) return t("scene.errors.nameModuleUses", { name });
   const taken = new Set<string>(MODULE_NAMES);
   for (const w of doc.widgets) {
     if (w.uid === uid) continue;
     taken.add(w.name);
     for (const h of helperGlobals(w)) taken.add(h);
   }
-  if (taken.has(name)) return "Another widget already uses this name.";
-  if (kind && helperGlobals({ kind, name }).some((h) => taken.has(h))) return "Clashes with a helper of another widget.";
+  if (taken.has(name)) return t("scene.errors.nameTaken");
+  if (kind && helperGlobals({ kind, name }).some((h) => taken.has(h))) return t("scene.errors.nameHelperClash");
   return null;
 }
 
 /** Module name problem for a scene file name (without .py), or null. */
 export function moduleNameProblem(name: string): string | null {
-  if (!name) return "Name is empty.";
-  if (!isIdentifier(name)) return "Use letters, digits and _ (not starting with a digit, not a Python keyword).";
-  if (["hub", "lpf2", "lvgl", "remote", "time", "sys", "math", "main"].includes(name)) return `"${name}" would hide a built-in module.`;
+  if (!name) return t("scene.errors.nameEmpty");
+  if (!isIdentifier(name)) return t("scene.errors.nameModuleChars");
+  if (["hub", "lpf2", "lvgl", "remote", "time", "sys", "math", "main"].includes(name)) return t("scene.errors.nameHidesBuiltin", { name });
   return null;
 }
 

@@ -5,13 +5,16 @@
 //   "palette|canvas|outline-properties"  palette left; outline over properties right
 //   "outline|properties|canvas|palette"  three separate columns
 
+import type { MessageKey } from "../i18n";
+
 export type PanelTool = "outline" | "properties" | "palette";
 export type LayoutItem = PanelTool | "canvas";
 /** Columns left → right; each column lists its items top → bottom. */
 export type PanelLayout = LayoutItem[][];
 
 export const PANEL_TOOLS: PanelTool[] = ["outline", "properties", "palette"];
-export const PANEL_TOOL_LABEL: Record<PanelTool, string> = { outline: "Outline", properties: "Properties", palette: "Palette" };
+/** Message key of each tool's name. */
+export const PANEL_TOOL_LABEL: Record<PanelTool, MessageKey> = { outline: "editors.panelTools.outline", properties: "editors.panelTools.properties", palette: "editors.panelTools.palette" };
 export const DEFAULT_PANEL_LAYOUT = "palette|canvas|outline-properties";
 
 const ITEMS: LayoutItem[] = ["canvas", ...PANEL_TOOLS];

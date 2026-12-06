@@ -4,6 +4,8 @@ import { useApp } from "../../state/store";
 import { FIRMWARE_CATALOG, type FirmwareEntry, firmwareFor, firmwareRevisions } from "../../device/firmwareCatalog";
 import { Select } from "../components/Select";
 import { BoardPicker } from "./BoardPicker";
+import { Trans } from "react-i18next";
+import { t } from "../../i18n";
 
 declare module "react" {
   namespace JSX {
@@ -93,22 +95,22 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
 
   return (
     <div style={page}>
-      <button type="button" style={backBtn} onClick={onBack}>← Back</button>
+      <button type="button" style={backBtn} onClick={onBack}>← {t("docs.back")}</button>
       <div style={card}>
-        <h3 style={{ marginTop: 0, marginBottom: 16 }}>Firmware update</h3>
+        <h3 style={{ marginTop: 0, marginBottom: 16 }}>{t("firmware.title")}</h3>
         {unknownDevice && (
           <p style={{ ...hintStyle, opacity: 0.8, marginTop: 0 }}>
-            No firmware is hosted for {boardName} {boardVersion}. Pick your board below.
+            {t("firmware.unknownBoard", { board: `${boardName} ${boardVersion}`.trim() })}
           </p>
         )}
         {entry && (
           <div style={{ marginBottom: 10 }}>
-            <div style={labelStyle}>Board</div>
+            <div style={labelStyle}>{t("hubsDialog.board")}</div>
             <BoardPicker value={entry.board} onChange={(b) => b !== entry.board && setSelected(firmwareRevisions(b)[0])} />
             {revisions.length > 1 && (
               <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
-                <div style={{ ...labelStyle, marginBottom: 0 }}>Revision</div>
-                <Select value={entry.revision} aria-label="Revision" onChange={(r) => setSelected(firmwareFor(entry.board, r))}>
+                <div style={{ ...labelStyle, marginBottom: 0 }}>{t("firmware.revision")}</div>
+                <Select value={entry.revision} aria-label={t("firmware.revision")} onChange={(r) => setSelected(firmwareFor(entry.board, r))}>
                   {revisions.map((e) => <option key={e.revision} value={e.revision}>{e.revision}</option>)}
                 </Select>
               </label>
@@ -117,20 +119,19 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
         )}
         {entry && (
           <p style={{ ...hintStyle, marginTop: 0 }}>
-            {entry.description ? <>{entry.description} </> : null}Installs firmware <code>{entry.latestFwVersion}</code>.
+            {entry.description ? <>{entry.description} </> : null}<Trans i18nKey="firmware.installs" values={{ version: entry.latestFwVersion }} />
           </p>
         )}
         {entry && manifestUrl ? (
           <>
             <ol style={{ paddingLeft: 20, margin: "0 0 4px 0" }}>
               {entry.prepare && <li style={stepStyle}>{entry.prepare}</li>}
-              <li style={stepStyle}>Connect the board to your computer via USB.</li>
+              <li style={stepStyle}>{t("firmware.step1")}</li>
               <li style={stepStyle}>
-                Click <strong>Connect</strong> and select the serial port in the browser dialog.
+                <Trans i18nKey="firmware.step2" />
                 <br />
                 <span style={{ fontSize: 13, opacity: 0.75 }}>
-                  <strong>Linux:</strong> <code>ttyACM0</code> (or <code>ttyACM1</code>…) &nbsp;·&nbsp;
-                  <strong>Windows:</strong> <code>COM3</code> (or whichever appears)
+                  <Trans i18nKey="firmware.portLinux" /> &nbsp;·&nbsp; <Trans i18nKey="firmware.portWindows" />
                 </span>
               </li>
             </ol>
@@ -138,7 +139,7 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
             <esp-web-install-button key={manifestUrl} manifest={manifestUrl} />
           </>
         ) : (
-          <p style={{ opacity: 0.5 }}>No firmware available.</p>
+          <p style={{ opacity: 0.5 }}>{t("firmware.none")}</p>
         )}
       </div>
     </div>

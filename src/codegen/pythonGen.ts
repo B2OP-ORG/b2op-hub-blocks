@@ -2,18 +2,21 @@ import * as Blockly from "blockly/core";
 import type { Block, Workspace } from "blockly";
 import { pythonGenerator } from "blockly/python";
 import { registerAllBlocks } from "../blocks";
-import { DEVICE_VAR_NAMES, needsTime } from "../blocks/setup";
+import { DEVICE_VAR_NAMES, needsLpf2, needsTime } from "../blocks/setup";
 import { finishLoopBody, stripNoScreenUpdate } from "../blocks/generators/loops";
-import { resetRemoteGen } from "../blocks/generators/remote";
+import { pyString, resetRemoteGen } from "../blocks/generators/remote";
 import { resetLvglGen } from "../blocks/generators/lvgl";
 import { eventParams, needsScene } from "../blocks/generators/scene";
 import { splitWidgetRef } from "../blocks/defs/scene";
 import { NEOPIXEL_INIT_TYPES } from "../blocks/defs/neopixel";
+import { NET_HANDLER_PARAMS, NET_HAT } from "../blocks/defs/net";
 import { findSceneWidget, sceneList } from "../scene/registry";
 
 registerAllBlocks();
 // Device handles are module-level names: keep user variables from shadowing them.
 pythonGenerator.addReservedWords(DEVICE_VAR_NAMES.join(","));
+// Message handler parameters (the "message value" / "sender hub" reporters).
+pythonGenerator.addReservedWords(NET_HANDLER_PARAMS.join(","));
 // Block comments are emitted as-is (Python → Blocks keeps source comments on blocks).
 pythonGenerator.COMMENT_WRAP = 10000;
 
@@ -121,6 +124,16 @@ export function workspaceToPython(workspace: Workspace): string {
       const n = (buttonCounts[btn] = (buttonCounts[btn] ?? 0) + 1);
       const name = handlerName(top, () => `_on_btn_${btn}${n === 1 ? "" : `_${n}`}`);
       buttonDefs.push(`@hub.buttons.on("${btn}")\ndef ${name}():\n${indentBody(globalLine(child, functionInfo(top).locals) + body)}`);
+    } else if (top.type === NET_HAT) {
+      const msg = String(top.getFieldValue("NAME") ?? "");
+      if (!msg) continue;
+      needsLpf2(gen);
+      const child: Block | null = top.getInputTargetBlock("DO");
+      const code = child ? gen.blockToCode(child) : "";
+      const body = Array.isArray(code) ? code[0] : code;
+      const name = handlerName(top, () => `_on_msg_${msg.replace(/\W+/g, "_").replace(/^_+|_+$/g, "") || "message"}`);
+      const params = NET_HANDLER_PARAMS.join(", ");
+      buttonDefs.push(`@hub.net.on(${pyString(msg)})\ndef ${name}(${params}):\n${indentBody(globalLine(child, [...functionInfo(top).locals, ...NET_HANDLER_PARAMS]) + body)}`);
     } else if (top.type === SCENE_HAT) {
       const [module, widget] = splitWidgetRef(top.getFieldValue("WIDGET") ?? "");
       // Deleted / not yet created widget: no handler at all.

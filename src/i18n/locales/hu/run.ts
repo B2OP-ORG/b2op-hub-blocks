@@ -26,4 +26,8 @@ export const run = {
   notRunning: "Nem fut program",
   uploadTitle: "Módosított fájlok feltöltése · jobb kattintás: továbbiak",
   uploadToTitle: "Módosított fájlok feltöltése · {{device}} · jobb kattintás: továbbiak",
+  liveMode: "Élő",
+  runLiveTitle: "Élő mód: a program itt, a böngészőben fut, a hub azt teszi, amit mond (semmi sem kerül feltöltésre)",
+  liveOnTitle: "Az élő mód be van kapcsolva: a Futtatás itt, a böngészőben futtatja a programot (Pyodide), a hub pedig azt teszi, amit a program mond. Kattints, hogy a programok újra a hubon fussanak.",
+  liveOffTitle: "Az élő mód ki van kapcsolva: a Futtatás feltölti a programot és a hubon futtatja. Kattints, hogy inkább itt, a böngészőben fusson (élő mód).",
 } satisfies Section<"run">;

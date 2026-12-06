@@ -247,6 +247,15 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
       mkdir: (path) => client.mkdir(path),
     },
     live,
+    liveRun: client.supportsLive
+      ? {
+          begin: (name) => client.liveSessionBegin(name),
+          end: (ok, message) => client.liveSessionEnd(ok, message),
+          cmd: (payload) => client.cmdRaw(payload),
+          exec: (code) => client.execOrThrow(code),
+          eval: (expr) => client.eval(expr),
+        }
+      : undefined,
     remote: client.supportsRemote
       ? {
           define: (defs) => client.remoteDefine(defs),

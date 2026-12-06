@@ -59,6 +59,8 @@ export const runs = {
     uploadedUnchanged_one: "feltöltés OK: {{count}} fájl, {{unchanged}} változatlan",
     uploadedUnchanged_other: "feltöltés OK: {{count}} fájl, {{unchanged}} változatlan",
     run: "futtatás → {{path}}",
+    runLive: "élő futtatás (a böngészőben) → {{path}}",
+    loadingPython: "Python betöltése…",
     uploadFile: "feltöltés → {{path}} ({{bytes}}B)",
     loadFile: "betöltés ← {{path}} ({{bytes}}B)",
     connected: "csatlakoztatva: {{device}}",

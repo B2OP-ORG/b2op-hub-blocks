@@ -25,4 +25,8 @@ export const run = {
   notRunning: "No program running",
   uploadTitle: "Upload changed files · right-click for more",
   uploadToTitle: "Upload changed files to {{device}} · right-click for more",
+  liveMode: "Live",
+  runLiveTitle: "Live mode: run the program here in the browser; the hub does what it says (nothing is uploaded)",
+  liveOnTitle: "Live mode is on: Run runs the program here in the browser (Pyodide) and the hub does what it says. Click to run programs on the hub again.",
+  liveOffTitle: "Live mode is off: Run uploads the program and runs it on the hub. Click to run it here in the browser instead (live mode).",
 } as const;

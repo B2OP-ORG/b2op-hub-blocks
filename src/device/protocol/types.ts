@@ -120,4 +120,9 @@ export interface IHubProtocol {
   setLiveSink(sink: LiveSink | null): void;
   /** LIVE WATCH / UNWATCH this link's state stream (1.7+). */
   liveWatch(on: boolean, timeoutMs?: number): Promise<void>;
+  /** EXEC with FLAGS EVAL (1.7+): OK carries repr(result). */
+  execEval(expr: string, timeoutMs?: number): Promise<FrameReply>;
+  /** LIVE SESSION_BEGIN / SESSION_END (1.7+). */
+  liveSessionBegin(name: string, timeoutMs?: number): Promise<void>;
+  liveSessionEnd(ok?: boolean, message?: string, timeoutMs?: number): Promise<void>;
 }

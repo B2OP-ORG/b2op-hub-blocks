@@ -1,6 +1,6 @@
 import { type FlagName, type ProtoFeatures, protoFeatures } from "../protocolFeatures";
 import type { Transport, Unsubscribe } from "../transport/types";
-import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
+import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_EVAL, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
 import { dec, enc, makeFrame } from "./framing";
 import { FrameParser } from "./frameParser";
 import { encodeHelloReq, encodeTwoPaths, parseLsPayload } from "./payloads";
@@ -401,6 +401,33 @@ export class HubProtocolV1 implements IHubProtocol {
 
   async exec(code: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<FrameReply> {
     return this.sendRequest(KIND.EXEC, 0, enc.encode(code), { timeoutMs });
+  }
+
+  /** EXEC with FLAGS EVAL (≥ 1.7): evaluate one expression; OK carries repr(result). */
+  async execEval(expr: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<FrameReply> {
+    if (!this.hasFlag("EXEC_EVAL")) throw new UnsupportedFeatureError("EXEC", this._protocolVersion);
+    return this.sendRequest(KIND.EXEC, FLAGS_EVAL, enc.encode(expr), { timeoutMs });
+  }
+
+  /** LIVE SESSION_BEGIN (≥ 1.7): the hub acts as if program `name` runs; the host runs it. */
+  async liveSessionBegin(name: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+    const n = enc.encode(name);
+    const p = new Uint8Array(1 + n.length);
+    p[0] = LIVE_OP.SESSION_BEGIN;
+    p.set(n, 1);
+    const reply = await this.sendRequest(KIND.LIVE, 0, p, { timeoutMs });
+    if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "LIVE failed");
+  }
+
+  /** LIVE SESSION_END: `ok` false = the host's program failed (`message` shown on the hub). */
+  async liveSessionEnd(ok = true, message = "", timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+    const m = enc.encode(message).subarray(0, 200);
+    const p = new Uint8Array(2 + m.length);
+    p[0] = LIVE_OP.SESSION_END;
+    p[1] = ok ? 1 : 0;
+    p.set(m, 2);
+    const reply = await this.sendRequest(KIND.LIVE, 0, p, { timeoutMs });
+    if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "LIVE failed");
   }
 
   async cmd(payload: Uint8Array, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<FrameReply> {

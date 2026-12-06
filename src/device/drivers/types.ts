@@ -120,6 +120,24 @@ export interface LiveFacet {
   subscribe(emit: (patch: LivePatch) => void): () => void;
 }
 
+/**
+ * Live mode: the editor runs the program (Pyodide) and drives the hub. The hub
+ * treats a session like a running program (PROG_START / PROG_END, its stop
+ * button ends it).
+ */
+export interface LiveRunFacet {
+  /** Start a session named `name` (the file's path on the hub). */
+  begin(name: string): Promise<void>;
+  /** End it; `ok` false = the program failed (`message` shown on the hub). */
+  end(ok?: boolean, message?: string): Promise<void>;
+  /** Binary hardware command: [CmdId][args…] → reply payload. */
+  cmd(payload: Uint8Array): Promise<Uint8Array>;
+  /** Python statements in the session's context on the hub. */
+  exec(code: string): Promise<void>;
+  /** One Python expression on the hub → its repr. */
+  eval(expr: string): Promise<string>;
+}
+
 /** Remote-control values (the B2OP `remote` module). Events arrive via DeviceListeners.onRemote. */
 export interface RemoteFacet {
   define(defs: RemoteDef[]): Promise<void>;
@@ -159,6 +177,8 @@ export interface DeviceHandle {
   readonly program?: ProgramFacet;
   readonly files?: FilesFacet;
   readonly live?: LiveFacet;
+  /** Present when the device can run live-mode sessions (B2OP protocol ≥ 1.7). */
+  readonly liveRun?: LiveRunFacet;
   readonly remote?: RemoteFacet;
   readonly naming?: NamingFacet;
   readonly firmware?: FirmwareFacet;

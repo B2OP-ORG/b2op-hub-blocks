@@ -7,7 +7,5 @@ export const inspector = {
   unpin: "Rögzítés feloldása: az aktív eszköz követése",
   pin: "Rögzítés: ez az eszköz látszik akkor is, ha egy másik lesz aktív",
   live: "Élő",
-  liveModeTitle: "A Pyodide élő mód be- és kikapcsolása ennél a projektnél",
-  liveMode: "Élő mód",
   files: "Fájlok",
 } satisfies Section<"inspector">;

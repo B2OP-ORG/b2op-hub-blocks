@@ -16,6 +16,7 @@ import { holdsFirmwareFiles, isFirmwareFile } from "../device/firmwareFs";
 import { CancelledError } from "../device/protocol";
 import { boundConnected, boundEntry, defaultDevice, resolveRunPlan, runnableKeys, type PlanItem } from "./runPlan";
 import { stop } from "./connections";
+import { LiveUnsupportedError, killLiveRun, startLiveRun } from "./live/liveRun";
 import { t, t as tr } from "../i18n";
 
 /** Shows an error/notice to the user; registered by the UI (see App.tsx). */
@@ -463,11 +464,29 @@ async function runEntry(deviceKey: string, projectId: string, entry: string): Pr
   }
   const target: RunTarget = { kind: "entry", projectId, entry };
   lastRun.set(deviceKey, target);
+  if (p.settings.liveMode) return runEntryLive(deviceKey, p, entry, target);
   try {
     await syncProject(projectId, deviceKey, { mode: "changed" });
     await startProgram(deviceKey, devicePathOn(deviceKey, p.title, entry), target);
     return true;
   } catch (e) {
+    await report("run", e, deviceKey);
+    return false;
+  }
+}
+
+/** Live mode: run the file here in the browser; the hub runs a live session (nothing is uploaded). */
+async function runEntryLive(deviceKey: string, p: MultiFileProject, entry: string, target: RunTarget): Promise<boolean> {
+  try {
+    if (beforeRun) await beforeRun(deviceKey, target);
+    const files = p.files.filter((f) => !f.asset).map((f) => ({ path: deviceRelPath(f.name), text: f.content }));
+    await startLiveRun({ deviceKey, name: devicePathOn(deviceKey, p.title, entry), files, entry: deviceRelPath(entry) });
+    return true;
+  } catch (e) {
+    if (e instanceof LiveUnsupportedError) {
+      await showAlert(e.title, e.message);
+      return false;
+    }
     await report("run", e, deviceKey);
     return false;
   }
@@ -574,6 +593,7 @@ export async function reloadProgram(deviceKey: string): Promise<boolean> {
     if (d.running) {
       try {
         await d.handle.program.stop();
+        killLiveRun(deviceKey);
         useApp.getState().setRunning(deviceKey, false);
         useApp.getState().appendConsole("info", `[${tr("runs.log.reload")}]\n`, deviceKey);
       } catch (e) {

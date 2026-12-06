@@ -30,6 +30,9 @@ export function frameData(seq: number, payload: Uint8Array): Uint8Array {
 export function frameStdout(text: string): Uint8Array {
   return makeFrame(KIND.STDOUT, 0xFF, 0, enc.encode(text));
 }
+export function frameProgStart(path: string): Uint8Array {
+  return makeFrame(KIND.PROG_START, 0xFF, 0, enc.encode(path));
+}
 export function frameProgEnd(ok: boolean, msg = ""): Uint8Array {
   const msgBytes = enc.encode(msg);
   const p = new Uint8Array(1 + msgBytes.length);

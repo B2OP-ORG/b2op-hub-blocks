@@ -2,11 +2,11 @@
 
 import type { DataListener, Transport, TransportInfo, Unsubscribe } from "../transport/types";
 import {
-  KIND, FLAGS_NO_ACK, FLAGS_ECHO, FLAGS_ECHO_RX, ERR_BUSY, REMOTE_OP, RemoteType, makeFrame, remoteDefault,
+  KIND, FLAGS_NO_ACK, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_EVAL, ERR_BUSY, REMOTE_OP, RemoteType, makeFrame, remoteDefault,
   FrameParser, decodeTwoPaths, enc, dec, encodeRemoteDef, encodeRemoteSet, type RemoteValue,
   LIVE_OP, encodeLiveState, type LiveFrame,
 } from "../protocol";
-import { frameAck, frameData, frameErr, frameHello, frameOk, frameProgEnd, frameProgress, frameStdout, helloBoardPayload, MOCK_BOARD_NAMES, MOCK_PROTO_VER, type MockBoard, type MockIdentity } from "./mockFrames";
+import { frameAck, frameData, frameErr, frameHello, frameOk, frameProgEnd, frameProgStart, frameProgress, frameStdout, helloBoardPayload, MOCK_BOARD_NAMES, MOCK_PROTO_VER, type MockBoard, type MockIdentity } from "./mockFrames";
 import { CmdId } from "../cmdHelpers";
 
 const MOCK_MTU = 185;
@@ -65,6 +65,18 @@ export class MockTransport implements Transport {
   public hostTimeMs: number | null = null;
   /** LIVE WATCH state (≥ 1.7). */
   public liveWatching = false;
+  /** Name of the running live session (≥ 1.7), or null. */
+  public liveSession: string | null = null;
+  /** How the last live session ended (SESSION_END [ok][message], or a STOP). */
+  public liveSessionEnd: { ok: boolean; message: string } | null = null;
+  /** Every CMD payload received ([CmdId][args…]). */
+  public cmdLog: Uint8Array[] = [];
+  /** Every plain EXEC source received. */
+  public execLog: string[] = [];
+  /** Every EXEC EVAL expression received. */
+  public evalLog: string[] = [];
+  /** Answers EXEC EVAL with a repr (throw → ERR with the message). Default "None". */
+  public evalHandler: (expr: string) => string = () => "None";
   /** What a WATCH snapshot reports (tests may change it). */
   public liveSnapshot: LiveFrame = {
     buttons: { mask: 0, edges: 0 },
@@ -205,9 +217,32 @@ export class MockTransport implements Transport {
       case LIVE_OP.UNWATCH:
         this.liveWatching = false;
         return null;
+      case LIVE_OP.SESSION_BEGIN: {
+        if (this.liveSession !== null) return "busy";
+        const name = dec.decode(p.subarray(1));
+        if (!name) return "LIVE: bad name";
+        this.liveSession = name;
+        this.liveSessionEnd = null;
+        queueMicrotask(() => queueMicrotask(() => this.emit(frameProgStart(name))));
+        return null;
+      }
+      case LIVE_OP.SESSION_END: {
+        if (this.liveSession === null) return "LIVE: no session";
+        const ok = p.length < 2 || p[1] !== 0;
+        this.endLiveSession(ok, dec.decode(p.subarray(2)));
+        return null;
+      }
       default:
         return "LIVE: bad op";
     }
+  }
+
+  /** End the live session like the firmware: PROG_END [ok][name] after the reply. */
+  private endLiveSession(ok: boolean, message: string): void {
+    const name = this.liveSession ?? "";
+    this.liveSession = null;
+    this.liveSessionEnd = { ok, message };
+    queueMicrotask(() => queueMicrotask(() => this.emit(frameProgEnd(ok, name))));
   }
 
   /** Test hook: send an unsolicited NET frame (a hub.net message the program sent / received). */
@@ -317,6 +352,7 @@ export class MockTransport implements Transport {
   /** KIND_CMD: hub diagnostics with fixed values, HUB_SET_NAME, port commands accepted as no-ops. */
   private handleCmd(seq: number, p: Uint8Array): Uint8Array {
     if (p.length === 0) return frameErr(seq, "CMD: empty");
+    this.cmdLog.push(p.slice());
     switch (p[0]) {
       case CmdId.HUB_GET_BATTERY: return frameData(seq, Uint8Array.of(0x1F, 0x40, 80)); // 8000 mV, 80 %
       case CmdId.HUB_GET_BUTTONS: return frameData(seq, Uint8Array.of(0));
@@ -362,6 +398,20 @@ export class MockTransport implements Transport {
       }
       case KIND.STOP: {
         if (!noAck) this.reply(frameOk(seq));
+        if (this.liveSession !== null) this.endLiveSession(true, "");
+        break;
+      }
+      case KIND.EXEC: {
+        const src = dec.decode(payload);
+        let reply: Uint8Array;
+        if (flags & FLAGS_EVAL) {
+          this.evalLog.push(src);
+          try { reply = frameOk(seq, enc.encode(this.evalHandler(src))); } catch (e) { reply = frameErr(seq, (e as Error).message); }
+        } else {
+          this.execLog.push(src);
+          reply = frameOk(seq);
+        }
+        if (!noAck) this.reply(reply);
         break;
       }
       case KIND.RUN: {

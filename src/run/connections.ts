@@ -9,6 +9,7 @@ import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
 import { fwPromptsEnabled } from "../ui/settings/constants";
+import { killLiveRun, liveProgramEvent } from "./live/liveRun";
 import { t } from "../i18n";
 
 const log = (kind: "info" | "err", text: string, key?: string) => useApp.getState().appendConsole(kind, text, key);
@@ -37,9 +38,11 @@ function sessionListeners(quiet: boolean): { ctx: { key: string | null; earlyRun
       if (!ctx.key) { ctx.earlyRunning = true; return; }
       useApp.getState().setRunning(ctx.key, true);
       log("info", `[${t("runs.log.programRunning", { path: info.path })}]\n`, ctx.key);
+      liveProgramEvent(ctx.key, "start", info.path);
     },
     onProgramEnd: (info) => {
       if (!ctx.key) { ctx.earlyRunning = false; return; }
+      liveProgramEvent(ctx.key, "end");
       useApp.getState().setRunning(ctx.key, false);
       log(info.ok ? "info" : "err", `[${info.ok ? t("runs.log.programEnded") : t("runs.log.programError")}${info.message ? ": " + info.message : ""}]\n`, ctx.key);
     },
@@ -203,6 +206,7 @@ export async function stop(key: string): Promise<void> {
   st.patchSession(key, { busy: true });
   try {
     await d.handle.program.stop();
+    killLiveRun(key); // a live program stops here too (the hub ends its session)
     useApp.getState().setRunning(key, false);
     log("info", `[${t("runs.log.stop")}]\n`, key);
   } catch (e) {

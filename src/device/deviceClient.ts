@@ -296,6 +296,37 @@ export class DeviceClient {
     };
   }
 
+  /**
+   * Evaluate one Python expression on the hub (EXEC EVAL, protocol ≥ 1.7) and
+   * resolve to its repr; rejects with the hub's error text.
+   */
+  async eval(expr: string): Promise<string> {
+    const reply = await this.proto.execEval(expr);
+    if (reply.kind === "ERR") throw new Error(dec.decode(reply.payload) || "error");
+    return dec.decode(reply.payload);
+  }
+
+  /** Run Python statements on the hub (EXEC); rejects with the hub's error text. */
+  async execOrThrow(code: string): Promise<void> {
+    const reply = await this.proto.exec(code);
+    if (reply.kind === "ERR") throw new Error(dec.decode(reply.payload) || "error");
+  }
+
+  /** Raw CMD: payload [CmdId][args…] → reply payload (DATA bytes, empty for OK). */
+  async cmdRaw(payload: Uint8Array): Promise<Uint8Array> {
+    const reply = await this.proto.cmd(payload);
+    if (reply.kind === "ERR") throw new Error(dec.decode(reply.payload));
+    return reply.payload;
+  }
+
+  liveSessionBegin(name: string): Promise<void> {
+    return this.proto.liveSessionBegin(name);
+  }
+
+  liveSessionEnd(ok = true, message = ""): Promise<void> {
+    return this.proto.liveSessionEnd(ok, message);
+  }
+
   /** BLE echo is a USB (serial) link feature. */
   get supportsBleEcho(): boolean {
     return this.transport.kind === "serial" && this.supportsKind("ECHO_BLE");

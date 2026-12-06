@@ -62,6 +62,7 @@ export const runs = {
     uploadFile: "upload → {{path}} ({{bytes}}B)",
     loadFile: "load ← {{path}} ({{bytes}}B)",
     connected: "connected: {{device}}",
+    reconnected: "reconnected: {{device}}",
     renamed: "renamed: {{name}}",
     alreadyRunning: "already running: stop or reload it first",
     reload: "reload",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useApp } from "../../state/store";
-import { FW_KEY } from "./constants";
+import { fwPromptsEnabled, setFwPromptsEnabled } from "./constants";
 import { GroupTitle, Note, Row, Select, Toggle } from "./settingsFields";
 import { Button } from "../components/Button";
 import { clearDataFlow, endGuestFlow, startGuestFlow } from "../actions/storage";
@@ -41,9 +41,7 @@ export function GeneralSection() {
   const settings = useApp((s) => s.editorSettings);
   const update = useApp((s) => s.updateEditorSettings);
   const guest = useApp((s) => s.guest);
-  const [fwNotifs, setFwNotifs] = useState(() => {
-    try { return localStorage.getItem(FW_KEY) !== "true"; } catch { return true; }
-  });
+  const [fwNotifs, setFwNotifs] = useState(fwPromptsEnabled);
   const auto = languageInfo(browserLanguage())?.name ?? browserLanguage();
   const languageOptions = [
     { value: AUTO_LANGUAGE, label: t("settings.general.languageAuto", { language: auto }) },
@@ -70,7 +68,7 @@ export function GeneralSection() {
           checked={fwNotifs}
           onChange={(v) => {
             setFwNotifs(v);
-            try { if (v) localStorage.removeItem(FW_KEY); else localStorage.setItem(FW_KEY, "true"); } catch { /* ignore */ }
+            setFwPromptsEnabled(v);
           }}
         />
       </Row>

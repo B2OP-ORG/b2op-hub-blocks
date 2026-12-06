@@ -62,6 +62,7 @@ export const runs = {
     uploadFile: "feltöltés → {{path}} ({{bytes}}B)",
     loadFile: "betöltés ← {{path}} ({{bytes}}B)",
     connected: "csatlakoztatva: {{device}}",
+    reconnected: "újracsatlakozott: {{device}}",
     renamed: "átnevezve: {{name}}",
     alreadyRunning: "már fut: előbb állítsd le vagy töltsd újra",
     reload: "újratöltés",

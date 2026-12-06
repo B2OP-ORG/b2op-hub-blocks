@@ -164,7 +164,8 @@ export class DeviceClient {
     }, 10_000);
   }
 
-  async disconnect(): Promise<void> {
+  /** `leaveRunning`: don't stop the hub's program (closing a hub that was only identified). */
+  async disconnect(opts: { leaveRunning?: boolean } = {}): Promise<void> {
     if (this.pingInterval !== null) {
       clearInterval(this.pingInterval);
       this.pingInterval = null;
@@ -176,7 +177,7 @@ export class DeviceClient {
       if (this.proto.hasActiveStreams() && this.supportsKind("ABORT")) {
         try { await this.proto.abort(undefined, DEFAULT_TIMEOUT_MS); } catch { /* noop */ }
       }
-      if (this.supportsKind("STOP")) {
+      if (!opts.leaveRunning && this.supportsKind("STOP")) {
         try { await this.proto.stop(false, DEFAULT_TIMEOUT_MS); } catch { /* noop */ }
       }
       // Echo is device-global state; don't leave it on for the next USB host.

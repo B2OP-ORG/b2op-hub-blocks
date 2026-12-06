@@ -90,7 +90,19 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
   // Wired before connect(): PROG_START / END and output sent during the
   // handshake (ping / hello / mtu) must not be dropped.
   let closing = false;
-  transport.onDisconnect(() => { if (!closing) l.onDisconnect?.(); });
+  transport.onDisconnect(() => {
+    if (closing) return;
+    closing = true;
+    l.onDisconnect?.();
+    // The link is gone (power loss, out of range, unplugged): tear the client
+    // down too, or its ping timer, pending waiters and transport listeners
+    // outlive the session. With BLE the BluetoothDevice object is shared with
+    // later connections to the same hub, so a stale client would keep writing
+    // into the new link. The program-end sink goes first: the session already
+    // reports the drop.
+    client.setProgramEndSink(null);
+    void client.disconnect().catch(() => { /* link already closed */ });
+  });
   client.setProgramStartSink((i) => l.onProgramStart?.(i));
   client.setProgramEndSink((i) => l.onProgramEnd?.(i));
   client.addStdoutSink((t) => l.onStdout?.(t));
@@ -167,9 +179,9 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
       : undefined,
     firmware,
     echo: client.supportsBleEcho ? { set: (on) => client.setBleEcho(on) } : undefined,
-    async disconnect() {
+    async disconnect(o) {
       closing = true;
-      await client.disconnect();
+      await client.disconnect(o);
     },
   };
 }

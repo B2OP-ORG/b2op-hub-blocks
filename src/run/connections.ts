@@ -1,20 +1,17 @@
 // Connect / disconnect / rename devices and wire their events into the store.
 // One DeviceSession per connected device, keyed by its device key.
 
-import { connectDevice, deviceKey, type ConnectRequest, type DeviceHandle } from "../device/drivers";
+import { connectDevice, deviceKey, type ConnectRequest, type DeviceHandle, type DeviceListeners } from "../device/drivers";
+import { permittedBleDevices } from "../device/transport/ble";
 import { HandshakeError, formatEchoFrame, formatNetValue, type NetEvent } from "../device/protocol";
 import { showAlert, showChoice } from "../ui/dialog/api";
 import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
+import { fwPromptsEnabled } from "../ui/settings/constants";
 import { t } from "../i18n";
 
 const log = (kind: "info" | "err", text: string, key?: string) => useApp.getState().appendConsole(kind, text, key);
-
-/**
- * Open the chooser (or reuse a permitted device), connect and add a session.
- * Resolves to the new device key, or null when cancelled / failed (logged).
- */
 
 /** Console line for a hub.net message the program sent / received. */
 function formatNetEvent(ev: NetEvent): string {
@@ -23,42 +20,60 @@ function formatNetEvent(ev: NetEvent): string {
   return ev.peer ? t("runs.log.netSentTo", { name: ev.name, value, peer: ev.peer }) : t("runs.log.netSent", { name: ev.name, value });
 }
 
+/**
+ * Listeners for a device being connected. Events can arrive during the
+ * handshake, before its key is known (`ctx.key` null): the running state is
+ * kept for addSession(); output goes to the console without a device, or
+ * nowhere when `quiet` (background connects: the hub may not be kept).
+ */
+function sessionListeners(quiet: boolean): { ctx: { key: string | null; earlyRunning: boolean | null }; listeners: DeviceListeners } {
+  const ctx = { key: null as string | null, earlyRunning: null as boolean | null };
+  const out = (kind: "out" | "err" | "info", text: string) => {
+    if (ctx.key || !quiet) useApp.getState().appendConsole(kind, text, ctx.key ?? undefined);
+  };
+  const listeners: DeviceListeners = {
+    onDisconnect: () => { if (ctx.key) dropped(ctx.key); },
+    onProgramStart: (info) => {
+      if (!ctx.key) { ctx.earlyRunning = true; return; }
+      useApp.getState().setRunning(ctx.key, true);
+      log("info", `[${t("runs.log.programRunning", { path: info.path })}]\n`, ctx.key);
+    },
+    onProgramEnd: (info) => {
+      if (!ctx.key) { ctx.earlyRunning = false; return; }
+      useApp.getState().setRunning(ctx.key, false);
+      log(info.ok ? "info" : "err", `[${info.ok ? t("runs.log.programEnded") : t("runs.log.programError")}${info.message ? ": " + info.message : ""}]\n`, ctx.key);
+    },
+    onStdout: (text) => out("out", text),
+    onStderr: (text) => out("err", text),
+    onEcho: (f) => out("info", formatEchoFrame(f) + "\n"),
+    onRemote: (ev) => { if (ctx.key) applyRemoteEvent(ctx.key, ev); },
+    onNet: (ev) => out("info", `[${formatNetEvent(ev)}]\n`),
+  };
+  return { ctx, listeners };
+}
+
+const bleEchoOverUsb = () => useApp.getState().editorSettings.bleEchoOverUsb;
+
+/**
+ * Open the chooser (or reuse a permitted device), connect and add a session.
+ * Resolves to the new device key, or null when cancelled / failed (logged).
+ */
 export async function connect(req: ConnectRequest): Promise<string | null> {
   const st = useApp.getState();
   st.setConnecting(1, null);
-  // Events can arrive during the handshake, before the key is known.
-  let key: string | null = null;
-  let earlyRunning: boolean | null = null;
+  const { ctx, listeners } = sessionListeners(false);
   try {
-    const handle = await connectDevice(req, {
-      bleEchoOverUsb: () => useApp.getState().editorSettings.bleEchoOverUsb,
-      listeners: {
-        onDisconnect: () => { if (key) dropped(key); },
-        onProgramStart: (info) => {
-          if (!key) { earlyRunning = true; return; }
-          useApp.getState().setRunning(key, true);
-          log("info", `[${t("runs.log.programRunning", { path: info.path })}]\n`, key);
-        },
-        onProgramEnd: (info) => {
-          if (!key) { earlyRunning = false; return; }
-          useApp.getState().setRunning(key, false);
-          log(info.ok ? "info" : "err", `[${info.ok ? t("runs.log.programEnded") : t("runs.log.programError")}${info.message ? ": " + info.message : ""}]\n`, key);
-        },
-        onStdout: (t) => useApp.getState().appendConsole("out", t, key ?? undefined),
-        onStderr: (t) => useApp.getState().appendConsole("err", t, key ?? undefined),
-        onEcho: (f) => log("info", formatEchoFrame(f) + "\n", key ?? undefined),
-        onRemote: (ev) => { if (key) applyRemoteEvent(key, ev); },
-        onNet: (ev) => log("info", `[${formatNetEvent(ev)}]\n`, key ?? undefined),
-      },
-    });
+    const handle = await connectDevice(req, { bleEchoOverUsb, listeners });
     const k = deviceKey(handle.identity, handle.transport.kind);
     if (useApp.getState().devices[k]) {
       const name = deviceLabel(useApp.getState(), k);
       await handle.disconnect().catch(() => {});
       throw new Error(t("runs.alreadyConnected", { name }));
     }
-    key = k;
-    addSession(k, handle, earlyRunning ?? handle.program?.isRunning() ?? false);
+    ctx.key = k;
+    // Connected by hand: auto-reconnect may bring it back again.
+    useApp.getState().setHeld(k, false);
+    addSession(k, handle, ctx.earlyRunning ?? handle.program?.isRunning() ?? false, false);
     return k;
   } catch (e) {
     const msg = (e as Error).message;
@@ -70,6 +85,41 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
     if (e instanceof HandshakeError) void handshakeFailed(e);
     return null;
   }
+}
+
+/** Outcome of a background connect (see autoConnect()). */
+export type AutoConnectResult =
+  | { status: "connected"; key: string }
+  /** A hub, but not one to keep (already connected / not wanted): closed again, its program left running. */
+  | { status: "unwanted"; key: string }
+  /** The device answered but can't be used (no / old HELLO). */
+  | { status: "refused" }
+  | { status: "failed"; error: string };
+
+/**
+ * Background connect to an already permitted BLE device / serial port (no
+ * chooser, no dialogs, no "Connecting…" state, failures not logged). The hub
+ * is kept only when `accept(key)` says so.
+ */
+export async function autoConnect(
+  req: Pick<ConnectRequest, "kind" | "bleDevice" | "serialPort" | "signal" | "mock">,
+  accept: (key: string) => boolean,
+): Promise<AutoConnectResult> {
+  const { ctx, listeners } = sessionListeners(true);
+  let handle: DeviceHandle;
+  try {
+    handle = await connectDevice(req, { bleEchoOverUsb, listeners });
+  } catch (e) {
+    return e instanceof HandshakeError ? { status: "refused" } : { status: "failed", error: (e as Error).message };
+  }
+  const k = deviceKey(handle.identity, handle.transport.kind);
+  if (useApp.getState().devices[k] || !accept(k)) {
+    await handle.disconnect({ leaveRunning: true }).catch(() => {});
+    return { status: "unwanted", key: k };
+  }
+  ctx.key = k;
+  addSession(k, handle, ctx.earlyRunning ?? handle.program?.isRunning() ?? false, true);
+  return { status: "connected", key: k };
 }
 
 /** Alert for a refused device; offers the firmware update page when the board has hosted firmware. */
@@ -84,25 +134,36 @@ async function handshakeFailed(e: HandshakeError): Promise<void> {
     { value: "close", label: t("workspace.close") },
     { value: "update", label: t("runs.updateFirmware"), kind: "primary" },
   ], "close");
-  if (choice === "update") useApp.getState().openFirmwarePage(b);
+  if (choice === "update") useApp.getState().openFirmwarePage({ ...b, lockBoard: true });
 }
 
-function addSession(key: string, handle: DeviceHandle, running: boolean): void {
+/** Devices whose firmware-update prompt was queued this session (background reconnects don't repeat it). */
+const fwPrompted = new Set<string>();
+
+function addSession(key: string, handle: DeviceHandle, running: boolean, auto: boolean): void {
   const st = useApp.getState();
   const id = handle.identity;
+  const latestFw = handle.firmware?.latestVersion() ?? null;
   st.addSession({
     key, handle, kind: handle.transport.kind, friendlyName: id.friendlyName, running, busy: false,
-    live: EMPTY_LIVE, latestFw: handle.firmware?.latestVersion() ?? null,
+    live: EMPTY_LIVE, latestFw,
     transfer: null, transferCancel: false, transferController: null,
   });
+  st.setLost(key, false);
+  // Every connect by hand re-checks: offer the update (App shows the queued prompts one by one).
+  if (latestFw && fwPromptsEnabled() && !(auto && fwPrompted.has(key))) {
+    fwPrompted.add(key);
+    st.queueFwPrompt(key);
+  }
   if (handle.transport.kind !== "mock") {
     st.rememberDevice({
       key, driverId: handle.driverId, kind: handle.transport.kind, friendlyName: id.friendlyName, chipId: id.chipId,
       transportName: id.transportName, transportId: id.transportId, lastSeen: new Date().toISOString(),
     });
   }
-  st.setConnecting(-1, null);
-  log("info", `[${t("runs.log.connected", { device: deviceLabel(useApp.getState(), key) })}]\n`, key);
+  if (!auto) st.setConnecting(-1, null);
+  const device = deviceLabel(useApp.getState(), key);
+  log("info", `[${auto ? t("runs.log.reconnected", { device }) : t("runs.log.connected", { device })}]\n`, key);
 }
 
 /** The link dropped (unplugged, out of range, powered off). */
@@ -112,6 +173,7 @@ function dropped(key: string): void {
   const name = deviceLabel(st, key);
   remoteDeviceGone(key);
   st.removeSession(key);
+  st.setLost(key, true);
   log("info", `[${name} disconnected]\n`, key);
 }
 
@@ -120,6 +182,8 @@ export async function disconnect(key: string): Promise<void> {
   const d = st.devices[key];
   if (!d) return;
   st.patchSession(key, { busy: true });
+  // Disconnected on purpose: no auto-reconnect until it's connected by hand again.
+  st.setHeld(key, true);
   try {
     await d.handle.disconnect();
   } catch { /* the link is closed either way */ }
@@ -172,8 +236,9 @@ export async function rename(key: string, name: string): Promise<void> {
 /** Already permitted BLE device / serial port matching a known device, if the browser exposes it. */
 async function permittedLink(k: KnownDevice): Promise<Pick<ConnectRequest, "bleDevice" | "serialPort"> | null> {
   try {
-    if (k.kind === "ble" && k.transportId && navigator.bluetooth?.getDevices) {
-      const dev = (await navigator.bluetooth.getDevices()).find((d) => d.id === k.transportId);
+    const bleId = k.bleId ?? (k.kind === "ble" ? k.transportId : undefined);
+    if (k.kind === "ble" && bleId) {
+      const dev = (await permittedBleDevices()).find((d) => d.id === bleId);
       if (dev) return { bleDevice: dev };
     }
     if (k.kind === "serial" && k.transportId && navigator.serial?.getPorts) {

@@ -13,6 +13,7 @@ export const hubs = {
   runsNow: "runs {{file}} now",
   notInProject: "not in this project yet",
   notConnected: "not connected",
+  reconnectsWhenFound: "not connected · reconnects when found",
   whichHubRuns: "Which hub runs {{file}}?",
   whichHubBody: "The hub runs this file when you press Run, and on its own at boot (hubs without a screen) or from its menu.",
   projectHubs: "This project's other hubs",

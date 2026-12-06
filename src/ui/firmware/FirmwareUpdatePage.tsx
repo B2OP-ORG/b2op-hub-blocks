@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useApp } from "../../state/store";
 import { FIRMWARE_CATALOG, type FirmwareEntry, firmwareFor, firmwareRevisions } from "../../device/firmwareCatalog";
 import { Select } from "../components/Select";
+import { Button } from "../components/Button";
+import { showConfirm } from "../dialog/api";
 import { BoardPicker } from "./BoardPicker";
 import { Trans } from "react-i18next";
 import { t } from "../../i18n";
@@ -21,6 +23,11 @@ interface Props {
   /** Board model / revision to preselect (the device it was opened for; "" when none). */
   boardName: string;
   boardVersion: string;
+  /**
+   * Opened from a device's update prompt: show only that board, with a
+   * "Change board" button that warns before revealing the picker.
+   */
+  lockBoard?: boolean;
   onBack: () => void;
 }
 
@@ -29,9 +36,11 @@ function initialEntry(boardName: string, boardVersion: string) {
   return firmwareFor(boardName, boardVersion) ?? firmwareRevisions(boardName)[0] ?? FIRMWARE_CATALOG[0];
 }
 
-export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
+export function FirmwareUpdatePage({ boardName, boardVersion, lockBoard = false, onBack }: Props) {
   const dark = useApp((s) => s.editorSettings.darkMode);
   const [selected, setSelected] = useState<FirmwareEntry | undefined>(() => initialEntry(boardName, boardVersion));
+  /** Board picker hidden: only the device's own board (when it has hosted firmware). */
+  const [locked, setLocked] = useState(() => lockBoard && !!firmwareFor(boardName, boardVersion));
   const entry = selected ? firmwareFor(selected.board, selected.revision) : undefined;
   // Catalog paths are site-absolute ("/firmware/…"); resolve them against this build's base.
   const manifestUrl = entry ? `${import.meta.env.BASE_URL}${entry.manifestFile.replace(/^\//, "")}` : null;
@@ -91,6 +100,14 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
     lineHeight: 1.5,
   };
 
+  async function changeBoard(): Promise<void> {
+    const ok = await showConfirm(t("firmware.changeBoardTitle"), t("firmware.changeBoardWarning", { board: `${boardName} ${boardVersion}` }), {
+      confirmLabel: t("firmware.changeBoardConfirm"),
+      danger: true,
+    });
+    if (ok) setLocked(false);
+  }
+
   const labelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 600, opacity: 0.7, marginBottom: 4 };
 
   return (
@@ -103,7 +120,16 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
             {t("firmware.unknownBoard", { board: `${boardName} ${boardVersion}`.trim() })}
           </p>
         )}
-        {entry && (
+        {entry && locked && (
+          <div style={{ marginBottom: 10 }}>
+            <div style={labelStyle}>{t("hubsDialog.board")}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <strong style={{ fontSize: 14 }}>{entry.board} {entry.revision}</strong>
+              <Button size="sm" onClick={() => void changeBoard()}>{t("firmware.changeBoard")}</Button>
+            </div>
+          </div>
+        )}
+        {entry && !locked && (
           <div style={{ marginBottom: 10 }}>
             <div style={labelStyle}>{t("hubsDialog.board")}</div>
             <BoardPicker value={entry.board} onChange={(b) => b !== entry.board && setSelected(firmwareRevisions(b)[0])} />

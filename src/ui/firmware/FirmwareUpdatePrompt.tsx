@@ -5,6 +5,8 @@ import { Modal, ModalActions, ModalTitle } from "../components/Modal";
 import { t } from "../../i18n";
 
 interface Props {
+  /** Device the update is for (several can be connected). */
+  deviceName: string;
   boardName: string;
   boardVersion: string;
   currentFw: string;
@@ -21,7 +23,7 @@ const versionRow: React.CSSProperties = {
   opacity: 0.85,
 };
 
-export function FirmwareUpdatePrompt({ boardName, boardVersion, currentFw, latestFw, onUpdate, onDismiss }: Props) {
+export function FirmwareUpdatePrompt({ deviceName, boardName, boardVersion, currentFw, latestFw, onUpdate, onDismiss }: Props) {
   const [suppress, setSuppress] = useState(false);
   const p = usePalette();
 
@@ -29,7 +31,7 @@ export function FirmwareUpdatePrompt({ boardName, boardVersion, currentFw, lates
     <Modal cardStyle={{ padding: 24, minWidth: 360, maxWidth: 480 }}>
       <ModalTitle style={{ marginBottom: 12 }}>{t("firmware.available")}</ModalTitle>
       <p style={{ marginTop: 0, fontSize: 13, opacity: 0.75 }}>
-        {boardName} {boardVersion}
+        <strong>{deviceName}</strong> · {boardName} {boardVersion}
       </p>
       <div style={{ background: p.dark ? "#0e1f26" : "#f0f9fc", borderRadius: 8, padding: "10px 14px", marginBottom: 16 }}>
         <div style={versionRow}>

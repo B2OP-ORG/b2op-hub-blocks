@@ -126,6 +126,24 @@ describe("B2OP hub driver", () => {
     expect(onDisconnect).toHaveBeenCalledOnce();
   });
 
+  it("a link drop tears the client down: no stray pings into a later connection of the same link", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const onDisconnect = vi.fn(), onProgramEnd = vi.fn();
+      const h = await openMock({}, { onDisconnect, onProgramEnd });
+      await h.transport.disconnect(); // power loss
+      expect(onDisconnect).toHaveBeenCalledOnce();
+      // The same BLE device object reconnects (same hub powered back on).
+      await h.transport.connect();
+      const write = vi.spyOn(h.transport, "write");
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(write).not.toHaveBeenCalled();
+      expect(onProgramEnd).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("files facet reads and writes the hub file system", async () => {
     const h = await openMock();
     await h.files!.upload("/sd/x.py", enc.encode("x=1"), { policy: { allowRoot: false } });

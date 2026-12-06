@@ -55,6 +55,8 @@ export interface KnownDevice {
   chipId: string;
   transportName: string;
   transportId?: string;
+  /** BLE device id (BluetoothDevice.id), kept when the hub was last connected over another link. */
+  bleId?: string;
   /** ISO time of the last connect. */
   lastSeen: string;
 }
@@ -85,6 +87,12 @@ export interface DevicesSlice {
   connectionError: string | null;
   console: ConsoleEntry[];
   knownDevices: KnownDevice[];
+  /** Connected devices waiting to show their firmware-update prompt (connect order). */
+  fwPrompts: string[];
+  /** Devices whose link dropped this session (auto-reconnect candidates; session only). */
+  lostDevices: string[];
+  /** Devices the user disconnected this session: never auto-connected until connected by hand. */
+  heldDevices: string[];
 
   addSession: (s: DeviceSession) => void;
   patchSession: (key: string, patch: Partial<Omit<DeviceSession, "key">>) => void;
@@ -105,6 +113,20 @@ export interface DevicesSlice {
 
   rememberDevice: (d: KnownDevice) => void;
   forgetDevice: (key: string) => void;
+  /** Mark / unmark a device as lost (link dropped) or held (disconnected by the user). */
+  setLost: (key: string, lost: boolean) => void;
+  setHeld: (key: string, held: boolean) => void;
+
+  /** Offer a firmware update for a device (once per connect). */
+  queueFwPrompt: (key: string) => void;
+  /** Its prompt was answered; null drops every queued prompt ("don't show again"). */
+  dismissFwPrompt: (key: string | null) => void;
+}
+
+/** `list` with `key` added / removed; no change (same array) when already so. */
+function toggled<F extends string>(field: F, list: string[], key: string, on: boolean): Partial<Record<F, string[]>> {
+  if (list.includes(key) === on) return {};
+  return { [field]: on ? [...list, key] : list.filter((k) => k !== key) } as Partial<Record<F, string[]>>;
 }
 
 export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = (set, get) => {
@@ -123,6 +145,9 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
     connectionError: null,
     console: [],
     knownDevices: loadKnown(),
+    fwPrompts: [],
+    lostDevices: [],
+    heldDevices: [],
 
     addSession: (d) => set((s) => ({
       devices: { ...s.devices, [d.key]: d },
@@ -148,7 +173,7 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
       delete devices[key];
       const deviceOrder = s.deviceOrder.filter((k) => k !== key);
       const activeDeviceKey = s.activeDeviceKey === key ? (deviceOrder[0] ?? null) : s.activeDeviceKey;
-      return { devices, deviceOrder, activeDeviceKey };
+      return { devices, deviceOrder, activeDeviceKey, fwPrompts: s.fwPrompts.filter((k) => k !== key) };
     }),
 
     setActiveDevice: (activeDeviceKey) => set((s) => (activeDeviceKey === null || s.devices[activeDeviceKey] ? { activeDeviceKey } : {})),
@@ -189,7 +214,10 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
     },
 
     rememberDevice: (d) => set((s) => {
-      const knownDevices = [d, ...s.knownDevices.filter((k) => k.key !== d.key)];
+      const prev = s.knownDevices.find((k) => k.key === d.key);
+      const bleId = d.kind === "ble" ? d.transportId : d.bleId ?? prev?.bleId;
+      const entry = bleId ? { ...d, bleId } : d;
+      const knownDevices = [entry, ...s.knownDevices.filter((k) => k.key !== d.key)];
       saveKnown(knownDevices);
       return { knownDevices };
     }),
@@ -197,7 +225,13 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
     forgetDevice: (key) => set((s) => {
       const knownDevices = s.knownDevices.filter((k) => k.key !== key);
       saveKnown(knownDevices);
-      return { knownDevices };
+      return { knownDevices, lostDevices: s.lostDevices.filter((k) => k !== key) };
     }),
+
+    setLost: (key, lost) => set((s) => toggled("lostDevices", s.lostDevices, key, lost)),
+    setHeld: (key, held) => set((s) => toggled("heldDevices", s.heldDevices, key, held)),
+
+    queueFwPrompt: (key) => set((s) => (s.devices[key] && !s.fwPrompts.includes(key) ? { fwPrompts: [...s.fwPrompts, key] } : {})),
+    dismissFwPrompt: (key) => set((s) => ({ fwPrompts: key === null ? [] : s.fwPrompts.filter((k) => k !== key) })),
   };
 };

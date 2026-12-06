@@ -9,7 +9,7 @@ import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
 import { fwPromptsEnabled } from "../ui/settings/constants";
-import { killLiveRun, liveProgramEvent } from "./live/liveRun";
+import { killLiveRun, liveNetEvent, liveProgramEvent } from "./live/liveRun";
 import { t } from "../i18n";
 
 const log = (kind: "info" | "err", text: string, key?: string) => useApp.getState().appendConsole(kind, text, key);
@@ -50,7 +50,10 @@ function sessionListeners(quiet: boolean): { ctx: { key: string | null; earlyRun
     onStderr: (text) => out("err", text),
     onEcho: (f) => out("info", formatEchoFrame(f) + "\n"),
     onRemote: (ev) => { if (ctx.key) applyRemoteEvent(ctx.key, ev); },
-    onNet: (ev) => out("info", `[${formatNetEvent(ev)}]\n`),
+    onNet: (ev) => {
+      out("info", `[${formatNetEvent(ev)}]\n`);
+      if (ctx.key) liveNetEvent(ctx.key, ev);
+    },
   };
   return { ctx, listeners };
 }

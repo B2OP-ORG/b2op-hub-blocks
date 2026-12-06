@@ -38,6 +38,7 @@ function load(pyodideUrl: string): Promise<LivePyRuntime | null> {
         cmd: (p) => call<Uint8Array>("cmd", p),
         exec: (code) => call<void>("exec", code),
         eval: (expr) => call<string>("eval", expr),
+        remote: (ev) => call<void>("remote", ev),
       }, (stream, text) => post({ t: "out", stream, text }), { indexURL: pyodideUrl });
       post({ t: "ready" });
       return r;

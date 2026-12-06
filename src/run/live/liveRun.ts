@@ -10,6 +10,7 @@
 
 import { deviceLabel, useApp } from "../../state/store";
 import type { DeviceHandle } from "../../device/drivers";
+import type { NetEvent, RemoteEvent, RemoteType, RemoteValue } from "../../device/protocol";
 import { applyMirrorPatch, emptyMirror, mirrorPatchOf, type MirrorPatch } from "./mirror";
 import { hasJspi, type LiveProgram, type LiveResult } from "./pyRuntime";
 import { PYODIDE_URL, type FromWorker, type HostOp, type ToWorker } from "./protocol";
@@ -97,6 +98,29 @@ interface ActiveRun {
   /** PROG_START for this session arrived (an older session's PROG_END is ignored until then). */
   started: boolean;
   kill: () => void;
+  /** Deliver a hub.net message the hub received to the program. */
+  net?: (ev: NetEvent) => void;
+}
+
+/** The editor's remote controller, as live programs see it (registered by remote/session.ts). */
+export interface LiveRemoteBridge {
+  /** The controls live for a device with their values; null when its controller is idle. */
+  controls(deviceKey: string): { id: number; name: string; type: RemoteType; value: RemoteValue }[] | null;
+  /** Called on every change of any controller. */
+  subscribe(onChange: () => void): () => void;
+  /** A program message / control change from the program. */
+  apply(deviceKey: string, ev: RemoteEvent): void;
+}
+
+let remoteBridge: LiveRemoteBridge | null = null;
+
+export function setLiveRemoteBridge(b: LiveRemoteBridge | null): void {
+  remoteBridge = b;
+}
+
+/** hub.net messages from the device (connections.ts): received ones go to its live program. */
+export function liveNetEvent(deviceKey: string, ev: NetEvent): void {
+  if (ev.received) active.get(deviceKey)?.net?.(ev);
 }
 const active = new Map<string, ActiveRun>();
 
@@ -184,6 +208,8 @@ export async function startLiveRun(req: LiveRunRequest): Promise<{ done: Promise
 
 class HubEnded extends Error {}
 
+const REMOTE_REFRESH_MS = 250;
+
 async function runSession(
   req: LiveRunRequest, handle: DeviceHandle, lr: NonNullable<DeviceHandle["liveRun"]>, engine: LiveEngine,
   log: (kind: "info" | "out" | "err", text: string) => void, endedByHub: Promise<"hub">, run: ActiveRun,
@@ -191,10 +217,25 @@ async function runSession(
   const key = req.deviceKey;
   const mirror = emptyMirror();
   let engineStarted = false;
-  const state = firstState(handle, 500, (p) => {
+  const toProgram = (p: MirrorPatch) => {
     applyMirrorPatch(mirror, p);
     if (engineStarted) engine.patch(p);
-  });
+  };
+  const state = firstState(handle, 500, toProgram);
+
+  // The remote controller's controls: on every change, and every REMOTE_REFRESH_MS
+  // (keeps remote.age_ms() small while the controller is there, like the hub's).
+  const pushRemote = () => {
+    const c = remoteBridge?.controls(key);
+    if (c) {
+      const at = Date.now();
+      toProgram({ remote: c.map((x) => ({ ...x, at })) });
+    }
+  };
+  pushRemote();
+  const unsubRemote = remoteBridge?.subscribe(pushRemote) ?? (() => {});
+  const remoteTimer = setInterval(pushRemote, REMOTE_REFRESH_MS);
+  run.net = (ev) => { if (engineStarted) engine.patch({ net: [{ name: ev.name, value: ev.value, sender: ev.peer }] }); };
 
   // Disconnected: the session is over (the hub ends it when the link drops).
   const unsubStore = useApp.subscribe((s) => {
@@ -206,6 +247,9 @@ async function runSession(
       case "cmd": return lr.cmd(arg as Uint8Array);
       case "exec": return lr.exec(arg as string);
       case "eval": return lr.eval(arg as string);
+      case "remote":
+        remoteBridge?.apply(key, arg as RemoteEvent);
+        return Promise.resolve();
     }
   };
 
@@ -236,6 +280,11 @@ async function runSession(
     loading = false;
     clearTimeout(slow);
     unsubStore();
+    unsubRemote();
+    clearInterval(remoteTimer);
+    run.net = undefined;
+    // Program messages belong to the program.
+    remoteBridge?.apply(key, { op: "clear", ids: [] });
     state.stop();
     engine.kill();
     if (active.get(key) === run) active.delete(key);

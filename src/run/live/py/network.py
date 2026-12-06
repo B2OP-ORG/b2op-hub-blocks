@@ -1,1 +1,1 @@
-raise ImportError("network is not available in live mode yet: turn live mode off to run this program on the hub")
+raise ImportError("network is not available in live mode: turn live mode off to run this program on the hub")

@@ -8,6 +8,7 @@
 
 import type { PyodideInterface } from "pyodide";
 import { applyMirrorPatch, emptyMirror, type Mirror, type MirrorPatch } from "./mirror";
+import type { RemoteEvent } from "../../device/protocol";
 
 /** Python sources of the shims, by path relative to py/ (e.g. "hub/__init__.py"). */
 const SHIMS: Record<string, string> = Object.fromEntries(
@@ -22,7 +23,19 @@ export interface LiveHostApi {
   exec(code: string): Promise<void>;
   /** → repr of the value. */
   eval(expr: string): Promise<string>;
+  /** `remote` program messages / control changes, for the editor's controller. */
+  remote(ev: RemoteEvent): Promise<void>;
 }
+
+/**
+ * Run on the hub when the program starts: what the shims' hub-side code uses.
+ * `_lo` keeps hub objects the program uses; `_lv` returns a call's value when
+ * it is a literal, else keeps the object and returns ("__obj__", key, type).
+ */
+export const HUB_SESSION_SETUP =
+  "import hub, lpf2, time, machine; _lo = {}; "
+  + "_lv = lambda v: v if v is None or isinstance(v, (bool, int, float, str, bytes, tuple, list, dict)) "
+  + "else (bytes(v) if isinstance(v, bytearray) else (_lo.update({id(v): v}) or ('__obj__', id(v), type(v).__name__)))";
 
 export interface LiveProgram {
   /** Project files (text), paths relative to the project root as on the hub. */
@@ -81,6 +94,7 @@ function writeFile(py: PyodideInterface, path: string, text: string): void {
 export class LivePyRuntime {
   private mirror: Mirror = emptyMirror();
   private onPresses: ((names: string[]) => void) | null = null;
+  private onNet: ((name: string, value: unknown, sender: string) => void) | null = null;
   private stopFn: (() => void) | null = null;
   private outDecoders = { out: new TextDecoder(), err: new TextDecoder() };
 
@@ -105,10 +119,11 @@ export class LivePyRuntime {
     return new LivePyRuntime(py, host, out);
   }
 
-  /** New hub state (also delivers button presses to callbacks). */
+  /** New hub state (also delivers button presses and hub.net messages to the program). */
   patch(p: MirrorPatch): void {
     applyMirrorPatch(this.mirror, p);
     if (p.presses?.length && this.onPresses) this.onPresses(p.presses);
+    if (p.net?.length && this.onNet) for (const m of p.net) this.onNet(m.name, m.value, m.sender);
   }
 
   /** Ask the program to stop (at its next hub call / sleep). */
@@ -136,6 +151,8 @@ export class LivePyRuntime {
       cmd: (p: Uint8Array) => host.cmd(p),
       exec_: (code: string) => host.exec(code),
       eval_: (expr: string) => host.eval(expr),
+      remote: (ev: RemoteEvent) => host.remote(ev),
+      wallNow: () => Date.now(),
       sleep: (ms: number) => new Promise((r) => setTimeout(r, ms)),
       tick,
       now: () => performance.now() - start,
@@ -162,11 +179,15 @@ import _live, _time_patch
       const fn = live._on_presses;
       try { fn(py.toPy(names)); } finally { fn.destroy?.(); }
     };
+    this.onNet = (name, value, sender) => {
+      const fn = live._on_net;
+      try { fn(name, value, sender); } finally { fn.destroy?.(); }
+    };
     this.stopFn = () => live.request_exit();
 
     try {
       // Objects the program's devices use live on the hub, in the session's globals.
-      await host.exec("import hub, lpf2, time; _lo = {}");
+      await host.exec(HUB_SESSION_SETUP);
       const err = (await py.runPythonAsync(`import _live\n_live.run_main(${JSON.stringify(entry)})`)) as string;
       return err ? { ok: false, error: err } : { ok: true };
     } catch (e) {
@@ -176,6 +197,7 @@ import _live, _time_patch
     } finally {
       this.flush();
       this.onPresses = null;
+      this.onNet = null;
       this.stopFn = null;
       live.destroy?.();
     }

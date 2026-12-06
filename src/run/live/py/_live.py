@@ -13,6 +13,7 @@ import contextvars
 import sys
 import traceback
 
+import js
 from pyodide.ffi import run_sync, to_js
 
 import _b2op
@@ -88,6 +89,11 @@ def cmd(*payload):
     return bytes(r.to_py()) if r is not None else b""
 
 
+def js_obj(v):
+    """A Python value as a plain JS value (dicts → objects)."""
+    return to_js(v, dict_converter=js.Object.fromEntries)
+
+
 def hub_exec(code):
     """Python statements on the hub, in the session's context."""
     wait(_b2op.exec_(code))
@@ -129,6 +135,88 @@ def lit(v):
     if ref:
         return ref
     raise TypeError("can't send %s to the hub in live mode" % type(v).__name__)
+
+
+def argstr(args, kwargs=None):
+    """Call arguments as hub-side source."""
+    parts = [lit(a) for a in args]
+    parts += ["%s=%s" % (k, lit(v)) for k, v in (kwargs or {}).items()]
+    return ", ".join(parts)
+
+
+class HubRef:
+    """Something on the hub, named by a hub expression (a module, class,
+    function, constant or object). Attribute access names more of it, calling
+    it runs on the hub; values that aren't plain literals stay on the hub as
+    new references. Passing it to another hub call passes the hub thing."""
+
+    def __init__(self, expr):
+        object.__setattr__(self, "_hub_expr", expr)
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return HubRef("%s.%s" % (self._hub_expr, name))
+
+    def __setattr__(self, name, value):
+        hub_exec("%s.%s = %s" % (self._hub_expr, name, lit(value)))
+
+    def __call__(self, *args, **kwargs):
+        return call_expr("%s(%s)" % (self._hub_expr, argstr(args, kwargs)))
+
+    def __getitem__(self, i):
+        return call_expr("%s[%s]" % (self._hub_expr, lit(i)))
+
+    def __setitem__(self, i, v):
+        hub_exec("%s[%s] = %s" % (self._hub_expr, lit(i), lit(v)))
+
+    def __len__(self):
+        return int(hub_eval("len(%s)" % self._hub_expr))
+
+    def _value(self):
+        return hub_eval(self._hub_expr)
+
+    def __int__(self):
+        return int(self._value())
+
+    __index__ = __int__
+
+    def __float__(self):
+        return float(self._value())
+
+    def __bool__(self):
+        return bool(self._value())
+
+    def __eq__(self, other):
+        o = other._value() if isinstance(other, HubRef) else other
+        return self._value() == o
+
+    def __hash__(self):
+        return hash(self._hub_expr)
+
+    def __str__(self):
+        try:
+            return str(self._value())
+        except HubError:
+            return hub_eval("str(%s)" % self._hub_expr)
+
+    def __repr__(self):
+        try:
+            return repr(self._value())
+        except HubError:
+            return "<hub %s>" % self._hub_expr
+
+
+# Classes for kinds of hub objects (by type name) that do some calls locally.
+object_types = {}
+
+
+def call_expr(expr):
+    """Run a hub expression; literals come back as values, objects as references."""
+    v = hub_eval("_lv(%s)" % expr)
+    if isinstance(v, tuple) and len(v) == 3 and v[0] == "__obj__":
+        return object_types.get(v[2], HubRef)("_lo[%d]" % v[1])
+    return v
 
 
 _next_obj = 0
@@ -194,6 +282,15 @@ def _on_presses(names):
         fn = _press_handlers.get(str(n))
         if fn is not None:
             spawn(fn)
+
+
+# hub.net: the editor reports every message the hub received.
+net_handler = None
+
+
+def _on_net(name, value, sender):
+    if net_handler is not None:
+        net_handler(str(name), value, str(sender))
 
 
 def request_exit():

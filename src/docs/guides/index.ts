@@ -26,7 +26,7 @@ export interface Guide {
 }
 
 const ORDER: { group: GuideGroup; ids: string[] }[] = [
-  { group: "startHere", ids: ["getting-started", "program-lifecycle", "examples"] },
+  { group: "startHere", ids: ["getting-started", "program-lifecycle", "live-mode", "examples"] },
   { group: "hub", ids: ["ports", "light", "buttons", "motion-sensor", "screen", "scenes", "sound", "battery", "i2c", "board", "messages", "app-controls"] },
   { group: "lego", ids: ["lego-devices", "motors", "sensors", "colors-and-constants", "remote-control", "port-expander", "virtual-ports", "pretend-to-be-a-hub"] },
 ];

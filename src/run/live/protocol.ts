@@ -7,7 +7,7 @@ import type { LiveProgram, LiveResult } from "./pyRuntime";
 export const PYODIDE_VERSION = "314.0.8";
 export const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 
-export type HostOp = "cmd" | "exec" | "eval";
+export type HostOp = "cmd" | "exec" | "eval" | "remote";
 
 export type ToWorker =
   /** Load Python now (a spare worker waiting for the next Run). */

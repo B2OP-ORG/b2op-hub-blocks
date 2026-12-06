@@ -32,7 +32,7 @@ def powerOff():
 
 
 def sd_card():
-    raise NotImplementedError("hub.sd_card() is not available in live mode")
+    return _live.call_expr("hub.sd_card()")
 
 
 def sd_remount():
@@ -49,5 +49,5 @@ def set_usb_msc(enabled):
 
 def __getattr__(name):
     if name == "i2c":
-        raise NotImplementedError("hub.i2c is not available in live mode yet")
+        return _live.HubRef("hub.i2c")
     raise AttributeError("module 'hub' has no attribute %r" % name)

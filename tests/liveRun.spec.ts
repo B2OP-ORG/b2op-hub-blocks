@@ -20,6 +20,7 @@ class InProcessEngine implements LiveEngine {
       cmd: (p) => host("cmd", p) as Promise<Uint8Array>,
       exec: (c) => host("exec", c) as Promise<void>,
       eval: (e) => host("eval", e) as Promise<string>,
+      remote: (ev) => host("remote", ev) as Promise<void>,
     }, out);
     onReady();
     return this.rt.run(program);
@@ -91,6 +92,30 @@ describe("live mode", () => {
     expect(useApp.getState().devices[key].running).toBe(false);
     expect(t.liveSession).toBeNull();
     expect(t.liveSessionEnd).toEqual({ ok: true, message: "" }); // ended by STOP, not by a SESSION_END
+  }, 30000);
+
+  it("hub.net: the hub's received messages reach the program; the manifest goes up for the project scope", async () => {
+    const { t } = await hub();
+    t.evalHandler = (e) => (e === "hub.net.name()" ? "'Rex'" : "None");
+    project([
+      "import hub, time",
+      "got = []",
+      "hub.net.on('go', lambda v, s: got.append((v, s)))",
+      "print('ready')",
+      "for _ in range(400):",
+      "    if got:",
+      "        break",
+      "    time.sleep_ms(5)",
+      "print('got', got)",
+    ].join("\n") + "\n");
+    expect(await runProject()).toBe(true);
+    await vi.waitFor(() => expect(consoleText("out")).toContain("ready"), { timeout: 20000 });
+    // [dir 1 = received][peer "Bolt"][name "go"][Int 5]
+    t.emitNet(Uint8Array.of(1, 4, ...new TextEncoder().encode("Bolt"), 2, ...new TextEncoder().encode("go"), 0, 0, 0, 0, 5));
+    await vi.waitFor(() => expect(t.liveSessionEnd).not.toBeNull(), { timeout: 20000 });
+    expect(consoleText("out")).toContain("got [(5, 'Bolt')]");
+    // Only the manifest was uploaded (the hub finds its project by it).
+    expect(Object.keys(t.files)).toEqual(["/sd/live_test/b2op-project.json"]);
   }, 30000);
 
   it("explains when the hub firmware can't run live programs", async () => {

@@ -5,6 +5,24 @@
 import { LIVE_BUTTONS } from "../../device/protocol";
 import type { LivePatch } from "../../device/drivers";
 import type { PortDef } from "../../device/boards";
+import type { RemoteType, RemoteValue } from "../../device/protocol";
+
+/** A control of the editor's remote controller (`remote` module). */
+export interface RemoteControl {
+  id: number;
+  name: string;
+  type: RemoteType;
+  value: RemoteValue;
+  /** Date.now() of its last update from the controller (remote.age_ms). */
+  at: number;
+}
+
+/** A hub.net message the hub received. */
+export interface NetMessage {
+  name: string;
+  value: RemoteValue | null;
+  sender: string;
+}
 
 export interface MirrorPort {
   /** False until the hub reported this port (then type is meaningful). */
@@ -25,6 +43,8 @@ export interface Mirror {
   motion: number[] | null;
   /** By port index (0..5 = A..F). */
   ports: MirrorPort[];
+  /** The remote controller's controls (null: none live for this hub). */
+  remote: RemoteControl[] | null;
 }
 
 /** What changed: sent to the runtime as it arrives. */
@@ -39,13 +59,17 @@ export interface MirrorPatch {
   portTypes?: [number, number][];
   /** [port index, mode, values] */
   portValues?: [number, number, number[]][];
+  /** Every control of the remote controller, current values. */
+  remote?: RemoteControl[];
+  /** hub.net messages the hub received (delivered to the program, not kept). */
+  net?: NetMessage[];
 }
 
 export const PORT_SLOTS = 6;
 
 export function emptyMirror(): Mirror {
   return {
-    buttons: 0, orientation: null, battery: null, motion: null,
+    buttons: 0, orientation: null, battery: null, motion: null, remote: null,
     ports: Array.from({ length: PORT_SLOTS }, () => ({ known: false, type: 0, values: {} })),
   };
 }
@@ -56,6 +80,7 @@ export function applyMirrorPatch(m: Mirror, p: MirrorPatch): void {
   if (p.orientation) m.orientation = p.orientation;
   if (p.battery) m.battery = p.battery;
   if (p.motion) m.motion = p.motion;
+  if (p.remote) m.remote = p.remote;
   for (const [i, type] of p.portTypes ?? []) {
     const port = m.ports[i];
     if (!port) continue;

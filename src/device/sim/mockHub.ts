@@ -69,6 +69,8 @@ export class MockTransport implements Transport {
   public liveSession: string | null = null;
   /** How the last live session ended (SESSION_END [ok][message], or a STOP). */
   public liveSessionEnd: { ok: boolean; message: string } | null = null;
+  /** GPIO levels (GPIO_WRITE sets, GPIO_READ reads; tests may set inputs). */
+  public gpioLevels: Record<number, number> = {};
   /** Every CMD payload received ([CmdId][args…]). */
   public cmdLog: Uint8Array[] = [];
   /** Every plain EXEC source received. */
@@ -364,6 +366,14 @@ export class MockTransport implements Transport {
         this.identity = { ...this.identity, deviceName: name || `${MOCK_BOARD_NAMES[this.identity.board ?? "hub"]} ${this.identity.chipId.slice(-4)}` };
         return frameData(seq, enc.encode(this.identity.deviceName));
       }
+      case CmdId.GPIO_WRITE:
+      case CmdId.NEOPIXEL_WRITE:
+        if (((this.identity.protoVer ?? MOCK_PROTO_VER) >>> 16) % 256 < 7) return frameErr(seq, "CMD: unknown");
+        if (p[0] === CmdId.GPIO_WRITE) this.gpioLevels[p[1]] = p[2] ? 1 : 0;
+        return frameOk(seq);
+      case CmdId.GPIO_READ:
+        if (((this.identity.protoVer ?? MOCK_PROTO_VER) >>> 16) % 256 < 7) return frameErr(seq, "CMD: unknown");
+        return frameData(seq, Uint8Array.of(this.gpioLevels[p[1]] ?? 0));
       case CmdId.PORT_GET_DEVICE_TYPE: return frameData(seq, Uint8Array.of(0, 0));
       case CmdId.PORT_GET_VALUE: return frameData(seq, new Uint8Array(4));
       default:

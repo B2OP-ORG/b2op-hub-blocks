@@ -45,6 +45,8 @@ export const remote = {
   conflicts_other: "{{count}} elem neve vagy azonosítója máshol is szerepel a projektben (piros keret).",
   usedBy: "Használja",
   everyHub: "Minden hub",
+  hubsRunning: "A(z) {{file}} fájlt futtató hubok ({{hubs}})",
+  hubsRunningFile: "A(z) {{file}} fájlt futtató hubok",
   help: "Válassz ki egy elemet a tulajdonságai szerkesztéséhez. Törléshez húzd a kukába, vagy vissza az eszköztárra. Futtass egy programot a távirányító használatához, vagy próbáld ki Előnézetben.",
   emptyCanvas: "Húzz ide vezérlőket és kijelzőket az eszköztárból (vagy kattints egyre). A programok így olvassák a vezérlőket: <code>remote.&lt;név&gt;</code>, és így küldenek értéket a kijelzőknek: <code>remote.send()</code>.",
   resize: "Átméretezés",

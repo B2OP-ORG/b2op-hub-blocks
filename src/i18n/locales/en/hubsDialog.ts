@@ -1,12 +1,12 @@
-// Run ▾ → Hubs & board dialog.
+// Run ▾ → Hubs & device dialog.
 export const hubsDialog = {
-  title: "Hubs & board",
-  heading: "Hubs & board of “{{project}}”",
-  board: "Board",
-  projectBoard: "Project board",
-  boardAuto: "Automatic (the connected board type, else B2OP Hub)",
+  title: "Hubs & device",
+  heading: "Hubs & device of “{{project}}”",
+  board: "Device",
+  projectBoard: "Project device",
+  boardAuto: "Automatic (the connected device type, else B2OP Hub)",
   unknownBoard: "{{board}} (unknown here)",
-  boardNote: "The block toolbox shows only the blocks this board can run.",
+  boardNote: "The block toolbox shows only the blocks this device can run.",
   colHub: "Hub",
   colRuns: "Runs",
   colStatus: "Status",
@@ -16,7 +16,7 @@ export const hubsDialog = {
   notConnected: "not connected",
   notInProject: "(not in this project)",
   removeHub: "Remove {{hub}} from the project",
-  fileBoards: "Board per file",
-  fileBoardsNote: "A file run by another kind of hub can offer that board's blocks.",
-  fileBoardAria: "Board of {{file}}",
+  fileBoards: "Device per file",
+  fileBoardsNote: "A file run by another kind of hub can offer that device's blocks.",
+  fileBoardAria: "Device of {{file}}",
 } as const;

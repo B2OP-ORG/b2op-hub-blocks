@@ -164,7 +164,7 @@ export const settings = {
 
   device: {
     uploads: "Uploads",
-    uploadsNote: "Projects upload to <code>/sd/&lt;project-name&gt;/</code> on the hub. Devices without an SD card hold one project, directly in <code>/</code>; uploading a different project there asks before deleting what's on it. Upload and Run only send files that changed since the last upload (right-click Upload for \"Upload all\"). Run starts the project's <code>main.py</code> on the active hub, or every role of a multi-hub project on its own hub (Run ▾ → Roles & device).",
+    uploadsNote: "Projects upload to <code>/sd/&lt;project-name&gt;/</code> on the hub. Devices without an SD card hold one project, directly in <code>/</code>; uploading a different project there asks before deleting what's on it. Upload and Run only send files that changed since the last upload (right-click Upload for \"Upload all\"). Run starts every connected hub on the file picked for it in the Devices tab (Run ▾ → Hubs & device), or the project's <code>main.py</code> on the active hub when no hub has a file.",
     fsAccess: "File system access",
     allowRoot: "Allow access outside /sd/",
     allowRootHelp: "Lets the Inspector's Files section browse and upload to <code>/</code>. Always on for devices without an SD card.",

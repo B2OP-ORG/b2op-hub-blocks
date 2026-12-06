@@ -31,7 +31,7 @@ export interface UiSlice {
   /** Projects being moved / copied into a workspace (project id → what and where). */
   projectOps: Record<string, { kind: "move" | "copy"; rootId: string }>;
   setProjectOp: (id: string, op: { kind: "move" | "copy"; rootId: string } | null) => void;
-  /** Hubs & board dialog. */
+  /** Hubs & device dialog. */
   showHubs: boolean;
   setShowHubs: (v: boolean) => void;
   /** Device whose Inspector is pinned (null: follows the active device). */

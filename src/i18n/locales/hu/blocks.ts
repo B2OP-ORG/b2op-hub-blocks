@@ -33,8 +33,8 @@ export const blocks = {
     tooltip: "Eseményblokk. A tartalma saját szálon fut a kiválasztott gomb minden megnyomásakor (ha futás közben újra megnyomják, egy újabb példány indul). Regisztrálás: `hub.buttons.on(name)`.",
   },
   hub_stop_callbacks: {
-    message: "állítsd le az összes gombszkriptet",
-    tooltip: "Leállít minden még futó „amikor a gombot megnyomják” szkriptet (hub.stop_callbacks()). Gombszkriptből hívva a többit állítja le. A következő gombnyomáskor újra futnak.",
+    message: "állítsd le az összes gomb- és üzenetszkriptet",
+    tooltip: "Leállít minden még futó „amikor a gombot megnyomják” és „amikor megkapom az üzenetet” szkriptet (hub.stop_callbacks()). Ilyen szkriptből hívva a többit állítja le. A következő gombnyomáskor / üzenetnél újra futnak.",
   },
   hub_imu_axis: {
     message: "IMU %1",
@@ -313,6 +313,46 @@ export const blocks = {
   scene_event_value: {
     message: "új érték",
     tooltip: "Az „amikor … elemet használják” blokkon belül: a csúszka értéke, vagy True / False jelölőnégyzetnél és kapcsolónál.",
+  },
+  net_send: {
+    message: "küldd el a(z) %1 üzenetet, címzett: %2",
+    tooltip: "Üzenet küldése a projekt többi hubjának (vagy egy hubnak). Lefutnak az „amikor megkapom az üzenetet” szkriptjeik. hub.net.send(name)",
+  },
+  net_send_value: {
+    message: "küldd el a(z) %1 üzenetet %2 értékkel, címzett: %3",
+    tooltip: "Üzenet küldése értékkel (szám, szöveg vagy True / False; szöveg legfeljebb 128 bájt) a projekt többi hubjának (vagy egy hubnak). hub.net.send(name, value)",
+  },
+  net_on_message: {
+    message: "amikor megkapom a(z) %1 üzenetet %2 %3",
+    tooltip: "Minden alkalommal lefut, amikor a projekt egy másik hubja elküldi ezt az üzenetet, saját szálon. Benne az „üzenet értéke” és a „küldő hub” mondja meg, mi jött és honnan. hub.net.on(name)",
+  },
+  net_message_value: {
+    message: "üzenet értéke",
+    tooltip: "Az „amikor megkapom az üzenetet” blokkon belül: az üzenettel küldött érték (None, ha nem volt).",
+  },
+  net_message_sender: {
+    message: "küldő hub",
+    tooltip: "Az „amikor megkapom az üzenetet” blokkon belül: az üzenetet küldő hub neve.",
+  },
+  net_received: {
+    message: "megjött a(z) %1 üzenet?",
+    tooltip: "True, ha ez az üzenet megjött azóta, hogy utoljára megkérdezted (a kérdés törli). hub.net.received(name)",
+  },
+  net_last_value: {
+    message: "a(z) %1 üzenet utolsó értéke",
+    tooltip: "A hubra legutóbb érkezett ilyen üzenet értéke (None, ha még nem jött). hub.net.last(name)",
+  },
+  net_wait: {
+    message: "várj a(z) %1 üzenetre",
+    tooltip: "Vár, amíg egy másik hub el nem küldi ezt az üzenetet. hub.net.wait(name)",
+  },
+  net_wait_timeout: {
+    message: "megjött a(z) %1 üzenet %2 ms-on belül?",
+    tooltip: "Legfeljebb ennyi ezredmásodpercig vár az üzenetre: True, ha megjött, False, ha lejárt az idő. hub.net.wait(name, ms)",
+  },
+  net_hub_name: {
+    message: "ennek a hubnak a neve",
+    tooltip: "Ez a név látszik küldőként a többi hubon, és ezzel lehet ennek a hubnak üzenni. A hubokat az Eszközök fülön nevezheted át. hub.net.name()",
   },
   pin_number: {
     message: "%1",

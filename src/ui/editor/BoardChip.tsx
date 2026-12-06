@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 
 /**
  * Board the toolbox follows (BlocklyView places it beside the toolbox). Click:
- * the Hubs & board dialog (project board, per-file boards).
+ * the Hubs & device dialog (project board, per-file boards).
  */
 export function BoardChip({ board }: { board: EffectiveBoard }) {
   const p = usePalette();

@@ -4,7 +4,7 @@
 
 When the hub turns on, it shows its menu and waits. It runs a program only when you press **Run** in the editor or pick one in the hub's **Run program** menu. Files called `main.py` or `boot.py` are *not* started when the hub turns on — `main.py` only marks where a project starts (see *Projects with several files* below).
 
-Boards without a screen (such as a generic ESP32-S3 board) have no menu, so they start a program by themselves when they turn on: the file this board runs in the project you last uploaded or ran from the editor.
+Devices without a screen (such as a generic ESP32-S3 board) have no menu, so they start a program by themselves when they turn on: the file this device runs in the project you last uploaded or ran from the editor.
 
 ## Start to finish
 

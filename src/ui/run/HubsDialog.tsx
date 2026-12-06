@@ -24,7 +24,7 @@ function boardOptions(current: (string | undefined)[]): { modelName: string; lab
 const NONE = "\u0000none";
 
 /**
- * Hubs & board of the active project: the project's board (which blocks the
+ * Hubs & device dialog of the active project: the project's board (which blocks the
  * toolbox offers), which file each hub runs (bound hubs, then connected
  * unbound ones), and per-file board overrides.
  */

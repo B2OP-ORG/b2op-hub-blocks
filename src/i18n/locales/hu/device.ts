@@ -44,6 +44,5 @@ export const device = {
     "100": "EV3 közepes",
     "101": "EV3 nagy",
   },
-  needsLiveMode: "Az élő eszközadatokhoz élő mód kell.",
-  enableLiveMode: "Élő mód bekapcsolása",
+  portMode: "Az eszköz módja, amelyből ezek az értékek származnak",
 } satisfies Section<"device">;

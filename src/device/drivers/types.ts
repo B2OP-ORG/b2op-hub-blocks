@@ -90,28 +90,34 @@ export interface FileReadOptions {
 
 /** Partial live readings; maps merge per key. */
 export interface LivePatch {
-  battery?: { mv: number; pct: number };
+  /** `state` (pushed only): as hub.battery.state(), 0 unknown, 1 on battery, 2 charging, 3 full. */
+  battery?: { mv: number; pct: number; state?: number };
   buttons?: Record<string, boolean>;
+  /** Buttons pressed since the previous patch (pushed only; short presses between two reports included). */
+  buttonPresses?: string[];
   orientation?: { pitch: number; yaw: number; roll: number };
-  /** Port name → latest values. */
+  /** Port name → latest values of one mode. */
   sensorValues?: Record<string, number[]>;
+  /** Port name → mode `sensorValues` came from. */
+  sensorModes?: Record<string, number>;
   /** Port name → attached device type (0 = none). */
   portTypes?: Record<string, number>;
-}
-
-/** One polling session; create a fresh one whenever polling (re)starts. */
-export interface LivePoller {
-  /** One polling round; reports readings through `emit`. Stops early once `alive()` is false. */
-  poll(emit: (patch: LivePatch) => void, alive: () => boolean): Promise<void>;
+  /** Raw motion (pushed only, during a live session): mg and °/s. */
+  motion?: { accel: [number, number, number]; gyro: [number, number, number]; calibrated: boolean };
 }
 
 /** Live sensor / state readings. */
 export interface LiveFacet {
-  /** Which Inspector sections the device fills. */
+  /** Which Inspector sections the device fills (may be empty). */
   sections: readonly LiveSectionId[];
-  /** Pause between polling rounds. */
-  intervalMs: number;
-  createPoller(): LivePoller;
+  /** True when the device pushes changes (hub LIVE stream); false = polled. */
+  pushed: boolean;
+  /**
+   * Deliver readings to `emit` until the returned function is called. The
+   * first subscriber starts the stream / polling, the last one stops it; each
+   * new subscriber gets a fresh snapshot.
+   */
+  subscribe(emit: (patch: LivePatch) => void): () => void;
 }
 
 /** Remote-control values (the B2OP `remote` module). Events arrive via DeviceListeners.onRemote. */

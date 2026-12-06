@@ -3,8 +3,8 @@
 import { KIND, enc, formatPinList, makeFrame } from "../protocol";
 import { B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE } from "../boards";
 
-/** Protocol 1.5.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
-export const MOCK_PROTO_VER = 0x01060000;
+/** Protocol 1.7.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
+export const MOCK_PROTO_VER = 0x01070000;
 const BOARD_VERSION = "1.0.0";
 const FW_VERSION = "v1.1.0";
 
@@ -71,7 +71,7 @@ export function helloBoardPayload(id: MockIdentity = DEFAULT_IDENTITY): Uint8Arr
   const minor = (protoVer >>> 16) & 0xFF;
   const strings = [board.name, BOARD_VERSION, FW_VERSION];
   if (minor >= 3) strings.push(id.deviceName, id.chipId);
-  if (minor >= 4) strings.push(board.features, board.pins);
+  if (minor >= 4) strings.push(minor >= 7 ? `${board.features},live` : board.features, board.pins);
   const parts = strings.map((s) => enc.encode(s + "\0"));
   const p = new Uint8Array(4 + parts.reduce((n, b) => n + b.length, 0));
   new DataView(p.buffer).setUint32(0, protoVer, false);

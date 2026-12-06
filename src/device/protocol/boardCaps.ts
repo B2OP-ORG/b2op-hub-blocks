@@ -17,6 +17,7 @@ export const KNOWN_BOARD_FEATURES = [
   "sd",      // SD card
   "audio",   // I2S audio amplifier
   "net",     // hub.net messages between hubs (ESP-NOW; protocol 1.6+)
+  "live",    // LIVE stream + live sessions, EXEC EVAL (protocol 1.7+; always present there)
 ] as const;
 
 export type KnownBoardFeature = (typeof KNOWN_BOARD_FEATURES)[number];

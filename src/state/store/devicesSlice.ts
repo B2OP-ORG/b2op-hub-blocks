@@ -13,6 +13,8 @@ export interface LiveState {
   buttons: Record<string, boolean>;
   orientation: { pitch: number; yaw: number; roll: number };
   sensorValues: Record<string, number[]>;
+  /** Port name → mode `sensorValues` came from. */
+  sensorModes: Record<string, number>;
   /** Port name → attached device type. */
   portTypes: Record<string, number>;
 }
@@ -23,6 +25,7 @@ export const EMPTY_LIVE: LiveState = {
   buttons: {},
   orientation: { pitch: 0, yaw: 0, roll: 0 },
   sensorValues: {},
+  sensorModes: {},
   portTypes: {},
 };
 
@@ -162,8 +165,18 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
       if (lp.battery) { live.batteryMv = lp.battery.mv; live.batteryPct = lp.battery.pct; }
       if (lp.buttons) live.buttons = lp.buttons;
       if (lp.orientation) live.orientation = lp.orientation;
-      if (lp.portTypes) live.portTypes = { ...live.portTypes, ...lp.portTypes };
+      if (lp.portTypes) {
+        // Another device on a port: its old values are meaningless.
+        const changed = Object.keys(lp.portTypes).filter((n) => live.portTypes[n] !== lp.portTypes![n]);
+        if (changed.length) {
+          live.sensorValues = { ...live.sensorValues };
+          live.sensorModes = { ...live.sensorModes };
+          for (const n of changed) { delete live.sensorValues[n]; delete live.sensorModes[n]; }
+        }
+        live.portTypes = { ...live.portTypes, ...lp.portTypes };
+      }
       if (lp.sensorValues) live.sensorValues = { ...live.sensorValues, ...lp.sensorValues };
+      if (lp.sensorModes) live.sensorModes = { ...live.sensorModes, ...lp.sensorModes };
       return { live };
     }),
 

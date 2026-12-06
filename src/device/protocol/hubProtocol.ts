@@ -8,6 +8,7 @@ import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type 
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
 import { type NetSink, decodeNet } from "./net";
+import { LIVE_OP, type LiveSink, decodeLive } from "./live";
 import { type BoardCaps, parseFeatureList, parsePinList } from "./boardCaps";
 
 // ── Waiter ────────────────────────────────────────────────────────────────────
@@ -57,6 +58,7 @@ export class HubProtocolV1 implements IHubProtocol {
   private onEcho: EchoSink | null = null;
   private onRemote: RemoteSink | null = null;
   private onNet: NetSink | null = null;
+  private onLive: LiveSink | null = null;
   /** Program message id → type, from device DEFINEs (needed to decode SET). */
   private remoteMsgTypes = new Map<number, RemoteType>();
   /**
@@ -150,6 +152,7 @@ export class HubProtocolV1 implements IHubProtocol {
   setEchoSink(sink: EchoSink | null): void               { this.onEcho = sink; }
   setRemoteSink(sink: RemoteSink | null): void           { this.onRemote = sink; }
   setNetSink(sink: NetSink | null): void                 { this.onNet = sink; }
+  setLiveSink(sink: LiveSink | null): void               { this.onLive = sink; }
   addStdoutSink(sink: StdoutSink): () => void {
     this.extraStdoutSinks.add(sink);
     return () => this.extraStdoutSinks.delete(sink);
@@ -406,6 +409,12 @@ export class HubProtocolV1 implements IHubProtocol {
       throw new UnsupportedFeatureError(cmdName, this._protocolVersion);
     }
     return this.sendRequest(KIND.CMD, 0, payload, { timeoutMs });
+  }
+
+  /** LIVE WATCH / UNWATCH (≥ 1.7): STATE frames go to the sink set with setLiveSink(). */
+  async liveWatch(on: boolean, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+    const reply = await this.sendRequest(KIND.LIVE, 0, Uint8Array.of(on ? LIVE_OP.WATCH : LIVE_OP.UNWATCH), { timeoutMs });
+    if (reply.kind !== "OK") throw new Error(dec.decode(reply.payload) || "LIVE failed");
   }
 
   async setBleEcho(enabled: boolean, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<boolean> {
@@ -733,6 +742,13 @@ export class HubProtocolV1 implements IHubProtocol {
       case KIND.NET: {
         const ev = decodeNet(payload);
         if (ev) this.onNet?.(ev);
+        break;
+      }
+
+      case KIND.LIVE: {
+        // Only STATE frames are unsolicited; replies to our LIVE ops are OK / ERR.
+        const st = decodeLive(payload);
+        if (st) this.onLive?.(st);
         break;
       }
 

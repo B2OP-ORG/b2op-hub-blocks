@@ -6,6 +6,7 @@ import {
   FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_NO_ACK, formatEchoFrame, UnsupportedFeatureError, encodeHelloReq,
   REMOTE_OP, RemoteType, encodeRemoteDef, encodeRemoteSet, encodeRemoteValue, packRemote, decodeRemote,
   type ProgramEndInfo, type EchoFrame, type RemoteEvent,
+  LIVE_OP, decodeLive, encodeLiveState, type LiveFrame,
 } from "../src/device/protocol";
 import { MockTransport } from "../src/device/sim/mockHub";
 import { PROTO_FEATURES, protoFeatures, supportsFlag, supportsKind } from "../src/device/protocolFeatures";
@@ -241,7 +242,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01060000);
+    expect(proto.protocolVersion).toBe(0x01070000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -254,7 +255,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01060000);
+    expect(proto.protocolVersion).toBe(0x01070000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -366,7 +367,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.6\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.7\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {
@@ -1219,5 +1220,62 @@ describe("REMOTE", () => {
     await proto.requestHello();
     expect(events[0]).toEqual({ op: "clear", ids: [] });
     proto.dispose();
+  });
+});
+
+describe("LIVE (1.7)", () => {
+  it("feature table: LIVE, GPIO / NeoPixel CMDs and EXEC_EVAL from 1.7 only", () => {
+    expect(supportsKind(0x01060000, "LIVE")).toBe(false);
+    expect(supportsKind(0x01070000, "LIVE")).toBe(true);
+    expect(protoFeatures(0x01070000).cmds.NEOPIXEL_WRITE).toBe(true);
+    expect(protoFeatures(0x01060000).cmds.GPIO_WRITE).toBe(false);
+    expect(supportsFlag(0x01070000, "EXEC_EVAL")).toBe(true);
+    expect(supportsFlag(0x01060000, "EXEC_EVAL")).toBe(false);
+    expect(supportsFlag(0x01060000, "FAST_UPLOAD")).toBe(true);
+  });
+
+  it("decodes every STATE field and round-trips encodeLiveState", () => {
+    const frame: LiveFrame = {
+      buttons: { mask: 0b10001, edges: 0b1 },
+      orientation: { pitch: 1.5, yaw: -90, roll: 0.25 },
+      battery: { mv: 7650, pct: 85, state: 2 },
+      portTypes: new Map([[0, 48], [3, 0]]),
+      portValues: [{ port: 0, mode: 2, values: [123] }, { port: 0, mode: 3, values: [1, 2, 3] }],
+      motion: { accel: [0, 10, 1000], gyro: [0.5, -1, 2], calibrated: true },
+    };
+    expect(decodeLive(encodeLiveState(frame))).toEqual(frame);
+  });
+
+  it("rejects non-STATE / truncated frames and stops at an unknown field", () => {
+    expect(decodeLive(Uint8Array.of(LIVE_OP.WATCH))).toBeNull();
+    expect(decodeLive(Uint8Array.of(LIVE_OP.STATE, 0x02, 0, 0))).toBeNull();
+    expect(decodeLive(Uint8Array.of(LIVE_OP.STATE, 0x01, 3, 0, 0x7F, 9, 9))).toEqual({ buttons: { mask: 3, edges: 0 } });
+  });
+
+  it("liveWatch sends WATCH / UNWATCH and STATE frames reach the sink", async () => {
+    const transport = new MockTransport();
+    await transport.connect();
+    const proto = new HubProtocolV1(transport);
+    await proto.requestHello();
+    const got: LiveFrame[] = [];
+    proto.setLiveSink((f) => got.push(f));
+    await proto.liveWatch(true);
+    await vi.waitFor(() => expect(got.length).toBe(1));
+    expect(got[0].battery).toEqual({ mv: 8000, pct: 80, state: 1 });
+    await proto.liveWatch(false);
+    transport.emitLive({ buttons: { mask: 1, edges: 1 } });
+    expect(got.length).toBe(1);
+    proto.dispose();
+    await transport.disconnect();
+  });
+
+  it("is blocked locally on 1.6 hubs", async () => {
+    const transport = new MockTransport({ protoVer: 0x01060000 });
+    await transport.connect();
+    const proto = new HubProtocolV1(transport);
+    await proto.requestHello();
+    await expect(proto.liveWatch(true)).rejects.toBeInstanceOf(UnsupportedFeatureError);
+    proto.dispose();
+    await transport.disconnect();
   });
 });

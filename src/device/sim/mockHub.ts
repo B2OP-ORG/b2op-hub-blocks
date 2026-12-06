@@ -4,6 +4,7 @@ import type { DataListener, Transport, TransportInfo, Unsubscribe } from "../tra
 import {
   KIND, FLAGS_NO_ACK, FLAGS_ECHO, FLAGS_ECHO_RX, ERR_BUSY, REMOTE_OP, RemoteType, makeFrame, remoteDefault,
   FrameParser, decodeTwoPaths, enc, dec, encodeRemoteDef, encodeRemoteSet, type RemoteValue,
+  LIVE_OP, encodeLiveState, type LiveFrame,
 } from "../protocol";
 import { frameAck, frameData, frameErr, frameHello, frameOk, frameProgEnd, frameProgress, frameStdout, helloBoardPayload, MOCK_BOARD_NAMES, MOCK_PROTO_VER, type MockBoard, type MockIdentity } from "./mockFrames";
 import { CmdId } from "../cmdHelpers";
@@ -19,7 +20,7 @@ export interface MockOptions {
   name?: string;
   /** Chip id reported in HELLO and used as the transport id (default "000000000001"). */
   chipId?: string;
-  /** HELLO proto_ver (default 1.6.0). */
+  /** HELLO proto_ver (default 1.7.0). */
   protoVer?: number;
   /** Simulated board (default the B2OP hub). */
   board?: MockBoard;
@@ -62,6 +63,15 @@ export class MockTransport implements Transport {
   public identity: MockIdentity;
   /** Clock set by the last HELLO_REQ (`local_time_ms`, ≥ 1.5), or null. */
   public hostTimeMs: number | null = null;
+  /** LIVE WATCH state (≥ 1.7). */
+  public liveWatching = false;
+  /** What a WATCH snapshot reports (tests may change it). */
+  public liveSnapshot: LiveFrame = {
+    buttons: { mask: 0, edges: 0 },
+    orientation: { pitch: 0, yaw: 0, roll: 0 },
+    battery: { mv: 8000, pct: 80, state: 1 },
+    portTypes: new Map([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]]),
+  };
 
   constructor(opts: MockOptions = {}) {
     this.files = { ...(opts.files ?? {}) };
@@ -175,6 +185,29 @@ export class MockTransport implements Transport {
   /** Test hook: send an unsolicited REMOTE frame (program message) to the host. */
   emitRemote(payload: Uint8Array): void {
     this.emit(makeFrame(KIND.REMOTE, 0xFF, 0, payload));
+  }
+
+  /** Test hook: push a LIVE STATE frame, like the hub does while the host WATCHes. */
+  emitLive(frame: LiveFrame): void {
+    if (this.liveWatching) this.emit(makeFrame(KIND.LIVE, 0xFF, 0, encodeLiveState(frame)));
+  }
+
+  /** LIVE ops; null = OK, else the ERR text. */
+  private handleLive(p: Uint8Array): string | null {
+    if (((this.identity.protoVer ?? MOCK_PROTO_VER) >>> 16) % 256 < 7) return "unknown kind: 0x37";
+    if (p.length === 0) return "LIVE: empty";
+    switch (p[0]) {
+      case LIVE_OP.WATCH:
+        this.liveWatching = true;
+        // Snapshot after the OK, like the firmware's next stream round.
+        queueMicrotask(() => queueMicrotask(() => this.emitLive(this.liveSnapshot)));
+        return null;
+      case LIVE_OP.UNWATCH:
+        this.liveWatching = false;
+        return null;
+      default:
+        return "LIVE: bad op";
+    }
   }
 
   /** Test hook: send an unsolicited NET frame (a hub.net message the program sent / received). */
@@ -494,6 +527,11 @@ export class MockTransport implements Transport {
       case KIND.CMD: {
         const reply = this.handleCmd(seq, payload);
         if (!noAck) this.reply(reply);
+        break;
+      }
+      case KIND.LIVE: {
+        const err = this.handleLive(payload);
+        if (!noAck) this.reply(err ? frameErr(seq, err) : frameOk(seq));
         break;
       }
       default:

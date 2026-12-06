@@ -45,6 +45,5 @@ export const device = {
     "100": "EV3 Medium",
     "101": "EV3 Large",
   },
-  needsLiveMode: "Live device data needs live mode.",
-  enableLiveMode: "Enable live mode",
+  portMode: "Device mode these values are from",
 } as const;

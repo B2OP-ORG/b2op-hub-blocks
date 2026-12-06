@@ -66,7 +66,7 @@ describe("device identity (protocol 1.3+)", () => {
     await client.connect();
     expect(client.deviceName).toBe("Rex");
     expect(client.chipId).toBe("0011223344AA");
-    expect(infos[0]).toMatchObject({ boardName: "B2OP Hub", deviceName: "Rex", chipId: "0011223344AA", protocolVersion: 0x01060000 });
+    expect(infos[0]).toMatchObject({ boardName: "B2OP Hub", deviceName: "Rex", chipId: "0011223344AA", protocolVersion: 0x01070000 });
     expect(transport.info.id).toBe("mock:0011223344AA");
     await client.disconnect();
   });
@@ -100,7 +100,7 @@ describe("handshake (protocol 1.4 board capabilities)", () => {
     const client = new DeviceClient(new MockTransport({ board: "generic" }), { onBoardInfo: (i) => infos.push(i) });
     await client.connect();
     expect(client.boardName).toBe("Generic ESP32-S3");
-    expect(client.boardCaps?.features).toEqual(["net"]);
+    expect(client.boardCaps?.features).toEqual(["net", "live"]);
     expect(client.boardCaps?.pins.find((p) => p.gpio === 0)).toEqual({ gpio: 0, adc: false, pwm: true, strapping: true, label: "BOOT" });
     expect(infos[0].caps).toEqual(client.boardCaps);
     await client.disconnect();

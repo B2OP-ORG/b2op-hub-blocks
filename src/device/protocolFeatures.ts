@@ -19,8 +19,10 @@ export type CmdName = keyof typeof CmdId;
  * (no new KIND / CmdId). Not to be confused with the frame FLAGS byte.
  *   FAST_UPLOAD  UPLOAD DATA may go as one BLE write-without-response per
  *                frame: 8 KiB BLE RX ring, 32-chunk reorder window (1.1).
+ *   EXEC_EVAL    EXEC honours FLAGS EVAL (repr of one expression in OK) and
+ *                works inside a live session (1.7).
  */
-export type FlagName = "FAST_UPLOAD";
+export type FlagName = "FAST_UPLOAD" | "EXEC_EVAL";
 
 export interface ProtoFeatures {
   kinds: Record<KindName, boolean>;
@@ -58,6 +60,7 @@ const PROTO_1_0: ProtoFeatures = {
     EXEC:       true,
     CMD:        true,
     NET:        false,
+    LIVE:       false,
   },
   cmds: {
     MOTOR_START_POWER:      true,
@@ -79,9 +82,13 @@ const PROTO_1_0: ProtoFeatures = {
     HUB_GET_BUTTONS:        true,
     HUB_GET_ORIENTATION:    true,
     HUB_SET_NAME:           false,
+    GPIO_WRITE:             false,
+    GPIO_READ:              false,
+    NEOPIXEL_WRITE:         false,
   },
   flags: {
     FAST_UPLOAD: false,
+    EXEC_EVAL:   false,
   },
 };
 
@@ -89,6 +96,7 @@ const PROTO_1_1: ProtoFeatures = {
   kinds: { ...PROTO_1_0.kinds },
   cmds:  { ...PROTO_1_0.cmds },
   flags: {
+    ...PROTO_1_0.flags,
     FAST_UPLOAD: true,
   },
 };
@@ -149,6 +157,17 @@ const PROTO_1_6: ProtoFeatures = {
   flags: { ...PROTO_1_5.flags },
 };
 
+/**
+ * 1.7: live data and live mode. LIVE kind (WATCH stream of changed hub state,
+ * live sessions where the editor runs the program), EXEC EVAL, GPIO / NeoPixel
+ * CMDs. HELLO features gain `live`.
+ */
+const PROTO_1_7: ProtoFeatures = {
+  kinds: { ...PROTO_1_6.kinds, LIVE: true },
+  cmds:  { ...PROTO_1_6.cmds, GPIO_WRITE: true, GPIO_READ: true, NEOPIXEL_WRITE: true },
+  flags: { ...PROTO_1_6.flags, EXEC_EVAL: true },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
@@ -158,6 +177,7 @@ export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_4,
   PROTO_1_5,
   PROTO_1_6,
+  PROTO_1_7,
 ];
 
 /**

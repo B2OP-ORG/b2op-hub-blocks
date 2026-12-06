@@ -33,7 +33,7 @@ A program started some other way (from the Inspector's Files section, or already
 
 When a project runs on several hubs (see [Several hubs](doc:guide:getting-started)), each hub gets its own copy of the controls: moving a slider for one hub doesn't change the others, and indicators show what that hub's program sent. If a controller is live on more than one hub, buttons with the hub names appear in its toolbar to switch between them.
 
-In a project with roles you can give each hub its own controller: select nothing in the controller, then under **Used by** tick the roles that get it (*Every hub* is the default).
+In a project whose hubs run different files you can give each hub its own controller: select nothing in the controller, then under **Used by** tick the files whose hubs get it (*Every hub* is the default).
 
 ## In blocks
 

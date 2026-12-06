@@ -41,7 +41,7 @@ const HAND_BUILT = new Set([
   "controls_forEach", "controls_whileUntil", "controls_flow_statements",
   "procedures_defnoreturn", "procedures_defreturn", "procedures_callnoreturn", "procedures_callreturn", "procedures_ifreturn",
   "raw_python", "raw_python_expr", "python_import", "lvgl_hex_color", "lvgl_no_screen_update",
-  "when_program_starts", "program_forever", "on_button_pressed", "scene_on_event",
+  "when_program_starts", "program_forever", "on_button_pressed", "scene_on_event", "net_on_message",
   "variables_get_dynamic", "variables_set_dynamic",
   "tpl_value", "tpl_stmt",
 ]);
@@ -53,6 +53,13 @@ const EXTRA_STATES: Record<string, unknown[]> = {
 };
 
 const MAX_COMBOS = 256;
+
+/**
+ * Enumerated value of a dropdown marked `templateEmptyOrText` (any value, ""
+ * for none, e.g. the message blocks' target hub): this variant captures the
+ * field as free text, the "" variant matches code without it.
+ */
+const TEXT_CAPTURE = "\u0001text";
 
 export interface Template {
   id: number;
@@ -173,6 +180,8 @@ function planFields(block: Blockly.Block): FieldPlan {
       // FieldVariable is a FieldDropdown: test it first.
       if (field instanceof Blockly.FieldVariable) {
         plan.variable.push(name);
+      } else if ((field as { templateEmptyOrText?: boolean }).templateEmptyOrText) {
+        plan.enumerated.push({ name, values: ["", TEXT_CAPTURE] });
       } else if (field instanceof Blockly.FieldDropdown) {
         let opts: Blockly.MenuOption[] = [];
         try { opts = field.getOptions(false); } catch { opts = []; }
@@ -235,6 +244,12 @@ function buildVariant(
   const plan = planFields(block);
   const fieldCaptures = new Map<string, "text" | "number" | "variable">();
   const numSentinels = new Map<number, string>();
+  for (const [name, v] of Object.entries(fields)) {
+    if (v !== TEXT_CAPTURE) continue;
+    const sentinel = `${FIELD_PH}${name}${PH_END}`;
+    block.getField(name)!.setValue(sentinel);
+    fieldCaptures.set(name, "text");
+  }
   plan.text.forEach((name) => {
     const f = block.getField(name)!;
     const sentinel = `${FIELD_PH}${name}${PH_END}`;

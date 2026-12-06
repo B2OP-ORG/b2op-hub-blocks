@@ -1,6 +1,6 @@
 // Remote controller run mode, one session per device. Follows each device's
 // program state: whenever a program runs, the project's controllers that apply
-// to that device (layouts bound to its role, or to every device) are live for
+// to that device (layouts bound to the file it runs, or to every device) are live for
 // it; when it ends, they go back to edit mode. Each device has its own control
 // values and program messages. Lives outside React so values keep streaming
 // while the user looks at other tabs.
@@ -23,8 +23,7 @@
 
 import { create } from "zustand";
 import { useApp } from "../state/store";
-import { isReloading, lastRunOf, setBeforeRunHook, setReloadEndHook, type RunTarget } from "../run/deviceSync";
-import { rolesOf } from "../run/runPlan";
+import { entryFor, isReloading, lastRunOf, setBeforeRunHook, setReloadEndHook, type RunTarget } from "../run/deviceSync";
 import { remoteDefault, type RemoteEvent, type RemoteType, type RemoteValue } from "../device/protocol";
 import { initialValue, isRemoteFile, layoutAppliesTo, symbolConflicts, tryParseLayout, widgetSymbols, type RemoteSymbol } from "./layout";
 import { t } from "../i18n";
@@ -187,22 +186,21 @@ function stopTimers(key: string): void {
   r.refresh = null;
 }
 
-/** Roles a device plays in the active project for this run. */
-function deviceRoles(key: string, target?: RunTarget): string[] {
-  const projectId = useApp.getState().mfp.id;
+/** File a device runs of the active project in this run (its bound file when unknown). */
+function deviceEntry(key: string, target?: RunTarget): string {
   const t = target ?? lastRunOf(key);
-  if (t?.kind === "entry" && t.projectId === projectId && t.roleId) return [t.roleId];
-  return rolesOf(projectId, key);
+  if (t?.kind === "entry" && t.projectId === useApp.getState().mfp.id) return t.entry;
+  return entryFor(key);
 }
 
 /** Layout files of the active project that apply to a device. */
 function layoutsFor(key: string, target?: RunTarget): { name: string; layout: NonNullable<ReturnType<typeof tryParseLayout>> }[] {
-  const roles = deviceRoles(key, target);
+  const entry = deviceEntry(key, target);
   const out = [];
   for (const f of useApp.getState().mfp.files) {
     if (!isRemoteFile(f.name)) continue;
     const layout = tryParseLayout(f.content);
-    if (layout && layoutAppliesTo(layout, roles)) out.push({ name: f.name, layout });
+    if (layout && layoutAppliesTo(layout, entry)) out.push({ name: f.name, layout });
   }
   return out;
 }

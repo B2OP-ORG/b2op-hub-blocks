@@ -84,7 +84,7 @@ export function TabBar() {
   const openFileIds = useApp((s) => s.openFileIds);
   const activeFileId = useApp((s) => s.activeFileId);
   // Unsynced dots compare with the devices Run / Upload would use.
-  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.roleBindings; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
+  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.mfp.hubs; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
   useApp((s) => s.uploads[s.mfp.id]);
   const openFile = useApp((s) => s.openFile);
   const closeFile = useApp((s) => s.closeFile);

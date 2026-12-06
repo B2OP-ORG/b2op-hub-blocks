@@ -57,6 +57,7 @@ const PROTO_1_0: ProtoFeatures = {
     PROG_START: true,
     EXEC:       true,
     CMD:        true,
+    NET:        false,
   },
   cmds: {
     MOTOR_START_POWER:      true,
@@ -137,6 +138,17 @@ const PROTO_1_5: ProtoFeatures = {
   flags: { ...PROTO_1_4.flags },
 };
 
+/**
+ * 1.6: hub-to-hub messages. HELLO features gain `net` (the hub.net module,
+ * ESP-NOW between hubs); the unsolicited NET kind reports every message the
+ * program sends / receives.
+ */
+const PROTO_1_6: ProtoFeatures = {
+  kinds: { ...PROTO_1_5.kinds, NET: true },
+  cmds:  { ...PROTO_1_5.cmds },
+  flags: { ...PROTO_1_5.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
@@ -145,6 +157,7 @@ export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_3,
   PROTO_1_4,
   PROTO_1_5,
+  PROTO_1_6,
 ];
 
 /**

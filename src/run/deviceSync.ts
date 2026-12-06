@@ -14,7 +14,7 @@ import { sanitizeFilename } from "../utils/sanitize";
 import { holdsFirmwareFiles, isFirmwareFile } from "../device/firmwareFs";
 
 import { CancelledError } from "../device/protocol";
-import { boundDevice, defaultDevice, resolveRunPlan, runnableKeys, type PlanItem } from "./runPlan";
+import { boundConnected, boundEntry, defaultDevice, resolveRunPlan, runnableKeys, type PlanItem } from "./runPlan";
 import { stop } from "./connections";
 import { t, t as tr } from "../i18n";
 
@@ -298,10 +298,14 @@ export async function syncProject(projectId: string, deviceKey: string, opts: Sy
 
     const startedAt = Date.now();
     let i = 0;
-    // The manifest (title, id, roles, modes, folders; no original images) travels
-    // with the project so "Open from hub" gets it back as it was.
+    // The manifest (title, id, hub bindings, modes, folders; no original images)
+    // travels with the project so "Open from hub" gets it back as it was. The
+    // firmware reads `hubs` to find the file it runs, so their entries name
+    // the files as they are on the hub (deviceRelPath).
     if (!opts.onlyFileIds) {
-      const text = manifestText(manifestOf(p, { originals: false }));
+      const m = manifestOf(p, { originals: false });
+      if (m.hubs) m.hubs = m.hubs.map((h) => ({ ...h, entry: deviceRelPath(h.entry) }));
+      const text = manifestText(m);
       const h = hashContent(text);
       const done = useApp.getState().uploadsFor(projectId)[deviceKey]?.[MANIFEST_NAME];
       if (opts.mode === "all" || done !== h) {
@@ -343,11 +347,11 @@ async function report(action: "upload" | "run", e: unknown, deviceKey?: string):
 }
 
 /**
- * Devices an upload of `p` goes to by default: the connected devices bound to
- * its roles, else the active device. Empty when none is connected.
+ * Devices an upload of `p` goes to by default: its connected bound hubs, else
+ * the active device. Empty when none is connected.
  */
 export function uploadTargets(p: MultiFileProject): string[] {
-  const bound = [...new Set(p.targets.map((t) => boundDevice(p.id, t)).filter((k): k is string => !!k))];
+  const bound = boundConnected(p);
   if (bound.length) return bound;
   const d = defaultDevice();
   return d ? [d] : [];
@@ -401,7 +405,7 @@ export async function uploadFile(fileId: string, deviceKeys?: string[]): Promise
 
 /** What a device runs; Reload runs it again. */
 export type RunTarget =
-  | { kind: "entry"; projectId: string; entry: string; roleId?: string }
+  | { kind: "entry"; projectId: string; entry: string }
   | { kind: "path"; path: string };
 
 type BeforeRunHook = (deviceKey: string, target: RunTarget) => Promise<void>;
@@ -450,14 +454,14 @@ async function startProgram(deviceKey: string, path: string, target: RunTarget):
 }
 
 /** Upload changed files of a project to a device and run one of its files there. */
-async function runEntry(deviceKey: string, projectId: string, entry: string, roleId?: string): Promise<boolean> {
+async function runEntry(deviceKey: string, projectId: string, entry: string): Promise<boolean> {
   const p = useApp.getState().getProject(projectId);
   if (!p) return false;
   if (useApp.getState().devices[deviceKey]?.running) {
     useApp.getState().appendConsole("info", `[${t("runs.log.alreadyRunning")}]\n`, deviceKey);
     return false;
   }
-  const target: RunTarget = { kind: "entry", projectId, entry, roleId };
+  const target: RunTarget = { kind: "entry", projectId, entry };
   lastRun.set(deviceKey, target);
   try {
     await syncProject(projectId, deviceKey, { mode: "changed" });
@@ -471,13 +475,13 @@ async function runEntry(deviceKey: string, projectId: string, entry: string, rol
 
 /** Run plan items in parallel. Resolves to whether every device started. */
 async function runItems(projectId: string, items: PlanItem[]): Promise<boolean> {
-  const r = await Promise.all(items.map((i) => runEntry(i.deviceKey, projectId, i.entry, i.roleId)));
+  const r = await Promise.all(items.map((i) => runEntry(i.deviceKey, projectId, i.entry)));
   return r.every(Boolean);
 }
 
 /**
- * Run the active project: every role on its device, or main.py on the active
- * device. Resolves to whether everything started.
+ * Run the active project: every connected bound hub on its file, or main.py
+ * on the active device. Resolves to whether everything started.
  */
 export async function runProject(): Promise<boolean> {
   const p = useApp.getState().mfp;
@@ -485,25 +489,20 @@ export async function runProject(): Promise<boolean> {
   return plan ? runItems(p.id, plan) : false;
 }
 
-/**
- * What `deviceKey` runs for the active project: the entry of the role it is
- * bound to, else main.py.
- */
-export function entryFor(deviceKey: string): { entry: string; roleId?: string } {
-  const p = useApp.getState().mfp;
-  const t = p.targets.find((x) => boundDevice(p.id, x) === deviceKey);
-  return t ? { entry: t.entry, roleId: t.id } : { entry: "main.py" };
+/** What `deviceKey` runs for the active project: the file it is bound to, else main.py. */
+export function entryFor(deviceKey: string): string {
+  return boundEntry(useApp.getState().mfp, deviceKey) ?? "main.py";
 }
 
-/** Run the active project on one device (its role's entry, else main.py). */
+/** Run the active project on one device (its bound file, else main.py). */
 export async function runOnDevice(deviceKey: string): Promise<boolean> {
   const p = useApp.getState().mfp;
-  const { entry, roleId } = entryFor(deviceKey);
+  const entry = entryFor(deviceKey);
   if (!p.files.some((f) => f.name === entry)) {
     await showAlert(t("runs.noEntryTitle", { file: entry }), t("runs.noEntryBody", { project: p.title, file: entry }));
     return false;
   }
-  return runEntry(deviceKey, p.id, entry, roleId);
+  return runEntry(deviceKey, p.id, entry);
 }
 
 /** Run the active project on every connected device that can run programs. */
@@ -589,7 +588,7 @@ export async function reloadProgram(deviceKey: string): Promise<boolean> {
       return !!useApp.getState().devices[deviceKey]?.running;
     }
     if (t?.kind === "entry" && t.projectId === mfp.id && mfp.files.some((f) => f.name === t.entry)) {
-      return await runEntry(deviceKey, t.projectId, t.entry, t.roleId);
+      return await runEntry(deviceKey, t.projectId, t.entry);
     }
     return await runOnDevice(deviceKey);
   } finally {

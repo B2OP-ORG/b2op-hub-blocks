@@ -3,7 +3,7 @@
 Start your program with ``import hub``. Then use ``hub.ports`` for
 motors and sensors, ``hub.led`` for the light, ``hub.buttons``,
 ``hub.imu`` (motion sensor), ``hub.lcd`` (screen), ``hub.audio``
-(sound), ``hub.battery`` and more.
+(sound), ``hub.battery``, ``hub.net`` (messages to other hubs) and more.
 """
 
 from lpf2.devices import hub_led as _hub_led
@@ -11,7 +11,7 @@ from lpf2.devices import accelerometer as _accelerometer
 from lpf2.devices import gyroscope as _gyroscope
 from machine import SDCard, I2C
 from typing import NoReturn, Optional
-from . import ports as ports, log as log, buttons as buttons, battery as battery, board as board, imu as imu, lcd as lcd, video as video, audio as audio, settings as settings
+from . import ports as ports, log as log, buttons as buttons, battery as battery, board as board, imu as imu, lcd as lcd, video as video, audio as audio, settings as settings, net as net
 
 fw_version: str
 """Which firmware version the hub is running, e.g. ``"2.1.0"``."""
@@ -28,8 +28,9 @@ i2c: I2C
 
 It is a ready-to-use ``machine.I2C`` — try ``hub.i2c.scan()`` to list
 what's connected. Some built-in parts of the hub share this connection.
-Missing on boards without a fixed I2C bus (``generic_esp32s3``,
-``generic_esp32s3_n32r8v``): use ``machine.I2C(0, scl=..., sda=...)`` there.
+Missing on boards without a fixed I2C bus (the generic and devkit boards:
+``generic_esp32s3``, ``esp32c3_devkitm_1``, ...): use
+``machine.I2C(0, scl=..., sda=...)`` there.
 """
 
 def sd_card() -> Optional[SDCard]:
@@ -67,8 +68,8 @@ def exit() -> NoReturn:
     ...
 
 def stop_callbacks() -> int:
-    """Stop every button callback (:func:`hub.buttons.on`) that is still
-    running.
+    """Stop every button callback (:func:`hub.buttons.on`) and message
+    callback (:func:`hub.net.on`) that is still running.
 
     Each one stops at its next line of Python or inside its current
     ``time.sleep_ms``. Returns how many were told to stop. Calling it from

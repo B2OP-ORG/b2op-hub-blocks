@@ -20,10 +20,11 @@ import { useApplyPaletteVars, usePalette } from "./ui/theme";
 import { startRemoteSync } from "./remote/sync";
 import { startRemoteSession } from "./remote/session";
 import { startAutoReload } from "./run/autoReload";
+import { startHubNameSync } from "./run/hubNames";
 import { setReplaceRootConfirm, setSyncAlertHandler } from "./run/deviceSync";
 import { confirmReplaceRoot } from "./ui/actions/device";
 import { setRunPlanUi } from "./run/runPlan";
-import { RolesDialog } from "./ui/run/RolesDialog";
+import { HubsDialog } from "./ui/run/HubsDialog";
 import "./ui/remote/actions"; // registers the block toolbox "Create remote name…" handler
 import { startSceneSync } from "./scene/sync";
 import "./ui/scene/actions"; // registers the block toolbox "Create scene…" handler
@@ -38,13 +39,11 @@ startRemoteSync();
 startRemoteSession();
 startSceneSync();
 startAutoReload();
+startHubNameSync();
 void checkForNewVersion();
 setSyncAlertHandler(showAlert);
 setReplaceRootConfirm(confirmReplaceRoot);
-setRunPlanUi(async ({ title, body, choices, remember }) => {
-  const key = await showList(title, choices.map((c) => ({ value: c.key, label: c.label })), body);
-  return key ? { key, remember } : null;
-}, showAlert);
+setRunPlanUi(({ title, body, choices }) => showList(title, choices.map((c) => ({ value: c.key, label: c.label })), body), showAlert);
 // Sweep image blobs no stored project uses any more (deleted files / projects).
 setTimeout(() => {
   const keep = referencedAssetHashes(useApp.getState().projects.map((m) => useApp.getState().getProject(m.id)).filter((p) => !!p));
@@ -102,7 +101,7 @@ setSaveErrorHandler((title, err) => {
 export default function App() {
   const showSettings = useApp((s) => s.showSettings);
   const setShowSettings = useApp((s) => s.setShowSettings);
-  const showRoles = useApp((s) => s.showRoles);
+  const showHubs = useApp((s) => s.showHubs);
   const firmwarePage = useApp((s) => s.firmwarePage);
   const openFirmwarePage = useApp((s) => s.openFirmwarePage);
   /** Device whose firmware-update prompt is shown. */
@@ -206,7 +205,7 @@ export default function App() {
           </div>
         </div>
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
-        {showRoles && <RolesDialog onClose={() => useApp.getState().setShowRoles(false)} />}
+        {showHubs && <HubsDialog onClose={() => useApp.getState().setShowHubs(false)} />}
         {fwDevice?.latestFw && (
           <FirmwareUpdatePrompt
             boardName={fwDevice.handle.identity.model.name}

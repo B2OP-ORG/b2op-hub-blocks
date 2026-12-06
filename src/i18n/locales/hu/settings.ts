@@ -165,7 +165,7 @@ export const settings = {
 
   device: {
     uploads: "Feltöltések",
-    uploadsNote: "A projektek ide töltődnek fel a hubon: <code>/sd/&lt;projekt-neve&gt;/</code>. Az SD-kártya nélküli eszközök egy projektet tárolnak, közvetlenül a <code>/</code> mappában; ha oda másik projektet töltesz fel, előbb rákérdez, mielőtt törli, ami rajta van. A Feltöltés és a Futtatás csak az utolsó feltöltés óta módosult fájlokat küldi (jobb kattintás a Feltöltésen: „Összes feltöltése”). A Futtatás a projekt <code>main.py</code> fájlját indítja az aktív hubon, többhubos projektnél pedig minden szerepet a saját hubján (Futtatás ▾ → Szerepek és eszköz).",
+    uploadsNote: "A projektek ide töltődnek fel a hubon: <code>/sd/&lt;projekt-neve&gt;/</code>. Az SD-kártya nélküli eszközök egy projektet tárolnak, közvetlenül a <code>/</code> mappában; ha oda másik projektet töltesz fel, előbb rákérdez, mielőtt törli, ami rajta van. A Feltöltés és a Futtatás csak az utolsó feltöltés óta módosult fájlokat küldi (jobb kattintás a Feltöltésen: „Összes feltöltése”). A Futtatás minden csatlakoztatott hubon azt a fájlt indítja, amelyet az Eszközök fülön választottál neki (Futtatás ▾ → Hubok és eszköz), vagy ha egyik hubnak sincs fájlja, a projekt <code>main.py</code> fájlját az aktív hubon.",
     fsAccess: "Fájlrendszer-hozzáférés",
     allowRoot: "Hozzáférés a /sd/ mappán kívül",
     allowRootHelp: "Az Eszköz részletei fül Fájlok része böngészhet és feltölthet a <code>/</code> mappába is. SD-kártya nélküli eszközökön mindig be van kapcsolva.",

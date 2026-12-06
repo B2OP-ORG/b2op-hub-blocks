@@ -5,7 +5,7 @@ import {
   reloadProject, runOnAllDevices, runOnDevice, runProject, runProjectFile, stopProject, uploadFile,
   uploadProject, uploadTargets,
 } from "../../run/deviceSync";
-import { boundDevice, defaultDevice, runnableKeys } from "../../run/runPlan";
+import { boundConnected, defaultDevice, runnableKeys } from "../../run/runPlan";
 import { openMenuAt, type MenuItem } from "../components/menuStore";
 import { runOnItems } from "../actions/devices";
 import { usePalette } from "../theme";
@@ -22,21 +22,20 @@ export function RunToolbar() {
   const activeFile = useApp((s) => s.mfp.files.find((f) => f.id === s.activeFileId));
   const connected = useApp((s) => s.deviceOrder.length > 0);
   // Re-render when sessions / bindings change (targets are derived from both).
+  const hasBound = useApp((s) => { void s.devices; return boundConnected(s.mfp).length > 0; });
   const target = useApp(useShallow((s) => {
-    void s.devices; void s.roleBindings; void s.activeDeviceKey;
-    if (s.mfp.targets.length) {
-      const bound = s.mfp.targets.map((t) => boundDevice(s.mfp.id, t)).filter(Boolean).length;
-      return [tr("run.roleCount", { count: s.mfp.targets.length }), tr("run.hubsBound", { bound, total: s.mfp.targets.length })];
-    }
+    void s.devices; void s.activeDeviceKey;
+    const connected = boundConnected(s.mfp).length;
+    if (connected) return [tr("run.hubCount", { count: connected }), tr("run.hubsConnected", { connected, total: s.mfp.hubs.length })];
     const k = defaultDevice();
     return [k ? deviceLabel(s, k) : s.deviceOrder.length ? tr("run.pickHub") : tr("run.noHub"), k ? tr("run.targetActive") : tr("run.targetPick")];
   }));
   const running = useApp(anyRunning);
   const busy = useApp((s) => s.deviceOrder.some((k) => !!s.devices[k]?.transfer));
-  // Run's own target(s) (bound role hubs / active hub) already run the program:
+  // Run's own target(s) (connected bound hubs / active hub) already run the program:
   // Run then offers the idle hubs instead of starting it again.
   const targetRunning = useApp((s) => {
-    void s.devices; void s.roleBindings; void s.activeDeviceKey;
+    void s.devices; void s.mfp.hubs; void s.activeDeviceKey;
     return uploadTargets(s.mfp).some((k) => s.devices[k]?.running);
   });
   const idleHubs = useApp((s) => s.deviceOrder.filter((k) => s.devices[k]?.handle.program && !s.devices[k].running).length);
@@ -52,13 +51,13 @@ export function RunToolbar() {
 
   const runMenu = (el: HTMLElement) => {
     const items: (MenuItem | false)[] = [
-      { label: mfp.targets.length ? tr("run.runAllRoles") : tr("run.runMain"), icon: <Play size={13} />, disabled: targetRunning, hint: targetRunning ? tr("run.runningHint") : undefined, onSelect: () => void runProject() },
+      { label: hasBound ? tr("run.runAllHubs") : tr("run.runMain"), icon: <Play size={13} />, disabled: targetRunning, hint: targetRunning ? tr("run.runningHint") : undefined, onSelect: () => void runProject() },
       ...runOnItems((k) => void runOnDevice(k)),
       runnableKeys().length > 1 && { label: tr("run.runOnAll"), icon: <Play size={13} />, onSelect: () => void runOnAllDevices() },
       "separator",
       ...(activeFile ? runOnItems((k) => void runProjectFile(activeFile.id, k), (n) => tr("run.runFileOn", { file: activeFile.name, device: n })) : []),
       "separator",
-      { label: tr("explorer.rolesBoard"), icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
+      { label: tr("explorer.hubsBoard"), icon: <Users size={13} />, onSelect: () => useApp.getState().setShowHubs(true) },
     ];
     openMenuAt(el, items);
   };
@@ -93,7 +92,7 @@ export function RunToolbar() {
         <button type="button" style={{ ...btn(green), borderRadius: "4px 0 0 4px", opacity: runDisabled ? 0.45 : 1, cursor: runDisabled ? "default" : "pointer" }} disabled={runDisabled}
           title={runDisabled && targetRunning ? tr("run.alreadyRunning")
             : targetRunning ? tr("run.alreadyRunningHere")
-            : mfp.targets.length ? tr("run.runRolesTitle") : tr("run.runMainTitle")}
+            : hasBound ? tr("run.runHubsTitle") : tr("run.runMainTitle")}
           onClick={(e) => (targetRunning ? runMenu(e.currentTarget) : void runProject())}
           onContextMenu={(e) => { e.preventDefault(); runMenu(e.currentTarget); }}
         >

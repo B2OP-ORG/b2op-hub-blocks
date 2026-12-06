@@ -12,7 +12,8 @@ import { chain, walkSpecs } from "./helpers";
 import { type Bindings, type MatchEnv, matchExprAll, matchStmtsAll } from "./match";
 import { tokenize } from "./parser";
 import { type Template, type TemplateSet, exprSig, getTemplates, lookupKeys, stmtSig } from "./templates";
-import type { BlockSpec, ButtonHat, SceneHat, Translation } from "./types";
+import type { BlockSpec, ButtonHat, NetHat, SceneHat, Translation } from "./types";
+import { NET_HANDLER_PARAMS } from "../../blocks/defs/net";
 
 const CLASS_TO_KIND = Object.fromEntries(Object.entries(DEVICE_CLASS).map(([k, c]) => [c, k as DeviceKind])) as Record<string, DeviceKind>;
 const BUTTONS = new Set(["center", "up", "down", "left", "right"]);
@@ -190,6 +191,7 @@ export function translateModule(mod: Module): ModuleTranslation {
   const mainStmts: Stmt[] = [];
   const buttonHats: ButtonHat[] = [];
   const sceneHats: SceneHat[] = [];
+  const netHats: NetHat[] = [];
   const procedures: BlockSpec[] = [];
   const aliasSet = new Set([...aliasStmts.values()].flat());
   const sceneRegStmts = new Set([...sceneRegs.values()].map((r) => r.stmt));
@@ -229,6 +231,8 @@ export function translateModule(mod: Module): ModuleTranslation {
       if (tpl.knownDefs.has(canon)) { preamble.push(def); return; }
       const hat = buttonHat(def, ctx);
       if (hat) { buttonHats.push(hat); return; }
+      const nh = netHat(def, ctx);
+      if (nh) { netHats.push(nh); return; }
       const reg = sceneRegs.get(def.name);
       const sh = reg && sceneHat(def, reg.module, reg.widget, ctx);
       if (sh) { sceneHats.push(sh); return; }
@@ -251,7 +255,7 @@ export function translateModule(mod: Module): ModuleTranslation {
   });
 
   const main = translateBody(mainStmts, ctx);
-  return { main, foreverHat, buttonHats, sceneHats, procedures, variables: [], preamble: [...preamble, ...varDecls], aliasStmts, ctx };
+  return { main, foreverHat, buttonHats, sceneHats, netHats, procedures, variables: [], preamble: [...preamble, ...varDecls], aliasStmts, ctx };
 }
 
 // ---------------------------------------------------------------------------
@@ -399,7 +403,7 @@ const RESERVED = new Set([
   "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise",
   "return", "try", "while", "with", "yield", "print", "len", "range", "str", "int", "float", "list", "dict", "abs",
   "min", "max", "sum", "round", "math", "random", "time", "hub", "lpf2", "devices", "lv", "remote", "machine", "leds",
-  "_scr", "ev_index", "ev_text", "ev_value",
+  "_scr", "ev_index", "ev_text", "ev_value", ...NET_HANDLER_PARAMS,
 ]);
 
 function commentOnly(s: Stmt): Stmt {
@@ -458,6 +462,20 @@ function buttonHat(def: Stmt & { kind: "FunctionDef" }, ctx: Ctx): ButtonHat | n
   if (!BUTTONS.has(btn)) return null;
   const c = functionBody(ctx, def.body);
   return { btn, data: functionData(ctx, def, true), chain: withComments(c, def.comments, def.trailing) };
+}
+
+/** `@hub.net.on("name")` + `def f(msg_value, msg_sender):` → "when I receive message". */
+function netHat(def: Stmt & { kind: "FunctionDef" }, ctx: Ctx): NetHat | null {
+  if (def.decorators.length !== 1 || def.params.join() !== NET_HANDLER_PARAMS.join()) return null;
+  const d = def.decorators[0];
+  if (d.kind !== "Call" || d.args.length !== 1 || d.keywords.length || d.args[0].kind !== "Str") return null;
+  const f = d.func;
+  if (f.kind !== "Attribute" || f.attr !== "on" || f.value.kind !== "Attribute" || f.value.attr !== "net" ||
+      f.value.value.kind !== "Name" || f.value.value.id !== "hub") return null;
+  const msg = d.args[0].value;
+  if (!msg) return null;
+  const c = functionBody(ctx, def.body);
+  return { msg, data: functionData(ctx, def, true), chain: withComments(c, def.comments, def.trailing) };
 }
 
 function sceneHat(def: Stmt & { kind: "FunctionDef" }, module: string, widget: string, ctx: Ctx): SceneHat | null {

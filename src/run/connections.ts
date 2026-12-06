@@ -2,7 +2,7 @@
 // One DeviceSession per connected device, keyed by its device key.
 
 import { connectDevice, deviceKey, type ConnectRequest, type DeviceHandle } from "../device/drivers";
-import { HandshakeError, formatEchoFrame } from "../device/protocol";
+import { HandshakeError, formatEchoFrame, formatNetValue, type NetEvent } from "../device/protocol";
 import { showAlert, showChoice } from "../ui/dialog/api";
 import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
@@ -15,6 +15,14 @@ const log = (kind: "info" | "err", text: string, key?: string) => useApp.getStat
  * Open the chooser (or reuse a permitted device), connect and add a session.
  * Resolves to the new device key, or null when cancelled / failed (logged).
  */
+
+/** Console line for a hub.net message the program sent / received. */
+function formatNetEvent(ev: NetEvent): string {
+  const value = ev.value === null ? "" : ` = ${formatNetValue(ev.value)}`;
+  if (ev.received) return t("runs.log.netReceived", { name: ev.name, value, peer: ev.peer });
+  return ev.peer ? t("runs.log.netSentTo", { name: ev.name, value, peer: ev.peer }) : t("runs.log.netSent", { name: ev.name, value });
+}
+
 export async function connect(req: ConnectRequest): Promise<string | null> {
   const st = useApp.getState();
   st.setConnecting(1, null);
@@ -40,6 +48,7 @@ export async function connect(req: ConnectRequest): Promise<string | null> {
         onStderr: (t) => useApp.getState().appendConsole("err", t, key ?? undefined),
         onEcho: (f) => log("info", formatEchoFrame(f) + "\n", key ?? undefined),
         onRemote: (ev) => { if (key) applyRemoteEvent(key, ev); },
+        onNet: (ev) => log("info", `[${formatNetEvent(ev)}]\n`, key ?? undefined),
       },
     });
     const k = deviceKey(handle.identity, handle.transport.kind);

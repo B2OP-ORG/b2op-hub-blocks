@@ -1,15 +1,15 @@
 import type { Section } from "../../types";
 
 export const run = {
-  roleCount_one: "{{count}} szerep",
-  roleCount_other: "{{count}} szerep",
-  hubsBound: "{{bound}}/{{total}} hub hozzárendelve",
+  hubCount_one: "{{count}} hub",
+  hubCount_other: "{{count}} hub",
+  hubsConnected: "{{connected}} / {{total}} hozzárendelt hub csatlakoztatva",
   pickHub: "válassz hubot",
   noHub: "nincs hub",
   targetActive: "Futtatás célja (aktív eszköz)",
   targetPick: "Kattints egy hubra az Eszközök fülön, hogy aktív legyen",
   targetTitle: "{{target}} · Eszközök megnyitása",
-  runAllRoles: "Összes szerep futtatása",
+  runAllHubs: "Futtatás minden hozzárendelt hubon",
   runMain: "main.py futtatása",
   runningHint: "fut",
   runOnAll: "Futtatás minden csatlakoztatott hubon",
@@ -18,7 +18,7 @@ export const run = {
   uploadAllTo: "Összes feltöltése · {{device}}",
   alreadyRunning: "Már fut · állítsd le vagy töltsd újra",
   alreadyRunningHere: "Itt már fut · futtasd egy másik hubon",
-  runRolesTitle: "Módosított fájlok feltöltése és minden szerep futtatása a saját hubján",
+  runHubsTitle: "Módosított fájlok feltöltése és minden csatlakoztatott, hozzárendelt hub fájljának futtatása",
   runMainTitle: "Módosított fájlok feltöltése és a main.py futtatása az aktív hubon",
   moreTargets: "További futtatási célok",
   reloadTitle: "Újratöltés: leállítás, a módosított fájlok feltöltése és újraindítás minden hubon, amely ezt a projektet futtatja",

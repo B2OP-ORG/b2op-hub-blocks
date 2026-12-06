@@ -30,7 +30,7 @@ function sample(): MultiFileProject {
   p.files[0].content = "print('main')\n";
   p.files.push({ id: "b", name: "lib/b.py", content: "B = 1\n", mode: "python" });
   p.folders = ["empty", "lib"];
-  p.targets = [{ id: "r1", role: "Robot 1", entry: "main.py" }, { id: "r2", role: "Robot 2", entry: "lib/b.py" }];
+  p.hubs = [{ chipId: "00000000000A", entry: "main.py", name: "Rex" }, { chipId: "00000000000B", entry: "lib/b.py" }];
   return p;
 }
 
@@ -38,34 +38,44 @@ beforeEach(() => {
   setAssetBackend(memoryAssetBackend());
 });
 
-describe("serializer (manifest v2)", () => {
-  it("round-trips id, roles, modes and folders", async () => {
+describe("serializer (manifest v3)", () => {
+  it("round-trips id, hub bindings, modes and folders", async () => {
     const p = sample();
     const { files, emptyDirs } = projectToEntries(p);
     expect(emptyDirs).toEqual(["empty"]);
     const m = parseManifest(files.get(MANIFEST_NAME))!;
-    expect(m).toMatchObject({ format: "b2op-project", version: 2, id: p.id, title: "Robots", targets: p.targets, modes: { "main.py": "python", "lib/b.py": "python" } });
+    expect(m).toMatchObject({ format: "b2op-project", version: 3, id: p.id, title: "Robots", hubs: p.hubs, modes: { "main.py": "python", "lib/b.py": "python" } });
     const back = (await entriesToProject(files, "x", sha256Hex, { dirs: emptyDirs })).project;
     expect(back.id).toBe(p.id);
-    expect(back.targets).toEqual(p.targets);
+    expect(back.hubs).toEqual(p.hubs);
     expect(back.folders).toEqual(["empty", "lib"]);
     expect(back.files.map((f) => [f.name, f.content])).toEqual([["lib/b.py", "B = 1\n"], ["main.py", "print('main')\n"]]);
   });
 
-  it("reads version 1 zip manifests (no id / roles)", async () => {
+  it("reads version 1 zip manifests (no id / hubs)", async () => {
     const files = new Map([
       ["main.py", enc.encode("x")],
       [MANIFEST_NAME, enc.encode(JSON.stringify({ format: "b2op-project-zip", version: 1, title: "Old", settings: {}, modes: { "main.py": "blocks" }, folders: [] }))],
     ]);
     const { project } = await entriesToProject(files, "fallback", sha256Hex);
     expect(project.title).toBe("Old");
-    expect(project.targets).toEqual([]);
+    expect(project.hubs).toEqual([]);
     expect(project.files[0].mode).toBe("blocks");
   });
 
-  it("keeps roles through a zip export / import", async () => {
+  it("keeps hub bindings through a zip export / import", async () => {
     const { project } = await zipToProject(projectToZip(sample()), "x", sha256Hex);
-    expect(project.targets.map((t) => t.role)).toEqual(["Robot 1", "Robot 2"]);
+    expect(project.hubs.map((h) => h.entry)).toEqual(["main.py", "lib/b.py"]);
+  });
+
+  it("reads version 2 manifests: roles wait for a hub", async () => {
+    const files = new Map([
+      ["main.py", enc.encode("x")],
+      [MANIFEST_NAME, enc.encode(JSON.stringify({ format: "b2op-project", version: 2, id: "old", title: "Old", settings: {}, modes: {}, folders: [], targets: [{ id: "r1", role: "Robot 1", entry: "main.py" }] }))],
+    ]);
+    const { project } = await entriesToProject(files, "fallback", sha256Hex);
+    expect(project.hubs).toEqual([]);
+    expect(project.unassigned).toEqual([{ name: "Robot 1", entry: "main.py" }]);
   });
 
   it("the hub copy leaves the original images out", async () => {
@@ -92,7 +102,7 @@ describe("project folders on disk", () => {
     const r = await readProjectDir(asDir(dir), "k", { idFallback: "fallback" });
     expect(r.project.id).toBe(p.id);
     expect(r.newId).toBe(false);
-    expect(r.project.targets).toEqual(p.targets);
+    expect(r.project.hubs).toEqual(p.hubs);
 
     const before = (dir.children.get("main.py") as unknown as { lastModified: number }).lastModified;
     const libBefore = ((dir.children.get("lib") as FakeDirHandle).children.get("b.py") as unknown as { lastModified: number }).lastModified;
@@ -212,16 +222,16 @@ describe("workspace in the store", () => {
 describe("hub storage", () => {
   afterEach(async () => { await disconnectAll(); });
 
-  it("uploads the manifest and loads the project back with its roles", async () => {
+  it("uploads the manifest and loads the project back with its hub bindings", async () => {
     localStorage.clear();
     const p = sample();
-    useApp.setState({ mfp: p, openFileIds: [p.files[0].id], activeFileId: p.files[0].id, projects: [], uploads: {}, roleBindings: {} });
+    useApp.setState({ mfp: p, openFileIds: [p.files[0].id], activeFileId: p.files[0].id, projects: [], uploads: {} });
     const key = (await connect({ kind: "mock", mock: { chipId: "00000000000A" } }))!;
     const r = await syncProject(p.id, key, { mode: "changed" });
     expect(r.uploaded).toBe(2);
     const t = useApp.getState().devices[key].handle.transport as MockTransport;
     const m = parseManifest(t.files["/sd/robots/b2op-project.json"]);
-    expect(m?.targets?.map((x) => x.role)).toEqual(["Robot 1", "Robot 2"]);
+    expect(m?.hubs?.map((x) => x.chipId)).toEqual(["00000000000A", "00000000000B"]);
     // Unchanged manifest: not sent again.
     const before = t.files["/sd/robots/b2op-project.json"];
     await syncProject(p.id, key, { mode: "changed" });
@@ -230,14 +240,27 @@ describe("hub storage", () => {
     useApp.setState({ projects: [] });
     const id = await loadDeviceDirAsProject(key, "/sd/robots", { kind: "local" });
     const back = useApp.getState().getProject(id!)!;
-    expect(back.targets.map((x) => x.role)).toEqual(["Robot 1", "Robot 2"]);
+    expect(back.hubs.map((x) => x.entry)).toEqual(["main.py", "lib/b.py"]);
     expect(back.files.map((f) => f.name).sort()).toEqual(["lib/b.py", "main.py"]);
     expect(dec.decode(t.files["/sd/robots/main.py"])).toBe("print('main')\n");
   });
 
+  it("names bound files in the hub's manifest as they are on the hub", async () => {
+    localStorage.clear();
+    const p = sample();
+    p.files.push({ id: "s", name: "my robot.py", content: "x = 1\n", mode: "python" });
+    p.hubs = [{ chipId: "00000000000A", entry: "my robot.py" }];
+    useApp.setState({ mfp: p, openFileIds: [p.files[0].id], activeFileId: p.files[0].id, projects: [], uploads: {} });
+    const key = (await connect({ kind: "mock", mock: { chipId: "00000000000A" } }))!;
+    await syncProject(p.id, key, { mode: "changed" });
+    const t = useApp.getState().devices[key].handle.transport as MockTransport;
+    expect(parseManifest(t.files["/sd/robots/b2op-project.json"])?.hubs).toEqual([{ chipId: "00000000000A", entry: "my_robot.py" }]);
+    expect(t.files["/sd/robots/my_robot.py"]).toBeDefined();
+  });
+
   it("loads a board's root without the firmware's own files", async () => {
     localStorage.clear();
-    useApp.setState({ projects: [], uploads: {}, roleBindings: {} });
+    useApp.setState({ projects: [], uploads: {} });
     const enc = (s: string) => new TextEncoder().encode(s);
     const key = (await connect({ kind: "mock", mock: { board: "generic", files: {
       "/main.py": enc("print('hi')\n"),
@@ -275,10 +298,9 @@ describe("moving projects into a workspace", () => {
     for (const r of useApp.getState().folderRoots) await useApp.getState().forgetRoot(r.id);
   });
 
-  it("moves the open browser project: same id, upload records and roles follow, browser copy gone", async () => {
+  it("moves the open browser project: same id, upload records and hub bindings follow, browser copy gone", async () => {
     const id = useApp.getState().mfp.id;
     useApp.getState().recordUpload(id, "chip:A", { "main.py": "h" });
-    useApp.getState().bindRole(id, "r1", "chip:A");
     const rootId = await useApp.getState().addRoot(asDir(ws), "workspace");
     expect(await useApp.getState().moveProjectTo(id, { kind: "workspace", rootId })).toBe(id);
     expect(ws.read("robots/main.py")).toBe("print('main')\n");
@@ -287,7 +309,7 @@ describe("moving projects into a workspace", () => {
     expect(useApp.getState().sourceOf(id)).toEqual({ kind: "workspace", rootId, dir: "robots" });
     expect(useApp.getState().mfp.id).toBe(id);
     expect(useApp.getState().uploadsFor(id)["chip:A"]).toEqual({ "main.py": "h" });
-    expect(useApp.getState().bindingsFor(id).r1).toBe("chip:A");
+    expect(useApp.getState().mfp.hubs).toEqual(sample().hubs);
     // Later edits go to the workspace folder.
     useApp.getState().updateFile(useApp.getState().mfp.files[0].id, "print('later')\n");
     useApp.getState().persist();

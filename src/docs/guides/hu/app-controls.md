@@ -33,7 +33,7 @@ Egy másképp elindított program (az Eszköz részletei fül Fájlok részébő
 
 Ha egy projekt több hubon fut (lásd: [Több hub](doc:guide:getting-started)), minden hub saját példányt kap a vezérlőkből: ha az egyik hubhoz tartozó csúszkát mozgatod, a többi nem változik, a kijelzők pedig azt mutatják, amit az adott hub programja küldött. Ha egy távirányító egynél több hubon él, az eszköztárában megjelennek a hubok nevével ellátott gombok, amelyekkel válthatsz közöttük.
 
-Szerepekkel rendelkező projektben minden hubnak saját távirányítót adhatsz: ne jelölj ki semmit a távirányítóban, majd a **Használja** résznél pipáld ki azokat a szerepeket, amelyek megkapják (alapértelmezés: *Minden hub*).
+Ha a projekt hubjai különböző fájlokat futtatnak, minden hubnak saját távirányítót adhatsz: ne jelölj ki semmit a távirányítóban, majd a **Használja** résznél pipáld ki azokat a fájlokat, amelyeket futtató hubok megkapják (alapértelmezés: *Minden hub*).
 
 ## Blokkokkal
 

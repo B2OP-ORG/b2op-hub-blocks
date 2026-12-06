@@ -46,6 +46,8 @@ export const remote = {
   conflicts_other: "{{count}} widgets have a name or id used elsewhere in the project (red outline).",
   usedBy: "Used by",
   everyHub: "Every hub",
+  hubsRunning: "Hubs running {{file}} ({{hubs}})",
+  hubsRunningFile: "Hubs running {{file}}",
   help: "Select a widget to edit its properties. Drag one onto the bin, or back onto the toolbox, to delete it. Run a program to use the controller, or try it in Preview.",
   emptyCanvas: "Drag controls and indicators here from the toolbox (or click one). Programs read controls as <code>remote.&lt;name&gt;</code> and send indicator values with <code>remote.send()</code>.",
   resize: "Resize",

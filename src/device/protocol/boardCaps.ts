@@ -16,6 +16,7 @@ export const KNOWN_BOARD_FEATURES = [
   "battery", // battery monitor
   "sd",      // SD card
   "audio",   // I2S audio amplifier
+  "net",     // hub.net messages between hubs (ESP-NOW; protocol 1.6+)
 ] as const;
 
 export type KnownBoardFeature = (typeof KNOWN_BOARD_FEATURES)[number];

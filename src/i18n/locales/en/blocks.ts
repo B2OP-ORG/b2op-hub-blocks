@@ -34,8 +34,8 @@ export const blocks = {
     tooltip: "Hat. Body runs in its own thread on each press of the selected button (pressing again while it runs starts another copy). Registered via `hub.buttons.on(name)`.",
   },
   hub_stop_callbacks: {
-    message: "stop all button scripts",
-    tooltip: "Stop every 'on button pressed' script that is still running (hub.stop_callbacks()). From inside a button script it stops the others. They run again on the next press.",
+    message: "stop all button and message scripts",
+    tooltip: "Stop every 'on button pressed' and 'when I receive message' script that is still running (hub.stop_callbacks()). From inside such a script it stops the others. They run again on the next press / message.",
   },
   hub_imu_axis: {
     message: "IMU %1",
@@ -314,6 +314,46 @@ export const blocks = {
   scene_event_value: {
     message: "new value",
     tooltip: "Inside \"when … is used\": the slider value, or True / False for a checkbox or switch.",
+  },
+  net_send: {
+    message: "send message %1 to %2",
+    tooltip: "Send a message to the other hubs of this project (or to one hub). Their 'when I receive message' scripts run. hub.net.send(name)",
+  },
+  net_send_value: {
+    message: "send message %1 with value %2 to %3",
+    tooltip: "Send a message with a value (number, text or True / False; text up to 128 bytes) to the other hubs of this project (or to one hub). hub.net.send(name, value)",
+  },
+  net_on_message: {
+    message: "when I receive message %1 %2 %3",
+    tooltip: "Runs every time another hub of this project sends this message, in its own thread. Inside it, 'message value' and 'sender hub' tell what came and from where. hub.net.on(name)",
+  },
+  net_message_value: {
+    message: "message value",
+    tooltip: "Inside \"when I receive message\": the value sent with the message (None when it had none).",
+  },
+  net_message_sender: {
+    message: "sender hub",
+    tooltip: "Inside \"when I receive message\": the name of the hub that sent the message.",
+  },
+  net_received: {
+    message: "message %1 received?",
+    tooltip: "True if this message came since the last time you asked (asking clears it). hub.net.received(name)",
+  },
+  net_last_value: {
+    message: "last value of message %1",
+    tooltip: "The value of the last such message this hub got (None when none came yet). hub.net.last(name)",
+  },
+  net_wait: {
+    message: "wait for message %1",
+    tooltip: "Wait until another hub sends this message. hub.net.wait(name)",
+  },
+  net_wait_timeout: {
+    message: "message %1 came within %2 ms?",
+    tooltip: "Wait for this message at most so many milliseconds: True when it came, False when the time ran out. hub.net.wait(name, ms)",
+  },
+  net_hub_name: {
+    message: "this hub's name",
+    tooltip: "The name other hubs see as the sender and use to send to this hub. Rename hubs in the Devices tab. hub.net.name()",
   },
   pin_number: {
     message: "%1",

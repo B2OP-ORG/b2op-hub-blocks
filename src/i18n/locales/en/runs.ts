@@ -2,14 +2,10 @@
 export const runs = {
   noMainTitle: "No main.py",
   noMainBody: "Project \"{{project}}\" has no main.py at its top level. Create one, or right-click Run → \"Run active file\".",
-  missingRoleFile: "Missing role file",
-  missingRoleFileBody: "Role \"{{role}}\" runs {{file}}, which isn't in the project. Change it in Roles & device.",
+  missingHubFile: "Missing file",
+  missingHubFileBody: "{{hub}} runs {{file}}, which isn't in the project. Pick another file for it in the Devices tab.",
   noFile: "(no file)",
-  notEnoughHubs: "Not enough hubs",
-  roleNeedsHub: "Role \"{{role}}\" needs its own hub. Connect another one in the Devices tab.",
-  whichHub: "Which hub is \"{{role}}\"?",
   runOn: "Run \"{{project}}\" on",
-  pickHubFor: "Pick the hub that runs {{file}}.",
   pickHub: "Pick a hub (or click one in the Devices tab to make it active).",
   alreadyConnected: "{{name}} is already connected.",
   cantUseDevice: "Can't use this device",
@@ -70,5 +66,9 @@ export const runs = {
     alreadyRunning: "already running: stop or reload it first",
     reload: "reload",
     reloadStopFailed: "reload: stop failed: {{error}}",
+    /** hub.net messages; {{value}} is " = 5" or "" (no value). */
+    netSent: "message → every hub: {{name}}{{value}}",
+    netSentTo: "message → {{peer}}: {{name}}{{value}}",
+    netReceived: "message ← {{peer}}: {{name}}{{value}}",
   },
 } as const;

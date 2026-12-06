@@ -10,6 +10,7 @@ export const toolbox = {
     pins: "Lábak",
     scenes: "Jelenetek",
     remote: "Távirányító",
+    messages: "Üzenetek",
     control: "Vezérlés",
     logic: "Logika",
     math: "Műveletek",
@@ -50,6 +51,7 @@ export const toolbox = {
     battery: "akkumulátorfigyelő",
     sd: "SD-kártya",
     audio: "hang",
+    net: "hubok közti üzenetek (újabb firmware kell)",
     pins: "szabad GPIO-láb",
   },
 } satisfies Section<"toolbox">;

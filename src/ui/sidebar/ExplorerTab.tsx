@@ -8,7 +8,7 @@ import { isFileUnsynced, runProjectFile, uploadFile, uploadProject, uploadTarget
 import { runnableKeys } from "../../run/runPlan";
 import { useShallow } from "zustand/react/shallow";
 import { runOnItems } from "../actions/devices";
-import { assignFileToRoleFlow } from "../actions/roles";
+import { bindFileToHubFlow } from "../actions/hubs";
 import { baseName, type ProjectFile } from "../../project/format";
 import { relDirname, relJoin } from "../../project/paths";
 import { isRemoteFile } from "../../remote/layout";
@@ -46,7 +46,7 @@ export function ExplorerTab() {
   const activeFileId = useApp((s) => s.activeFileId);
   const openFileIds = useApp((s) => s.openFileIds);
   // Unsynced dots compare with the devices Run / Upload would use.
-  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.roleBindings; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
+  const syncKeys = useApp(useShallow((s) => { void s.devices; void s.mfp.hubs; void s.activeDeviceKey; return uploadTargets(s.mfp); }));
   useApp((s) => s.uploads[s.mfp.id]);
   const openFile = useApp((s) => s.openFile);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -82,7 +82,7 @@ export function ExplorerTab() {
     "separator",
     { label: t("explorer.uploadChanged"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "changed") },
     { label: t("explorer.uploadAll"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadProject(mfp.id, "all") },
-    { label: t("explorer.rolesBoard"), icon: <Users size={13} />, onSelect: () => useApp.getState().setShowRoles(true) },
+    { label: t("explorer.hubsBoard"), icon: <Users size={13} />, onSelect: () => useApp.getState().setShowHubs(true) },
   ];
 
   const fileMenu = (e: React.MouseEvent, f: ProjectFile) => {
@@ -91,7 +91,7 @@ export function ExplorerTab() {
       fileModeMenuItem(f),
       !isRemoteFile(f.name) && !isSceneFile(f) && !f.asset && { label: t("explorer.runFile"), icon: <Play size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => runProjectFile(f.id) },
       ...(runnable(f) && runnableKeys().length > 1 ? runOnItems((k) => void runProjectFile(f.id, k)) : []),
-      runnable(f) && { label: t("explorer.assignRole"), icon: <Users size={13} />, onSelect: () => void assignFileToRoleFlow(f.name) },
+      runnable(f) && { label: t("explorer.runOnHub"), icon: <Users size={13} />, onSelect: () => void bindFileToHubFlow(f.name) },
       { label: t("explorer.uploadFile"), icon: <Upload size={13} />, disabled: !canDevice, hint: deviceHint, onSelect: () => uploadFile(f.id) },
       "separator",
       { label: t("common.rename"), icon: <Pencil size={13} />, hint: "F2", onSelect: () => rename.start({ kind: "file", id: f.id, value: baseName(f.name) }) },

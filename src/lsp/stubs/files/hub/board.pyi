@@ -21,7 +21,8 @@ I2C0_SDA_PIN: int
 I2C0_SCL_PIN: int
 I2C0_FREQ: int
 HAS_I2C1: int
-"""Not exported by b2op_hub v1.0.x boards."""
+"""Not exported by b2op_hub v1.0.x boards. ``0`` on chips with one I2C
+controller (ESP32-C2, C3, C5, C6, C61)."""
 I2C1_SDA_PIN: int
 I2C1_SCL_PIN: int
 I2C1_FREQ: int
@@ -33,6 +34,7 @@ SPI2_MISO_PIN: int
 SPI2_MOSI_PIN: int
 SPI2_FREQ: int
 HAS_SPI3: int
+"""``0`` on chips without an SPI3 host (all but ESP32, S2, S3, P4)."""
 SPI3_SCK_PIN: int
 SPI3_MOSI_PIN: int
 SPI3_MISO_PIN: int
@@ -42,6 +44,7 @@ SPI3_FREQ: int
 HAS_UART0: int
 HAS_UART1: int
 HAS_UART2: int
+"""``0`` on chips with two UARTs (ESP32-S2, C2, C3, C5, C6, H2)."""
 
 # PCA9685
 HAS_PCA9685: int
@@ -89,7 +92,8 @@ BUTTON_RIGHT_PIN: int
 
 # LCD
 HAS_LCD: int
-"""``1`` if this hub has a screen."""
+"""``1`` if this hub has a screen. Boards without one (generic / devkit
+boards) are built without the ``lvgl`` module."""
 LCD_DC_PIN: int
 
 # Audio amplifier
@@ -108,6 +112,7 @@ IMU_INT_PIN: int
 
 # RGB LED
 HAS_RGB_LED: int
+"""``1`` if ``hub.led`` drives an on-board RGB LED (B2OP hubs, devkit boards)."""
 RGB_LED_TYPE: int
 RGB_LED_COUNT: int
 RGB_LED_DATA_PIN: int

@@ -19,7 +19,7 @@ export interface MockOptions {
   name?: string;
   /** Chip id reported in HELLO and used as the transport id (default "000000000001"). */
   chipId?: string;
-  /** HELLO proto_ver (default 1.5.0). */
+  /** HELLO proto_ver (default 1.6.0). */
   protoVer?: number;
   /** Simulated board (default the B2OP hub). */
   board?: MockBoard;
@@ -175,6 +175,11 @@ export class MockTransport implements Transport {
   /** Test hook: send an unsolicited REMOTE frame (program message) to the host. */
   emitRemote(payload: Uint8Array): void {
     this.emit(makeFrame(KIND.REMOTE, 0xFF, 0, payload));
+  }
+
+  /** Test hook: send an unsolicited NET frame (a hub.net message the program sent / received). */
+  emitNet(payload: Uint8Array): void {
+    this.emit(makeFrame(KIND.NET, 0xFF, 0, payload));
   }
 
   /** Program slots dropped (host DEFINE / same-name create) → unsolicited CLEAR with their ids. */

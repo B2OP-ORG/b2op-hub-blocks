@@ -105,7 +105,7 @@ export function FirmwareUpdatePage({ boardName, boardVersion, onBack }: Props) {
         )}
         {entry && (
           <div style={{ marginBottom: 10 }}>
-            <div style={labelStyle}>{t("rolesDialog.board")}</div>
+            <div style={labelStyle}>{t("hubsDialog.board")}</div>
             <BoardPicker value={entry.board} onChange={(b) => b !== entry.board && setSelected(firmwareRevisions(b)[0])} />
             {revisions.length > 1 && (
               <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>

@@ -1,7 +1,8 @@
 import type { Section } from "../../types";
 
 export const board = {
-  sourceRole: "A(z) „{{role}}” szerep eszköze, amely ezt a fájlt futtatja.",
+  sourceFile: "Ennek a fájlnak a saját eszköze (Hubok és eszköz).",
+  fileTag: "ez a fájl",
   sourceProject: "A projekt eszköze.",
   sourceConnected: "Nincs kiválasztott eszköz: a csatlakoztatott eszköz típusát használja.",
   sourceDefault: "Nincs kiválasztott eszköz.",

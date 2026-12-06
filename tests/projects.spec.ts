@@ -17,6 +17,7 @@ import {
 } from "../src/run/deviceSync";
 import { connect, disconnectAll } from "../src/run/connections";
 import { resolveRunPlan, setRunPlanUi } from "../src/run/runPlan";
+import { startHubNameSync } from "../src/run/hubNames";
 
 describe("blocks header", () => {
   const ws = { blocks: { languageVersion: 0, blocks: [{ type: "when_program_starts", x: 1, y: 2 }] } };
@@ -180,7 +181,29 @@ describe("normalizeProject", () => {
     expect(normalizeProject({ format: "nope" })).toBeNull();
     const p = normalizeProject({ format: "b2op-hub-v3", files: [{ id: "a", name: "main.py", content: "" }] });
     expect(p!.openFileIds).toEqual(["a"]);
-    expect(p!.targets).toEqual([]);
+    expect(p!.hubs).toEqual([]);
+  });
+
+  it("migrates roles: bound ones become hub bindings, the rest wait for a hub", () => {
+    localStorage.setItem("b2op.roleBind.P1", JSON.stringify({ r1: "chip:AABBCCDDEEFF", r2: "ble:xyz" }));
+    const layout = JSON.stringify({ format: "b2op-remote", version: 1, widgets: [], roles: ["r1", "gone"] });
+    const p = normalizeProject({
+      format: "b2op-hub", id: "P1",
+      files: [{ id: "a", name: "main.py", content: "" }, { id: "b", name: "b.py", content: "" }, { id: "c", name: "ctl.remote", content: layout }],
+      targets: [
+        { id: "r1", role: "Robot 1", entry: "main.py", board: "Generic ESP32-S3" },
+        { id: "r2", role: "Robot 2", entry: "b.py" },
+        { id: "r3", role: "Robot 3", entry: "b.py" },
+      ],
+    })!;
+    expect(p.hubs).toEqual([{ chipId: "AABBCCDDEEFF", entry: "main.py" }]);
+    expect(p.unassigned).toEqual([{ name: "Robot 2", entry: "b.py" }, { name: "Robot 3", entry: "b.py" }]);
+    expect(p.settings.fileBoards).toEqual({ "main.py": "Generic ESP32-S3" });
+    const l = JSON.parse(p.files.find((f) => f.id === "c")!.content);
+    expect(l.files).toEqual(["main.py"]);
+    expect(l.roles).toBeUndefined();
+    expect("targets" in p).toBe(false);
+    localStorage.removeItem("b2op.roleBind.P1");
   });
 });
 
@@ -326,14 +349,13 @@ describe("device sync", () => {
     });
   });
 
-  it("runs each role's file on its bound hub", async () => {
+  it("runs each bound hub's file on it", async () => {
     const a = await connectHub({ chipId: "00000000000A" });
     const b = await connectHub({ chipId: "00000000000B" });
     const st = useApp.getState();
     st.newFile("", "b.py");
-    st.setTargets([{ id: "r1", role: "Robot 1", entry: "main.py" }, { id: "r2", role: "Robot 2", entry: "b.py" }]);
-    st.bindRole(st.mfp.id, "r1", a.key);
-    st.bindRole(st.mfp.id, "r2", b.key);
+    st.bindHub("00000000000A", "main.py");
+    st.bindHub("00000000000B", "b.py");
     const runs: Record<string, string> = {};
     for (const h of [a, b]) {
       const prog = useApp.getState().devices[h.key].handle.program!;
@@ -348,18 +370,40 @@ describe("device sync", () => {
     expect(projectDevices(useApp.getState().mfp.id).sort()).toEqual([a.key, b.key].sort());
   });
 
-  it("asks for a hub when a role isn't bound, and remembers the choice", async () => {
+  it("runs only connected bound hubs; unbound ones and offline bindings are skipped", async () => {
+    startHubNameSync();
     const a = await connectHub({ chipId: "00000000000A" });
+    await connectHub({ chipId: "00000000000B" });
     const st = useApp.getState();
-    st.setTargets([{ id: "r1", role: "Robot 1", entry: "main.py" }]);
-    const asked: string[] = [];
-    setRunPlanUi(async (o) => { asked.push(o.title); return { key: o.choices[0].key, remember: o.remember }; }, async () => {});
-    expect(await resolveRunPlan(useApp.getState().mfp)).toEqual([{ deviceKey: a.key, entry: "main.py", roleId: "r1" }]);
-    expect(asked).toEqual(['Which hub is "Robot 1"?']);
-    expect(useApp.getState().bindingsFor(useApp.getState().mfp.id).r1).toBe(a.key);
+    st.bindHub("00000000000A", "main.py");
+    st.bindHub("0000000000FF", "main.py", "Away");
+    expect(await resolveRunPlan(useApp.getState().mfp)).toEqual([{ deviceKey: a.key, entry: "main.py" }]);
+    // The connected hub's friendly name is saved with its binding.
+    expect(useApp.getState().mfp.hubs.find((h) => h.chipId === "00000000000A")!.name).toBe(useApp.getState().devices[a.key].friendlyName);
   });
 
-  it("without roles runs main.py on the active hub", async () => {
+  it("asks which hub runs main.py when nothing is bound and no hub is active", async () => {
+    const a = await connectHub({ chipId: "00000000000A" });
+    await connectHub({ chipId: "00000000000B" });
+    useApp.getState().setActiveDevice(null);
+    const asked: string[] = [];
+    setRunPlanUi(async (o) => { asked.push(o.title); return o.choices[0].key; }, async () => {});
+    expect(await resolveRunPlan(useApp.getState().mfp)).toEqual([{ deviceKey: a.key, entry: "main.py" }]);
+    expect(asked).toHaveLength(1);
+    expect(useApp.getState().activeDeviceKey).toBe(a.key);
+  });
+
+  it("bindings follow their file when it is renamed", () => {
+    const st = useApp.getState();
+    const id = st.newFile("", "b.py");
+    st.bindHub("00000000000A", "b.py");
+    st.updateSettings({ fileBoards: { "b.py": "B2OP Hub" } });
+    expect(useApp.getState().renameFile(id, "lib/c.py")).toBeNull();
+    expect(useApp.getState().mfp.hubs).toEqual([{ chipId: "00000000000A", entry: "lib/c.py" }]);
+    expect(useApp.getState().mfp.settings.fileBoards).toEqual({ "lib/c.py": "B2OP Hub" });
+  });
+
+  it("without bound hubs runs main.py on the active hub", async () => {
     await connectHub({ chipId: "00000000000A" });
     const b = await connectHub({ chipId: "00000000000B" });
     useApp.getState().setActiveDevice(b.key);

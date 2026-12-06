@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 
 /**
  * Board the toolbox follows (BlocklyView places it beside the toolbox). Click:
- * the Roles & board dialog (project board, per-role boards).
+ * the Hubs & device dialog (project board, per-file boards).
  */
 export function BoardChip({ board }: { board: EffectiveBoard }) {
   const p = usePalette();
@@ -18,7 +18,7 @@ export function BoardChip({ board }: { board: EffectiveBoard }) {
       type="button"
       title={title}
       aria-label={t("board.chipLabel", { board: label })}
-      onClick={() => useApp.getState().setShowRoles(true)}
+      onClick={() => useApp.getState().setShowHubs(true)}
       style={{
         display: "flex", alignItems: "center", gap: 5, maxWidth: 220,
         padding: "4px 9px", borderRadius: 999, cursor: "pointer",
@@ -30,9 +30,9 @@ export function BoardChip({ board }: { board: EffectiveBoard }) {
     >
       <Cpu size={12} style={{ flex: "none" }} />
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-      {(auto || board.source === "role") && (
+      {(auto || board.source === "file") && (
         <span style={{ fontWeight: 400, color: p.dimText, whiteSpace: "nowrap" }}>
-          {board.source === "role" ? board.role : "auto"}
+          {board.source === "file" ? t("board.fileTag") : "auto"}
         </span>
       )}
     </button>

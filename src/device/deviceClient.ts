@@ -1,6 +1,6 @@
 import type { Transport } from "./transport/types";
 import { CmdId } from "./cmdHelpers";
-import { HubProtocolV1, HandshakeError, protoVersionError, type BoardCaps, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink, type HelloInfo } from "./protocol";
+import { HubProtocolV1, HandshakeError, protoVersionError, type BoardCaps, DEFAULT_TIMEOUT_MS, validatePath, type UploadPolicy, type ProgramEndSink, type ProgramStartSink, type DirEntry, type StdoutSink, type StderrSink, type EchoSink, type RemoteDef, type RemoteSetEntry, type RemoteSink, type NetSink, type HelloInfo } from "./protocol";
 import type { CmdName, KindName, ProtoFeatures } from "./protocolFeatures";
 import { sanitizeFilename } from "../utils/sanitize";
 import { t } from "../i18n";
@@ -338,6 +338,11 @@ export class DeviceClient {
   /** Program messages (remote.create_message / remote.send) and program-set control values from the hub. */
   setRemoteSink(sink: RemoteSink | null): void {
     this.proto.setRemoteSink(sink);
+  }
+
+  /** hub.net messages the program sent / received (protocol 1.6+). */
+  setNetSink(sink: NetSink | null): void {
+    this.proto.setNetSink(sink);
   }
 
   async cmd(cmdId: number, args: Uint8Array = new Uint8Array()): Promise<Uint8Array> {

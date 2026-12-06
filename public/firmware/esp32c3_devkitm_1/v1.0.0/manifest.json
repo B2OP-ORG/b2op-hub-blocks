@@ -1,6 +1,6 @@
 {
   "name": "ESP32-C3-DevKitM-1",
-  "version": "2.5.3",
+  "version": "2.6.0",
   "builds": [
     {
       "chipFamily": "ESP32-C3",

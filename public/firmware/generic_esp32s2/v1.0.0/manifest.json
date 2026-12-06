@@ -1,6 +1,6 @@
 {
   "name": "Generic ESP32-S2",
-  "version": "2.5.3",
+  "version": "2.6.0",
   "builds": [
     {
       "chipFamily": "ESP32-S2",

@@ -7,6 +7,7 @@ import { encodeHelloReq, encodeTwoPaths, parseLsPayload } from "./payloads";
 import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type RemoteSink, RemoteType, checkRemoteId, decodeRemote, encodeRemoteDef, encodeRemoteSet, packRemote } from "./remote";
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
+import { type NetSink, decodeNet } from "./net";
 import { type BoardCaps, parseFeatureList, parsePinList } from "./boardCaps";
 
 // ── Waiter ────────────────────────────────────────────────────────────────────
@@ -55,6 +56,7 @@ export class HubProtocolV1 implements IHubProtocol {
   private onHello: HelloSink | null = null;
   private onEcho: EchoSink | null = null;
   private onRemote: RemoteSink | null = null;
+  private onNet: NetSink | null = null;
   /** Program message id → type, from device DEFINEs (needed to decode SET). */
   private remoteMsgTypes = new Map<number, RemoteType>();
   /**
@@ -147,6 +149,7 @@ export class HubProtocolV1 implements IHubProtocol {
   setHelloSink(sink: HelloSink | null): void             { this.onHello = sink; }
   setEchoSink(sink: EchoSink | null): void               { this.onEcho = sink; }
   setRemoteSink(sink: RemoteSink | null): void           { this.onRemote = sink; }
+  setNetSink(sink: NetSink | null): void                 { this.onNet = sink; }
   addStdoutSink(sink: StdoutSink): () => void {
     this.extraStdoutSinks.add(sink);
     return () => this.extraStdoutSinks.delete(sink);
@@ -724,6 +727,12 @@ export class HubProtocolV1 implements IHubProtocol {
         // Only ever unsolicited (program messages, program-set controls); replies to our REMOTE are OK / ERR.
         const ev = decodeRemote(payload, this.remoteTypes);
         if (ev) this.emitRemote(ev);
+        break;
+      }
+
+      case KIND.NET: {
+        const ev = decodeNet(payload);
+        if (ev) this.onNet?.(ev);
         break;
       }
 

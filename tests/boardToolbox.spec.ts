@@ -32,9 +32,9 @@ describe("toolbox per board", () => {
     const tb = buildToolbox(true, asBoard(GENERIC_ESP32S3_PROFILE));
     const names = categories(tb);
     for (const gone of ["Motor", "Sensor", "Screen", "Scenes"]) expect(names).not.toContain(gone);
-    expect(names).toEqual(expect.arrayContaining(["Pins", "NeoPixel", "Remote", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
-    // Hub keeps only what needs no hardware (log level); no LED, buttons, IMU, power, LCD.
-    expect(blocksIn(tb, "Hub")).toEqual(["hub_log_level"]);
+    expect(names).toEqual(expect.arrayContaining(["Pins", "NeoPixel", "Remote", "Messages", "Control", "Logic", "Math", "Text", "Lists", "Variables", "Functions"]));
+    // Hub keeps only what needs no hub hardware (stopping message scripts, log level); no LED, buttons, IMU, power, LCD.
+    expect(blocksIn(tb, "Hub")).toEqual(["hub_stop_callbacks", "hub_log_level"]);
     expect(blocksIn(tb, "Control")).toContain("when_program_starts");
   });
 
@@ -49,8 +49,9 @@ describe("toolbox per board", () => {
   });
 
   it("a board with no hub blocks at all has no Hub menu", () => {
-    const tb = buildToolbox(false, asBoard(GENERIC_ESP32S3_PROFILE));
+    const tb = buildToolbox(false, asBoard({ ...GENERIC_ESP32S3_PROFILE, features: [] }));
     expect(categories(tb)).not.toContain("Hub"); // log level is advanced
+    expect(categories(tb)).not.toContain("Messages"); // firmware without hub.net
   });
 });
 

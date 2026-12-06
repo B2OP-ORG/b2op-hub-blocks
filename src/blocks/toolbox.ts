@@ -8,6 +8,7 @@ import { LVGL_BLOCKS } from "./defs/lvgl";
 import { NEOPIXEL_BLOCKS, NEOPIXEL_COLOUR, NEOPIXEL_VAR_TYPE } from "./defs/neopixel";
 import { PIN_BLOCKS, PINS_COLOUR } from "./defs/pins";
 import { REMOTE_COLOUR } from "./defs/remote";
+import { NET_BLOCKS, NET_COLOUR } from "./defs/net";
 import { REMOTE_GET_BLOCK, remoteValueKind, type RemoteValueKind } from "./remoteKinds";
 import { controlSymbols, indicatorSymbols } from "../remote/registry";
 import type { RemoteSymbol } from "../remote/layout";
@@ -170,6 +171,9 @@ const INPUT_DEFAULTS: Record<string, Record<string, ShadowState>> = {
   hub_wait: { SECONDS: num(1) },
   hub_lcd_backlight_duty: { DUTY: num(255) },
   hub_lcd_fill: { COLOR: num(0) },
+  // Messages
+  net_send_value: { VALUE: num(1) },
+  net_wait_timeout: { MS: num(1000) },
   // Scenes
   scene_set_text: { TEXT: str(t("toolbox.defaults.hello")) },
   scene_set_value: { VALUE: num(50) },
@@ -293,7 +297,7 @@ function blockWithShadows(def: ToolboxDef) {
 }
 
 /** Toolbox category ids (stable across languages); names come from `toolbox.categories.<id>`. */
-export type CategoryId = "hub" | "motor" | "sensor" | "screen" | "neopixel" | "pins" | "scenes" | "remote" | "control"
+export type CategoryId = "hub" | "motor" | "sensor" | "screen" | "neopixel" | "pins" | "scenes" | "remote" | "messages" | "control"
   | "logic" | "math" | "text" | "lists" | "variables" | "functions";
 
 /** Blockly's id of a category (also its DOM id, hence the prefix). */
@@ -387,6 +391,7 @@ export function buildToolbox(showAdvanced: boolean, board: ToolboxBoard | null =
       ...pinsCategory,
       ...(has("scenes") ? [category("scenes", { colour: SCENE_COLOUR, custom: SCENE_CATEGORY })] : []),
       category("remote", { colour: REMOTE_COLOUR, custom: REMOTE_CATEGORY }),
+      ...categoryOf(NET_BLOCKS, "messages", NET_COLOUR, showAdvanced, board),
       { kind: "sep" },
       controlCategory,
       ...STANDARD_CATEGORIES,

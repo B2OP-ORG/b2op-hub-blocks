@@ -72,7 +72,7 @@ export const B2OP_HUB_PROFILE: BoardProfile = {
   ports: B2OP_PORTS,
   buttons: ["center", "up", "down", "left", "right"],
   liveSections: ["battery", "buttons", "orientation", "ports"],
-  features: ["lpf2", "lcd", "buttons", "imu", "rgb_led", "power", "battery", "sd", "audio"],
+  features: ["lpf2", "lcd", "buttons", "imu", "rgb_led", "power", "battery", "sd", "audio", "net"],
   pins: [],
 };
 
@@ -98,7 +98,7 @@ function genericEsp32s3(id: string, modelName: string, pins: readonly BoardPin[]
     ports: [],
     buttons: [],
     liveSections: [],
-    features: [],
+    features: ["net"],
     pins,
   };
 }

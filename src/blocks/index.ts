@@ -13,6 +13,7 @@ import { RAW_BLOCKS } from "./defs/raw";
 import { REMOTE_BLOCKS, registerRemoteField } from "./defs/remote";
 import { SCENE_BLOCKS, registerSceneField } from "./defs/scene";
 import { PIN_BLOCKS, registerPinField } from "./defs/pins";
+import { NET_BLOCKS, registerNetField } from "./defs/net";
 import { registerHubGenerators } from "./generators/hub";
 import { registerMotorGenerators } from "./generators/motor";
 import { registerSensorGenerators } from "./generators/sensor";
@@ -24,6 +25,7 @@ import { registerRawGenerators } from "./generators/raw";
 import { registerRemoteGenerators } from "./generators/remote";
 import { registerSceneGenerators } from "./generators/scene";
 import { registerPinGenerators } from "./generators/pins";
+import { registerNetGenerators } from "./generators/net";
 import { registerLoopSleepOverrides } from "./generators/loops";
 import { registerTextGenerators, relaxTextInputs } from "./generators/text";
 import { registerVariableGenerators } from "./generators/variables";
@@ -70,6 +72,7 @@ export const BLOCK_DEFS: readonly BlockDef[] = [
   ...REMOTE_BLOCKS,
   ...SCENE_BLOCKS,
   ...PIN_BLOCKS,
+  ...NET_BLOCKS,
 ] as unknown as readonly BlockDef[];
 
 let registered = false;
@@ -82,6 +85,7 @@ export function registerAllBlocks(): void {
   registerRemoteField();
   registerSceneField();
   registerPinField();
+  registerNetField();
   const defs = BLOCK_DEFS;
   Blockly.defineBlocksWithJsonArray(defs.map(localizeBlock));
   // Strip the leading/trailing quote glyphs from the built-in `text` block by
@@ -106,6 +110,7 @@ export function registerAllBlocks(): void {
   registerRemoteGenerators(pythonGenerator);
   registerSceneGenerators(pythonGenerator);
   registerPinGenerators(pythonGenerator);
+  registerNetGenerators(pythonGenerator);
   registerLoopSleepOverrides(pythonGenerator);
   registerTextGenerators(pythonGenerator);
   registerVariableGenerators(pythonGenerator);

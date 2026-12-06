@@ -241,7 +241,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01050000);
+    expect(proto.protocolVersion).toBe(0x01060000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -254,7 +254,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01050000);
+    expect(proto.protocolVersion).toBe(0x01060000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -366,7 +366,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.5\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.6\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {

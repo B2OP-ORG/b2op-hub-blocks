@@ -4,7 +4,7 @@ import { KIND, enc, formatPinList, makeFrame } from "../protocol";
 import { B2OP_HUB_PROFILE, GENERIC_ESP32S3_PROFILE } from "../boards";
 
 /** Protocol 1.5.0 as sent in HELLO: u32 BE major<<24 | minor<<16 | patch. */
-export const MOCK_PROTO_VER = 0x01050000;
+export const MOCK_PROTO_VER = 0x01060000;
 const BOARD_VERSION = "1.0.0";
 const FW_VERSION = "v1.1.0";
 
@@ -53,7 +53,7 @@ export interface MockIdentity {
 export type MockBoard = "hub" | "generic";
 const MOCK_BOARDS: Record<MockBoard, { name: string; features: string; pins: string }> = {
   hub: { name: B2OP_HUB_PROFILE.modelName, features: B2OP_HUB_PROFILE.features.join(","), pins: formatPinList(B2OP_HUB_PROFILE.pins) },
-  generic: { name: GENERIC_ESP32S3_PROFILE.modelName, features: "", pins: formatPinList(GENERIC_ESP32S3_PROFILE.pins) },
+  generic: { name: GENERIC_ESP32S3_PROFILE.modelName, features: GENERIC_ESP32S3_PROFILE.features.join(","), pins: formatPinList(GENERIC_ESP32S3_PROFILE.pins) },
 };
 
 /** board_name each mock board reports. */

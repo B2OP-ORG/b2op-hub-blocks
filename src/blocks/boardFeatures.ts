@@ -9,6 +9,7 @@ import { SENSOR_BLOCKS } from "./defs/sensor";
 import { NEOPIXEL_BLOCKS, NEOPIXEL_INIT_TYPES } from "./defs/neopixel";
 import { LVGL_BLOCKS } from "./defs/lvgl";
 import { SCENE_BLOCKS } from "./defs/scene";
+import { NET_BLOCKS } from "./defs/net";
 import { currentLanguage, messageFor, t } from "../i18n";
 
 /** Board capabilities the toolbox filters by; null = everything (no board known / tools). */
@@ -28,7 +29,6 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
   hub_led_rgb: ["rgb_led"],
   hub_button_pressed: ["buttons"],
   on_button_pressed: ["buttons"],
-  hub_stop_callbacks: ["buttons"],
   hub_imu_axis: ["imu"],
   hub_imu_reset: ["imu"],
   hub_imu_accel: ["imu"],
@@ -46,6 +46,8 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
   neopixel_init: ["lpf2"],
   // Screen
   ...Object.fromEntries([...typesOf(LVGL_BLOCKS), ...typesOf(SCENE_BLOCKS)].map((t) => [t, ["lcd"]])),
+  // Messages between hubs (Wi-Fi chips, firmware protocol 1.6+)
+  ...Object.fromEntries(typesOf(NET_BLOCKS).map((t) => [t, ["net"]])),
 };
 
 /**
@@ -54,6 +56,8 @@ const BLOCK_FEATURES: Record<string, readonly BoardFeature[]> = {
  */
 const BLOCK_ANY_FEATURE: Record<string, readonly BoardFeature[]> = {
   color_literal: ["rgb_led", "lcd"],
+  // Stops button and message callbacks.
+  hub_stop_callbacks: ["buttons", "net"],
 };
 
 /** Toolbox categories needing a feature (dynamic categories, whose blocks aren't listed up front). */

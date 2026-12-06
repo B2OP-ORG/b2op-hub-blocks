@@ -66,5 +66,9 @@ export const runs = {
     alreadyRunning: "already running: stop or reload it first",
     reload: "reload",
     reloadStopFailed: "reload: stop failed: {{error}}",
+    /** hub.net messages; {{value}} is " = 5" or "" (no value). */
+    netSent: "message → every hub: {{name}}{{value}}",
+    netSentTo: "message → {{peer}}: {{name}}{{value}}",
+    netReceived: "message ← {{peer}}: {{name}}{{value}}",
   },
 } as const;

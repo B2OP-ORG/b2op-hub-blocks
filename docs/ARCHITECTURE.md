@@ -133,6 +133,14 @@ Live controls for user programs over the REMOTE protocol kind (hub ≥ 1.2, see 
 - **Blocks.** The *Remote* toolbox category is dynamic (`remoteFlyout()`): a "Create remote name…" button (adds a widget to the layout), `remote [name]` reporters for controls and `set indicator [name] to (v)` for indicators. `FieldRemoteName` keeps names the layout doesn't define (shown as "name (not defined)" with a warning). The generator emits `remote.create_message(...)` for every indicator used, with id / type from the layout, and wraps values in `int()` / `str()` where the hub needs it. Blocks naming a control / indicator the layout doesn't define (deleted, or not created yet) emit no remote code: reporters become `0` / `False` / `''`, set blocks a `pass` comment. `pythonToBlocks` reads them back.
 - **Python stubs.** `remoteStubText()` appends one typed attribute per control to the firmware's `remote.pyi`; `attachRemoteStub()` pushes it to the language server as an open virtual document (`LspService.setVirtualFile`) at the stub path, updated whenever the layout changes.
 
+
+## Messages between hubs (`hub.net`)
+
+Hubs talk to each other over ESP-NOW themselves (firmware `hub.net`, protocol 1.6, board feature `net`); the editor is not in the message path, it only logs.
+
+- **Blocks** (`blocks/defs/net.ts`, `generators/net.ts`, *Messages* toolbox category, every block needs feature `net`): `send message [name] (with value) to [hub]`, the `when I receive message [name]` hat (written by `workspaceToPython` as `@hub.net.on(name)` + `def _on_msg_<name>(msg_value, msg_sender)`; the `message value` / `sender hub` reporters are those parameters), `message received?`, `last value of`, `wait for message`, `message came within … ms?`, `this hub's name`. `FieldHubName` lists the project's and the connected hubs' names (`blocks/netHubs.ts`, synced by `run/hubNames.ts`) and keeps any name; for Python → Blocks it is marked `templateEmptyOrText` (one template without `to=`, one capturing the name). `pythonToBlocks` turns `@hub.net.on("x")` functions with exactly `(msg_value, msg_sender)` into the hat (`netHats`).
+- **Console.** The unsolicited NET frame (0x36, `device/protocol/net.ts`) reaches `DeviceListeners.onNet`; `run/connections.ts` logs `[message → Bolt: go = 5]` / `[message ← Rex: done]` on that device's console.
+
 ---
 
 ## Key design decisions

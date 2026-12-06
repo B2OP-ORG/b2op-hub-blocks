@@ -9,6 +9,7 @@ export const toolbox = {
     pins: "Pins",
     scenes: "Scenes",
     remote: "Remote",
+    messages: "Messages",
     control: "Control",
     logic: "Logic",
     math: "Math",
@@ -51,6 +52,7 @@ export const toolbox = {
     battery: "battery monitor",
     sd: "SD card",
     audio: "audio",
+    net: "hub-to-hub messages (needs newer firmware)",
     pins: "free GPIO pins",
   },
 } as const;

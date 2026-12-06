@@ -7,6 +7,7 @@ import { showAlert, showChoice } from "../ui/dialog/api";
 import { firmwareFor } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
+import { fwPromptsEnabled } from "../ui/settings/constants";
 import { t } from "../i18n";
 
 const log = (kind: "info" | "err", text: string, key?: string) => useApp.getState().appendConsole(kind, text, key);
@@ -84,17 +85,20 @@ async function handshakeFailed(e: HandshakeError): Promise<void> {
     { value: "close", label: t("workspace.close") },
     { value: "update", label: t("runs.updateFirmware"), kind: "primary" },
   ], "close");
-  if (choice === "update") useApp.getState().openFirmwarePage(b);
+  if (choice === "update") useApp.getState().openFirmwarePage({ ...b, lockBoard: true });
 }
 
 function addSession(key: string, handle: DeviceHandle, running: boolean): void {
   const st = useApp.getState();
   const id = handle.identity;
+  const latestFw = handle.firmware?.latestVersion() ?? null;
   st.addSession({
     key, handle, kind: handle.transport.kind, friendlyName: id.friendlyName, running, busy: false,
-    live: EMPTY_LIVE, latestFw: handle.firmware?.latestVersion() ?? null,
+    live: EMPTY_LIVE, latestFw,
     transfer: null, transferCancel: false, transferController: null,
   });
+  // Every connect re-checks: offer the update (App shows the queued prompts one by one).
+  if (latestFw && fwPromptsEnabled()) st.queueFwPrompt(key);
   if (handle.transport.kind !== "mock") {
     st.rememberDevice({
       key, driverId: handle.driverId, kind: handle.transport.kind, friendlyName: id.friendlyName, chipId: id.chipId,

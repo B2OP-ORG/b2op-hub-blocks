@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { TabBar } from "./ui/workspace/TabBar";
 import { Sidebar } from "./ui/sidebar/Sidebar";
 import { ErrorBoundary } from "./ui/components/ErrorBoundary";
@@ -9,7 +9,8 @@ import { ContextMenuHost } from "./ui/components/ContextMenu";
 import { DialogHost, showAlert, showChoice, showList } from "./ui/dialog";
 import { setSaveErrorHandler } from "./project/backends/repo";
 import { TransferOverlay } from "./ui/workspace/TransferOverlay";
-import { useApp } from "./state/store";
+import { deviceLabel, useApp } from "./state/store";
+import { setFwPromptsEnabled } from "./ui/settings/constants";
 import { downloadProjectZip } from "./ui/actions";
 import { loadProject, loadWorkspace, metaOf, referencedAssetHashes, saveProject, type LoadedWorkspace } from "./project/storage";
 import { newMultiFileProject } from "./project/format";
@@ -33,7 +34,6 @@ import { t } from "./i18n";
 
 const FirmwareUpdatePage = lazy(() => import("./ui/firmware/FirmwareUpdatePage").then((m) => ({ default: m.FirmwareUpdatePage })));
 
-const SUPPRESS_KEY = "b2op.suppressFwUpdates";
 
 startRemoteSync();
 startRemoteSession();
@@ -104,15 +104,13 @@ export default function App() {
   const showHubs = useApp((s) => s.showHubs);
   const firmwarePage = useApp((s) => s.firmwarePage);
   const openFirmwarePage = useApp((s) => s.openFirmwarePage);
-  /** Device whose firmware-update prompt is shown. */
-  const [fwPrompt, setFwPrompt] = useState<string | null>(null);
-  const prompted = useRef(new Set<string>());
-  const fwDevice = useApp((s) => (fwPrompt ? s.devices[fwPrompt] : undefined));
+  /** Device whose firmware-update prompt is shown (queued on connect, one at a time). */
+  const fwDevice = useApp((s) => (s.fwPrompts.length ? s.devices[s.fwPrompts[0]] : undefined));
+  const fwDeviceName = useApp((s) => (s.fwPrompts.length ? deviceLabel(s, s.fwPrompts[0]) : ""));
   const project = useApp((s) => s.project);
   const activeFileId = useApp((s) => s.activeFileId);
   const projectId = useApp((s) => s.mfp.id);
   const editorEpoch = useApp((s) => s.editorEpoch);
-  const devices = useApp((s) => s.devices);
   const p = usePalette();
   useApplyPaletteVars();
 
@@ -180,16 +178,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  // Offer a firmware update once per device connect (unless turned off).
-  useEffect(() => {
-    for (const k of [...prompted.current]) if (!devices[k]) prompted.current.delete(k);
-    if (fwPrompt || localStorage.getItem(SUPPRESS_KEY) === "true") return;
-    const next = Object.values(devices).find((d) => d.latestFw && !prompted.current.has(d.key));
-    if (!next) return;
-    prompted.current.add(next.key);
-    setFwPrompt(next.key);
-  }, [devices, fwPrompt]);
-
   return (
     <ErrorBoundary>
       <div style={{ display: "flex", flexDirection: "column", height: "100%", width: "100%", overflow: "hidden", background: p.appBg, color: p.text, colorScheme: p.dark ? "dark" : "light" }}>
@@ -206,28 +194,28 @@ export default function App() {
         </div>
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
         {showHubs && <HubsDialog onClose={() => useApp.getState().setShowHubs(false)} />}
-        {fwDevice?.latestFw && (
+        {fwDevice?.latestFw && !firmwarePage && (
           <FirmwareUpdatePrompt
+            key={fwDevice.key}
+            deviceName={fwDeviceName}
             boardName={fwDevice.handle.identity.model.name}
             boardVersion={fwDevice.handle.identity.model.version}
             currentFw={fwDevice.handle.identity.model.fw}
             latestFw={fwDevice.latestFw}
             onUpdate={() => {
               const m = fwDevice.handle.identity.model;
-              setFwPrompt(null);
-              openFirmwarePage({ boardName: m.name, boardVersion: m.version });
+              useApp.getState().dismissFwPrompt(fwDevice.key);
+              openFirmwarePage({ boardName: m.name, boardVersion: m.version, lockBoard: true });
             }}
             onDismiss={(doNotShowAgain) => {
-              if (doNotShowAgain) {
-                localStorage.setItem(SUPPRESS_KEY, "true");
-              }
-              setFwPrompt(null);
+              if (doNotShowAgain) setFwPromptsEnabled(false);
+              useApp.getState().dismissFwPrompt(doNotShowAgain ? null : fwDevice.key);
             }}
           />
         )}
         {firmwarePage && (
           <Suspense fallback={null}>
-            <FirmwareUpdatePage boardName={firmwarePage.boardName} boardVersion={firmwarePage.boardVersion} onBack={() => openFirmwarePage(null)} />
+            <FirmwareUpdatePage key={`${firmwarePage.boardName}\n${firmwarePage.boardVersion}\n${!!firmwarePage.lockBoard}`} boardName={firmwarePage.boardName} boardVersion={firmwarePage.boardVersion} lockBoard={!!firmwarePage.lockBoard} onBack={() => openFirmwarePage(null)} />
           </Suspense>
         )}
         <TransferOverlay />

@@ -85,6 +85,8 @@ export interface DevicesSlice {
   connectionError: string | null;
   console: ConsoleEntry[];
   knownDevices: KnownDevice[];
+  /** Connected devices waiting to show their firmware-update prompt (connect order). */
+  fwPrompts: string[];
 
   addSession: (s: DeviceSession) => void;
   patchSession: (key: string, patch: Partial<Omit<DeviceSession, "key">>) => void;
@@ -105,6 +107,11 @@ export interface DevicesSlice {
 
   rememberDevice: (d: KnownDevice) => void;
   forgetDevice: (key: string) => void;
+
+  /** Offer a firmware update for a device (once per connect). */
+  queueFwPrompt: (key: string) => void;
+  /** Its prompt was answered; null drops every queued prompt ("don't show again"). */
+  dismissFwPrompt: (key: string | null) => void;
 }
 
 export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = (set, get) => {
@@ -123,6 +130,7 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
     connectionError: null,
     console: [],
     knownDevices: loadKnown(),
+    fwPrompts: [],
 
     addSession: (d) => set((s) => ({
       devices: { ...s.devices, [d.key]: d },
@@ -148,7 +156,7 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
       delete devices[key];
       const deviceOrder = s.deviceOrder.filter((k) => k !== key);
       const activeDeviceKey = s.activeDeviceKey === key ? (deviceOrder[0] ?? null) : s.activeDeviceKey;
-      return { devices, deviceOrder, activeDeviceKey };
+      return { devices, deviceOrder, activeDeviceKey, fwPrompts: s.fwPrompts.filter((k) => k !== key) };
     }),
 
     setActiveDevice: (activeDeviceKey) => set((s) => (activeDeviceKey === null || s.devices[activeDeviceKey] ? { activeDeviceKey } : {})),
@@ -199,5 +207,8 @@ export const createDevicesSlice: StateCreator<AppState, [], [], DevicesSlice> = 
       saveKnown(knownDevices);
       return { knownDevices };
     }),
+
+    queueFwPrompt: (key) => set((s) => (s.devices[key] && !s.fwPrompts.includes(key) ? { fwPrompts: [...s.fwPrompts, key] } : {})),
+    dismissFwPrompt: (key) => set((s) => ({ fwPrompts: key === null ? [] : s.fwPrompts.filter((k) => k !== key) })),
   };
 };

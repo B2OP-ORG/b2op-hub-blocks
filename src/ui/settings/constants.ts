@@ -32,3 +32,12 @@ export const FONT_PRESETS: { label: string; value: string }[] = [
 
 /** localStorage flag: "true" = don't prompt for firmware updates. */
 export const FW_KEY = "b2op.suppressFwUpdates";
+
+/** Firmware update prompts on connect are on (Settings → General). */
+export function fwPromptsEnabled(): boolean {
+  try { return localStorage.getItem(FW_KEY) !== "true"; } catch { return true; }
+}
+
+export function setFwPromptsEnabled(on: boolean): void {
+  try { if (on) localStorage.removeItem(FW_KEY); else localStorage.setItem(FW_KEY, "true"); } catch { /* ignore */ }
+}

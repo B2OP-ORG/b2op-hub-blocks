@@ -4,6 +4,17 @@ import { loadPythonPreview, loadSidebarLayout, savePythonPreview, saveSidebarLay
 import { reorder } from "./helpers";
 import { EXAMPLE_PREVIEW_ID, type AppState, type ExtraTab } from "./types";
 
+/** Board the firmware updater opens for. */
+export interface FirmwarePageTarget {
+  boardName: string;
+  boardVersion: string;
+  /**
+   * Opened from a device's update prompt: the board is the device's own, so
+   * the picker is hidden behind a "Change board" button (with a warning).
+   */
+  lockBoard?: boolean;
+}
+
 /** Sidebar layout and extra (non-file) editor tabs. */
 export interface UiSlice {
   sidebarTab: SidebarTabId;
@@ -23,8 +34,8 @@ export interface UiSlice {
   showSettings: boolean;
   setShowSettings: (v: boolean) => void;
   /** Firmware updater page for a board model / revision ("" = unknown: the page explains). */
-  firmwarePage: { boardName: string; boardVersion: string } | null;
-  openFirmwarePage: (board: { boardName: string; boardVersion: string } | null) => void;
+  firmwarePage: FirmwarePageTarget | null;
+  openFirmwarePage: (board: FirmwarePageTarget | null) => void;
   /** Console shows only this device's lines (null: all). REPL input goes to it (else the active device). */
   consoleDevice: string | null;
   setConsoleDevice: (key: string | null) => void;

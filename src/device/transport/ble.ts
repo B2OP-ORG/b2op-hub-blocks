@@ -127,6 +127,14 @@ export class BleTransport implements Transport {
         this.rxChar = await service.getCharacteristic(NUS_RX);
         this.txChar = await service.getCharacteristic(NUS_TX);
         this.txChar.addEventListener("characteristicvaluechanged", this.handleNotify);
+        // Chrome keeps a per-page notify session per characteristic id; BlueZ
+        // ids are object paths, identical when the same hub comes back after a
+        // link loss. That stale session can't be stopped while disconnected, and
+        // startNotifications() then reports success without binding this new
+        // characteristic object: no notification would ever reach the page
+        // (until reload). Stopping first drops the stale session; a no-op when
+        // there is none.
+        try { await this.txChar.stopNotifications(); } catch { /* none active */ }
         await this.txChar.startNotifications();
         device.addEventListener("gattserverdisconnected", this.handleDisconnect);
         return;

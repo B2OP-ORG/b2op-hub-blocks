@@ -14,6 +14,10 @@ export function DeviceSection() {
       <Row label={t("settings.device.allowRoot")} help={<Trans i18nKey="settings.device.allowRootHelp" />}>
         <Toggle label={t("settings.device.allowRoot")} checked={settings.allowRoot} onChange={(v) => update({ allowRoot: v })} />
       </Row>
+      <GroupTitle>{t("settings.device.connection")}</GroupTitle>
+      <Row label={t("settings.device.autoReconnect")} help={<Trans i18nKey="settings.device.autoReconnectHelp" />}>
+        <Toggle label={t("settings.device.autoReconnect")} checked={settings.autoReconnect} onChange={(v) => update({ autoReconnect: v })} />
+      </Row>
       <GroupTitle>{t("settings.device.debugging")}</GroupTitle>
       <Row label={t("settings.device.bleEcho")} help={<Trans i18nKey="settings.device.bleEchoHelp" />}>
         <Toggle

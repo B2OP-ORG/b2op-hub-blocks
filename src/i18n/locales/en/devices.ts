@@ -23,6 +23,7 @@ export const devices = {
   reconnect: "Reconnect",
   forget: "Forget",
   lastConnected: "Last connected {{when}} · click to reconnect",
+  reconnectsWhenFound: "reconnects when found",
   noDriver: "No device type supports this link",
   noWebSerial: "Web Serial unsupported in this browser",
   byNameTitle: "Connect to a hub by name",

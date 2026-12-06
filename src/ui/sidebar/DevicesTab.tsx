@@ -2,6 +2,7 @@ import { Battery, Bluetooth, ChevronDown, Cpu, FileCode2, MoreHorizontal, Play, 
 import { useShallow } from "zustand/react/shallow";
 import { deviceLabel, sessionList, useApp, type DeviceSession, type KnownDevice } from "../../state/store";
 import { reconnect, stop } from "../../run/connections";
+import { useAutoConnect } from "../../run/autoConnect";
 import { runOnDevice } from "../../run/deviceSync";
 import { usePalette } from "../theme";
 import { PanelHeader } from "../components/PanelHeader";
@@ -156,6 +157,7 @@ function AwayRow({ h }: { h: HubBinding }) {
   const p = usePalette();
   const name = useApp((s) => { void s.knownDevices; void s.mfp.hubs; return hubName(h.chipId); });
   const known = useApp((s) => s.knownDevices.find((k) => k.key === keyOfChip(h.chipId)));
+  const watched = useAutoConnect((s) => s.watched.includes(keyOfChip(h.chipId)));
   const menu = (e: React.MouseEvent) => openContextMenu(e, [
     known && { label: t("devices.reconnect"), icon: <RotateCw size={13} />, onSelect: () => void reconnect(known) },
     { label: t("hubs.removeHub"), icon: <X size={13} />, danger: true, onSelect: () => useApp.getState().bindHub(h.chipId, null) },
@@ -168,7 +170,7 @@ function AwayRow({ h }: { h: HubBinding }) {
         <RowLabel style={{ display: "flex", alignItems: "center", gap: 5, color: p.dimText }}>
           {known && <LinkIcon kind={known.kind} />}{name}
         </RowLabel>
-        <RowDetail>{t("hubs.notConnected")}</RowDetail>
+        <RowDetail>{watched ? t("hubs.reconnectsWhenFound") : t("hubs.notConnected")}</RowDetail>
         <RunsChip chipId={h.chipId} label={name} />
       </div>
       <IconButton title={t("common.more")} onClick={(e) => { e.stopPropagation(); menu(e); }}><MoreHorizontal size={13} /></IconButton>
@@ -194,6 +196,7 @@ function UnassignedRow({ u }: { u: UnassignedEntry }) {
 function KnownRow({ k }: { k: KnownDevice }) {
   const p = usePalette();
   const label = useApp((s) => deviceLabel(s, k.key));
+  const watched = useAutoConnect((s) => s.watched.includes(k.key));
   const menu = (e: React.MouseEvent) => openContextMenu(e, [
     { label: t("devices.reconnect"), icon: <RotateCw size={13} />, onSelect: () => void reconnect(k) },
     { label: t("devices.forget"), icon: <X size={13} />, danger: true, onSelect: () => useApp.getState().forgetDevice(k.key) },
@@ -204,6 +207,7 @@ function KnownRow({ k }: { k: KnownDevice }) {
       <span style={{ width: 8, height: 8, borderRadius: "50%", border: `1px solid ${p.dimText}`, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0, color: p.dimText }}>
         <RowLabel style={{ display: "flex", alignItems: "center", gap: 5 }}><LinkIcon kind={k.kind} />{label}</RowLabel>
+        {watched && <RowDetail>{t("devices.reconnectsWhenFound")}</RowDetail>}
       </div>
       <IconButton title={t("devices.forget")} onClick={(e) => { e.stopPropagation(); useApp.getState().forgetDevice(k.key); }}><X size={13} /></IconButton>
     </ListRow>

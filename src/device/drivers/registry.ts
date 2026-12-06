@@ -51,6 +51,8 @@ export interface ConnectRequest {
   /** Reuse an already permitted BLE device / serial port (reconnect without a chooser). */
   bleDevice?: BluetoothDevice;
   serialPort?: SerialPort;
+  /** BLE: gives up a pending GATT connect (background reconnect probes). */
+  signal?: AbortSignal;
   /** Simulated device options. */
   mock?: MockOptions;
 }
@@ -60,7 +62,7 @@ export function createTransport(req: ConnectRequest): Transport {
   switch (req.kind) {
     case "ble": {
       const { filters, optionalServices } = bleChooserOptions(req.name);
-      return new BleTransport({ filters, optionalServices, device: req.bleDevice });
+      return new BleTransport({ filters, optionalServices, device: req.bleDevice, signal: req.signal });
     }
     case "serial":
       return new SerialTransport({ filters: serialChooserFilters(), port: req.serialPort });

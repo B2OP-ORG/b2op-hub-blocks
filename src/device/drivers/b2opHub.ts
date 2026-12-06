@@ -179,9 +179,9 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
       : undefined,
     firmware,
     echo: client.supportsBleEcho ? { set: (on) => client.setBleEcho(on) } : undefined,
-    async disconnect() {
+    async disconnect(o) {
       closing = true;
-      await client.disconnect();
+      await client.disconnect(o);
     },
   };
 }

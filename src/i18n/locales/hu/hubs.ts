@@ -14,6 +14,7 @@ export const hubs = {
   runsNow: "most ezt futtatja: {{file}}",
   notInProject: "még nincs ebben a projektben",
   notConnected: "nincs csatlakoztatva",
+  reconnectsWhenFound: "nincs csatlakoztatva · újracsatlakozik, ha elérhető",
   whichHubRuns: "Melyik hub futtassa ezt: {{file}}?",
   whichHubBody: "A hub ezt a fájlt futtatja, ha a Futtatásra kattintasz, és magától is: indításkor (képernyő nélküli hubok) vagy a menüjéből.",
   projectHubs: "A projekt további hubjai",

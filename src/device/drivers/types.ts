@@ -157,7 +157,8 @@ export interface DeviceHandle {
   readonly naming?: NamingFacet;
   readonly firmware?: FirmwareFacet;
   readonly echo?: EchoFacet;
-  disconnect(): Promise<void>;
+  /** Close the link. `leaveRunning`: don't stop the device's program (it was only identified). */
+  disconnect(opts?: { leaveRunning?: boolean }): Promise<void>;
 }
 
 export interface DriverOpenOptions {

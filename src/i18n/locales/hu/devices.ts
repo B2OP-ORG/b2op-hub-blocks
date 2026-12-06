@@ -10,6 +10,7 @@ export const devices = {
   unsupportedBrowser: "Ez a böngésző sem a Web Bluetooth-t, sem a Web Serialt nem támogatja. Használj Chrome-ot vagy Edge-et.",
   noneConnected: "Nincs csatlakoztatott hub. Csatlakoztass egyet Bluetooth-on vagy USB-n.",
   seenBefore: "Korábban látott",
+  reconnectsWhenFound: "újracsatlakozik, ha elérhető",
   status: {
     transferring: "Átvitel…",
     running: "Fut",

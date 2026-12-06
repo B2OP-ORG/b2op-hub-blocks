@@ -176,6 +176,11 @@ export interface EditorSettings {
   toolboxBlockScale: number;
   /** USB connections: ask the hub to echo all BLE traffic to the console (debug). */
   bleEchoOverUsb: boolean;
+  /**
+   * Reconnect, without a chooser, hubs whose link dropped and the project's
+   * hubs when the browser already permits them (run/autoConnect.ts).
+   */
+  autoReconnect: boolean;
   sidebar: SidebarSettings;
   monaco: MonacoSettings;
   /** Reload the running program when its files change. */
@@ -195,6 +200,7 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   lspRemoteUrl: "ws://localhost:3001",
   toolboxBlockScale: 0.75,
   bleEchoOverUsb: false,
+  autoReconnect: true,
   sidebar: DEFAULT_SIDEBAR_SETTINGS,
   monaco: DEFAULT_MONACO_SETTINGS,
   autoReload: DEFAULT_AUTO_RELOAD,

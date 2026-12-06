@@ -39,6 +39,12 @@ export interface BleConnectOptions {
   optionalServices?: BluetoothServiceUUID[];
   /** Reconnect to an already permitted device (navigator.bluetooth.getDevices()) instead of opening the chooser. */
   device?: BluetoothDevice;
+  /**
+   * Gives up the GATT connect (rejects with AbortError). Background reconnect
+   * probes use it: a pending connect to an absent hub holds the adapter's
+   * connect slot and would stall a connect the user started.
+   */
+  signal?: AbortSignal;
 }
 
 export function bleSupported(): boolean {
@@ -53,6 +59,28 @@ let bleUnavailableReason: string | null = bleSupported() ? null : t("deviceError
 /** Null when BLE may be used, otherwise a human-readable reason. */
 export function bleUnavailable(): string | null {
   return bleUnavailableReason;
+}
+
+// Every device picked in the chooser this page session, by id. A
+// BluetoothDevice object stays usable until reload: gatt.connect() on it needs
+// no chooser, even without getDevices() (Chrome flag
+// #enable-web-bluetooth-new-permissions-backend), so hubs that drop can be
+// reconnected without one.
+const sessionDevices = new Map<string, BluetoothDevice>();
+
+/**
+ * BLE devices this page may connect without a chooser: the ones picked this
+ * session plus, where the browser has it, getDevices() (permissions kept
+ * across reloads). Picked objects come first (same id: the one in use).
+ */
+export async function permittedBleDevices(): Promise<BluetoothDevice[]> {
+  const out = new Map(sessionDevices);
+  if (typeof navigator !== "undefined" && navigator.bluetooth?.getDevices) {
+    try {
+      for (const d of await navigator.bluetooth.getDevices()) if (!out.has(d.id)) out.set(d.id, d);
+    } catch { /* not permitted / unsupported */ }
+  }
+  return [...out.values()];
 }
 
 function isNoAdapterError(e: unknown): boolean {
@@ -113,14 +141,31 @@ export class BleTransport implements Transport {
       throw e;
     }
     this.device = device;
+    sessionDevices.set(device.id, device);
     this.info = { name: device.name ?? "BLE device", id: device.id };
 
-    // Retry GATT setup once. BlueZ caches stale GATT handles after a peripheral
-    // power cycle; the first attempt clears the cache, the second succeeds.
-    // The disconnect listener is intentionally added only after successful setup
-    // so a gatt.disconnect() during the retry doesn't fire UI callbacks.
+    // gatt.disconnect() makes a pending gatt.connect() reject (AbortError).
+    // Only listened to during setup: an established link ignores the signal.
+    const signal = this.opts.signal;
+    const onAbort = () => device.gatt?.disconnect();
+    signal?.addEventListener("abort", onAbort);
+    try {
+      await this.setupGatt(device, signal);
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+    }
+  }
+
+  /**
+   * Retry GATT setup once. BlueZ caches stale GATT handles after a peripheral
+   * power cycle; the first attempt clears the cache, the second succeeds.
+   * The disconnect listener is intentionally added only after successful setup
+   * so a gatt.disconnect() during the retry doesn't fire UI callbacks.
+   */
+  private async setupGatt(device: BluetoothDevice, signal: AbortSignal | undefined): Promise<void> {
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (signal?.aborted) throw new DOMException("Connect aborted", "AbortError");
       try {
         const server = await device.gatt!.connect();
         const service = await server.getPrimaryService(NUS_SERVICE);

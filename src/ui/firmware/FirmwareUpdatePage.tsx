@@ -1,7 +1,7 @@
 import "esp-web-tools/dist/web/install-button.js";
 import { useState } from "react";
 import { useApp } from "../../state/store";
-import { FIRMWARE_CATALOG, type FirmwareEntry, firmwareFor, firmwareRevisions } from "../../device/firmwareCatalog";
+import { FW_CATALOG_URL, type FirmwareEntry, firmwareCatalog, firmwareFor, firmwareRevisions, loadFirmwareCatalog, useFirmwareCatalog } from "../../device/firmwareCatalog";
 import { Select } from "../components/Select";
 import { Button } from "../components/Button";
 import { showConfirm } from "../dialog/api";
@@ -33,20 +33,22 @@ interface Props {
 
 /** Firmware to preselect: the given board revision, else that board's first revision, else the first hosted one. */
 function initialEntry(boardName: string, boardVersion: string) {
-  return firmwareFor(boardName, boardVersion) ?? firmwareRevisions(boardName)[0] ?? FIRMWARE_CATALOG[0];
+  return firmwareFor(boardName, boardVersion) ?? firmwareRevisions(boardName)[0] ?? firmwareCatalog()[0];
 }
 
 export function FirmwareUpdatePage({ boardName, boardVersion, lockBoard = false, onBack }: Props) {
   const dark = useApp((s) => s.editorSettings.darkMode);
-  const [selected, setSelected] = useState<FirmwareEntry | undefined>(() => initialEntry(boardName, boardVersion));
+  const catalog = useFirmwareCatalog();
+  /** Picked by the user; until then (and while the catalog loads) the initial entry. */
+  const [selected, setSelected] = useState<FirmwareEntry | undefined>();
+  const [unlocked, setUnlocked] = useState(false);
+  const entry = (selected && firmwareFor(selected.board, selected.revision)) ?? initialEntry(boardName, boardVersion);
   /** Board picker hidden: only the device's own board (when it has hosted firmware). */
-  const [locked, setLocked] = useState(() => lockBoard && !!firmwareFor(boardName, boardVersion));
-  const entry = selected ? firmwareFor(selected.board, selected.revision) : undefined;
-  // Catalog paths are site-absolute ("/firmware/…"); resolve them against this build's base.
-  const manifestUrl = entry ? `${import.meta.env.BASE_URL}${entry.manifestFile.replace(/^\//, "")}` : null;
+  const locked = lockBoard && !unlocked && !!firmwareFor(boardName, boardVersion);
+  const manifestUrl = entry ? new URL(entry.manifestFile, FW_CATALOG_URL).href : null;
   const revisions = entry ? firmwareRevisions(entry.board) : [];
   /** Opened for a device whose exact board revision has no hosted firmware. */
-  const unknownDevice = !!boardName && !firmwareFor(boardName, boardVersion);
+  const unknownDevice = catalog === "ready" && !!boardName && !firmwareFor(boardName, boardVersion);
 
   const page: React.CSSProperties = {
     position: "fixed",
@@ -105,7 +107,7 @@ export function FirmwareUpdatePage({ boardName, boardVersion, lockBoard = false,
       confirmLabel: t("firmware.changeBoardConfirm"),
       danger: true,
     });
-    if (ok) setLocked(false);
+    if (ok) setUnlocked(true);
   }
 
   const labelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 600, opacity: 0.7, marginBottom: 4 };
@@ -164,8 +166,13 @@ export function FirmwareUpdatePage({ boardName, boardVersion, lockBoard = false,
             {entry.bootHint && <p style={hintStyle}>{entry.bootHint}</p>}
             <esp-web-install-button key={manifestUrl} manifest={manifestUrl} />
           </>
+        ) : catalog === "error" ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <p style={{ opacity: 0.8, margin: 0 }}>{t("firmware.loadFailed")}</p>
+            <Button size="sm" onClick={() => void loadFirmwareCatalog().catch(() => {})}>{t("firmware.retry")}</Button>
+          </div>
         ) : (
-          <p style={{ opacity: 0.5 }}>{t("firmware.none")}</p>
+          <p style={{ opacity: 0.5 }}>{catalog === "ready" ? t("firmware.none") : t("firmware.loading")}</p>
         )}
       </div>
     </div>

@@ -7,7 +7,7 @@ import { NUS_SERVICE, b2opBleFilters } from "../transport/ble";
 import { LIVE_BUTTONS, type LiveFrame } from "../protocol";
 import { B2OP_HUB_PROFILE, profileFor, rememberBoardCaps, withCaps, type BoardProfile } from "../boards";
 import { isDevBuild, isNewer } from "../fwVersion";
-import { firmwareFor } from "../firmwareCatalog";
+import { firmwareFor, loadFirmwareCatalog } from "../firmwareCatalog";
 import type { Transport } from "../transport/types";
 import type {
   DeviceDriver, DeviceHandle, DeviceIdentity, DriverOpenOptions, FirmwareFacet, LiveFacet, LivePatch,
@@ -15,7 +15,7 @@ import type {
 
 export const B2OP_DRIVER_ID = "b2op-hub";
 
-/** Newest firmware for a board model / revision when newer than `fw` (never for dev builds). */
+/** Newest firmware for a board model / revision when newer than `fw` (never for dev builds; the catalog must be loaded). */
 export function latestB2opFirmware(boardName: string, boardVersion: string, fw: string): string | null {
   if (!boardName || !boardVersion || !fw || isDevBuild(fw)) return null;
   const entry = firmwareFor(boardName, boardVersion);
@@ -221,7 +221,10 @@ async function openB2opHub(transport: Transport, opts: DriverOpenOptions = {}): 
     ? liveFacet(client, profile)
     : undefined;
   const firmware: FirmwareFacet = {
-    latestVersion: () => latestB2opFirmware(identity.model.name, identity.model.version, identity.model.fw),
+    latestVersion: () => loadFirmwareCatalog().then(
+      () => latestB2opFirmware(identity.model.name, identity.model.version, identity.model.fw),
+      () => null,
+    ),
   };
 
   return {

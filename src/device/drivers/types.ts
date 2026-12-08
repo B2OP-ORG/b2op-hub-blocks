@@ -155,8 +155,8 @@ export interface NamingFacet {
 
 /** Firmware-update information. */
 export interface FirmwareFacet {
-  /** Newer firmware available for this device, or null (up to date, dev build or unknown model). */
-  latestVersion(): string | null;
+  /** Newer firmware available for this device, or null (up to date, dev build, unknown model or catalog unreachable). */
+  latestVersion(): Promise<string | null>;
 }
 
 /** Mirrors another link's traffic for debugging (B2OP: BLE echo over USB). Frames arrive via onEcho. */

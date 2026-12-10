@@ -1,22 +1,22 @@
 name: desktop
 
 on:
-  push:
-    branches: [master, main]
-    tags: ["v*"]
-    paths: &paths
-      - "desktop/**"
-      - ".gitmodules"
-      - "package.json"
-      - "scripts/export-desktop.mjs"
-      - "src/version/**"
-      # Installed as they are, see desktop/cmake/Resources.cmake.
-      - "src/lsp/stubs/files/**"
-      - "src/docs/guides/**"
-      - "public/examples/**"
-      - ".github/workflows/desktop.yml"
-  pull_request:
-    paths: *paths
+  # push:
+  #   branches: [master, main]
+  #   tags: ["v*"]
+  #   paths: &paths
+  #     - "desktop/**"
+  #     - ".gitmodules"
+  #     - "package.json"
+  #     - "scripts/export-desktop.mjs"
+  #     - "src/version/**"
+  #     # Installed as they are, see desktop/cmake/Resources.cmake.
+  #     - "src/lsp/stubs/files/**"
+  #     - "src/docs/guides/**"
+  #     - "public/examples/**"
+  #     - ".github/workflows/desktop.yml"
+  # pull_request:
+  #   paths: *paths
   workflow_dispatch:
 
 concurrency:

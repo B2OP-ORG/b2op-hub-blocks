@@ -1,0 +1,38 @@
+#include "app/CommandLine.h"
+
+#include <fmt/format.h>
+
+namespace b2op::app
+{
+
+std::expected<CommandLine, std::string> parseCommandLine(const std::vector<std::string>& arguments)
+{
+    CommandLine result;
+    for (const std::string& argument : arguments)
+    {
+        CommandLine::Action action;
+        if (argument == "--version")
+            action = CommandLine::Action::Version;
+        else if (argument == "--doctor")
+            action = CommandLine::Action::Doctor;
+        else if (argument == "--help" || argument == "-h")
+            action = CommandLine::Action::Help;
+        else
+            return std::unexpected(fmt::format("Unknown argument: {}", argument));
+        if (result.action != CommandLine::Action::Run && result.action != action)
+            return std::unexpected("Only one option can be used at a time");
+        result.action = action;
+    }
+    return result;
+}
+
+std::string_view usage()
+{
+    return "Usage: b2op-hub-editor [option]\n"
+           "\n"
+           "  --version   print the version\n"
+           "  --doctor    print directories and external programs, for problem reports\n"
+           "  --help      print this text\n";
+}
+
+} // namespace b2op::app

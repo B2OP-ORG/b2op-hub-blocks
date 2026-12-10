@@ -1,0 +1,37 @@
+# Builds the AppImages. Debian 12 has an older glibc (2.36) than every system we support, so
+# the result runs on all of them. Its SDL3 comes from the submodule.
+FROM debian:12
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        cmake ninja-build g++ pkgconf file patchelf curl ca-certificates desktop-file-utils \
+        libcurl4-openssl-dev \
+        libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+        libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev \
+        libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+        libdbus-1-dev libibus-1.0-dev libudev-dev \
+        libasound2-dev libpulse-dev libpipewire-0.3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# AppImages themselves, unpacked because a container has no FUSE.
+RUN set -eu; \
+    fetch() { \
+        curl --fail --silent --show-error --location --output "$1" "$2"; \
+        echo "$3  $1" | sha256sum --check --strict; \
+    }; \
+    mkdir /opt/appimage; cd /opt/appimage; \
+    releases=https://github.com; \
+    fetch linuxdeploy "$releases/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage" \
+        c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d; \
+    fetch appimagetool "$releases/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage" \
+        ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0; \
+    fetch runtime "$releases/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64" \
+        2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d; \
+    for tool in linuxdeploy appimagetool; do \
+        chmod +x "$tool"; \
+        "./$tool" --appimage-extract >/dev/null; \
+        mv squashfs-root "$tool.dir"; \
+        ln -s "/opt/appimage/$tool.dir/AppRun" "/usr/local/bin/$tool"; \
+        rm "$tool"; \
+    done; \
+    chmod -R a+rX /opt/appimage

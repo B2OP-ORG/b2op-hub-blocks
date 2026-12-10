@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.b2op.editor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>B2OP Hub Editor</name>
+  <summary>Program B2OP hubs with blocks or Python</summary>
+  <summary xml:lang="hu">B2OP hubok programozása blokkokkal vagy Pythonban</summary>
+  <description>
+    <p>
+      Build programs for B2OP hubs from blocks or write them in Python, then upload and run
+      them over Bluetooth or USB.
+    </p>
+    <p xml:lang="hu">
+      Készíts programokat B2OP hubokra blokkokból vagy Pythonban, majd töltsd fel és futtasd
+      őket Bluetoothon vagy USB-n.
+    </p>
+  </description>
+  <developer id="io.github.rbel12b">
+    <name>Rbel12b</name>
+  </developer>
+  <url type="homepage">https://github.com/B2OP-ORG/b2op-hub-blocks</url>
+  <url type="bugtracker">https://github.com/B2OP-ORG/b2op-hub-blocks/issues</url>
+  <launchable type="desktop-id">b2op-hub-editor.desktop</launchable>
+  <provides>
+    <binary>b2op-hub-editor</binary>
+  </provides>
+  <categories>
+    <category>Development</category>
+    <category>Education</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

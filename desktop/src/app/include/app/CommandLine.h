@@ -1,0 +1,29 @@
+#pragma once
+
+#include <expected>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace b2op::app
+{
+
+struct CommandLine
+{
+    enum class Action
+    {
+        Run,
+        Version,
+        Doctor,
+        Help,
+    };
+    Action action = Action::Run;
+};
+
+/// The error is a sentence for the terminal.
+std::expected<CommandLine, std::string> parseCommandLine(const std::vector<std::string>& arguments);
+
+/// Text for --help.
+std::string_view usage();
+
+} // namespace b2op::app

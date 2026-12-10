@@ -1,0 +1,188 @@
+name: desktop
+
+on:
+  push:
+    branches: [master, main]
+    tags: ["v*"]
+    paths: &paths
+      - "desktop/**"
+      - ".gitmodules"
+      - "package.json"
+      - "scripts/export-desktop.mjs"
+      - "src/version/**"
+      # Installed as they are, see desktop/cmake/Resources.cmake.
+      - "src/lsp/stubs/files/**"
+      - "src/docs/guides/**"
+      - "public/examples/**"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    name: Exported data is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run export-desktop -- --check
+
+  linux:
+    name: Linux (${{ matrix.preset }})
+    runs-on: ubuntu-latest
+    container: debian:13
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [linux-asan, linux-release]
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Install build tools
+        working-directory: /
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends \
+            git ca-certificates cmake ninja-build g++ pkgconf libsdl3-dev libcurl4-openssl-dev
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: cmake --preset ${{ matrix.preset }} -DB2OP_WERROR=ON
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+
+  windows-msvc:
+    name: Windows (MSVC), installer and zip
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Set up the compiler environment
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" `
+            -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio not found' }
+          $before = @{}
+          Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object {
+            $name, $value = $_ -split '=', 2
+            if ($name -and $before[$name] -ne $value) { "$name=$value" >> $env:GITHUB_ENV }
+          }
+      - name: Install NSIS
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis --yes --no-progress
+          }
+      - run: cmake --preset windows-msvc-release -DB2OP_WERROR=ON
+      - run: cmake --build --preset windows-msvc-release
+      - run: ctest --preset windows-msvc-release
+      - name: Package
+        working-directory: desktop/build/windows-msvc-release
+        # Chocolatey has a program of the same name in the PATH.
+        run: |
+          & (Join-Path (Split-Path (Get-Command cmake).Source) 'cpack.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install, run and remove the packages
+        run: |
+          $version = (Get-Content ../package.json | ConvertFrom-Json).version
+          ./packaging/windows/test-packages.ps1 -Packages build/windows-msvc-release/packages -Version $version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows
+          path: |
+            desktop/build/windows-msvc-release/packages/*.exe
+            desktop/build/windows-msvc-release/packages/*.zip
+          if-no-files-found: error
+
+  windows-mingw:
+    name: Windows (MinGW-w64, cross-built)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            ninja-build g++-mingw-w64-x86-64-posix nsis wine wine64
+      - run: cmake --preset windows-mingw-release -DB2OP_WERROR=ON
+      - run: cmake --build --preset windows-mingw-release
+      - name: Test under Wine
+        env:
+          LC_ALL: C.UTF-8 # Wine creates files with accented names only in a UTF-8 locale
+          WINEDEBUG: "-all"
+        run: |
+          wineboot --init
+          ctest --preset windows-mingw-release
+      - name: Package
+        working-directory: desktop/build/windows-mingw-release
+        run: cpack
+
+  packages:
+    name: AppImages, .deb and Arch package
+    runs-on: ubuntu-latest
+    env:
+      B2OP_WERROR: "ON"
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: packaging/appimage/build.sh
+      - run: packaging/appimage/build.sh --with-tools
+      - run: packaging/deb/build.sh
+      - run: packaging/arch/convert.sh
+      - run: packaging/test-packages.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-linux
+          path: desktop/build/packages/*
+          if-no-files-found: error
+
+  release:
+    name: Attach to the GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [export, linux, windows-msvc, windows-mingw, packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag matches package.json
+        run: test "$TAG" = "v$(jq -r .version package.json)"
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: desktop-*
+          path: packages
+          merge-multiple: true
+      - name: Upload
+        run: |
+          (cd packages && sha256sum -- * > SHA256SUMS)
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" packages/* --clobber

@@ -1,0 +1,8 @@
+# Builds the .deb. Debian 13 is the oldest system it supports.
+FROM debian:13
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        cmake ninja-build g++ pkgconf file dpkg-dev \
+        libsdl3-dev libcurl4-openssl-dev \
+    && rm -rf /var/lib/apt/lists/*

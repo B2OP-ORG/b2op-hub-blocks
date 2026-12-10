@@ -1,0 +1,16 @@
+# Lets the person at the computer use hubs over USB without joining the "dialout" group.
+
+# Espressif: the B2OP hubs and every board that is connected through the chip's own USB,
+# running the firmware or in bootloader mode. ModemManager would otherwise send modem
+# commands to the hub.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", TAG+="uaccess", ENV{ID_MM_PORT_IGNORE}="1"
+
+# The firmware's generic ESP32 and ESP32-C2 boards and some dev kits have a USB-UART bridge
+# instead. These are the usual ones; their IDs are shared with many other devices, so they
+# only get access.
+# Silicon Labs CP210x
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", TAG+="uaccess"
+# WCH CH340, CH343, CH9102
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d4", TAG+="uaccess"

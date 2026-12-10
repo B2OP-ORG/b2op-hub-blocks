@@ -1,0 +1,5 @@
+# The export check compares bytes, and the scripts run on Linux: keep LF on every checkout.
+/data/generated/** text eol=lf
+*.sh               text eol=lf
+/packaging/linux/* text eol=lf
+/packaging/deb/*   text eol=lf

@@ -29,7 +29,67 @@ export const exporters = [
     file: "version.json",
     data: async (load) => ({ version: (await load("/src/version/versions.ts")).APP_VERSION }),
   },
+  {
+    file: "theme.json",
+    data: async (load) => {
+      const { palette } = await load("/src/ui/theme.ts");
+      return { dark: exportPalette(palette(true)), light: exportPalette(palette(false)) };
+    },
+  },
+  {
+    // { code, name } of every language, in the order of the settings.
+    file: "i18n/languages.json",
+    data: async (load) => (await load("/src/i18n/languages.ts")).LANGUAGES.map(({ code, name }) => ({ code, name })),
+  },
+  ...["en", "hu"].map((code) => ({
+    file: `i18n/${code}.json`,
+    data: async (load) => {
+      const { languageInfo, LANGUAGES } = await load("/src/i18n/languages.ts");
+      const exported = exporters.filter((e) => /^i18n\/(?!languages)/.test(e.file)).length;
+      if (LANGUAGES.length !== exported) throw new Error("A language is missing in scripts/export-desktop.mjs");
+      const { flatten } = await load("/src/i18n/check.ts");
+      return checkMessages(code, flatten(await languageInfo(code).messages()));
+    },
+  })),
 ];
+
+/** "#rgb…" and "rgba(…)" colours as "#rrggbbaa"; the shadow becomes its colour alone. */
+export function exportPalette(palette) {
+  const hex = (n) => Math.round(Number(n)).toString(16).padStart(2, "0");
+  const colour = (name, css) => {
+    if (/^#[0-9a-f]{6}$/i.test(css)) return css.toLowerCase() + "ff";
+    const m = /rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(css);
+    if (!m) throw new Error(`theme.ts: cannot export ${name}: ${css}`);
+    return `#${hex(m[1])}${hex(m[2])}${hex(m[3])}${hex(Number(m[4]) * 255)}`;
+  };
+  return Object.fromEntries(Object.entries(palette).filter(([k]) => k !== "dark").map(([k, v]) => [k, colour(k, v)]));
+}
+
+/** Tags that the desktop app's rich text label draws. */
+const TEXT_TAGS = ["b", "strong", "i", "em", "code", "kbd", "br"];
+
+/**
+ * Fails on i18next features that the desktop app's small tr() does not have. It knows
+ * {{name}} values and the plural forms "one" and "other", which is all that English and
+ * Hungarian need.
+ */
+export function checkMessages(language, messages) {
+  for (const [key, text] of Object.entries(messages)) {
+    const fail = (problem) => { throw new Error(`${language}: ${key}: ${problem} is not supported by the desktop app`); };
+    const plural = /_(zero|two|few|many)$/.exec(key);
+    if (plural) fail(`plural form "${plural[1]}"`);
+    if (key.endsWith("_one") && !(key.replace(/_one$/, "_other") in messages)) fail('"one" without "other"');
+    if (text.includes("$t(")) fail("nesting");
+    for (const [placeholder] of text.matchAll(/\{\{.*?\}\}/g)) {
+      if (!/^\{\{\w+\}\}$/.test(placeholder)) fail(placeholder);
+    }
+    // "<name>" alone is ordinary text; a closing tag makes it markup.
+    for (const [tag, name] of text.matchAll(/<\/([\w-]+)>/g)) {
+      if (!TEXT_TAGS.includes(name)) fail(tag);
+    }
+  }
+  return messages;
+}
 
 /** File contents by name, in the order of `list`. */
 export async function buildFiles(list = exporters, root = REPO_ROOT) {

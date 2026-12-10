@@ -1,0 +1,99 @@
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace b2op::ui
+{
+
+/// Where a panel is in the default layout.
+enum class PanelPlace
+{
+    Left,
+    LeftBottom,
+    Bottom,
+    Right,
+};
+
+/// A dockable window with one task: files, devices, console, ….
+class Panel
+{
+  public:
+    virtual ~Panel() = default;
+    Panel() = default;
+    Panel(const Panel&) = delete;
+    Panel& operator=(const Panel&) = delete;
+
+    /// Stable: names the panel in the saved layout.
+    virtual std::string id() const = 0;
+    virtual std::string title() const = 0;
+    virtual const char* icon() const = 0;
+    virtual PanelPlace place() const = 0;
+    virtual bool canClose() const { return true; }
+    /// Draws the content; the window is already there.
+    virtual void draw() = 0;
+};
+
+/// All panels. They are added at the start, and from then on the user decides which are open.
+class PanelRegistry
+{
+  public:
+    struct Entry
+    {
+        std::unique_ptr<Panel> panel;
+        bool open = true;
+        bool focus = false;
+    };
+
+    void add(std::unique_ptr<Panel> panel);
+    const std::vector<Entry>& all() const { return m_entries; }
+
+    bool isOpen(std::string_view id) const;
+    void setOpen(std::string_view id, bool open);
+    /// Opens a panel if needed and brings it to the front.
+    void show(std::string_view id);
+    void openAll();
+
+    void draw();
+
+    /// Name of the panel's ImGui window. Only the id counts for ImGui, so a translated title
+    /// does not lose the layout.
+    static std::string windowName(const Panel& panel);
+
+  private:
+    Entry* find(std::string_view id);
+    std::vector<Entry> m_entries;
+};
+
+/// For the next window: docked, it has one button to close it, on its tab.
+void useTabCloseButtonsOnly();
+
+/// The arrangement of panels and editors, kept between sessions.
+class DockLayout
+{
+  public:
+    explicit DockLayout(PanelRegistry& panels) : m_panels(panels) {}
+
+    /// Call before the first frame. False if the text is not a layout of this version; then
+    /// the default one is used.
+    bool load(std::string_view text);
+    std::string save() const;
+    /// Back to the default, with all panels open.
+    void reset();
+
+    /// The area that everything is docked in. Once per frame, before the panels.
+    void draw();
+    /// Where editors go.
+    unsigned centralNode() const;
+
+  private:
+    void buildDefault(unsigned dockspace);
+
+    PanelRegistry& m_panels;
+    bool m_build = true;
+};
+
+} // namespace b2op::ui

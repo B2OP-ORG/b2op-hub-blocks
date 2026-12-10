@@ -3,6 +3,7 @@
 #include "TestSupport.h"
 #include "app/Doctor.h"
 #include "base/BuildInfo.h"
+#include "base/Json.h"
 #include "base/Process.h"
 #include "base/Strings.h"
 
@@ -10,17 +11,6 @@
 
 using namespace b2op;
 using namespace std::chrono_literals;
-
-TEST_CASE("Paths of tools in the settings")
-{
-    const auto settings = [](const char* text) { return app::toolSettings(base::parseJson(text).value()); };
-    const auto tools = settings(R"({"tools": {"python3": "/opt/Saját/python", "ty": "", "esptool": 5, "other": "x"}})");
-    CHECK(tools.size() == 1);
-    CHECK(tools.at(base::Tool::Python) == base::pathFromUtf8("/opt/Saját/python"));
-    CHECK(settings("{}").empty());
-    CHECK(settings("[]").empty());
-    CHECK(settings(R"({"tools": []})").empty());
-}
 
 TEST_CASE("The exported version matches the build")
 {

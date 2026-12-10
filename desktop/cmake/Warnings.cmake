@@ -7,5 +7,9 @@ if(MSVC)
 else()
     target_compile_options(b2op_warnings INTERFACE
         -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Woverloaded-virtual -Wimplicit-fallthrough
+        # Naming only the fields that matter is what {.field = value} is for.
+        -Wno-missing-field-initializers
+        # GCC 12 finds problems inside harmless uses of std::string (e.g. GCC bug 105651).
+        "$<$<AND:$<CXX_COMPILER_ID:GNU>,$<VERSION_LESS:$<CXX_COMPILER_VERSION>,13>>:-Wno-restrict;-Wno-maybe-uninitialized>"
         $<$<BOOL:${B2OP_WERROR}>:-Werror>)
 endif()

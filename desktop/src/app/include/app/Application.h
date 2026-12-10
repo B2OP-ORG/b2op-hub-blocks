@@ -1,10 +1,10 @@
 #pragma once
 
-#include "base/Json.h"
 #include "base/MainQueue.h"
 #include "base/Paths.h"
-#include "base/ToolLocator.h"
+#include "settings/SettingsFile.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -19,19 +19,16 @@ class Application
 
     const base::Paths& paths() const { return m_paths; }
     base::MainQueue& mainQueue() { return *m_mainQueue; }
-    const base::ToolLocator& tools() const { return m_tools; }
+    settings::SettingsFile& settings() { return m_settings; }
 
   private:
-    Application(base::Paths paths, base::ToolLocator tools);
+    explicit Application(base::Paths paths);
 
     base::Paths m_paths;
+    /// Not movable itself, and other threads keep references to it.
     std::unique_ptr<base::MainQueue> m_mainQueue;
-    base::ToolLocator m_tools;
+    settings::SettingsFile m_settings;
 };
-
-/// Paths of external programs from settings.json: { "tools": { "python3": "/path" } }.
-/// Entries that make no sense are left out.
-std::map<base::Tool, std::filesystem::path> toolSettings(const base::Json& settings);
 
 /// The whole program. Returns its exit code.
 int runApplication(const std::vector<std::string>& arguments);

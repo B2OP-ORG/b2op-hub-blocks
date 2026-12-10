@@ -5,11 +5,10 @@
 #include "app/Doctor.h"
 #include "base/BuildInfo.h"
 #include "base/Log.h"
-#include "base/Strings.h"
+#include "ui/MainWindow.h"
 
 #include <fmt/format.h>
 
-#include <system_error>
 #include <utility>
 
 namespace b2op::app
@@ -21,20 +20,6 @@ namespace
 constexpr int kExitFailure = 1;
 constexpr int kExitUsage = 2;
 
-base::Json readSettings(const std::filesystem::path& file)
-{
-    std::error_code error;
-    if (!std::filesystem::exists(file, error))
-        return base::Json::object();
-    base::Result<base::Json> settings = base::readJsonFile(file);
-    if (!settings)
-    {
-        base::log::warning("Settings ignored: {}", settings.error().detail);
-        return base::Json::object();
-    }
-    return std::move(*settings);
-}
-
 void startLog(const base::Paths& paths)
 {
     base::log::Options options;
@@ -45,23 +30,9 @@ void startLog(const base::Paths& paths)
 
 } // namespace
 
-std::map<base::Tool, std::filesystem::path> toolSettings(const base::Json& settings)
-{
-    std::map<base::Tool, std::filesystem::path> result;
-    if (!settings.is_object() || !settings.contains("tools") || !settings["tools"].is_object())
-        return result;
-    const base::Json& tools = settings["tools"];
-    for (const base::Tool tool : base::allTools())
-    {
-        const auto entry = tools.find(base::toolName(tool));
-        if (entry != tools.end() && entry->is_string() && !entry->get_ref<const std::string&>().empty())
-            result.emplace(tool, base::pathFromUtf8(entry->get_ref<const std::string&>()));
-    }
-    return result;
-}
-
-Application::Application(base::Paths paths, base::ToolLocator tools)
-    : m_paths(std::move(paths)), m_mainQueue(std::make_unique<base::MainQueue>()), m_tools(std::move(tools))
+Application::Application(base::Paths paths)
+    : m_paths(std::move(paths)), m_mainQueue(std::make_unique<base::MainQueue>()),
+      m_settings(m_paths.config / "settings.json")
 {
 }
 
@@ -70,10 +41,7 @@ base::Result<Application> Application::create()
     base::Result<base::Paths> paths = base::locatePaths();
     if (!paths)
         return base::fail(std::move(paths.error()));
-    base::ToolLocator::Options tools;
-    tools.settings = toolSettings(readSettings(paths->config / "settings.json"));
-    tools.bundledTools = paths->tools;
-    return Application(std::move(*paths), base::ToolLocator(std::move(tools)));
+    return Application(std::move(*paths));
 }
 
 int runApplication(const std::vector<std::string>& arguments)
@@ -108,16 +76,35 @@ int runApplication(const std::vector<std::string>& arguments)
     if (commandLine->action == CommandLine::Action::Doctor)
     {
         // Writes nothing to the disk, not even a log.
-        printOut(doctorReport(application->paths(), application->tools()));
+        base::ToolLocator::Options tools;
+        tools.settings = application->settings().settings().tools();
+        tools.bundledTools = application->paths().tools;
+        printOut(doctorReport(application->paths(), base::ToolLocator(std::move(tools))));
         return 0;
     }
 
     startLog(application->paths());
-    // The window belongs here. Until there is one, say what the program can do.
-    attachConsole();
-    printOut(fmt::format("{} {} has no window yet.\n\n{}", base::kAppName, base::appVersion(), usage()));
+    int exitCode = 0;
+    {
+        base::Result<std::unique_ptr<ui::MainWindow>> window =
+            ui::MainWindow::create({.settings = application->settings(),
+                                    .queue = application->mainQueue(),
+                                    .paths = application->paths(),
+                                    .renderer = commandLine->renderer,
+                                    .gallery = commandLine->gallery});
+        if (window)
+        {
+            (*window)->run();
+        }
+        else
+        {
+            base::log::error("{}", window.error().detail);
+            showFatalError(std::string(base::kAppName), window.error().detail);
+            exitCode = kExitFailure;
+        }
+    }
     base::log::stop();
-    return 0;
+    return exitCode;
 }
 
 } // namespace b2op::app

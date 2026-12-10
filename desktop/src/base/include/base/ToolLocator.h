@@ -8,6 +8,7 @@
 #include <map>
 #include <optional>
 #include <span>
+#include <stop_token>
 #include <string_view>
 #include <vector>
 
@@ -76,7 +77,8 @@ class ToolLocator
     explicit ToolLocator(Options options);
 
     /// Starts candidates to ask for their version, so not for the main thread.
-    ToolLookup locate(Tool tool) const;
+    /// After a stop request it ends soon, with an error.
+    ToolLookup locate(Tool tool, std::stop_token stop = {}) const;
 
   private:
     Options m_options;

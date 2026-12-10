@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -84,9 +85,10 @@ struct ProcessOutput
 };
 
 /// Runs a program to its end and collects what it wrote. Blocks, so not for the main thread.
-/// After the timeout the program is ended and the result is an error.
-Result<ProcessOutput> runProcess(ProcessOptions options, std::chrono::milliseconds timeout,
-                                 std::string_view input = {});
+/// After the timeout, or when a stop is requested, the program is ended and the result is an
+/// error.
+Result<ProcessOutput> runProcess(ProcessOptions options, std::chrono::milliseconds timeout, std::string_view input = {},
+                                 std::stop_token stop = {});
 
 /// All programs of this name in the PATH of `environment`, best first. On Windows ".exe" is
 /// added to names without an extension. Relative PATH entries are ignored.

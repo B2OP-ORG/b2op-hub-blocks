@@ -3,8 +3,8 @@
 The editor as a native program for Linux and Windows, in C++23. It reads and writes the same
 projects as the web app in the rest of this repository.
 
-**State:** build system, packages and foundation only. The program has no window yet; it
-answers `--version` and `--doctor`.
+**State:** the window with its dockable panels, menus, settings, dialogs and translations works. The
+panels are still empty: projects, devices and real editors come next.
 
 ## Build
 
@@ -28,8 +28,11 @@ sudo pacman -S cmake ninja gcc sdl3 curl                                        
 cmake --preset linux-debug
 cmake --build --preset linux-debug
 ctest --preset linux-debug
-build/linux-debug/bin/b2op-hub-editor --doctor
+build/linux-debug/bin/b2op-hub-editor
 ```
+
+Useful options: `--doctor` (folders and external programs), `--renderer=software|gpu`,
+`--widget-gallery` (every widget in every state).
 
 If your distribution has no SDL3, add `-DB2OP_SYSTEM_DEPS=OFF` to the first command to build it
 from the submodule. That needs the development packages listed in
@@ -90,10 +93,14 @@ the GitHub release when a tag `v<version>` is pushed.
 ```text
 cmake/          version, warnings, module helper, installed files, packages, MinGW toolchain
 src/base/       foundation: results, log, paths, files, JSON, main-thread queue, processes, external programs
+src/i18n/       translated texts: tr(), plurals, inline markup, choice of language
+src/settings/   settings file and all settings (Schema.h)
+src/ui/         everything on the screen, see below
 src/platform/   the parts of the modules that differ between Linux and Windows
 src/app/        main(), command line, --doctor
-tests/          one doctest program per module, and a helper that plays external programs
+tests/          one doctest program per module, a benchmark, and a tool that takes screenshots
 data/generated/ exported from the web app, never edited by hand
+data/fonts/     Noto Sans, JetBrains Mono, Lucide icons (names: tools/generate-icon-names.mjs)
 data/icons/     rendered by tools/generate-icons.sh
 packaging/      everything about packages
 third_party/    pinned submodules and their licences
@@ -104,6 +111,37 @@ Every folder in `src/` with a `CMakeLists.txt` is a static library made by `b2op
 `src/<module>/include/<module>/`; a module can include only headers of modules it lists under
 `DEPENDS`.
 
+## User interface
+
+Dear ImGui (docking branch) draws everything; SDL3 provides the window.
+
+| Part | |
+|---|---|
+| `MainWindow` | SDL window, events, choice of renderer, saved layout. Draws only when something happens (`FramePacer`): an idle window uses no processor time. |
+| `MainUi` | Everything inside the window. Does not know SDL, so tests run it in memory. |
+| `render/` | `Rasterizer`, our own fast drawing without a graphics card, and SDL's 2D renderer for the others. Drivers that only emulate a graphics card are not used. |
+| `Look` | Palette, fonts, sizes. Use `palette().border` and `px(12)`, never a colour value or a plain number of pixels. |
+| `Widgets`, `RichText`, `CanvasView` | Building blocks. Look at them with `--widget-gallery`. |
+| `Commands` | Everything the user can do. Menus, shortcuts and the command palette show the same list. |
+| `Panels`, `EditorHost` | Dockable windows and editor tabs. Raise the number in `kLayoutHeader` when old saved layouts no longer fit. |
+| `Dialogs`, `Notices`, `FilePicker` | Questions and messages. They never block: the answer comes to a callback. |
+
+A widget that moves calls `wantFrameIn()` while it is visible; otherwise its next frame is drawn
+only at the next event. Work from other threads arrives through `base::MainQueue`, which wakes the
+window.
+
+To see the interface without starting it, and to compare before and after a change:
+`build/linux-debug/bin/b2op_screenshots <folder>`. The pictures are QOI files, which GIMP and
+ImageMagick open.
+
+The software renderer is compared with the pictures in `tests/data/pictures/`. After an intended
+change, write new ones with `B2OP_UPDATE_PICTURES=1 build/linux-debug/bin/b2op_test_ui` and look at
+them. `build/linux-release/bin/b2op_benchmark` measures it.
+
+ImGui is pinned to 1.92.9b. From 1.93 on it smooths edges with textures, for which the rasterizer
+has no fast path: measure before updating. ImGui has no support for screen readers; the interface
+can be used entirely with the keyboard and enlarged.
+
 ## Rules worth knowing
 
 - **Version:** `package.json` in the repository root, for both apps. Change it with
@@ -111,6 +149,8 @@ Every folder in `src/` with a `CMakeLists.txt` is a static library made by `b2op
 - **Data from the web app:** what exists only as TypeScript is exported with
   `npm run export-desktop` and committed, so that building needs no Node.js. CI fails when it is
   out of date. Stubs, guides and examples are installed directly from `src/` and `public/`.
+- **Texts:** never in the code. They come from the web app's catalogs with `tr("key")`; texts that
+  only this app shows are in `src/i18n/locales/<language>/desktop.ts`. A test finds missing keys.
 - **Errors:** functions that can fail return `base::Result<T>`. The error carries a translation key
   for the user and a technical detail for the log.
 - **Threads:** application state belongs to the main thread. Others hand work over with

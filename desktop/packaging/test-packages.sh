@@ -30,6 +30,20 @@ check_tools() {
     grep -Eq "^  python3 +3\.[0-9]+" /tmp/doctor || fail "python3 not usable"
     grep -Eq "^  esptool +[45]\.[0-9]+" /tmp/doctor || fail "esptool not usable"
 }
+# check_window <command…>: opens its window on a virtual display and keeps running. Needs Xvfb.
+check_window() {
+    Xvfb :9 -screen 0 1366x768x24 >/dev/null 2>&1 &
+    sleep 2
+    code=0
+    DISPLAY=:9 timeout 6 "$@" >/tmp/window 2>&1 || code=$?
+    log=$HOME/.local/state/b2op-hub-editor/b2op-hub-editor.log
+    cat "$log" || true
+    # SDL turns the signal of timeout into a polite quit.
+    [ "$code" = 0 ] || [ "$code" = 124 ] || { cat /tmp/window; fail "the window ended with $code"; }
+    grep -q "Drawing with" "$log" || fail "no window"
+    ! grep -E "\[(error|warning)\]" "$log" || fail "problems in the log"
+    rm -rf "$HOME/.local/state/b2op-hub-editor" "$HOME/.config/b2op-hub-editor"
+}
 check_nothing_left() {
     left=$(find / -xdev \( -path /proc -o -path /sys -o -path /packages \) -prune -o -iname "*b2op*" -print)
     [ -z "$left" ] || fail "left behind: $left"
@@ -43,6 +57,8 @@ apt-get update -qq
 apt-get install --yes -qq /packages/b2op-hub-editor_*_amd64.deb >/tmp/install 2>&1 || { cat /tmp/install; exit 1; }
 check_program b2op-hub-editor
 check_tools
+apt-get install --yes -qq xvfb >/dev/null 2>&1
+check_window b2op-hub-editor
 test -f /usr/lib/udev/rules.d/70-b2op-hub.rules || fail "no udev rules"
 apt-get purge --yes -qq b2op-hub-editor >/dev/null
 check_nothing_left
@@ -56,6 +72,8 @@ pacman -U --noconfirm /packages/b2op-hub-editor-*.pkg.tar.zst >/tmp/install 2>&1
 ! grep -iE "warning|error" /tmp/install || fail "pacman complained"
 check_program b2op-hub-editor
 check_tools
+pacman -S --noconfirm xorg-server-xvfb >/dev/null 2>&1
+check_window b2op-hub-editor
 pacman -Qkk b2op-hub-editor || fail "files differ from the package"
 pacman -Rns --noconfirm b2op-hub-editor >/dev/null
 rm -f /var/log/pacman.log
@@ -78,6 +96,11 @@ echo "Python 3.12.0"
 SCRIPT
 chmod +x /tmp/bin/python3
 export PATH="/tmp/bin:$PATH" LD_LIBRARY_PATH=/opt/of-the-system
+if command -v apt-get >/dev/null; then
+    { apt-get update -qq && apt-get install --yes -qq xvfb; } >/dev/null 2>&1
+else
+    dnf install --assumeyes --quiet xorg-x11-server-Xvfb >/dev/null 2>&1
+fi
 check_program "$stripped"
 grep -q "/tmp/bin/python3" /tmp/doctor || fail "fake python3 not found"
 grep -Fx "PATH=$PATH" /tmp/python-environment || fail "PATH changed"
@@ -85,6 +108,7 @@ grep -Fx "LD_LIBRARY_PATH=/opt/of-the-system" /tmp/python-environment || fail "L
 ! grep -E "^(APPDIR|APPIMAGE|ARGV0|OWD)=" /tmp/python-environment || fail "AppImage variables passed on"
 
 grep -Eq "^  tools +not in this package" /tmp/doctor || fail "the stripped AppImage has a tools folder"
+check_window "$stripped"
 check_program "$full"
 grep -Eq "^  tools +/.*/tools$" /tmp/doctor || fail "the full AppImage has no tools folder"
 '

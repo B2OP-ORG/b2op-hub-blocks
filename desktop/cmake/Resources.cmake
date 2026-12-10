@@ -4,6 +4,8 @@ set(_web "${CMAKE_SOURCE_DIR}/..")
 
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/data/generated/"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/generated" COMPONENT resources)
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/data/fonts/"
+    DESTINATION "${B2OP_INSTALL_RESOURCES}/fonts" COMPONENT resources)
 install(DIRECTORY "${_web}/src/lsp/stubs/files/"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/stubs" COMPONENT resources
     PATTERN "__pycache__" EXCLUDE)

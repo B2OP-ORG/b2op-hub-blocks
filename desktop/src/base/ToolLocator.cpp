@@ -75,7 +75,8 @@ std::string neededVersions(const ToolSpec& tool)
 }
 
 /// Starts the program, reads its version and checks it.
-Result<Version> probe(Tool tool, const std::filesystem::path& program, const Environment& environment)
+Result<Version> probe(Tool tool, const std::filesystem::path& program, const Environment& environment,
+                      const std::stop_token& stop)
 {
     const ToolSpec& wanted = spec(tool);
     const std::string name(wanted.name);
@@ -84,7 +85,7 @@ Result<Version> probe(Tool tool, const std::filesystem::path& program, const Env
     options.arguments = {wanted.versionArgument};
     options.environment = environment;
     // A Python program on a slow disk takes its time when it starts for the first time.
-    const Result<ProcessOutput> output = runProcess(std::move(options), std::chrono::seconds(20));
+    const Result<ProcessOutput> output = runProcess(std::move(options), std::chrono::seconds(20), {}, stop);
     if (!output)
         return fail(errors::kToolBroken, output.error().detail, {{"tool", name}});
 
@@ -126,7 +127,7 @@ std::string_view toolName(Tool tool)
 
 ToolLocator::ToolLocator(Options options) : m_options(std::move(options)) {}
 
-ToolLookup ToolLocator::locate(Tool tool) const
+ToolLookup ToolLocator::locate(Tool tool, std::stop_token stop) const
 {
     const ToolSpec& wanted = spec(tool);
     const std::string name(wanted.name);
@@ -134,7 +135,7 @@ ToolLookup ToolLocator::locate(Tool tool) const
 
     if (const auto setting = m_options.settings.find(tool); setting != m_options.settings.end())
     {
-        Result<Version> version = probe(tool, setting->second, m_options.environment);
+        Result<Version> version = probe(tool, setting->second, m_options.environment, stop);
         if (version)
             return {ToolInfo{setting->second, *version, ToolOrigin::Settings}, {}};
         rejected.push_back({setting->second, ToolOrigin::Settings, version.error()});
@@ -146,12 +147,14 @@ ToolLookup ToolLocator::locate(Tool tool) const
                                  ToolOrigin origin) -> std::optional<ToolInfo> {
         for (const std::filesystem::path& program : programs)
         {
+            if (stop.stop_requested())
+                return std::nullopt;
             // "python3" and "python" are often links to the same file.
             std::error_code error;
             const std::filesystem::path real = std::filesystem::weakly_canonical(program, error);
             if (!isProgram(program) || !tried.insert(error ? program : real).second)
                 continue;
-            Result<Version> version = probe(tool, program, m_options.environment);
+            Result<Version> version = probe(tool, program, m_options.environment, stop);
             if (version)
                 return ToolInfo{program, *version, origin};
             rejected.push_back({program, origin, std::move(version.error())});

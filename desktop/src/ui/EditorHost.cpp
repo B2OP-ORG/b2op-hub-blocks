@@ -1,0 +1,179 @@
+#include "ui/EditorHost.h"
+
+#include "i18n/Translations.h"
+#include "ui/Icons.h"
+#include "ui/Look.h"
+#include "ui/Panels.h"
+
+#include <imgui_internal.h>
+#include <imgui_stdlib.h>
+
+#include <algorithm>
+#include <utility>
+
+namespace b2op::ui
+{
+
+using i18n::tr;
+
+std::vector<EditorHost::Editor>::iterator EditorHost::find(std::string_view id)
+{
+    return std::ranges::find_if(m_editors, [&](const Editor& e) { return e.document->id() == id; });
+}
+
+void EditorHost::open(std::unique_ptr<Document> document)
+{
+    const auto existing = find(document->id());
+    if (existing != m_editors.end())
+        existing->focus = true;
+    else
+        m_editors.push_back({.document = std::move(document), .used = ++m_clock});
+}
+
+void EditorHost::remove(std::string_view id)
+{
+    if (const auto editor = find(id); editor != m_editors.end())
+        m_editors.erase(editor);
+    if (const Document* next = active())
+        activate(next->id());
+}
+
+void EditorHost::close(std::string_view id)
+{
+    const auto editor = find(id);
+    if (editor == m_editors.end())
+        return;
+    if (!editor->document->isModified())
+    {
+        remove(id);
+        return;
+    }
+    m_dialogs.confirm({.title = tr("desktop.editor.closeTitle", {{"name", editor->document->title()}}),
+                       .body = tr("desktop.editor.closeBody"),
+                       .confirm = tr("desktop.editor.discard"),
+                       .danger = true},
+                      [this, id = std::string(id)](bool discard) {
+                          if (discard)
+                              remove(id);
+                      });
+}
+
+std::size_t EditorHost::modifiedCount() const
+{
+    return static_cast<std::size_t>(
+        std::ranges::count_if(m_editors, [](const Editor& e) { return e.document->isModified(); }));
+}
+
+void EditorHost::requestQuit(std::function<void()> quit)
+{
+    const std::size_t count = modifiedCount();
+    if (count == 0)
+    {
+        quit();
+        return;
+    }
+    if (m_asking)
+        return; // the close button of the window was pressed again
+    m_asking = true;
+    m_dialogs.confirm({.title = tr("desktop.editor.quitTitle"),
+                       .body = tr("desktop.editor.quitBody", {{"count", count}}),
+                       .confirm = tr("desktop.editor.discard"),
+                       .danger = true},
+                      [this, quit = std::move(quit)](bool discard) {
+                          m_asking = false;
+                          if (discard)
+                              quit();
+                      });
+}
+
+Document* EditorHost::active() const
+{
+    const auto latest = std::ranges::max_element(m_editors, {}, &Editor::used);
+    return latest == m_editors.end() ? nullptr : latest->document.get();
+}
+
+void EditorHost::activate(std::string_view id)
+{
+    if (const auto editor = find(id); editor != m_editors.end())
+        editor->focus = true;
+}
+
+void EditorHost::activateNext(int direction)
+{
+    const Document* current = active();
+    if (!current)
+        return;
+    const auto position = find(current->id()) - m_editors.begin();
+    const auto count = static_cast<std::ptrdiff_t>(m_editors.size());
+    m_editors[static_cast<std::size_t>((position + direction + count) % count)].focus = true;
+}
+
+void EditorHost::draw(unsigned node)
+{
+    std::string closing;
+    for (Editor& editor : m_editors)
+    {
+        Document& document = *editor.document;
+        if (editor.isNew)
+            ImGui::SetNextWindowDockID(node, ImGuiCond_Always);
+        if (editor.focus)
+        {
+            ImGui::SetNextWindowFocus();
+            editor.used = ++m_clock;
+        }
+        // A new window gets its place in the first frame and can take the focus after that.
+        editor.focus = editor.focus && editor.isNew;
+        editor.isNew = false;
+
+        const std::string name = std::string(document.icon()) + "  " + document.title() + "###doc:" + document.id();
+        bool open = true;
+        useTabCloseButtonsOnly();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+        const bool visible = ImGui::Begin(name.c_str(), &open,
+                                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+                                              (document.isModified() ? ImGuiWindowFlags_UnsavedDocument : 0));
+        ImGui::PopStyleVar();
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && active() != &document)
+            editor.used = ++m_clock;
+        if (visible)
+            document.draw();
+        ImGui::End();
+        if (!open)
+            closing = document.id();
+    }
+    if (!closing.empty())
+        close(closing);
+}
+
+// ── TextDocument ─────────────────────────────────────────────────────────────────────────
+
+std::string TextDocument::title() const
+{
+    return tr("desktop.editor.untitled", {{"number", m_number}});
+}
+
+const char* TextDocument::icon() const
+{
+    return icons::kFileText;
+}
+
+void TextDocument::draw()
+{
+    ImGui::PushFont(fonts().code, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {px(10), px(8)});
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, palette().surface);
+    if (ImGui::IsWindowAppearing())
+        ImGui::SetKeyboardFocusHere();
+    // ImGui takes Escape as "cancel" and would put back the text from before the click.
+    const std::string before = ImGui::IsKeyPressed(ImGuiKey_Escape) ? m_text : std::string();
+    ImGui::InputTextMultiline("##text", &m_text, ImGui::GetContentRegionAvail(), ImGuiInputTextFlags_AllowTabInput);
+    if (!before.empty())
+        m_text = before;
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+    ImGui::PopFont();
+}
+
+} // namespace b2op::ui

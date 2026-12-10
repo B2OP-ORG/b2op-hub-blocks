@@ -1,0 +1,2 @@
+add_executable(b2op_screenshots screenshots.cpp)
+target_link_libraries(b2op_screenshots PRIVATE b2op_ui b2op_ui_test_support b2op_warnings)

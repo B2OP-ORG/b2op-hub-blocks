@@ -180,6 +180,21 @@ TEST_CASE("A program that takes too long is ended")
     CHECK(std::chrono::steady_clock::now() - start < 20s);
 }
 
+TEST_CASE("A stop request ends the program at once")
+{
+    std::stop_source stop;
+    std::thread stopper([&] {
+        std::this_thread::sleep_for(200ms);
+        stop.request_stop();
+    });
+    const auto start = std::chrono::steady_clock::now();
+    CHECK_FALSE(runProcess(helper({"sleep", "60000"}), 60s, {}, stop.get_token()));
+    CHECK(std::chrono::steady_clock::now() - start < 20s);
+    stopper.join();
+    // Also when it came before the start.
+    CHECK_FALSE(runProcess(helper({"sleep", "60000"}), 60s, {}, stop.get_token()));
+}
+
 TEST_CASE("Programs that cannot be started")
 {
     const b2op::test::TemporaryDirectory directory;

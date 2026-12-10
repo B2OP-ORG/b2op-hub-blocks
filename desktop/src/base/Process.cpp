@@ -147,7 +147,8 @@ void Process::kill()
     m_impl->killAll();
 }
 
-Result<ProcessOutput> runProcess(ProcessOptions options, std::chrono::milliseconds timeout, std::string_view input)
+Result<ProcessOutput> runProcess(ProcessOptions options, std::chrono::milliseconds timeout, std::string_view input,
+                                 std::stop_token stop)
 {
     const std::string name = pathToUtf8(options.program);
     Result<Process> process = Process::start(std::move(options));
@@ -156,7 +157,10 @@ Result<ProcessOutput> runProcess(ProcessOptions options, std::chrono::millisecon
     process->write(input);
     process->closeInput();
 
+    const std::stop_callback onStop(stop, [&] { process->kill(); });
     const std::optional<int> exitCode = process->waitForExit(timeout);
+    if (stop.stop_requested())
+        return fail(errors::kProgramTimeout, name + " was stopped", {{"program", name}});
     if (!exitCode)
     {
         return fail(errors::kProgramTimeout, fmt::format("{} did not end within {} ms", name, timeout.count()),

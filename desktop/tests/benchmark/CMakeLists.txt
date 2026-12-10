@@ -1,0 +1,6 @@
+add_executable(b2op_benchmark benchmark.cpp)
+target_link_libraries(b2op_benchmark PRIVATE b2op_ui b2op_ui_test_support b2op_warnings)
+add_dependencies(b2op_benchmark b2op_stage_resources)
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME benchmark COMMAND b2op_benchmark --check)
+endif()

@@ -10,6 +10,19 @@ std::expected<CommandLine, std::string> parseCommandLine(const std::vector<std::
     CommandLine result;
     for (const std::string& argument : arguments)
     {
+        constexpr std::string_view renderer = "--renderer=";
+        if (argument.starts_with(renderer))
+        {
+            result.renderer = argument.substr(renderer.size());
+            if (result.renderer != "auto" && result.renderer != "gpu" && result.renderer != "software")
+                return std::unexpected("--renderer is auto, gpu or software");
+            continue;
+        }
+        if (argument == "--widget-gallery")
+        {
+            result.gallery = true;
+            continue;
+        }
         CommandLine::Action action;
         if (argument == "--version")
             action = CommandLine::Action::Version;
@@ -30,9 +43,11 @@ std::string_view usage()
 {
     return "Usage: b2op-hub-editor [option]\n"
            "\n"
-           "  --version   print the version\n"
-           "  --doctor    print directories and external programs, for problem reports\n"
-           "  --help      print this text\n";
+           "  --version                         print the version\n"
+           "  --doctor                          print directories and external programs, for problem reports\n"
+           "  --help                            print this text\n"
+           "  --renderer=auto|gpu|software      draw with the graphics card or the processor\n"
+           "  --widget-gallery                  show all widgets, for developers\n";
 }
 
 } // namespace b2op::app

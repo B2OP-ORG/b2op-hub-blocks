@@ -13,6 +13,12 @@ TEST_CASE("Command line")
     CHECK(parseCommandLine({"--help"}).value().action == CommandLine::Action::Help);
     CHECK(parseCommandLine({"-h"}).value().action == CommandLine::Action::Help);
 
+    CHECK(parseCommandLine({}).value().renderer.empty());
+    CHECK(parseCommandLine({"--renderer=software", "--widget-gallery"}).value().renderer == "software");
+    CHECK(parseCommandLine({"--widget-gallery"}).value().gallery);
+
+    CHECK_FALSE(parseCommandLine({"--renderer=fast"}));
+    CHECK_FALSE(parseCommandLine({"--renderer"}));
     CHECK_FALSE(parseCommandLine({"--nonsense"}));
     CHECK_FALSE(parseCommandLine({""}));
     CHECK_FALSE(parseCommandLine({"--version", "--doctor"}));

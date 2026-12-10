@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import pkg from "../package.json";
 // @ts-expect-error plain JS build script without types
-import { buildFiles, findDifferences, writeFiles } from "../scripts/export-desktop.mjs";
+import { buildFiles, checkMessages, exportPalette, findDifferences, writeFiles } from "../scripts/export-desktop.mjs";
 
 describe("export-desktop", () => {
   let dir: string;
@@ -36,5 +36,20 @@ describe("export-desktop", () => {
     ]);
     await writeFiles(files, dir);
     expect(await findDifferences(files, dir)).toEqual([]);
+  });
+
+  it("exports colours with their transparency", () => {
+    expect(exportPalette({ dark: true, text: "#DFF5fb", overlay: "rgba(0,0,0,0.6)", shadow: "0 10px 30px rgba(0, 111, 143, 0.25)" }))
+      .toEqual({ text: "#dff5fbff", overlay: "#00000099", shadow: "#006f8f40" });
+    expect(() => exportPalette({ text: "red" })).toThrow("text: red");
+  });
+
+  it("accepts only message features that the desktop app has", () => {
+    const ok = { a: "{{count}} of {{total}}", "b.c_one": "x", "b.c_other": "y", tags: "<b>x</b><br/><code>&lt;</code>", plain: "import <name>" };
+    expect(checkMessages("en", ok)).toBe(ok);
+    for (const [key, text, problem] of [
+      ["a_few", "x", "few"], ["a_one", "x", "without"], ["a", "$t(b)", "nesting"], ["a", "{{count, number}}", "{{count, number}}"],
+      ["a", "{{- html}}", "{{- html}}"], ["a", "<link>x</link>", "</link>"],
+    ]) expect(() => checkMessages("en", { [key]: text }), `${key}: ${text}`).toThrow(problem);
   });
 });

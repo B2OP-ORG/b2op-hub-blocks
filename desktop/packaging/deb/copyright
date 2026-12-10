@@ -7,5 +7,6 @@ Copyright: 2026 Rbel12b
 License: AGPL-3.0-or-later
  The full text is in /usr/share/b2op-hub-editor/licenses/b2op-hub-editor.txt.
 Comment:
- The program contains the libraries {fmt} and nlohmann/json, and SDL3 unless the
- package depends on it. Their licences are in /usr/share/b2op-hub-editor/licenses/.
+ The program contains the libraries Dear ImGui, {fmt} and nlohmann/json, and SDL3 unless
+ the package depends on it. The fonts Noto Sans, JetBrains Mono and Lucide come with it.
+ Their licences are in /usr/share/b2op-hub-editor/licenses/.

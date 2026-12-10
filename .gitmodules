@@ -14,3 +14,7 @@
 	path = desktop/third_party/SDL
 	url = https://github.com/libsdl-org/SDL.git
 	shallow = true
+[submodule "desktop/third_party/imgui"]
+	path = desktop/third_party/imgui
+	url = https://github.com/ocornut/imgui.git
+	shallow = true

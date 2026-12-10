@@ -9,6 +9,7 @@ import { board } from "./board";
 import { common } from "./common";
 import { components } from "./components";
 import { consoleMessages } from "./console";
+import { desktop } from "./desktop";
 import { device } from "./device";
 import { deviceErrors } from "./deviceErrors";
 import { deviceFiles } from "./deviceFiles";
@@ -48,6 +49,7 @@ export const hu = {
   common,
   components,
   console: consoleMessages,
+  desktop,
   device,
   deviceErrors,
   deviceFiles,

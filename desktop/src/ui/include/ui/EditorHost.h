@@ -1,0 +1,91 @@
+#pragma once
+
+#include "ui/Dialogs.h"
+
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace b2op::ui
+{
+
+/// Something open in an editor tab.
+class Document
+{
+  public:
+    virtual ~Document() = default;
+    Document() = default;
+    Document(const Document&) = delete;
+    Document& operator=(const Document&) = delete;
+
+    /// Stable while the document is open, e.g. its path.
+    virtual std::string id() const = 0;
+    virtual std::string title() const = 0;
+    virtual const char* icon() const = 0;
+    virtual bool isModified() const = 0;
+    virtual void draw() = 0;
+};
+
+/// The open documents: one window for each, docked in the middle of the main window.
+class EditorHost
+{
+  public:
+    explicit EditorHost(Dialogs& dialogs) : m_dialogs(dialogs) {}
+
+    /// Shows the document; one with the same id is brought to the front instead.
+    void open(std::unique_ptr<Document> document);
+    /// Asks first if there are changes.
+    void close(std::string_view id);
+    /// Whether the program may end: asks if there are changes. `quit` is called if yes.
+    void requestQuit(std::function<void()> quit);
+
+    /// The document that was used last, or null.
+    Document* active() const;
+    void activate(std::string_view id);
+    /// Next or previous in the order of opening, around the end.
+    void activateNext(int direction);
+
+    std::size_t count() const { return m_editors.size(); }
+    std::size_t modifiedCount() const;
+
+    /// Once per frame. New windows go to the dock node `node`.
+    void draw(unsigned node);
+
+  private:
+    struct Editor
+    {
+        std::unique_ptr<Document> document;
+        bool focus = true;
+        bool isNew = true;
+        /// When it had the focus; larger is later.
+        unsigned used = 0;
+    };
+    std::vector<Editor>::iterator find(std::string_view id);
+    void remove(std::string_view id);
+
+    Dialogs& m_dialogs;
+    std::vector<Editor> m_editors;
+    unsigned m_clock = 0;
+    bool m_asking = false;
+};
+
+/// Plain text without a file. Stands in until there are real editors.
+class TextDocument final : public Document
+{
+  public:
+    explicit TextDocument(int number) : m_number(number) {}
+    std::string id() const override { return "text:" + std::to_string(m_number); }
+    std::string title() const override;
+    const char* icon() const override;
+    bool isModified() const override { return !m_text.empty(); }
+    void draw() override;
+
+    const std::string& text() const { return m_text; }
+
+  private:
+    int m_number;
+    std::string m_text;
+};
+
+} // namespace b2op::ui

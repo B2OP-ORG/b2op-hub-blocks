@@ -18,4 +18,7 @@ void attachConsole();
 void printOut(std::string_view text);
 void printError(std::string_view text);
 
+/// Tells the user why the program cannot start, where a console may not be seen.
+void showFatalError(const std::string& title, const std::string& text);
+
 } // namespace b2op::app

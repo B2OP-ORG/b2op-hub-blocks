@@ -18,6 +18,10 @@ struct CommandLine
         Help,
     };
     Action action = Action::Run;
+    /// --renderer: "auto", "gpu" or "software"; empty for the one in the settings.
+    std::string renderer;
+    /// --widget-gallery
+    bool gallery = false;
 };
 
 /// The error is a sentence for the terminal.

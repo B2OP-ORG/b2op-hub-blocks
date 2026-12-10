@@ -80,4 +80,9 @@ void printError(std::string_view text)
     print(STD_ERROR_HANDLE, text);
 }
 
+void showFatalError(const std::string& title, const std::string& text)
+{
+    MessageBoxW(nullptr, base::toWide(text).c_str(), base::toWide(title).c_str(), MB_OK | MB_ICONERROR);
+}
+
 } // namespace b2op::app

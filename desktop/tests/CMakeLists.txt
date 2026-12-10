@@ -2,10 +2,23 @@
 add_executable(b2op_test_helper helper/helper.cpp)
 target_link_libraries(b2op_test_helper PRIVATE b2op_warnings)
 
-add_library(b2op_test_support STATIC support/main.cpp support/TestSupport.cpp)
-target_include_directories(b2op_test_support PUBLIC support)
-target_link_libraries(b2op_test_support PUBLIC doctest::doctest b2op_base PRIVATE b2op_warnings)
-add_dependencies(b2op_test_support b2op_test_helper)
+add_library(b2op_test_support_lib STATIC support/TestSupport.cpp)
+target_include_directories(b2op_test_support_lib PUBLIC support)
+target_link_libraries(b2op_test_support_lib PUBLIC b2op_base PRIVATE b2op_warnings)
+add_dependencies(b2op_test_support_lib b2op_test_helper)
+# With doctest's main().
+add_library(b2op_test_support STATIC support/main.cpp)
+target_link_libraries(b2op_test_support PUBLIC doctest::doctest b2op_test_support_lib)
+
+# ImGui without a window, and pictures of it.
+add_library(b2op_ui_test_support STATIC support/Picture.cpp support/UiHarness.cpp)
+target_link_libraries(b2op_ui_test_support PUBLIC b2op_ui b2op_test_support_lib PRIVATE b2op_warnings)
+target_include_directories(b2op_ui_test_support PUBLIC support)
+target_compile_definitions(b2op_ui_test_support PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+add_dependencies(b2op_ui_test_support b2op_stage_resources)
+
+add_subdirectory(benchmark)
+add_subdirectory(screenshots)
 
 b2op_add_test(base
     SOURCES
@@ -22,6 +35,29 @@ b2op_add_test(base
     DEPENDS b2op_base)
 # For private headers of the module under test.
 target_include_directories(b2op_test_base PRIVATE "${CMAKE_SOURCE_DIR}/src/base")
+
+b2op_add_test(i18n
+    SOURCES i18n/LanguagesTest.cpp i18n/RichTextTest.cpp i18n/TranslationsTest.cpp
+    DEPENDS b2op_i18n)
+add_dependencies(b2op_test_i18n b2op_stage_resources)
+target_compile_definitions(b2op_test_i18n PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src")
+
+b2op_add_test(settings
+    SOURCES settings/SettingsTest.cpp
+    DEPENDS b2op_settings)
+
+b2op_add_test(ui
+    SOURCES
+        ui/CanvasViewTest.cpp
+        ui/CommandsTest.cpp
+        ui/DialogsTest.cpp
+        ui/FramePacerTest.cpp
+        ui/MainUiTest.cpp
+        ui/MainWindowTest.cpp
+        ui/RasterizerTest.cpp
+        ui/WidgetsTest.cpp
+    DEPENDS b2op_ui b2op_ui_test_support)
+target_include_directories(b2op_test_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
 b2op_add_test(app
     SOURCES app/ApplicationTest.cpp app/CommandLineTest.cpp

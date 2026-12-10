@@ -1,9 +1,9 @@
 # Pinned submodules, see .gitmodules. EXCLUDE_FROM_ALL builds only what we link, and SYSTEM
 # keeps their headers out of our warnings.
-foreach(_lib fmt json doctest)
-    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_lib}/CMakeLists.txt")
+foreach(_lib fmt/CMakeLists.txt json/CMakeLists.txt doctest/CMakeLists.txt imgui/imgui.h)
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_lib}")
         message(FATAL_ERROR
-            "desktop/third_party/${_lib} is empty. Run: git submodule update --init --depth 1")
+            "desktop/third_party/${_lib} is missing. Run: git submodule update --init --depth 1")
     endif()
 endforeach()
 
@@ -45,3 +45,22 @@ endif()
 if(NOT WIN32)
     find_package(CURL REQUIRED GLOBAL)
 endif()
+
+# Dear ImGui, docking branch, with the SDL3 backends. It has no build files of its own.
+add_library(b2op_imgui STATIC
+    imgui/imgui.cpp
+    imgui/imgui_demo.cpp # empty without the demo windows, but ImGui wants it linked
+    imgui/imgui_draw.cpp
+    imgui/imgui_tables.cpp
+    imgui/imgui_widgets.cpp
+    imgui/backends/imgui_impl_sdl3.cpp
+    imgui/backends/imgui_impl_sdlrenderer3.cpp)
+add_library(b2op::imgui ALIAS b2op_imgui)
+target_include_directories(b2op_imgui SYSTEM PUBLIC imgui imgui/misc/cpp)
+target_sources(b2op_imgui PRIVATE imgui/misc/cpp/imgui_stdlib.cpp)
+target_compile_definitions(b2op_imgui PUBLIC
+    IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+    IMGUI_DISABLE_DEMO_WINDOWS
+    IMGUI_DISABLE_DEFAULT_FONT # we bring our own
+    $<$<CONFIG:Release>:IMGUI_DISABLE_DEBUG_TOOLS>)
+target_link_libraries(b2op_imgui PUBLIC b2op_sdl)

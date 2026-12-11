@@ -3,8 +3,8 @@
 The editor as a native program for Linux and Windows, in C++23. It reads and writes the same
 projects as the web app in the rest of this repository.
 
-**State:** the window with its dockable panels, menus, settings, dialogs and translations works. The
-panels are still empty: projects, devices and real editors come next.
+**State:** the window with its dockable panels, menus, settings, dialogs and translations works, and so
+do hubs over USB and Bluetooth: console, live values and files. Projects and real editors come next.
 
 ## Build
 
@@ -17,11 +17,11 @@ git submodule update --init --depth 1
 
 ### Linux
 
-You need CMake 3.25+, Ninja, GCC 12+, SDL3 3.2+ and libcurl:
+You need CMake 3.25+, Ninja, GCC 12+, SDL3 3.2+, libcurl and the header of libsystemd (Bluetooth):
 
 ```sh
-sudo apt install cmake ninja-build g++ pkgconf libsdl3-dev libcurl4-openssl-dev   # Debian 13+, Ubuntu 26.04+
-sudo pacman -S cmake ninja gcc sdl3 curl                                          # Arch
+sudo apt install cmake ninja-build g++ pkgconf libsdl3-dev libcurl4-openssl-dev libsystemd-dev   # Debian 13+, Ubuntu 26.04+
+sudo pacman -S cmake ninja gcc sdl3 curl systemd-libs                                            # Arch
 ```
 
 ```sh
@@ -32,7 +32,7 @@ build/linux-debug/bin/b2op-hub-editor
 ```
 
 Useful options: `--doctor` (folders and external programs), `--renderer=software|gpu`,
-`--widget-gallery` (every widget in every state).
+`--widget-gallery` (every widget in every state), `--mock-hub` (simulated hubs in the list of devices).
 
 If your distribution has no SDL3, add `-DB2OP_SYSTEM_DEPS=OFF` to the first command to build it
 from the submodule. That needs the development packages listed in
@@ -95,11 +95,12 @@ cmake/          version, warnings, module helper, installed files, packages, Min
 src/base/       foundation: results, log, paths, files, JSON, main-thread queue, processes, external programs
 src/i18n/       translated texts: tr(), plurals, inline markup, choice of language
 src/settings/   settings file and all settings (Schema.h)
+src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/ui/         everything on the screen, see below
 src/platform/   the parts of the modules that differ between Linux and Windows
 src/app/        main(), command line, --doctor
 tests/          one doctest program per module, a benchmark, and a tool that takes screenshots
-data/generated/ exported from the web app, never edited by hand
+data/generated/ exported from the web app, never edited by hand (also tests/data/golden/)
 data/fonts/     Noto Sans, JetBrains Mono, Lucide icons (names: tools/generate-icon-names.mjs)
 data/icons/     rendered by tools/generate-icons.sh
 packaging/      everything about packages
@@ -141,6 +142,38 @@ them. `build/linux-release/bin/b2op_benchmark` measures it.
 ImGui is pinned to 1.92.9b. From 1.93 on it smooths edges with textures, for which the rasterizer
 has no fast path: measure before updating. ImGui has no support for screen readers; the interface
 can be used entirely with the keyboard and enlarged.
+
+## Hubs
+
+The wire format is described in `docs/source/hub/protocol.rst` of the firmware repository.
+
+| Part | |
+|---|---|
+| `Transport` | Moves bytes: serial port, Bluetooth, or a simulated hub. Each has its own thread for what arrives. |
+| `HubClient` | The protocol as functions that block until the hub has answered. Any thread may call them, also at the same time. |
+| `Session` | A connected hub, for the main thread. `run()` does something with the `HubClient` on one of its two threads and brings the result back. Ask `has(Part::…)`, never for the model. |
+| `DeviceManager` | All hubs: finding, connecting, reconnecting (`ReconnectPolicy`), and the console (`ConsoleLog`). |
+| `MockHub` | Answers like the firmware, and misbehaves on request: slow, silent, damaged bytes, broken links. |
+
+- **Bluetooth on Linux** uses BlueZ over D-Bus. libsystemd is loaded at run time, so that the program also
+  starts without it.
+- **Bluetooth on Windows** uses the COM interfaces of the Windows Runtime, because C++/WinRT does not work
+  with MinGW. If the compiler's headers are too old, CMake warns and builds without Bluetooth.
+- **DTR and RTS** are both switched on, never one after the other: boards with a USB-serial converter reset
+  when only RTS is on.
+- A Bluetooth value has at most 512 bytes, whatever the packet size. Linux also takes more, Windows drops it.
+
+The tests use simulated hubs. With a real one, `b2op_hardware_check` tries everything and measures it. It
+writes to the folder `b2op-test` on the hub and deletes it again:
+
+```sh
+build/linux-debug/bin/b2op_hardware_check                        # lists ports and hubs nearby
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0           # or COM3, or a Bluetooth address
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 live 1800 # 30 minutes of live values
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 return 60 # unplug it and plug it in again
+```
+
+Run `b2op_test_device` with `-DB2OP_SANITIZE=thread` after changes to threads.
 
 ## Rules worth knowing
 

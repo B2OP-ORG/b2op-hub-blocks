@@ -9,7 +9,11 @@ else()
         -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Woverloaded-virtual -Wimplicit-fallthrough
         # Naming only the fields that matter is what {.field = value} is for.
         -Wno-missing-field-initializers
-        # GCC 12 finds problems inside harmless uses of std::string (e.g. GCC bug 105651).
-        "$<$<AND:$<CXX_COMPILER_ID:GNU>,$<VERSION_LESS:$<CXX_COMPILER_VERSION>,13>>:-Wno-restrict;-Wno-maybe-uninitialized>"
+        # GCC 12 finds problems inside harmless uses of std::string and std::vector (e.g. GCC
+        # bugs 105651 and 105329).
+        "$<$<AND:$<CXX_COMPILER_ID:GNU>,$<VERSION_LESS:$<CXX_COMPILER_VERSION>,13>>:-Wno-restrict;-Wno-maybe-uninitialized;-Wno-array-bounds;-Wno-stringop-overflow;-Wno-stringop-overread>"
+        # An std::expected with a vector in it looks to GCC (12 to 16) as if it freed memory that was
+        # never allocated. The address sanitizer, which would see that, finds nothing.
+        $<$<CXX_COMPILER_ID:GNU>:-Wno-free-nonheap-object>
         $<$<BOOL:${B2OP_WERROR}>:-Werror>)
 endif()

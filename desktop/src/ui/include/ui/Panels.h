@@ -16,6 +16,7 @@ enum class PanelPlace
     LeftBottom,
     Bottom,
     Right,
+    RightBottom,
 };
 
 /// A dockable window with one task: files, devices, console, ….
@@ -35,6 +36,9 @@ class Panel
     virtual bool canClose() const { return true; }
     /// Draws the content; the window is already there.
     virtual void draw() = 0;
+    /// It is not drawn any more: closed, or behind another tab. Stop what only serves to be
+    /// looked at.
+    virtual void hidden() {}
 };
 
 /// All panels. They are added at the start, and from then on the user decides which are open.
@@ -46,6 +50,7 @@ class PanelRegistry
         std::unique_ptr<Panel> panel;
         bool open = true;
         bool focus = false;
+        bool visible = false;
     };
 
     void add(std::unique_ptr<Panel> panel);
@@ -58,6 +63,8 @@ class PanelRegistry
     void openAll();
 
     void draw();
+    /// Nothing is drawn for a while, because the window is minimised.
+    void hideAll();
 
     /// Name of the panel's ImGui window. Only the id counts for ImGui, so a translated title
     /// does not lose the layout.

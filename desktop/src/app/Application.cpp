@@ -5,6 +5,7 @@
 #include "app/Doctor.h"
 #include "base/BuildInfo.h"
 #include "base/Log.h"
+#include "device/DeviceManager.h"
 #include "ui/MainWindow.h"
 
 #include <fmt/format.h>
@@ -86,12 +87,19 @@ int runApplication(const std::vector<std::string>& arguments)
     startLog(application->paths());
     int exitCode = 0;
     {
+        // Outlives the window, which shows it.
+        device::DeviceManager devices({.queue = application->mainQueue(),
+                                       .knownFile = application->paths().data / "devices.json",
+                                       .serial = device::systemSerialPorts(),
+                                       .bluetooth = device::systemBluetooth()});
         base::Result<std::unique_ptr<ui::MainWindow>> window =
             ui::MainWindow::create({.settings = application->settings(),
                                     .queue = application->mainQueue(),
                                     .paths = application->paths(),
+                                    .devices = devices,
                                     .renderer = commandLine->renderer,
-                                    .gallery = commandLine->gallery});
+                                    .gallery = commandLine->gallery,
+                                    .simulatedHubs = commandLine->simulatedHubs});
         if (window)
         {
             (*window)->run();

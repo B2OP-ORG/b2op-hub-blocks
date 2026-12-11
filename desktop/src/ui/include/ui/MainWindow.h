@@ -26,10 +26,12 @@ class MainWindow
         settings::SettingsFile& settings;
         base::MainQueue& queue;
         const base::Paths& paths;
+        device::DeviceManager& devices;
         /// From the command line; wins over the settings. Empty or one of "auto", "gpu",
         /// "software".
         std::string renderer;
         bool gallery = false;
+        bool simulatedHubs = false;
     };
     static base::Result<std::unique_ptr<MainWindow>> create(Needs needs);
     ~MainWindow();

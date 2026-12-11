@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import pkg from "../package.json";
 // @ts-expect-error plain JS build script without types
-import { buildFiles, checkMessages, exportPalette, findDifferences, writeFiles } from "../scripts/export-desktop.mjs";
+import { GOLDEN_DEST, buildFiles, checkMessages, exportPalette, findDifferences, goldenExporters, writeFiles } from "../scripts/export-desktop.mjs";
 
 describe("export-desktop", () => {
   let dir: string;
@@ -20,6 +20,7 @@ describe("export-desktop", () => {
 
   it("has been run after the last change of its sources", async () => {
     expect(await findDifferences(await buildFiles())).toEqual([]);
+    expect(await findDifferences(await buildFiles(goldenExporters), GOLDEN_DEST)).toEqual([]);
   });
 
   it("reports changed, missing and left-over files, and repairs them", async () => {

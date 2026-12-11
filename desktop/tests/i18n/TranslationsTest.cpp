@@ -86,7 +86,8 @@ TEST_CASE("Every text the program uses exists in every language")
     REQUIRE(t.languages().size() >= 2);
 
     // Any literal in the sources that looks like a key of a section in the catalog.
-    const std::regex literal(R"re("((?:desktop|common|components|settings|sidebar)\.[A-Za-z0-9_.]+)")re");
+    const std::regex literal(
+        R"re("((?:desktop|common|components|settings|sidebar|console|device|deviceErrors|deviceFiles|devices|inspector|runs)\.[A-Za-z0-9_.]+)")re");
     std::size_t found = 0;
     for (const fs::directory_entry& entry : fs::recursive_directory_iterator(B2OP_SOURCE_DIR))
     {
@@ -96,7 +97,8 @@ TEST_CASE("Every text the program uses exists in every language")
         for (std::sregex_iterator match(source.begin(), source.end(), literal), end; match != end; ++match)
         {
             const std::string key = (*match)[1];
-            if (key.ends_with(".json"))
+            // File names, and the beginning of keys that are put together.
+            if (key.ends_with(".json") || key.ends_with('.'))
                 continue;
             ++found;
             for (const i18n::Language& language : t.languages())

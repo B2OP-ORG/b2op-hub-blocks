@@ -11,7 +11,7 @@ const ICONS = `
   arrow-left arrow-right arrow-up arrow-down arrow-left-right battery bell bluetooth blocks book-open bot box bug cable
   check chevron-down chevron-left chevron-right chevron-up circle circle-alert circle-check circle-help circle-play
   circle-stop circle-x clipboard clipboard-copy clipboard-paste cloud-download code cog command copy cpu download eraser
-  external-link eye eye-off file file-code file-image file-plus file-text folder folder-open folder-plus
+  ellipsis external-link eye eye-off file file-code file-image file-plus file-text folder folder-open folder-plus
   folder-up gamepad-2 gauge grid-3x3 grip-vertical hard-drive history house image info keyboard languages layout-dashboard
   lightbulb link list list-tree loader-circle lock log-out maximize-2 menu message-square minimize-2 minus monitor moon
   move music octagon-alert package palette panel-left panel-right panel-bottom panels-top-left pause pencil pin play plug

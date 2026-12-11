@@ -508,6 +508,7 @@ void SettingsWindow::drawDevice()
     row(kAutoReconnect, "settings.device.autoReconnect", "desktop.settings.autoReconnectHelp");
     group(tr("settings.device.debugging"));
     row(kBleEchoOverUsb, "settings.device.bleEcho", "settings.device.bleEchoHelp");
+    row(kSimulatedHubs, "desktop.settings.simulatedHubs", "desktop.settings.simulatedHubsHelp");
 }
 
 void SettingsWindow::drawRun()

@@ -20,10 +20,20 @@ b2op_add_module(ui
         SystemFilePicker.cpp
         WidgetGallery.cpp
         Widgets.cpp
+        devices/ConnectDialog.cpp
+        devices/ConsolePanel.cpp
+        devices/ConsoleView.cpp
+        devices/ConsoleView.h
+        devices/DeviceFilesPanel.cpp
+        devices/DevicePanels.h
+        devices/DeviceUi.cpp
+        devices/DeviceUi.h
+        devices/DevicesPanel.cpp
+        devices/InspectorPanel.cpp
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_i18n b2op_settings b2op::imgui
+    DEPENDS b2op_base b2op_device b2op_i18n b2op_settings b2op::imgui
     PRIVATE_DEPENDS b2op::sdl)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)

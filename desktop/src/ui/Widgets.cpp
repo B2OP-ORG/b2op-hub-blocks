@@ -642,7 +642,8 @@ RowEvents listRow(const char* id, const std::string& label, const RowLook& look)
         x += px(22);
     }
     float right = box.Max.x - px(8);
-    if (hovered && !look.actions.empty())
+    const bool showActions = (hovered || look.keepActions) && !look.actions.empty();
+    if (showActions)
     {
         right = box.Max.x - actionsWidth - px(4);
     }
@@ -654,7 +655,7 @@ RowEvents listRow(const char* id, const std::string& label, const RowLook& look)
         right -= px(8);
     }
     const std::string shown = fitText(label, right - x);
-    drawText({x, at.y + padding}, p.text, shown);
+    drawText({x, at.y + padding}, look.dim ? p.dimText : p.text, shown);
     if (shown != label)
         tooltip(label);
     if (!look.detail.empty())
@@ -663,7 +664,7 @@ RowEvents listRow(const char* id, const std::string& label, const RowLook& look)
         drawText({x, at.y + padding + lineHeight + px(1)}, p.dimText, fitText(look.detail, right - x));
     }
 
-    if (hovered && !look.actions.empty())
+    if (showActions)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {0, 0});
         ImGui::SetCursorScreenPos({box.Max.x - actionsWidth - px(4), box.GetCenter().y - px(12)});

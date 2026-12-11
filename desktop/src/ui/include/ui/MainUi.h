@@ -2,6 +2,7 @@
 
 #include "base/MainQueue.h"
 #include "base/Paths.h"
+#include "device/DeviceManager.h"
 #include "settings/SettingsFile.h"
 #include "ui/CommandPalette.h"
 #include "ui/Commands.h"
@@ -31,6 +32,7 @@ class MainUi
         settings::SettingsFile& settings;
         base::MainQueue& queue;
         const base::Paths& paths;
+        device::DeviceManager& devices;
         /// The system's languages, best first.
         std::vector<std::string> systemLanguages;
         /// Ends the program, after all questions are answered.
@@ -39,8 +41,11 @@ class MainUi
         std::function<std::string()> rendererKey;
         /// Shows the developers' window with all widgets.
         bool gallery = false;
+        /// Offers simulated hubs, whatever the settings say.
+        bool simulatedHubs = false;
     };
     explicit MainUi(Needs needs);
+    ~MainUi();
 
     /// Before every frame: takes over changed settings. `displayScale` is 1 on an ordinary
     /// display.
@@ -70,6 +75,7 @@ class MainUi
     void drawMenuBar();
     void drawEmptyCentre() const;
     void showAbout();
+    void addDeviceCommands();
     std::string resolvedLanguage(std::string_view setting) const;
     void zoomBy(double steps);
 
@@ -98,6 +104,9 @@ class MainUi
     ToolStatus m_tools;
     SettingsWindow m_settingsWindow;
     WidgetGallery m_gallery;
+    /// What the panels for hubs share.
+    struct Devices;
+    std::unique_ptr<Devices> m_devices;
     std::optional<unsigned> m_appliedRevision;
     int m_nextUntitled = 1;
 };

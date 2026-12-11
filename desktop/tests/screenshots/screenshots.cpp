@@ -84,6 +84,40 @@ int main(int argc, char** argv)
             save(h, std::string("gallery-") + pages[i] + (dark ? "" : "-light"));
         }
     }
+    for (const bool hungarianLight : {false, true})
+    {
+        // With simulated hubs, as a user would see them.
+        MainUiHarness h({1280, 800}, hungarianLight ? 1.25f : 1.0f);
+        h.settings.settings().set(settings::kSimulatedHubs, true);
+        if (hungarianLight)
+        {
+            h.settings.settings().set(settings::kLanguage, "hu");
+            h.settings.settings().set(settings::kDarkMode, false);
+        }
+        const std::string suffix = hungarianLight ? "-hu-light-125" : "";
+        h.world->plug("/dev/ttyACM0", nullptr);
+        h.world->setInRange("AA:BB:CC:00:00:01",
+                            std::make_shared<device::MockHub>(device::MockHub::Options{.name = "Rex"}));
+        h.ui.frames(3);
+        h.main.commands().run("hub.connect");
+        h.waitFor([&] { return h.devices.found().size() == 5; });
+        save(h, "connect" + suffix);
+        h.ui.key(ImGuiKey_Escape);
+        for (const char* name : {"Sim 1", "Sim S3"})
+        {
+            h.devices.connect({.link = device::LinkKind::Simulated, .address = name});
+            h.waitFor([&] { return h.devices.connecting() == 0; });
+        }
+        device::Session& session = *h.devices.active();
+        session.run<void>([](device::HubClient& client, const std::stop_token&) {
+            return client.execute("print(\"\x1B[32mgreen\x1B[0m and \x1B[1;31mred\x1B[0m, Árvíztűrő\")");
+        });
+        session.run<void>(
+            [](device::HubClient& client, const std::stop_token&) { return client.run("/sd/hello/main.py"); });
+        h.waitFor([&] { return session.isRunning() && !session.live().portValues.empty(); });
+        h.wait(std::chrono::milliseconds(1200));
+        save(h, "devices" + suffix);
+    }
     {
         MainUiHarness h({1366, 768}, 2);
         save(h, "main-1366x768-200");

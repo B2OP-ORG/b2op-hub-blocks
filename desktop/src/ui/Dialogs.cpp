@@ -165,7 +165,11 @@ void Dialogs::drawLevel(std::size_t level)
 std::optional<std::string> Dialogs::drawContent(Dialog& dialog, bool top)
 {
     const bool appearing = ImGui::IsWindowAppearing();
-    const bool escape = top && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !appearing;
+    // A search field takes the first Escape for itself, to clear its text.
+    const ImGuiInputTextState& input = ImGui::GetCurrentContext()->InputTextState;
+    const bool clears = input.ID != 0 && input.ID == ImGui::GetActiveID() && input.TextLen > 0 &&
+                        (input.Flags & ImGuiInputTextFlags_EscapeClearsAll);
+    const bool escape = top && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !appearing && !clears;
     ImGui::PushFont(fonts().bold, kTitleSize);
     ImGui::PushTextWrapPos(0);
     ImGui::TextUnformatted(dialog.title.c_str());

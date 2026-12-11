@@ -93,7 +93,7 @@ TEST_CASE("Layouts of other versions are not used")
     CHECK_FALSE(h.main.layout().load("[Window][x]\nPos=1,1\n"));
     CHECK(h.main.panels().isOpen("console"));
     // Right header, but nothing useful behind it.
-    CHECK(h.main.layout().load("; b2op-layout 1\nnonsense\n"));
+    CHECK(h.main.layout().load("; b2op-layout 2\nnonsense\n"));
     h.ui.frames(5);
     CHECK(windowOf("console").DockIsActive);
 }

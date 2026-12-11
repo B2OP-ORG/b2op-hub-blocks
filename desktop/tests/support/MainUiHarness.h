@@ -1,5 +1,6 @@
 #pragma once
 
+#include "FakeLinks.h"
 #include "TestSupport.h"
 #include "UiHarness.h"
 #include "base/Paths.h"
@@ -14,9 +15,14 @@ class MainUiHarness
   public:
     explicit MainUiHarness(ImVec2 size = {1280, 800}, float scale = 1, bool gallery = false)
         : ui(size, scale), settings(m_directory.path() / "settings.json"), m_paths(base::locatePaths().value()),
+          devices({.queue = queue,
+                   .serial = std::make_unique<FakeSerialPorts>(world),
+                   .bluetooth = std::make_unique<FakeBluetooth>(world),
+                   .portInterval = std::chrono::milliseconds(10)}),
           main({.settings = settings,
                 .queue = queue,
                 .paths = m_paths,
+                .devices = devices,
                 .systemLanguages = {"en-US"},
                 .quit = [this] { hasQuit = true; },
                 .rendererKey = [] { return std::string("desktop.settings.rendererSoftware"); },
@@ -32,6 +38,31 @@ class MainUiHarness
         ui.frames(5);
     }
 
+    /// Draws frames until something is true, which other threads take part in.
+    template <class Condition>
+    bool waitFor(Condition condition)
+    {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (!condition())
+        {
+            if (std::chrono::steady_clock::now() > end)
+                return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            ui.frames();
+        }
+        ui.frames(3);
+        return true;
+    }
+    void wait(std::chrono::milliseconds time)
+    {
+        const auto end = std::chrono::steady_clock::now() + time;
+        while (std::chrono::steady_clock::now() < end)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            ui.frames();
+        }
+    }
+
   private:
     TemporaryDirectory m_directory; // first, because the settings file is in it
 
@@ -39,6 +70,8 @@ class MainUiHarness
     UiHarness ui;
     base::MainQueue queue;
     settings::SettingsFile settings;
+    /// What is plugged in and in range.
+    std::shared_ptr<FakeWorld> world = std::make_shared<FakeWorld>();
     bool hasQuit = false;
     float displayScale = 1;
 
@@ -46,6 +79,7 @@ class MainUiHarness
     base::Paths m_paths;
 
   public:
+    device::DeviceManager devices;
     ui::MainUi main;
 };
 

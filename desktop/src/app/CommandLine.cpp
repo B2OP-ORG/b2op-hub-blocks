@@ -23,6 +23,11 @@ std::expected<CommandLine, std::string> parseCommandLine(const std::vector<std::
             result.gallery = true;
             continue;
         }
+        if (argument == "--mock-hub")
+        {
+            result.simulatedHubs = true;
+            continue;
+        }
         CommandLine::Action action;
         if (argument == "--version")
             action = CommandLine::Action::Version;
@@ -47,7 +52,8 @@ std::string_view usage()
            "  --doctor                          print directories and external programs, for problem reports\n"
            "  --help                            print this text\n"
            "  --renderer=auto|gpu|software      draw with the graphics card or the processor\n"
-           "  --widget-gallery                  show all widgets, for developers\n";
+           "  --widget-gallery                  show all widgets, for developers\n"
+           "  --mock-hub                        offer simulated hubs in the list of devices\n";
 }
 
 } // namespace b2op::app

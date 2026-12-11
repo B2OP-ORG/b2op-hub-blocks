@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Export data that exists only as TypeScript (translations, block definitions, …) as JSON
 // into desktop/data/generated/. The C++ build must not need Node.js, so the result is
-// committed.
+// committed. Results of web app code that the C++ version of it must reproduce go to
+// desktop/tests/data/golden/.
 //
 // Usage:
 //   npm run export-desktop              write the files
@@ -16,6 +17,7 @@ import { createServer } from "vite";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEST = path.join(REPO_ROOT, "desktop/data/generated");
+export const GOLDEN_DEST = path.join(REPO_ROOT, "desktop/tests/data/golden");
 
 /**
  * One entry per data set. `data` gets a loader for web modules (path from the repo root) and
@@ -52,6 +54,74 @@ export const exporters = [
     },
   })),
 ];
+
+/** Like `exporters`, for the folder of the C++ tests. */
+export const goldenExporters = [
+  {
+    file: "protocol.json",
+    data: async (load) => goldenProtocol(await load("/src/device/protocol/index.ts"), await load("/src/device/cmdHelpers.ts"),
+      await load("/src/device/protocolFeatures.ts"), await load("/src/device/sim/mockFrames.ts")),
+  },
+];
+
+/** Messages of the hub protocol as the web app encodes them, in hexadecimal. */
+function goldenProtocol(protocol, { Cmd, CmdId }, { PROTO_FEATURES }, { helloBoardPayload }) {
+  const {
+    KIND, REMOTE_OP, RemoteType, encodeVarint, makeFrame, encodeTwoPaths, encodeRemoteDef, encodeRemoteSet, packRemote,
+    encodeLiveState, formatEchoFrame, formatNetValue, decodeNet, FLAGS_ECHO_RX,
+  } = protocol;
+  const hex = (bytes) => Buffer.from(bytes).toString("hex");
+  const bytes = (n, f = (i) => i & 0xff) => Uint8Array.from({ length: n }, (_, i) => f(i));
+  const utf8 = (text) => new TextEncoder().encode(text);
+  const net = (...parts) => Uint8Array.from(parts.flatMap((p) => (typeof p === "string" ? [utf8(p).length, ...utf8(p)] : [p].flat())));
+  const netFrames = [
+    net(0, "", "go", 4), net(1, "Rex", "speed", 0, [0xff, 0xff, 0xff, 0xd8]), net(0, "Bolt", "gain", 1, [0, 0, 0xc0, 0x3f]),
+    net(1, "Rex", "on", 2, 1), net(1, "Árvíz", "text", 3, "tűrő \"x\""),
+  ];
+  const definitions = [
+    { id: 0, type: RemoteType.Int, name: "speed" }, { id: 1, type: RemoteType.Float, name: "gain" },
+    { id: 2, type: RemoteType.Bool, name: "light" }, { id: 255, type: RemoteType.Str, name: "üzenet" },
+  ];
+  const values = [
+    { id: 0, type: RemoteType.Int, value: -40 }, { id: 1, type: RemoteType.Float, value: 0.5 },
+    { id: 2, type: RemoteType.Bool, value: true }, { id: 255, type: RemoteType.Str, value: "é".repeat(200) },
+  ];
+  const echo = (direction, kind, seq, payload) => ({
+    direction, kind, seq, payload: hex(payload), toHubFlag: FLAGS_ECHO_RX, text: formatEchoFrame({ direction, kind, seq, flags: 0, payload }),
+  });
+  return {
+    kinds: KIND,
+    commands: CmdId,
+    features: PROTO_FEATURES,
+    varints: [0, 1, 127, 128, 300, 16383, 16384, 2097151, 2097152, 268435455].map((n) => [n, hex(encodeVarint(n))]),
+    frames: [0, 1, 127, 128, 1028].map((n) => ({ kind: KIND.DATA, seq: n & 0xff, flags: 1, size: n, frame: hex(makeFrame(KIND.DATA, n & 0xff, 1, bytes(n))) })),
+    twoPaths: { from: "/sd/a.py", to: "/sd/mappa/új.py", payload: hex(encodeTwoPaths("/sd/a.py", "/sd/mappa/új.py")) },
+    hello: {
+      hub: hex(helloBoardPayload({ deviceName: "Rex", chipId: "a1b2c3d4e5f6" })),
+      generic: hex(helloBoardPayload({ deviceName: "Bolt", chipId: "0011223344AA", board: "generic", protoVer: 0x01040002 })),
+      old: hex(helloBoardPayload({ deviceName: "Rex", chipId: "0011223344AA", protoVer: 0x01020000 })),
+    },
+    remote: {
+      define: packRemote(REMOTE_OP.DEFINE, definitions.map(encodeRemoteDef)).map(hex),
+      set: packRemote(REMOTE_OP.SET, values.map(encodeRemoteSet)).map(hex),
+      packed: packRemote(REMOTE_OP.DEFINE, Array.from({ length: 40 }, (_, id) => encodeRemoteDef({ id, type: 0, name: "n".repeat(20) })), 100).map(hex),
+    },
+    live: hex(encodeLiveState({
+      buttons: { mask: 0b10, edges: 0b11 }, orientation: { pitch: 1.5, yaw: -170.25, roll: 0.125 }, battery: { mv: 7821, pct: 64, state: 2 },
+      portTypes: new Map([[0, 48], [5, 0]]), portValues: [{ port: 0, mode: 2, values: [90] }, { port: 1, mode: 5, values: [1, -2.5, 1024] }],
+      motion: { accel: [1, 2, 1000.5], gyro: [-3, 4, 5], calibrated: true },
+    })),
+    net: netFrames.map((f) => ({ payload: hex(f), value: formatNetValue(decodeNet(f).value) })),
+    echo: [
+      echo("rx", KIND.READ, 7, utf8("/sd/x.py")), echo("tx", KIND.OK, 0, new Uint8Array()), echo("tx", KIND.DATA, 255, bytes(20)),
+      echo("tx", KIND.STDOUT, 255, utf8('é "x"\n')), echo("rx", 0x77, 1, bytes(3)),
+    ],
+    commandPayloads: {
+      HUB_GET_BATTERY: hex(Cmd.hubGetBattery()), HUB_GET_BUTTONS: hex(Cmd.hubGetButtons()), HUB_GET_ORIENTATION: hex(Cmd.hubGetOrientation()),
+      PORT_GET_VALUE: hex(Cmd.portGetValue(3, 2)), PORT_GET_DEVICE_TYPE: hex(Cmd.portGetDeviceType(5)),
+    },
+  };
+}
 
 /** "#rgb…" and "rgba(…)" colours as "#rrggbbaa"; the shadow becomes its colour alone. */
 export function exportPalette(palette) {
@@ -154,18 +224,26 @@ async function main(argv) {
     console.error(`Unknown argument: ${unknown[0]}\nUsage: npm run export-desktop [-- --check]`);
     return 2;
   }
-  const files = await buildFiles();
-  const differences = await findDifferences(files);
-  if (argv.includes("--check")) {
+  const check = argv.includes("--check");
+  let outOfDate = false;
+  for (const [list, dir] of [[exporters, DEST], [goldenExporters, GOLDEN_DEST]]) {
+    const files = await buildFiles(list);
+    const differences = await findDifferences(files, dir);
+    const name = path.relative(REPO_ROOT, dir);
     if (!differences.length) {
-      console.log(`desktop/data/generated is up to date (${files.size} files)`);
-      return 0;
+      console.log(`${name} is up to date (${files.size} files)`);
+    } else if (check) {
+      console.error(`${name} is not up to date:\n  ${differences.join("\n  ")}`);
+      outOfDate = true;
+    } else {
+      await writeFiles(files, dir);
+      console.log(`${name} updated:\n  ${differences.join("\n  ")}`);
     }
-    console.error(`desktop/data/generated is not up to date:\n  ${differences.join("\n  ")}\nRun: npm run export-desktop`);
+  }
+  if (outOfDate) {
+    console.error("Run: npm run export-desktop");
     return 1;
   }
-  await writeFiles(files);
-  console.log(differences.length ? `desktop/data/generated updated:\n  ${differences.join("\n  ")}` : "desktop/data/generated: no changes");
   return 0;
 }
 

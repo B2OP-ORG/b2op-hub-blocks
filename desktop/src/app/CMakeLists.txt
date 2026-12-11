@@ -9,7 +9,7 @@ b2op_add_module(app
     LINUX_SOURCES ../platform/linux/ConsoleLinux.cpp
     WINDOWS_SOURCES ../platform/windows/ConsoleWindows.cpp
     DEPENDS b2op_base b2op_settings
-    PRIVATE_DEPENDS b2op_ui b2op::sdl)
+    PRIVATE_DEPENDS b2op_device b2op_ui b2op::sdl)
 if(NOT WIN32)
     target_link_libraries(b2op_app PRIVATE CURL::libcurl)
 endif()

@@ -59,6 +59,7 @@ add_subdirectory(third_party)
 add_subdirectory(src/base)
 add_subdirectory(src/i18n)
 add_subdirectory(src/settings)
+add_subdirectory(src/device)
 add_subdirectory(src/ui)
 add_subdirectory(src/app)
 

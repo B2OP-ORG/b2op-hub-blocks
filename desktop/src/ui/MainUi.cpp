@@ -1,6 +1,7 @@
 #include "ui/MainUi.h"
 
 #include "base/BuildInfo.h"
+#include "devices/DevicePanels.h"
 #include "i18n/Translations.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
@@ -46,13 +47,15 @@ class EmptyPanel final : public Panel
 
 constexpr EmptyPanel::Description kPanels[] = {
     {"explorer", "sidebar.tabs.explorer", icons::kFolder, PanelPlace::Left, "desktop.panels.explorerEmpty"},
-    {"devices", "sidebar.tabs.devices", icons::kUsb, PanelPlace::LeftBottom, "desktop.panels.devicesEmpty"},
-    {"console", "desktop.panels.console", icons::kTerminal, PanelPlace::Bottom, "desktop.panels.consoleEmpty"},
-    {"inspector", "sidebar.tabs.inspector", icons::kSlidersHorizontal, PanelPlace::Right,
-     "desktop.panels.inspectorEmpty"},
 };
 
 } // namespace
+
+struct MainUi::Devices
+{
+    DeviceUi ui;
+    ConnectDialog connectDialog{ui};
+};
 
 MainUi::MainUi(Needs needs)
     : m_needs(std::move(needs)), m_builtInPicker(m_dialogs, m_needs.paths.documents.parent_path()),
@@ -68,16 +71,60 @@ MainUi::MainUi(Needs needs)
                             return code;
                         },
                         [this] { return tr(m_needs.rendererKey()); }}),
-      m_gallery(m_dialogs, m_notices)
+      m_gallery(m_dialogs, m_notices),
+      m_devices(std::make_unique<Devices>(DeviceUi{.manager = m_needs.devices,
+                                                   .queue = m_needs.queue,
+                                                   .settings = m_needs.settings.settings(),
+                                                   .dialogs = m_dialogs,
+                                                   .notices = m_notices,
+                                                   .picker = m_picker,
+                                                   .editors = m_editors,
+                                                   .panels = m_panels,
+                                                   .connect = [this] { m_devices->connectDialog.open(); }}))
 {
     addPanels();
     addCommands();
+    addDeviceCommands();
 }
+
+MainUi::~MainUi() = default;
 
 void MainUi::addPanels()
 {
     for (const EmptyPanel::Description& description : kPanels)
         m_panels.add(std::make_unique<EmptyPanel>(description));
+    DeviceUi& devices = m_devices->ui;
+    m_panels.add(std::make_unique<DevicesPanel>(devices));
+    m_panels.add(std::make_unique<ConsolePanel>(devices));
+    m_panels.add(std::make_unique<InspectorPanel>(devices));
+    m_panels.add(std::make_unique<DeviceFilesPanel>(devices));
+}
+
+void MainUi::addDeviceCommands()
+{
+    device::DeviceManager& manager = m_needs.devices;
+    const auto active = [&manager] { return manager.active(); };
+    m_commands.add({.id = "hub.connect",
+                    .title = text("desktop.commands.connect"),
+                    .icon = icons::kPlug,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_D},
+                    .run = [this] { m_devices->ui.connect(); }});
+    m_commands.add({.id = "hub.stop",
+                    .title = text("desktop.commands.stopProgram"),
+                    .icon = icons::kSquare,
+                    .shortcuts = {ImGuiMod_Shift | ImGuiKey_F5},
+                    .run = [&manager, active] { manager.stopProgram(active()->key()); },
+                    .enabled = [active] { return active() && active()->isRunning(); }});
+    m_commands.add({.id = "hub.disconnect",
+                    .title = text("desktop.commands.disconnect"),
+                    .icon = icons::kPower,
+                    .run = [&manager, active] { manager.disconnect(active()->key()); },
+                    .enabled = [active] { return active() && !active()->isClosing(); }});
+    m_commands.add({.id = "view.clearConsole",
+                    .title = text("desktop.commands.clearConsole"),
+                    .icon = icons::kEraser,
+                    .run = [&manager] { manager.console().clear(); },
+                    .enabled = [&manager] { return !manager.console().lines().empty(); }});
 }
 
 void MainUi::addCommands()
@@ -182,6 +229,9 @@ void MainUi::applySettings()
     m_appliedRevision = s.revision();
     i18n::translations().setLanguage(resolvedLanguage(s.get(settings::kLanguage)));
     m_commands.loadShortcuts(s);
+    m_needs.devices.setOptions({.autoReconnect = s.get(settings::kAutoReconnect),
+                                .bleEchoOverUsb = s.get(settings::kBleEchoOverUsb),
+                                .simulatedHubs = m_needs.simulatedHubs || s.get(settings::kSimulatedHubs)});
 }
 
 void MainUi::prepareFrame(float displayScale)
@@ -261,6 +311,14 @@ void MainUi::drawMenuBar()
         item("view.zoomReset");
         ImGui::Separator();
         item("view.darkMode");
+    });
+    menu("sidebar.tabs.devices", [&] {
+        item("hub.connect");
+        ImGui::Separator();
+        item("hub.stop");
+        item("hub.disconnect");
+        ImGui::Separator();
+        item("view.clearConsole");
     });
     menu("desktop.menu.help", [&] { item("help.about"); });
     ImGui::EndMainMenuBar();

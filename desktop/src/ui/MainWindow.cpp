@@ -126,6 +126,7 @@ base::Result<> MainWindow::start()
         .settings = m_needs.settings,
         .queue = m_needs.queue,
         .paths = m_needs.paths,
+        .devices = m_needs.devices,
         .systemLanguages = systemLanguages(),
         .quit = [this] { m_quit = true; },
         .rendererKey =
@@ -134,6 +135,7 @@ base::Result<> MainWindow::start()
                                                                   : "desktop.settings.rendererSoftware");
             },
         .gallery = m_needs.gallery,
+        .simulatedHubs = m_needs.simulatedHubs,
     });
     m_ui->setSystemPicker(
         std::make_unique<SystemFilePicker>(m_needs.queue, [this] { return m_window; }, m_ui->builtInPicker()));
@@ -273,6 +275,7 @@ void MainWindow::handleEvent(const SDL_Event& event)
     case SDL_EVENT_WINDOW_HIDDEN:
     case SDL_EVENT_WINDOW_OCCLUDED:
         m_hidden = true;
+        m_ui->panels().hideAll(); // nothing is drawn, so nobody needs live values
         break;
     case SDL_EVENT_WINDOW_RESTORED:
     case SDL_EVENT_WINDOW_SHOWN:

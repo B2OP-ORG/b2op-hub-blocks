@@ -44,7 +44,7 @@ struct Fixture
     void open()
     {
         useDummyDriver();
-        window = ui::MainWindow::create({*settings, queue, paths}).value();
+        window = ui::MainWindow::create({*settings, queue, paths, devices}).value();
         run(300ms);
     }
     /// Lets the window live for a while.
@@ -70,6 +70,7 @@ struct Fixture
     test::TemporaryDirectory directory;
     base::Paths paths = base::locatePaths().value();
     base::MainQueue queue;
+    device::DeviceManager devices{{.queue = queue}};
     std::optional<settings::SettingsFile> settings;
     std::unique_ptr<ui::MainWindow> window;
     bool open_ = true;
@@ -148,7 +149,7 @@ TEST_CASE("Layout, window size and settings survive a restart")
     f.settings->settings().set(settings::kZoom, 1.2);
     f.run(300ms);
     f.window.reset();
-    CHECK(base::readFile(f.paths.state / "layout.ini").value().starts_with("; b2op-layout 1\n; closed console\n"));
+    CHECK(base::readFile(f.paths.state / "layout.ini").value().starts_with("; b2op-layout 2\n; closed console\n"));
 
     f.settings.emplace(f.paths.config / "settings.json");
     f.open();
@@ -191,7 +192,7 @@ TEST_CASE("An incomplete installation is an error, not a crash")
     Fixture f;
     useDummyDriver();
     f.paths.resources.reset();
-    CHECK_FALSE(ui::MainWindow::create({*f.settings, f.queue, f.paths}));
+    CHECK_FALSE(ui::MainWindow::create({*f.settings, f.queue, f.paths, f.devices}));
     f.paths.resources = f.directory.path();
-    CHECK_FALSE(ui::MainWindow::create({*f.settings, f.queue, f.paths}));
+    CHECK_FALSE(ui::MainWindow::create({*f.settings, f.queue, f.paths, f.devices}));
 }

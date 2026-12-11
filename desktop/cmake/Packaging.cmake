@@ -55,7 +55,8 @@ else()
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
     # SDL3, libcurl and libc are added by dpkg-shlibdeps.
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-    set(CPACK_DEBIAN_PACKAGE_DEPENDS "python3 (>= 3.10), esptool")
+    # libsystemd is loaded at run time, for Bluetooth, so it has to be named here.
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "python3 (>= 3.10), esptool, libsystemd0")
     set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "bluez")
     set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
         "${CMAKE_SOURCE_DIR}/packaging/deb/postinst;${CMAKE_SOURCE_DIR}/packaging/deb/postrm")

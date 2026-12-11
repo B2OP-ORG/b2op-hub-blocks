@@ -138,6 +138,10 @@ struct RowLook
     int depth = 0;
     /// Buttons at the right edge, visible while the mouse is over the row.
     std::span<const RowAction> actions;
+    /// Shows them all the time.
+    bool keepActions = false;
+    /// Muted label, for something that is not there at the moment.
+    bool dim = false;
 };
 
 struct RowEvents

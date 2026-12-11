@@ -1,0 +1,728 @@
+{
+  "kinds": {
+    "HELLO_REQ": 1,
+    "PING": 16,
+    "MTU_REQ": 17,
+    "RUN": 18,
+    "STOP": 19,
+    "UPLOAD": 20,
+    "READ": 21,
+    "LS": 22,
+    "MV": 23,
+    "CP": 24,
+    "RM": 25,
+    "MKDIR": 26,
+    "ABORT": 27,
+    "ECHO_BLE": 28,
+    "REMOTE": 29,
+    "HELLO": 32,
+    "OK": 33,
+    "ERR": 34,
+    "ACK": 35,
+    "PROGRESS": 36,
+    "DATA": 37,
+    "STDOUT": 48,
+    "STDERR": 49,
+    "PROG_END": 50,
+    "PROG_START": 51,
+    "EXEC": 52,
+    "CMD": 53,
+    "NET": 54,
+    "LIVE": 55
+  },
+  "commands": {
+    "MOTOR_START_POWER": 1,
+    "MOTOR_START_SPEED": 2,
+    "MOTOR_START_SPEED_TIME": 3,
+    "MOTOR_START_SPEED_DEG": 4,
+    "MOTOR_GOTO_ABS_POS": 5,
+    "MOTOR_PRESET_ENCODER": 6,
+    "MOTOR_SET_ACC_TIME": 7,
+    "MOTOR_SET_DEC_TIME": 8,
+    "PORT_SET_RGB": 9,
+    "PORT_SET_RGB_IDX": 10,
+    "PORT_SET_MODE": 11,
+    "PORT_WRITE_DATA": 12,
+    "PORT_GET_VALUE": 16,
+    "PORT_GET_DEVICE_TYPE": 17,
+    "PORT_FORCE_DEVICE_TYPE": 18,
+    "HUB_GET_BATTERY": 32,
+    "HUB_GET_BUTTONS": 33,
+    "HUB_GET_ORIENTATION": 34,
+    "HUB_SET_NAME": 35,
+    "GPIO_WRITE": 36,
+    "GPIO_READ": 37,
+    "NEOPIXEL_WRITE": 38
+  },
+  "features": [
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": false,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": false,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": false,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": false,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": false,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": false,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": false,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": false,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": false,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": false,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": true,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": false,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": true,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": false,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": true,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": true,
+        "LIVE": false
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": true,
+        "GPIO_WRITE": false,
+        "GPIO_READ": false,
+        "NEOPIXEL_WRITE": false
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": true,
+        "LIVE": true
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": true,
+        "GPIO_WRITE": true,
+        "GPIO_READ": true,
+        "NEOPIXEL_WRITE": true
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": true
+      }
+    }
+  ],
+  "varints": [
+    [
+      0,
+      "00"
+    ],
+    [
+      1,
+      "01"
+    ],
+    [
+      127,
+      "7f"
+    ],
+    [
+      128,
+      "8001"
+    ],
+    [
+      300,
+      "ac02"
+    ],
+    [
+      16383,
+      "ff7f"
+    ],
+    [
+      16384,
+      "808001"
+    ],
+    [
+      2097151,
+      "ffff7f"
+    ],
+    [
+      2097152,
+      "80808001"
+    ],
+    [
+      268435455,
+      "ffffff7f"
+    ]
+  ],
+  "frames": [
+    {
+      "kind": 37,
+      "seq": 0,
+      "flags": 1,
+      "size": 0,
+      "frame": "7e00000125"
+    },
+    {
+      "kind": 37,
+      "seq": 1,
+      "flags": 1,
+      "size": 1,
+      "frame": "7e0101012500"
+    },
+    {
+      "kind": 37,
+      "seq": 127,
+      "flags": 1,
+      "size": 127,
+      "frame": "7e7f7f0125000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e"
+    },
+    {
+      "kind": 37,
+      "seq": 128,
+      "flags": 1,
+      "size": 128,
+      "frame": "7e8001800125000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+    },
+    {
+      "kind": 37,
+      "seq": 4,
+      "flags": 1,
+      "size": 1028,
+      "frame": "7e8408040125000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00010203"
+    }
+  ],
+  "twoPaths": {
+    "from": "/sd/a.py",
+    "to": "/sd/mappa/új.py",
+    "payload": "082f73642f612e7079102f73642f6d617070612fc3ba6a2e7079"
+  },
+  "hello": {
+    "hub": "0107000042324f502048756200312e302e300076312e312e300052657800613162326333643465356636006c7066322c6c63642c627574746f6e732c696d752c7267625f6c65642c706f7765722c626174746572792c73642c617564696f2c6e65742c6c6976650000",
+    "generic": "0104000247656e657269632045535033322d533300312e302e300076312e312e3000426f6c7400303031313232333334344141006e657400303a70733a424f4f542c313a61703a2c323a61703a2c333a6170733a2c343a61703a2c353a61703a2c363a61703a2c373a61703a2c383a61703a2c393a61703a2c31303a61703a2c31313a61703a2c31323a61703a2c31333a61703a2c31343a61703a2c31353a61703a2c31363a61703a2c31373a61703a2c31383a61703a2c32313a703a2c33383a703a2c33393a703a2c34303a703a2c34313a703a2c34323a703a2c34333a703a5458302c34343a703a5258302c34353a70733a2c34363a70733a2c34373a703a2c34383a703a524742204c454400",
+    "old": "0102000042324f502048756200312e302e300076312e312e3000"
+  },
+  "remote": {
+    "define": [
+      "0100000573706565640101046761696e0202056c69676874ff0307c3bc7a656e6574"
+    ],
+    "set": [
+      "0200ffffffd8010000003f0201fffec3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9c3a9"
+    ],
+    "packed": [
+      "010000146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0100146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0200146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0300146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "010400146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0500146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0600146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0700146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "010800146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0900146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0a00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0b00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "010c00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0d00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0e00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e0f00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "011000146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1100146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1200146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1300146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "011400146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1500146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1600146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1700146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "011800146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1900146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1a00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1b00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "011c00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1d00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1e00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e1f00146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "012000146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2100146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2200146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2300146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e",
+      "012400146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2500146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2600146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2700146e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e"
+    ]
+  },
+  "live": "80010203020000c03f00402ac30000003e031e8d40020400003004050000050002010000b442050105030000803f000020c000008044060000803f0000004000207a44000040c0000080400000a04001",
+  "net": [
+    {
+      "payload": "000002676f04",
+      "value": "None"
+    },
+    {
+      "payload": "010352657805737065656400ffffffd8",
+      "value": "-40"
+    },
+    {
+      "payload": "0004426f6c74046761696e010000c03f",
+      "value": "1.5"
+    },
+    {
+      "payload": "0103526578026f6e0201",
+      "value": "True"
+    },
+    {
+      "payload": "0107c3817276c3ad7a0474657874030a74c5b172c59120227822",
+      "value": "\"tűrő \\\"x\\\"\""
+    }
+  ],
+  "echo": [
+    {
+      "direction": "rx",
+      "kind": 21,
+      "seq": 7,
+      "payload": "2f73642f782e7079",
+      "toHubFlag": 4,
+      "text": "[BLE host→hub] READ seq=07 \"/sd/x.py\""
+    },
+    {
+      "direction": "tx",
+      "kind": 33,
+      "seq": 0,
+      "payload": "",
+      "toHubFlag": 4,
+      "text": "[BLE hub→host] OK seq=00 0B"
+    },
+    {
+      "direction": "tx",
+      "kind": 37,
+      "seq": 255,
+      "payload": "000102030405060708090a0b0c0d0e0f10111213",
+      "toHubFlag": 4,
+      "text": "[BLE hub→host] DATA seq=ff off=66051 len=16"
+    },
+    {
+      "direction": "tx",
+      "kind": 48,
+      "seq": 255,
+      "payload": "c3a9202278220a",
+      "toHubFlag": 4,
+      "text": "[BLE hub→host] STDOUT seq=ff \"é \\\"x\\\"\\n\""
+    },
+    {
+      "direction": "rx",
+      "kind": 119,
+      "seq": 1,
+      "payload": "000102",
+      "toHubFlag": 4,
+      "text": "[BLE host→hub] 0x77 seq=01 3B"
+    }
+  ],
+  "commandPayloads": {
+    "HUB_GET_BATTERY": "20",
+    "HUB_GET_BUTTONS": "21",
+    "HUB_GET_ORIENTATION": "22",
+    "PORT_GET_VALUE": "10030200",
+    "PORT_GET_DEVICE_TYPE": "1105"
+  }
+}

@@ -18,6 +18,7 @@ target_compile_definitions(b2op_ui_test_support PRIVATE B2OP_TEST_DATA="${CMAKE_
 add_dependencies(b2op_ui_test_support b2op_stage_resources)
 
 add_subdirectory(benchmark)
+add_subdirectory(hardware)
 add_subdirectory(screenshots)
 
 b2op_add_test(base
@@ -46,10 +47,27 @@ b2op_add_test(settings
     SOURCES settings/SettingsTest.cpp
     DEPENDS b2op_settings)
 
+set(_device_tests)
+if(NOT WIN32)
+    list(APPEND _device_tests device/BluetoothLinuxTest.cpp device/SerialLinuxTest.cpp)
+endif()
+b2op_add_test(device
+    SOURCES
+        ${_device_tests}
+        device/ConsoleLogTest.cpp
+        device/DeviceManagerTest.cpp
+        device/HubClientTest.cpp
+        device/ProtocolTest.cpp
+        device/ReconnectTest.cpp
+    DEPENDS b2op_device)
+add_dependencies(b2op_test_device b2op_stage_resources)
+target_compile_definitions(b2op_test_device PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
 b2op_add_test(ui
     SOURCES
         ui/CanvasViewTest.cpp
         ui/CommandsTest.cpp
+        ui/DevicePanelsTest.cpp
         ui/DialogsTest.cpp
         ui/FramePacerTest.cpp
         ui/MainUiTest.cpp
@@ -57,7 +75,7 @@ b2op_add_test(ui
         ui/RasterizerTest.cpp
         ui/WidgetsTest.cpp
     DEPENDS b2op_ui b2op_ui_test_support)
-target_include_directories(b2op_test_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(b2op_test_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src")
 
 b2op_add_test(app
     SOURCES app/ApplicationTest.cpp app/CommandLineTest.cpp

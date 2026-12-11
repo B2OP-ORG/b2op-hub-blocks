@@ -22,6 +22,8 @@ struct CommandLine
     std::string renderer;
     /// --widget-gallery
     bool gallery = false;
+    /// --mock-hub
+    bool simulatedHubs = false;
 };
 
 /// The error is a sentence for the terminal.

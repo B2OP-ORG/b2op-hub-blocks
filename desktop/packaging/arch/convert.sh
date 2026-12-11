@@ -19,7 +19,7 @@ if [ ${#debs[@]} -ne 1 ] || [ ! -f "${debs[0]}" ]; then
 fi
 
 # What the program needs on Arch. A change here is a change of the .deb's dependencies.
-expected="curl esptool glibc python sdl3"
+expected="curl esptool glibc python sdl3 systemd-libs"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -36,13 +36,14 @@ cd root
 # debtap guesses names from lists of package contents. Debian names it may leave as they are:
 sed -i -e 's/^depend = libcurl4.*/depend = curl/' \
     -e 's/^depend = libsdl3-0.*/depend = sdl3/' \
+    -e 's/^depend = libsystemd0.*/depend = systemd-libs/' \
     -e 's/^depend = libc6.*/depend = glibc/' \
     -e 's/^depend = python3\b.*/depend = python/' \
     -e 's/^optdepend = bluez.*/optdepend = bluez: connect to hubs over Bluetooth/' \
     -e 's/^license = .*/license = AGPL-3.0-or-later/' \
     -e 's/^packager = .*/packager = Rbel12b <Rbel12b@users.noreply.github.com>/' .PKGINFO
 # It leaves out what Arch's "base" contains. Dependencies should be named all the same.
-for name in curl glibc; do
+for name in curl glibc systemd-libs; do
     grep -q "^depend = $name\b" .PKGINFO || echo "depend = $name" >>.PKGINFO
 done
 

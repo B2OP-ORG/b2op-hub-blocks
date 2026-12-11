@@ -41,6 +41,7 @@ inline constexpr const char* kCommand = "\ue09a";
 inline constexpr const char* kCopy = "\ue09e";
 inline constexpr const char* kCpu = "\ue0a9";
 inline constexpr const char* kDownload = "\ue0b2";
+inline constexpr const char* kEllipsis = "\ue0b6";
 inline constexpr const char* kEraser = "\ue28f";
 inline constexpr const char* kExternalLink = "\ue0b9";
 inline constexpr const char* kEye = "\ue0ba";

@@ -17,7 +17,7 @@ namespace
 
 /// Raise this when the default layout or the panels change so much that an old layout makes no
 /// sense any more.
-constexpr std::string_view kLayoutHeader = "; b2op-layout 1";
+constexpr std::string_view kLayoutHeader = "; b2op-layout 2";
 constexpr std::string_view kClosedPrefix = "; closed ";
 
 ImGuiID dockspaceId()
@@ -77,10 +77,18 @@ std::string PanelRegistry::windowName(const Panel& panel)
 
 void PanelRegistry::draw()
 {
+    const auto setVisible = [](Entry& entry, bool visible) {
+        if (entry.visible && !visible)
+            entry.panel->hidden();
+        entry.visible = visible;
+    };
     for (Entry& entry : m_entries)
     {
         if (!entry.open)
+        {
+            setVisible(entry, false);
             continue;
+        }
         if (entry.focus)
             ImGui::SetNextWindowFocus();
         entry.focus = false;
@@ -91,6 +99,7 @@ void PanelRegistry::draw()
         const bool visible = ImGui::Begin(windowName(*entry.panel).c_str(), entry.panel->canClose() ? &open : nullptr,
                                           ImGuiWindowFlags_NoCollapse);
         ImGui::PopStyleVar();
+        setVisible(entry, visible);
         if (visible)
             entry.panel->draw();
         ImGui::End();
@@ -99,6 +108,15 @@ void PanelRegistry::draw()
             entry.open = false;
             ImGui::MarkIniSettingsDirty();
         }
+    }
+}
+
+void PanelRegistry::hideAll()
+{
+    for (Entry& entry : m_entries)
+    {
+        if (std::exchange(entry.visible, false))
+            entry.panel->hidden();
     }
 }
 
@@ -180,10 +198,12 @@ void DockLayout::buildDefault(unsigned dockspace)
     const float side = share(px(270), size.x);
     ImGuiID centre = dockspace;
     ImGuiID leftBottom = 0;
+    ImGuiID rightBottom = 0;
     ImGuiID left = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Left, side, nullptr, &centre);
-    const ImGuiID right = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Right, side / (1 - side), nullptr, &centre);
+    ImGuiID right = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Right, side / (1 - side), nullptr, &centre);
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Down, share(px(190), size.y), nullptr, &centre);
     leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.4f, nullptr, &left);
+    rightBottom = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.45f, nullptr, &right);
 
     for (const PanelRegistry::Entry& entry : m_panels.all())
     {
@@ -200,6 +220,9 @@ void DockLayout::buildDefault(unsigned dockspace)
             break;
         case PanelPlace::Right:
             node = right;
+            break;
+        case PanelPlace::RightBottom:
+            node = rightBottom;
             break;
         }
         ImGui::DockBuilderDockWindow(PanelRegistry::windowName(*entry.panel).c_str(), node);

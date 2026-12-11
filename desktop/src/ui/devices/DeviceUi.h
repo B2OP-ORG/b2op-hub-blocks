@@ -1,0 +1,61 @@
+#pragma once
+
+#include "base/MainQueue.h"
+#include "device/DeviceManager.h"
+#include "settings/Settings.h"
+#include "ui/Dialogs.h"
+#include "ui/EditorHost.h"
+#include "ui/FilePicker.h"
+#include "ui/Notices.h"
+#include "ui/Panels.h"
+
+#include <functional>
+#include <string>
+#include <string_view>
+
+namespace b2op::ui
+{
+
+/// What the panels for hubs share. Owned by MainUi.
+struct DeviceUi
+{
+    device::DeviceManager& manager;
+    base::MainQueue& queue;
+    const settings::Settings& settings;
+    Dialogs& dialogs;
+    Notices& notices;
+    FilePicker& picker;
+    EditorHost& editors;
+    PanelRegistry& panels;
+
+    /// Opens the dialog that lists devices.
+    std::function<void()> connect;
+    /// Text to show there, for a hub that could not be connected directly.
+    std::string connectHint;
+
+    /// Hub that the inspector and the file browser stay with; empty: they follow the active
+    /// one.
+    std::string pinned;
+    device::Session* inspected() const
+    {
+        device::Session* session = manager.find(pinned);
+        return session ? session : manager.active();
+    }
+
+    /// The console shows only this hub, and its input goes there; empty: all hubs, and the
+    /// active one.
+    std::string consoleDevice;
+    bool consoleTimes = false;
+
+    /// Connects a known hub, or opens the dialog if it has to be looked for.
+    void reconnect(const std::string& key);
+    void rename(const std::string& key);
+    void showDetails(const std::string& key);
+    /// Error with help, e.g. what to do about missing permissions.
+    static std::string explain(const base::Error& error);
+};
+
+/// Icon for a kind of connection.
+const char* linkIcon(device::LinkKind link);
+
+} // namespace b2op::ui

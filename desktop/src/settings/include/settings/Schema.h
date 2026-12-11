@@ -45,6 +45,8 @@ inline constexpr NumberSetting kRotateDistance{"rotateSnap.distance", 80, 0, 500
 inline constexpr BoolSetting kAllowRoot{"allowRoot", false};
 inline constexpr BoolSetting kAutoReconnect{"autoReconnect", true};
 inline constexpr BoolSetting kBleEchoOverUsb{"bleEchoOverUsb", false};
+/// Only here: the web app offers them in its development version.
+inline constexpr BoolSetting kSimulatedHubs{"simulatedHubs", false};
 
 inline constexpr ChoiceSetting kReloadBlocksMode{"autoReload.blocks.mode", "off", values::kReloadMode};
 inline constexpr NumberSetting kReloadBlocksDelay{"autoReload.blocks.delaySec", 1, 0, 60, 0.5};

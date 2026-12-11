@@ -7,6 +7,9 @@ Most functions wait until the sound is finished. Add ``block=False`` to
 start the sound and carry on with your program straight away.
 
 File paths must be complete, for example ``"/sd/sound.wav"``.
+
+If the hub is short of memory (Wi-Fi and many threads need a lot), starting
+a sound raises ``MemoryError``.
 """
 
 from typing import Literal

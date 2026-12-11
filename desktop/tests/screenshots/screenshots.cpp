@@ -7,6 +7,9 @@
 #include "i18n/Translations.h"
 #include "ui/Look.h"
 
+#include <imgui_internal.h>
+
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -117,6 +120,60 @@ int main(int argc, char** argv)
         h.waitFor([&] { return session.isRunning() && !session.live().portValues.empty(); });
         h.wait(std::chrono::milliseconds(1200));
         save(h, "devices" + suffix);
+
+        // The first device is the first row of its panel; the tests are in its menu.
+        const auto openMenu = [&] {
+            const float s = hungarianLight ? 1.25f : 1;
+            for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+            {
+                if (window->Active && std::string_view(window->Name).contains("###panel:devices/list"))
+                {
+                    h.ui.click({window->Pos.x + 60 * s, window->Pos.y + 15 * s}, ImGuiMouseButton_Right);
+                    break;
+                }
+            }
+        };
+        const auto chooseTests = [&] {
+            h.ui.key(ImGuiKey_UpArrow); // from below: disconnect, then the tests
+            h.ui.key(ImGuiKey_UpArrow);
+            h.ui.key(ImGuiKey_Enter);
+        };
+        openMenu();
+        save(h, "device-menu" + suffix);
+        chooseTests();
+        save(h, "hardware-tests" + suffix);
+        h.ui.key(ImGuiKey_UpArrow); // from the start button to the options
+        h.ui.key(ImGuiKey_UpArrow);
+        h.ui.key(ImGuiKey_Space);
+        save(h, "hardware-tests-options" + suffix);
+        h.ui.key(ImGuiKey_DownArrow);
+        h.ui.key(ImGuiKey_DownArrow);
+        h.ui.key(ImGuiKey_RightArrow);
+        h.ui.key(ImGuiKey_Enter);
+        const auto shows = [](std::string_view part) {
+            return std::ranges::any_of(ImGui::GetCurrentContext()->Windows, [&](const ImGuiWindow* window) {
+                return window->Active && std::string_view(window->Name).contains(part);
+            });
+        };
+        h.waitFor([&] { return shows("/question_"); });
+        save(h, "hardware-tests-question" + suffix);
+        h.ui.key(ImGuiKey_Escape); // stops them
+        h.waitFor([&] { return !session.isBusy(); });
+        openMenu();
+        h.ui.frames(5);
+        chooseTests();
+        save(h, "hardware-tests-results" + suffix);
+        for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            if (window->Active && std::string_view(window->Name).contains("/results"))
+            {
+                h.ui.moveMouse(window->Rect().GetCenter());
+                break;
+            }
+        }
+        save(h, "hardware-tests-hover" + suffix);
+        h.ui.key(ImGuiKey_Enter); // "Run again" still has the focus
+        save(h, "hardware-tests-again" + suffix);
     }
     {
         MainUiHarness h({1366, 768}, 2);

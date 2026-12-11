@@ -487,7 +487,10 @@ export class MockTransport implements Transport {
         break;
       }
       case KIND.LS: {
-        const path = dec.decode(payload);
+        // 1.8+: path NUL [start:u16 BE] asks for one page.
+        const paged = payload.length >= 3 && payload[payload.length - 3] === 0;
+        const start = paged ? (payload[payload.length - 2] << 8) | payload[payload.length - 1] : 0;
+        const path = dec.decode(paged ? payload.subarray(0, payload.length - 3) : payload);
         // Gather entries from files map whose keys start with path/
         const prefix = path.endsWith("/") ? path : path + "/";
         const seen = new Set<string>();
@@ -516,11 +519,15 @@ export class MockTransport implements Transport {
           r.set(nb, 1);
           return r;
         });
-        const total = parts.reduce((s, p) => s + p.length, 0);
-        const packed = new Uint8Array(total);
-        let off = 0;
-        for (const p of parts) { packed.set(p, off); off += p.length; }
-        if (!noAck) this.reply(frameData(seq, packed));
+        // Like the firmware: at most this many bytes in one reply.
+        const packed = new Uint8Array(paged ? 1024 : 2048);
+        let off = paged ? 1 : 0;
+        for (const p of parts.slice(start)) {
+          if (off + p.length > packed.length) { if (paged) packed[0] = 1; break; }
+          packed.set(p, off);
+          off += p.length;
+        }
+        if (!noAck) this.reply(frameData(seq, packed.slice(0, off)));
         break;
       }
       case KIND.MV: {

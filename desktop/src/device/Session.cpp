@@ -205,6 +205,12 @@ Session::~Session()
         dismantle({})();
 }
 
+int Session::nextNumber()
+{
+    static int number = 0; // sessions belong to the main thread
+    return ++number;
+}
+
 const Hello& Session::hello() const
 {
     return m_connection->client.hello();

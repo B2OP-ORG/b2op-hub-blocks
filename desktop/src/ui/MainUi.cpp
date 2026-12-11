@@ -2,6 +2,7 @@
 
 #include "base/BuildInfo.h"
 #include "devices/DevicePanels.h"
+#include "devices/HardwareTestDialog.h"
 #include "i18n/Translations.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
@@ -55,6 +56,7 @@ struct MainUi::Devices
 {
     DeviceUi ui;
     ConnectDialog connectDialog{ui};
+    HardwareTestDialog testDialog{ui};
 };
 
 MainUi::MainUi(Needs needs)
@@ -82,6 +84,7 @@ MainUi::MainUi(Needs needs)
                                                    .panels = m_panels,
                                                    .connect = [this] { m_devices->connectDialog.open(); }}))
 {
+    m_devices->ui.testHardware = [this](const std::string& key) { m_devices->testDialog.open(key); };
     addPanels();
     addCommands();
     addDeviceCommands();
@@ -260,6 +263,7 @@ void MainUi::draw()
     if (m_needs.gallery)
         m_gallery.draw();
     m_palette.draw();
+    m_devices->testDialog.update();
     m_dialogs.draw();
     m_notices.draw();
 }

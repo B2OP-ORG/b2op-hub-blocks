@@ -209,6 +209,8 @@ enum class Capability
     FastUpload,
     /// Exec understands flags::kEval (1.7).
     ExecEval,
+    /// Ls gives a folder in pages; without it the hub cuts the list at 2 KiB (1.8).
+    PagedLs,
 };
 
 class Features

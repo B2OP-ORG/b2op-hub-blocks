@@ -3,7 +3,7 @@ import type { Transport, Unsubscribe } from "../transport/types";
 import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_EVAL, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
 import { dec, enc, makeFrame } from "./framing";
 import { FrameParser } from "./frameParser";
-import { encodeHelloReq, encodeTwoPaths, parseLsPayload } from "./payloads";
+import { encodeHelloReq, encodeLsPage, encodeTwoPaths, parseLsPayload } from "./payloads";
 import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type RemoteSink, RemoteType, checkRemoteId, decodeRemote, encodeRemoteDef, encodeRemoteSet, packRemote } from "./remote";
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
@@ -363,10 +363,20 @@ export class HubProtocolV1 implements IHubProtocol {
   }
 
   async ls(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<DirEntry[]> {
-    const reply = await this.sendRequest(KIND.LS, 0, enc.encode(path), { timeoutMs });
-    if (reply.kind === "ERR") throw new Error(dec.decode(reply.payload));
-    if (reply.kind !== "DATA") throw new Error("LS: expected DATA reply");
-    return parseLsPayload(reply.payload);
+    const request = async (payload: Uint8Array): Promise<Uint8Array> => {
+      const reply = await this.sendRequest(KIND.LS, 0, payload, { timeoutMs });
+      if (reply.kind === "ERR") throw new Error(dec.decode(reply.payload));
+      if (reply.kind !== "DATA") throw new Error("LS: expected DATA reply");
+      return reply.payload;
+    };
+    if (!this.hasFlag("PAGED_LS")) return parseLsPayload(await request(enc.encode(path)));
+    const entries: DirEntry[] = [];
+    for (;;) {
+      const page = await request(encodeLsPage(path, entries.length));
+      const found = parseLsPayload(page.subarray(1));
+      entries.push(...found);
+      if (!page[0] || !found.length) return entries;
+    }
   }
 
   async mv(src: string, dst: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {

@@ -23,6 +23,9 @@ constexpr int kMtu = 185;
 constexpr std::size_t kProgressEvery = 4096;
 constexpr std::size_t kReadChunk = 512;
 constexpr std::size_t kEarlyPieces = 32;
+/// Bytes of a folder's list in one answer.
+constexpr std::size_t kFolderPage = 1024;
+constexpr std::size_t kFolderLimit = 2048;
 constexpr std::size_t kMaxName = 29;
 
 /// What was before the "/" at the end, if any.
@@ -506,7 +509,7 @@ void MockHub::handle(const Frame& frame)
             abort(frame);
         return;
     case Kind::Ls:
-        reply(frame, Kind::Data, encodeFolder(list(text)));
+        sendFolder(frame);
         return;
     case Kind::Mv:
     case Kind::Cp: {
@@ -697,6 +700,35 @@ void MockHub::store(const std::string& path, std::string content)
     for (std::size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
         m_folders.insert(path.substr(0, slash));
     m_files[path] = std::move(content);
+}
+
+void MockHub::sendFolder(const Frame& frame)
+{
+    // Since 1.8: path, 0, number of the first entry wanted.
+    ByteView path = frame.payload;
+    std::size_t start = 0;
+    const bool paged = hasMinor(8) && path.size() >= 3 && path[path.size() - 3] == 0;
+    if (paged)
+    {
+        start = readBig16(path, path.size() - 2);
+        path = path.first(path.size() - 3);
+    }
+    const std::vector<DirEntry> entries = list(std::string(asText(path)));
+    Bytes answer;
+    if (paged)
+        answer.push_back(0);
+    for (std::size_t i = start; i < entries.size(); ++i)
+    {
+        const Bytes entry = encodeFolder({entries[i]});
+        if (answer.size() + entry.size() > (paged ? kFolderPage : kFolderLimit))
+        {
+            if (paged)
+                answer[0] = 1; // there is more
+            break;
+        }
+        append(answer, entry);
+    }
+    reply(frame, Kind::Data, answer);
 }
 
 std::vector<DirEntry> MockHub::list(const std::string& path) const

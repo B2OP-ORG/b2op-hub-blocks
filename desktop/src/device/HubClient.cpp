@@ -253,6 +253,35 @@ std::unexpected<base::Error> HubClient::abandon(Exchange& exchange, base::Error 
     return fail(std::move(error));
 }
 
+// ── Reports ──────────────────────────────────────────────────────────────────────────────
+
+void HubClient::setGuest(HubListener* guest)
+{
+    const std::lock_guard lock(m_visiting);
+    m_guest = guest;
+}
+
+template <class... Parameters, class... Arguments>
+void HubClient::tell(bool both, void (HubListener::*what)(Parameters...), const Arguments&... arguments)
+{
+    {
+        const std::lock_guard lock(m_visiting);
+        if (m_guest)
+        {
+            (m_guest->*what)(arguments...);
+            if (!both)
+                return;
+        }
+    }
+    (m_listener.*what)(arguments...);
+}
+
+std::string HubClient::program() const
+{
+    const std::lock_guard lock(m_ending);
+    return m_program;
+}
+
 // ── Connection ───────────────────────────────────────────────────────────────────────────
 
 Result<> HubClient::openLink(std::stop_token stop)
@@ -377,7 +406,7 @@ void HubClient::linkLost()
     }
     m_changed.notify_all();
     m_running = false; // as far as anybody can tell: no reason to report an error
-    m_listener.onLost();
+    tell(true, &HubListener::onLost);
 }
 
 Result<> HubClient::ping()
@@ -452,10 +481,29 @@ Result<std::string> HubClient::evaluate(std::string_view expression, std::stop_t
 
 Result<std::vector<DirEntry>> HubClient::listFolder(std::string_view path)
 {
-    const Result<Bytes> answer = request(Kind::Ls, asBytes(path));
-    if (!answer)
-        return fail(answer.error());
-    return decodeFolder(*answer);
+    if (!supports(Capability::PagedLs))
+    {
+        const Result<Bytes> answer = request(Kind::Ls, asBytes(path));
+        if (!answer)
+            return fail(answer.error());
+        return decodeFolder(*answer);
+    }
+    std::vector<DirEntry> entries;
+    while (true)
+    {
+        Bytes page(asBytes(path).begin(), asBytes(path).end());
+        page.push_back(0);
+        appendBig(page, entries.size(), 2);
+        const Result<Bytes> answer = request(Kind::Ls, page);
+        if (!answer)
+            return fail(answer.error());
+        if (answer->empty())
+            return badAnswer(Kind::Ls, "empty");
+        const std::vector<DirEntry> found = decodeFolder(ByteView(*answer).subspan(1));
+        entries.insert(entries.end(), found.begin(), found.end());
+        if (answer->front() == 0 || found.empty())
+            return entries;
+    }
 }
 
 Result<Bytes> HubClient::readFile(std::string_view path, std::stop_token stop, const Progress& progress)
@@ -818,7 +866,7 @@ void HubClient::handleRemote(const RemoteEvent& event)
                 m_messageTypes.erase(id);
         }
     }
-    m_listener.onRemote(event);
+    tell(false, &HubListener::onRemote, event);
 }
 
 // ── What arrives ─────────────────────────────────────────────────────────────────────────
@@ -848,7 +896,7 @@ void HubClient::programStarted(const std::string& path)
     if (m_running.exchange(true) && m_program == path)
         return;
     m_program = path;
-    m_listener.onProgramStart(path);
+    tell(false, &HubListener::onProgramStart, path);
 }
 
 void HubClient::programEnded(bool ok, const std::string& message)
@@ -857,7 +905,7 @@ void HubClient::programEnded(bool ok, const std::string& message)
     // it once, and before stopProgram() returns.
     const std::lock_guard lock(m_ending);
     if (m_running.exchange(false))
-        m_listener.onProgramEnd(ok, message);
+        tell(false, &HubListener::onProgramEnd, ok, message);
 }
 
 void HubClient::dispatch(const Frame& frame)
@@ -875,15 +923,16 @@ void HubClient::dispatch(const Frame& frame)
     if (frame.flags & flags::kEcho)
     {
         // Its number belongs to somebody else.
-        m_listener.onEcho(frame);
+        tell(false, &HubListener::onEcho, frame);
         return;
     }
     switch (static_cast<Kind>(frame.kind))
     {
     case Kind::Stdout:
     case Kind::Stderr:
-        m_listener.onOutput(static_cast<Kind>(frame.kind) == Kind::Stdout ? OutputStream::Output : OutputStream::Error,
-                            asText(frame.payload));
+        tell(false, &HubListener::onOutput,
+             static_cast<Kind>(frame.kind) == Kind::Stdout ? OutputStream::Output : OutputStream::Error,
+             asText(frame.payload));
         return;
     case Kind::ProgStart:
         programStarted(std::string(asText(frame.payload)));
@@ -908,18 +957,18 @@ void HubClient::dispatch(const Frame& frame)
     }
     case Kind::Net:
         if (const std::optional<NetEvent> event = decodeNet(frame.payload))
-            m_listener.onNet(*event);
+            tell(false, &HubListener::onNet, *event);
         return;
     case Kind::Live:
         if (const std::optional<LiveFrame> live = decodeLive(frame.payload))
-            m_listener.onLive(*live);
+            tell(true, &HubListener::onLive, *live);
         return;
     case Kind::Hello:
         if (m_greeted)
         {
             m_watching = m_echoing = false;
             m_running = false;
-            m_listener.onRestart();
+            tell(true, &HubListener::onRestart);
         }
         return;
     default:

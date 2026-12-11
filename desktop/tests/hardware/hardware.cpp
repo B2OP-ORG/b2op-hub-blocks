@@ -2,21 +2,25 @@
 //
 //   b2op_hardware_check                list serial ports, look for hubs over Bluetooth
 //   b2op_hardware_check <address>      "/dev/ttyACM0", "COM3" or "AA:BB:CC:DD:EE:FF"
+//       --interactive                  also tests that need somebody at the hub
+//       --restart                      also tests that break the connection and restart the hub
+//       --only=<group>,<group>.<test>  e.g. --only=files,screen.video
+//       --language=<code>
 //   b2op_hardware_check <address> live <seconds>
 //   b2op_hardware_check <address> again <times>      connect and disconnect
 //   b2op_hardware_check <address> return <seconds>   switch the hub off and on meanwhile; with
 //                                                    0 seconds it restarts by itself
 //
-// Writes to the folder "b2op-test" on the hub and deletes it at the end.
+// The tests are those of the app ("Run hardware tests" in the menu of a device), in src/hwtest/.
+// They write to the folder "b2op-test" on the hub and delete it at the end.
 
 #include "base/Log.h"
 #include "base/Paths.h"
 #include "base/Strings.h"
-#include "device/Board.h"
 #include "device/DeviceManager.h"
-#include "device/ErrorKeys.h"
 #include "device/HubClient.h"
 #include "device/Links.h"
+#include "hwtest/HardwareTests.h"
 #include "i18n/Translations.h"
 
 #include <fmt/format.h>
@@ -30,6 +34,8 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <map>
 #include <mutex>
 #include <thread>
 
@@ -75,6 +81,10 @@ std::string coloured(const std::string& line)
         return paint(line, "1;32");
     if (line.ends_with(" FAILED"))
         return paint(line, "1;31");
+    if (line.starts_with(">>"))
+        return paint(line, "1;36");
+    if (line.starts_with("- "))
+        return paint(line, "90");
     if (line.contains("link lost") || line.contains("THE HUB HAS RESTARTED"))
         return paint(line, "33");
     return line.starts_with("        ") ? paint(line, "90") : line;
@@ -85,13 +95,6 @@ void say(fmt::format_string<Args...> format, Args&&... args)
 {
     std::fputs((coloured(fmt::format(format, std::forward<Args>(args)...)) + "\n").c_str(), stdout);
     std::fflush(stdout);
-}
-
-/// A Python error without the traceback before it.
-std::string lastLine(std::string_view text)
-{
-    const std::vector<std::string_view> lines = base::splitLines(base::trim(text));
-    return lines.empty() ? std::string() : std::string(lines.back());
 }
 
 double secondsSince(Clock::time_point start)
@@ -122,131 +125,130 @@ void expect(const char* what, bool good)
 class Listener final : public HubListener
 {
   public:
-    void onOutput(OutputStream, std::string_view text) override
-    {
-        const std::lock_guard lock(mutex);
-        output += text;
-    }
-    void onProgramStart(const std::string& path) override
-    {
-        say("        program started: {}", path);
-        const std::lock_guard lock(mutex);
-        program = path;
-    }
-    void onProgramEnd(bool ok, const std::string& message) override
-    {
-        say("        program ended: {} {}", ok, message);
-        ++ended;
-    }
-    void onLive(const LiveFrame& frame) override
-    {
-        ++live;
-        const std::lock_guard lock(mutex);
-        state.merge(frame);
-    }
+    void onLive(const LiveFrame&) override { ++live; }
     void onRestart() override { say("        THE HUB HAS RESTARTED"); }
     void onLost() override
     {
         say("        link lost");
         lost = true;
     }
-    std::string takeOutput()
-    {
-        const std::lock_guard lock(mutex);
-        return std::exchange(output, {});
-    }
-    std::mutex mutex;
-    std::string output;
-    std::string program;
-    LiveFrame state;
     std::atomic<int> live = 0;
-    std::atomic<int> ended = 0;
     std::atomic<bool> lost = false;
 };
 
-void transferFiles(HubClient& client, const std::string& folder)
+/// "<b>Press</b>" without the tags, which are for the app.
+std::string plain(const std::string& text)
 {
-    std::string content;
-    for (int i = 0; content.size() < 100'000; ++i)
-        content += fmt::format("line {} Árvíztűrő\n", i);
-    const std::string file = folder + "/big.txt";
-    auto start = Clock::now();
-    int reports = 0;
-    if (check("upload 100 kB",
-              client.writeFile(file, asBytes(content), {}, [&](std::size_t, std::size_t) { ++reports; }), start))
-        say("        {:.1f} kB/s, {} reports", 100 / secondsSince(start), reports);
-    start = Clock::now();
-    const base::Result<Bytes> back = client.readFile(file);
-    if (check("download 100 kB", back, start))
+    std::string result;
+    bool inside = false;
+    for (const char c : text)
     {
-        say("        {:.1f} kB/s", 100 / secondsSince(start));
-        expect("the same content", asText(*back) == content);
+        inside = inside || c == '<';
+        if (!inside)
+            result += c;
+        inside = inside && c != '>';
     }
-    start = Clock::now();
-    check("copy on the hub", client.copy(file, folder + "/copy.txt"), start);
-
-    std::stop_source stop;
-    start = Clock::now();
-    const base::Result<> cancelled =
-        client.writeFile(folder + "/cancelled", asBytes(content), stop.get_token(), [&](std::size_t done, std::size_t) {
-            if (done > 20'000)
-                stop.request_stop();
-        });
-    expect("a cancelled upload ends", !cancelled && errors::isCancelled(cancelled.error()));
-    say("        after {:.3f} s", secondsSince(start));
-    start = Clock::now();
-    const base::Result<std::vector<DirEntry>> entries = client.listFolder(folder);
-    if (check("list folder", entries, start))
-        expect("and leaves no file", entries->size() == 2);
-    for (const char* name : {"/copy.txt", "/big.txt"})
-        check("delete", client.remove(folder + name), Clock::now());
+    return result;
 }
 
-void runPrograms(HubClient& client, Listener& listener, const std::string& folder)
+/// Prints the results as they come, and asks the questions of the tests.
+class Screen
 {
-    const std::string program = folder + "/main.py";
-    check("upload program",
-          client.writeFile(program, asBytes("import time\nprint('started')\nwhile True:\n    time.sleep(0.1)\n")),
-          Clock::now());
-    auto start = Clock::now();
-    if (check("run", client.run(program), start))
+  public:
+    explicit Screen(hwtest::HardwareTests& tests) : m_tests(tests)
     {
-        std::this_thread::sleep_for(700ms);
-        expect("its output arrives", listener.takeOutput().contains("started"));
-        expect("it is running", client.isProgramRunning());
-        start = Clock::now();
-        check("stop", client.stopProgram(), start);
-        expect("it has ended", !client.isProgramRunning());
+        tests.changed = [this] { update(); };
+        // Never joined: nobody can interrupt the reading. main() leaves without it.
+        std::thread([&tests] {
+            for (int c = 0; (c = std::getchar()) != EOF;)
+            {
+                const std::optional<hwtest::Question> question = tests.question();
+                const bool waits = question && question->kind == hwtest::Question::Kind::Wait;
+                if (!question || (c == '\n' && question->kind != hwtest::Question::Kind::Continue))
+                    continue;
+                if (c == 's')
+                    tests.answer(question->number, hwtest::Answer::Skip);
+                else if (!waits && (c == 'y' || c == '\n'))
+                    tests.answer(question->number, hwtest::Answer::Yes);
+                else if (!waits && c == 'n')
+                    tests.answer(question->number, hwtest::Answer::No);
+            }
+        }).detach();
     }
-    std::this_thread::sleep_for(500ms);
-    check("delete program", client.remove(program), Clock::now());
 
-    start = Clock::now();
-    check("console: print(1+1)", client.execute("print(1+1)"), start);
-    std::this_thread::sleep_for(200ms);
-    const std::string output = listener.takeOutput();
-    expect("prints 2", output.contains("2"));
-    const base::Result<> wrong = client.execute("1/0");
-    expect("an error is an error", !wrong || listener.takeOutput().contains("ZeroDivision"));
-    if (!wrong)
-        say("        {}", lastLine(wrong.error().detail));
-    start = Clock::now();
-    const base::Result<std::string> value = client.evaluate("6*7");
-    if (check("evaluate 6*7", value, start))
-        expect("is 42", *value == "42");
-    // Longer than a Bluetooth value may be. Firmware before protocol 1.7.1 sends too much at once,
-    // which Windows drops.
-    const base::Result<std::string> large = client.evaluate("'x' * 600");
-    expect("a long answer arrives", large && large->size() == 602);
-    start = Clock::now();
-    if (check("console: 2000 lines", client.execute("for i in range(2000): print('line', i)"), start))
+  private:
+    void update()
     {
-        std::this_thread::sleep_for(300ms);
-        const std::string lines = listener.takeOutput();
-        say("        {} bytes, {:.1f} kB/s", lines.size(),
-            static_cast<double>(lines.size()) / 1000 / secondsSince(start));
-        expect("complete", lines.contains("line 1999"));
+        const std::vector<hwtest::Entry> entries = m_tests.entries();
+        for (; m_printed < entries.size(); ++m_printed)
+        {
+            const hwtest::Entry& entry = entries[m_printed];
+            if (entry.state == hwtest::State::Waiting || entry.state == hwtest::State::Running)
+                break;
+            const std::string name = entry.group + "." + entry.name;
+            const std::string text = entry.problem ? plain(hwtest::describe(*entry.problem)) : entry.note;
+            const char* const state = entry.state == hwtest::State::Passed   ? "ok"
+                                      : entry.state == hwtest::State::Failed ? "FAILED"
+                                                                             : "-";
+            say("{:<7} {:<24} {:8.3f} s  {}", state, name, entry.seconds, text);
+        }
+        const std::optional<hwtest::Question> question = m_tests.question();
+        if (!question || question->number == m_asked)
+            return;
+        m_asked = question->number;
+        constexpr const char* keys[] = {"y/n/s(kip)", "Enter/s(kip)", "s(kip)"};
+        say(">>      {}  [{}]", plain(i18n::tr(question->text)), keys[static_cast<int>(question->kind)]);
     }
+
+    hwtest::HardwareTests& m_tests;
+    std::size_t m_printed = 0;
+    int m_asked = 0;
+};
+
+/// All tests of the app. `connect` makes a new link.
+int runTests(const hwtest::Options& options, const std::function<std::unique_ptr<Transport>()>& link, bool ble)
+{
+    hwtest::HardwareTests tests(options);
+    Screen screen(tests);
+    Listener listener;
+    auto next = hwtest::HardwareTests::Next::Reconnect;
+    bool first = true;
+    while (next != hwtest::HardwareTests::Next::Finished)
+    {
+        const auto start = Clock::now();
+        std::unique_ptr<HubClient> client;
+        base::Result<> connected;
+        do
+        {
+            // The hub needs a moment to start, and BlueZ ends a connection two seconds later. A
+            // new one would still find it and then lose it.
+            if (!first)
+                std::this_thread::sleep_for(ble ? 3s : 1s);
+            client = std::make_unique<HubClient>(link(), listener);
+            connected = client->connect();
+        } while (!connected && !first && secondsSince(start) < 60);
+        if (!check("connect", connected, start))
+        {
+            tests.giveUp(connected.error());
+            break;
+        }
+        first = false;
+        next = tests.run(*client, {});
+        client->close();
+    }
+    if (const std::optional<base::Error> ending = tests.ending())
+    {
+        ++failures;
+        say("FAILED  ended early: {}", hwtest::describe(*ending));
+    }
+    const int failed = tests.count(hwtest::State::Failed) + failures;
+    say("{} passed, {} failed, {} skipped", tests.count(hwtest::State::Passed), tests.count(hwtest::State::Failed),
+        tests.count(hwtest::State::Skipped));
+    say("{}", failed ? fmt::format("{} FAILED", failed) : "Everything works.");
+    // The next run would still find the old connection.
+    if (ble)
+        std::this_thread::sleep_for(3s);
+    return failed != 0;
 }
 
 /// The whole device manager at work: the hub may come and go.
@@ -292,6 +294,25 @@ int waitForReturn(const std::string& address, int seconds)
     const bool connected = manager.active() != nullptr;
     expect("connected at the end", connected);
     return !connected;
+}
+
+/// Whether a connection lasts.
+int watchLive(std::unique_ptr<Transport> link, int seconds)
+{
+    Listener listener;
+    HubClient client(std::move(link), listener);
+    if (!check("connect", client.connect(), Clock::now()))
+        return 1;
+    check("watch", client.watchLive(true), Clock::now());
+    for (int i = 1; i <= seconds && !listener.lost; ++i)
+    {
+        std::this_thread::sleep_for(1s);
+        if (i % 60 == 0 || i == seconds)
+            say("        {} s: {} messages, ping {}", i, listener.live.load(), client.ping().has_value());
+    }
+    expect("the link is still there", !listener.lost);
+    client.close();
+    return failures != 0;
 }
 
 int list()
@@ -353,65 +374,33 @@ int main(int argc, char** argv)
     if (argc > 3 && std::string_view(argv[2]) == "return")
         return waitForReturn(address, std::atoi(argv[3]));
 
-    Listener listener;
-    HubClient client(ble ? bluetooth->transport(address, address) : ports->transport({.path = address}), listener);
-
-    auto start = Clock::now();
-    if (!check("connect", client.connect(), start))
-        return 1;
-    const Hello& hello = client.hello();
-    say("        {} {}, firmware {}, protocol {}, \"{}\", {}", hello.boardName, hello.boardVersion, hello.firmware,
-        hello.version.toString(), hello.deviceName, hello.chipId);
-    say("        features: {}", formatFeatureList(hello.caps->features));
-    say("        largest fast write: {}", client.transport().maxPayload());
-
-    start = Clock::now();
-    for (int i = 0; i < 50; ++i)
-        failures += !client.ping();
-    say("        ping: {:.1f} ms", secondsSince(start) * 1000 / 50);
-
+    const auto link = [&] {
+        return ble ? bluetooth->transport(address, address) : ports->transport({.path = address});
+    };
     if (argc > 3 && std::string_view(argv[2]) == "live")
-    {
-        check("watch", client.watchLive(true), Clock::now());
-        const int seconds = std::atoi(argv[3]);
-        for (int i = 1; i <= seconds && !listener.lost; ++i)
-        {
-            std::this_thread::sleep_for(1s);
-            if (i % 60 == 0 || i == seconds)
-                say("        {} s: {} messages, ping {}", i, listener.live.load(), client.ping().has_value());
-        }
-        expect("the link is still there", !listener.lost);
-        client.close();
-        return failures != 0;
-    }
+        return watchLive(link(), std::atoi(argv[3]));
 
-    const bool card = boardProfile(hello.boardName, *hello.caps).has("sd");
-    const std::string folder = card ? "/sd/b2op-test" : "/b2op-test";
-    // A program of the user is started again at the end.
-    std::this_thread::sleep_for(300ms);
-    const std::string before = client.isProgramRunning() ? listener.program : "";
-    if (!before.empty())
-        check("stop the program", client.stopProgram(), Clock::now());
-    std::this_thread::sleep_for(500ms);
-    listener.takeOutput();
-    check("make folder", client.makeFolder(folder), Clock::now());
-    transferFiles(client, folder);
-    runPrograms(client, listener, folder);
-    check("watch live state", client.watchLive(true), Clock::now());
-    std::this_thread::sleep_for(500ms);
-    say("        {} messages", listener.live.load());
-    if (!boardProfile(hello.boardName, *hello.caps).liveSections.empty())
-        expect("the hub reports its state", listener.live > 0);
-    check("stop watching", client.watchLive(false), Clock::now());
-    check("delete folder", client.remove(folder), Clock::now());
-    if (!before.empty())
-        check("start the program again", client.run(before), Clock::now());
-    start = Clock::now();
-    client.close();
-    say("ok      {:<28} {:8.3f} s", "close", secondsSince(start));
-    say("{}", failures ? fmt::format("{} FAILED", failures) : "Everything works.");
-    // BlueZ ends the connection two seconds later. The next run would still find it and then lose it.
-    if (ble)
-        std::this_thread::sleep_for(3s);
-    return failures != 0;
+    hwtest::Options options;
+    for (int i = 2; i < argc; ++i)
+    {
+        const std::string_view argument = argv[i];
+        if (argument == "--interactive")
+            options.interactive = true;
+        else if (argument == "--restart")
+            options.restart = true;
+        else if (argument.starts_with("--only="))
+        {
+            for (const std::string_view name : base::split(argument.substr(7), ','))
+                options.only.emplace(name);
+        }
+        else if (argument.starts_with("--language="))
+            i18n::translations().setLanguage(argument.substr(11));
+        else
+        {
+            say("Unknown argument: {}", argument);
+            return 2;
+        }
+    }
+    const int result = runTests(options, link, ble);
+    std::quick_exit(result); // without waiting for the keyboard
 }

@@ -91,6 +91,8 @@ class Dialogs
         std::function<bool()> custom;
         float width = 440;
         bool opened = false;
+        /// A menu in it was open: Escape has closed that one.
+        bool hadPopup = false;
     };
 
     void push(Dialog dialog);

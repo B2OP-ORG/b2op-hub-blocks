@@ -113,7 +113,8 @@
       },
       "flags": {
         "FAST_UPLOAD": false,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -174,7 +175,8 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -235,7 +237,8 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -296,7 +299,8 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -357,7 +361,8 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -418,7 +423,8 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -479,7 +485,8 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": false
+        "EXEC_EVAL": false,
+        "PAGED_LS": false
       }
     },
     {
@@ -540,7 +547,70 @@
       },
       "flags": {
         "FAST_UPLOAD": true,
-        "EXEC_EVAL": true
+        "EXEC_EVAL": true,
+        "PAGED_LS": false
+      }
+    },
+    {
+      "kinds": {
+        "HELLO_REQ": true,
+        "PING": true,
+        "MTU_REQ": true,
+        "RUN": true,
+        "STOP": true,
+        "UPLOAD": true,
+        "READ": true,
+        "LS": true,
+        "MV": true,
+        "CP": true,
+        "RM": true,
+        "MKDIR": true,
+        "ABORT": true,
+        "ECHO_BLE": true,
+        "REMOTE": true,
+        "HELLO": true,
+        "OK": true,
+        "ERR": true,
+        "ACK": true,
+        "PROGRESS": true,
+        "DATA": true,
+        "STDOUT": true,
+        "STDERR": true,
+        "PROG_END": true,
+        "PROG_START": true,
+        "EXEC": true,
+        "CMD": true,
+        "NET": true,
+        "LIVE": true
+      },
+      "cmds": {
+        "MOTOR_START_POWER": true,
+        "MOTOR_START_SPEED": true,
+        "MOTOR_START_SPEED_TIME": true,
+        "MOTOR_START_SPEED_DEG": true,
+        "MOTOR_GOTO_ABS_POS": true,
+        "MOTOR_PRESET_ENCODER": true,
+        "MOTOR_SET_ACC_TIME": true,
+        "MOTOR_SET_DEC_TIME": true,
+        "PORT_SET_RGB": true,
+        "PORT_SET_RGB_IDX": true,
+        "PORT_SET_MODE": true,
+        "PORT_WRITE_DATA": true,
+        "PORT_GET_VALUE": true,
+        "PORT_GET_DEVICE_TYPE": true,
+        "PORT_FORCE_DEVICE_TYPE": true,
+        "HUB_GET_BATTERY": true,
+        "HUB_GET_BUTTONS": true,
+        "HUB_GET_ORIENTATION": true,
+        "HUB_SET_NAME": true,
+        "GPIO_WRITE": true,
+        "GPIO_READ": true,
+        "NEOPIXEL_WRITE": true
+      },
+      "flags": {
+        "FAST_UPLOAD": true,
+        "EXEC_EVAL": true,
+        "PAGED_LS": true
       }
     }
   ],
@@ -629,7 +699,7 @@
     "payload": "082f73642f612e7079102f73642f6d617070612fc3ba6a2e7079"
   },
   "hello": {
-    "hub": "0107000042324f502048756200312e302e300076312e312e300052657800613162326333643465356636006c7066322c6c63642c627574746f6e732c696d752c7267625f6c65642c706f7765722c626174746572792c73642c617564696f2c6e65742c6c6976650000",
+    "hub": "0108000042324f502048756200312e302e300076312e312e300052657800613162326333643465356636006c7066322c6c63642c627574746f6e732c696d752c7267625f6c65642c706f7765722c626174746572792c73642c617564696f2c6e65742c6c6976650000",
     "generic": "0104000247656e657269632045535033322d533300312e302e300076312e312e3000426f6c7400303031313232333334344141006e657400303a70733a424f4f542c313a61703a2c323a61703a2c333a6170733a2c343a61703a2c353a61703a2c363a61703a2c373a61703a2c383a61703a2c393a61703a2c31303a61703a2c31313a61703a2c31323a61703a2c31333a61703a2c31343a61703a2c31353a61703a2c31363a61703a2c31373a61703a2c31383a61703a2c32313a703a2c33383a703a2c33393a703a2c34303a703a2c34313a703a2c34323a703a2c34333a703a5458302c34343a703a5258302c34353a70733a2c34363a70733a2c34373a703a2c34383a703a524742204c454400",
     "old": "0102000042324f502048756200312e302e300076312e312e3000"
   },

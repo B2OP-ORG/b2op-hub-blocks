@@ -132,6 +132,8 @@ constexpr int introducedIn(Capability capability)
         return 1;
     case Capability::ExecEval:
         return 7;
+    case Capability::PagedLs:
+        return 8;
     }
     return kNever;
 }
@@ -145,7 +147,7 @@ B2OP_KINDS(B2OP_CHECK_KIND)
 B2OP_COMMANDS(B2OP_CHECK_COMMAND)
 #undef B2OP_CHECK_COMMAND
 
-constexpr int kNewestMinor = 7;
+constexpr int kNewestMinor = 8;
 
 } // namespace
 

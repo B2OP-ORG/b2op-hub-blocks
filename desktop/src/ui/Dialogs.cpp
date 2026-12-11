@@ -169,7 +169,7 @@ std::optional<std::string> Dialogs::drawContent(Dialog& dialog, bool top)
     const ImGuiInputTextState& input = ImGui::GetCurrentContext()->InputTextState;
     const bool clears = input.ID != 0 && input.ID == ImGui::GetActiveID() && input.TextLen > 0 &&
                         (input.Flags & ImGuiInputTextFlags_EscapeClearsAll);
-    const bool escape = top && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !appearing && !clears;
+    const bool escape = top && ImGui::IsKeyPressed(ImGuiKey_Escape, false) && !appearing && !clears && !dialog.hadPopup;
     ImGui::PushFont(fonts().bold, kTitleSize);
     ImGui::PushTextWrapPos(0);
     ImGui::TextUnformatted(dialog.title.c_str());
@@ -180,6 +180,8 @@ std::optional<std::string> Dialogs::drawContent(Dialog& dialog, bool top)
     if (dialog.custom)
     {
         const bool goOn = dialog.custom();
+        const ImGuiContext& context = *ImGui::GetCurrentContext();
+        dialog.hadPopup = context.OpenPopupStack.Size > context.BeginPopupStack.Size;
         return goOn && !escape ? std::nullopt : std::optional(dialog.cancelValue);
     }
 

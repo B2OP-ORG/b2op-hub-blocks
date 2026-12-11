@@ -63,6 +63,11 @@ b2op_add_test(device
 add_dependencies(b2op_test_device b2op_stage_resources)
 target_compile_definitions(b2op_test_device PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
+b2op_add_test(hwtest
+    SOURCES hwtest/HardwareTestsTest.cpp
+    DEPENDS b2op_hwtest)
+add_dependencies(b2op_test_hwtest b2op_stage_resources)
+
 b2op_add_test(ui
     SOURCES
         ui/CanvasViewTest.cpp
@@ -70,6 +75,7 @@ b2op_add_test(ui
         ui/DevicePanelsTest.cpp
         ui/DialogsTest.cpp
         ui/FramePacerTest.cpp
+        ui/HardwareTestDialogTest.cpp
         ui/MainUiTest.cpp
         ui/MainWindowTest.cpp
         ui/RasterizerTest.cpp

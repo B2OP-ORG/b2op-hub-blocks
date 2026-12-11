@@ -30,7 +30,6 @@ const TITLES: Record<string, string> = {
   "hub.battery": "Battery",
   "hub.board": "Board details (advanced)",
   "hub.log": "Status log",
-  "hub.settings": "Settings",
   lpf2: "LEGO devices",
   "lpf2.devices": "Motors, sensors & lights",
   "lpf2.color": "Colors",

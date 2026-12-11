@@ -3,6 +3,7 @@
 #include "device/MockHub.h"
 
 #include <doctest/doctest.h>
+#include <fmt/format.h>
 
 #include <algorithm>
 #include <atomic>
@@ -132,7 +133,7 @@ TEST_CASE("Connecting tells who the hub is")
     CHECK(hello.boardName == "B2OP Hub");
     CHECK(hello.deviceName == "Rex");
     CHECK(hello.chipId == "0011223344AA");
-    CHECK(hello.version == ProtocolVersion{1, 7, 0});
+    CHECK(hello.version == ProtocolVersion{1, 8, 0});
     CHECK(s.hub->clock().has_value());
     CHECK(s.recorder.events().empty());
     s.client.close();
@@ -230,6 +231,23 @@ TEST_CASE("Files")
     CHECK(missing.error().key == errors::kHub);
     CHECK(missing.error().values.front().second == "read: no such file: /sd/none");
     CHECK(s.client.writeFile(std::string(256, 'x'), {}).error().key == errors::kPathTooLong);
+}
+
+TEST_CASE("A folder that does not fit into one answer")
+{
+    for (const int minor : {7, 8})
+    {
+        CAPTURE(minor);
+        MockHub::Options options{.version = {1, minor, 0}};
+        for (int i = 0; i < 120; ++i)
+            options.files[fmt::format("/sd/a file with a long name {:03}.txt", i)] = "";
+        Setup s(std::move(options));
+        s.connect();
+        const std::vector<DirEntry> entries = s.client.listFolder("/sd").value();
+        // Older firmware cuts the list without a word.
+        CHECK(entries.size() == (minor < 8 ? 62 : 120));
+        CHECK(entries.back().name == fmt::format("a file with a long name {:03}.txt", entries.size() - 1));
+    }
 }
 
 TEST_CASE("Folders are removed with old and new firmware")

@@ -96,6 +96,7 @@ src/base/       foundation: results, log, paths, files, JSON, main-thread queue,
 src/i18n/       translated texts: tr(), plurals, inline markup, choice of language
 src/settings/   settings file and all settings (Schema.h)
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
+src/hwtest/     tests of a connected hub, for the app and the command line
 src/ui/         everything on the screen, see below
 src/platform/   the parts of the modules that differ between Linux and Windows
 src/app/        main(), command line, --doctor
@@ -163,15 +164,29 @@ The wire format is described in `docs/source/hub/protocol.rst` of the firmware r
   when only RTS is on.
 - A Bluetooth value has at most 512 bytes, whatever the packet size. Linux also takes more, Windows drops it.
 
-The tests use simulated hubs. With a real one, `b2op_hardware_check` tries everything and measures it. It
-writes to the folder `b2op-test` on the hub and deletes it again:
+The unit tests use simulated hubs. For a real one there are the hardware tests in `src/hwtest/`: *Devices*
+panel → menu of a hub → *Run hardware tests…*, or `b2op_hardware_check`, which prints the same results. They
+try the whole protocol and the Python modules on the hub, measure speeds, and skip what a board does not
+have. They write to the folder `b2op-test` on the hub, delete it again, and restart the user's program.
 
 ```sh
-build/linux-debug/bin/b2op_hardware_check                        # lists ports and hubs nearby
-build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0           # or COM3, or a Bluetooth address
-build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 live 1800 # 30 minutes of live values
-build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 return 60 # unplug it and plug it in again
+build/linux-debug/bin/b2op_hardware_check                             # lists ports and hubs nearby
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0                # or COM3, or a Bluetooth address
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 --interactive  # asks you to press, look, plug in
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 --restart      # also disconnects and restarts it
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 --only=files,screen.video  # groups or single tests
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 live 1800      # 30 minutes of live values
+build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0 return 60      # unplug it and plug it in again
 ```
+
+A new test is a function in one of the `*Tests.cpp` files there, an entry in the table at its end, and a name
+in `desktop.hwTests` of the catalogs. It works with a `Context`: `need()` for what must succeed, `check()` for
+what must be true, `python()` and `checkProgram()` for code on the hub, `confirm()` and `waitForUser()` for the
+person next to it. Motors and pins may only be used by tests with `.user = true`. Each test can be run again by
+itself, so one that needs what another has prepared names it with `.after`. When the hub restarts or the
+link breaks during a test, that test has failed and the others go on.
+
+Not covered: turning the hub off, USB drive mode, port expanders, and connections to other LEGO hubs or apps.
 
 Run `b2op_test_device` with `-DB2OP_SANITIZE=thread` after changes to threads.
 

@@ -10,8 +10,10 @@ Every device has one or more *modes* — kinds of values it reports or accepts:
 import lpf2
 
 d = lpf2.device_descriptor()
-d.fwVersion = lpf2.version(); d.fwVersion.Major = 1
-d.hwVersion = lpf2.version(); d.hwVersion.Major = 1
+v = lpf2.version()
+v.major = 1
+d.fwVersion = v
+d.hwVersion = v
 
 m = lpf2.mode()
 m.name = "PWR"

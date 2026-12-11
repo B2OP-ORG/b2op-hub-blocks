@@ -92,6 +92,16 @@ class HubClient
     bool supports(Command command) const;
     bool supports(Capability capability) const;
     bool isProgramRunning() const { return m_running; }
+    /// Path of the running program, or of the last one.
+    std::string program() const;
+    bool isWatching() const { return m_watching; }
+    bool isEchoing() const { return m_echoing; }
+
+    /// Lends the hub to somebody who does things with it that nobody else should see, such as
+    /// the hardware tests. Until this is called with null, output, programs, messages and
+    /// controller values are reported to the guest only; live values, restarts and the loss of
+    /// the link to both. When it returns, the former guest is not called any more.
+    void setGuest(HubListener* guest);
 
     // ── Requests ─────────────────────────────────────────────────────────────────────────
 
@@ -188,10 +198,15 @@ class HubClient
     void programStarted(const std::string& path);
     void programEnded(bool ok, const std::string& message);
     void handleRemote(const RemoteEvent& event);
+    /// Calls the listener, the guest, or both.
+    template <class... Parameters, class... Arguments>
+    void tell(bool both, void (HubListener::*what)(Parameters...), const Arguments&... arguments);
     base::Result<> handshake(const std::stop_token& stop);
 
     std::unique_ptr<Transport> m_transport;
     HubListener& m_listener;
+    std::mutex m_visiting; // the guest
+    HubListener* m_guest = nullptr;
     std::atomic<std::chrono::milliseconds> m_timeout{kTimeout};
 
     /// Transport thread only.
@@ -210,7 +225,7 @@ class HubClient
     std::atomic<bool> m_fastWritesWork = true;
 
     std::mutex m_writing;
-    std::mutex m_ending; // start and end of programs
+    mutable std::mutex m_ending; // start and end of programs
     std::string m_program;
 
     std::mutex m_mutex; // for everything below

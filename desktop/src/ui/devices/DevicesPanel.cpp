@@ -163,6 +163,8 @@ void DevicesPanel::drawSession(const Session& session)
         }
         if (menuItem(icons::kInfo, tr("devices.details")))
             m_ui.showDetails(key);
+        if (session.has(Part::Program) && menuItem(icons::kWrench, tr("desktop.hwTests.menu"), !busy))
+            m_ui.testHardware(key);
         ImGui::Separator();
         if (menuItem(icons::kPower, tr("devices.disconnect"), !session.isClosing()))
             manager.disconnect(key);

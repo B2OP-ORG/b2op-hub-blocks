@@ -102,6 +102,7 @@ TEST_CASE("The feature table is that of the web app")
         B2OP_COMMANDS(CHECK_COMMAND_FEATURE)
         CHECK(features.has(Capability::FastUpload) == expected["flags"]["FAST_UPLOAD"]);
         CHECK(features.has(Capability::ExecEval) == expected["flags"]["EXEC_EVAL"]);
+        CHECK(features.has(Capability::PagedLs) == expected["flags"]["PAGED_LS"]);
     }
     CHECK(&Features::of({1, 200, 0}) == &Features::of({1, Features::newestMinor(), 0}));
     CHECK(Features::of({1, 0, 0}).hasCommand(0x77)); // unknown here, so the hub decides
@@ -245,7 +246,7 @@ TEST_CASE("The parser survives anything")
 TEST_CASE("HELLO")
 {
     const Hello hub = decodeHello(unhex(golden()["hello"]["hub"])).value();
-    CHECK(hub.version == ProtocolVersion{1, 7, 0});
+    CHECK(hub.version == ProtocolVersion{1, 8, 0});
     CHECK(hub.boardName == "B2OP Hub");
     CHECK(hub.boardVersion == "1.0.0");
     CHECK(hub.firmware == "v1.1.0");

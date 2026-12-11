@@ -46,6 +46,15 @@ export function encodeTwoPaths(src: string, dst: string): Uint8Array {
   return out;
 }
 
+/** LS request for the entries from number `start` on (PAGED_LS, protocol 1.8+). */
+export function encodeLsPage(path: string, start: number): Uint8Array {
+  const p = enc.encode(path);
+  const out = new Uint8Array(p.length + 3);
+  out.set(p); // then NUL
+  new DataView(out.buffer).setUint16(p.length + 1, start, false);
+  return out;
+}
+
 export function parseLsPayload(payload: Uint8Array): DirEntry[] {
   const entries: DirEntry[] = [];
   let i = 0;

@@ -31,7 +31,7 @@ class MockHub
     {
         std::string name = "Mock Hub";
         std::string chipId = "000000000001";
-        ProtocolVersion version{1, 7, 0};
+        ProtocolVersion version{1, 8, 0};
         std::string board{kB2opHubModel};
         std::map<std::string, std::string> files;
         /// Something to look at: changing live values, devices on the ports.
@@ -165,6 +165,7 @@ class MockHub
     void abort(const Frame& frame);
     void store(const std::string& path, std::string content);
     std::vector<DirEntry> list(const std::string& path) const;
+    void sendFolder(const Frame& frame);
     std::optional<std::string> remove(const std::string& path);
     std::optional<std::string> makeFolder(std::string path);
     std::optional<std::string> handleRemote(const Frame& frame);

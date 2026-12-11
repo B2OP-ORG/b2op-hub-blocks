@@ -2,6 +2,9 @@
 
 Videos must be MJPEG ``.avi`` files that fit the 160x128 screen. Give
 the full path, for example ``"/sd/clip.avi"``.
+
+If the hub is short of memory (Wi-Fi and many threads need a lot), starting
+a video raises ``MemoryError``.
 """
 
 def play(path: str, *, block: bool = True) -> None:

@@ -6,7 +6,7 @@ import _b2op
 import _live
 from lpf2 import devices as _devices
 from . import ports, buttons, battery, imu, board  # noqa: F401
-from . import log, lcd, video, audio, settings, net  # noqa: F401
+from . import log, lcd, video, audio, net  # noqa: F401
 
 fw_version = str(_b2op.fwVersion)
 

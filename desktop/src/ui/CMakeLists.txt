@@ -29,11 +29,13 @@ b2op_add_module(ui
         devices/DeviceUi.cpp
         devices/DeviceUi.h
         devices/DevicesPanel.cpp
+        devices/HardwareTestDialog.cpp
+        devices/HardwareTestDialog.h
         devices/InspectorPanel.cpp
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_device b2op_i18n b2op_settings b2op::imgui
+    DEPENDS b2op_base b2op_device b2op_hwtest b2op_i18n b2op_settings b2op::imgui
     PRIVATE_DEPENDS b2op::sdl)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)

@@ -32,6 +32,8 @@ struct DeviceUi
     std::function<void()> connect;
     /// Text to show there, for a hub that could not be connected directly.
     std::string connectHint;
+    /// Opens the dialog with the hardware tests for a connected hub.
+    std::function<void(const std::string& key)> testHardware;
 
     /// Hub that the inspector and the file browser stay with; empty: they follow the active
     /// one.

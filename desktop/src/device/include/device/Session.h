@@ -97,6 +97,8 @@ class Session
 
     /// Recognizes the hub over every link and in every session of the program.
     const std::string& key() const { return m_key; }
+    /// Different for every session: tells whether a hub has been connected anew.
+    int number() const { return m_number; }
     LinkKind link() const { return m_link; }
     const std::string& linkName() const { return m_linkName; }
     const Hello& hello() const;
@@ -183,7 +185,10 @@ class Session
 
     struct Service;
 
+    static int nextNumber();
+
     const std::string m_key;
+    const int m_number = nextNumber();
     const std::shared_ptr<Connection> m_connection;
     base::MainQueue& m_queue;
     const LinkKind m_link;

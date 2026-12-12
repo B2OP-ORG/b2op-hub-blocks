@@ -10,6 +10,7 @@
 #include "ui/Panels.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -34,6 +35,17 @@ struct DeviceUi
     std::string connectHint;
     /// Opens the dialog with the hardware tests for a connected hub.
     std::function<void(const std::string& key)> testHardware;
+
+    // What hubs do for the project in use; empty while there is none.
+    /// Runs the hub's file of the project.
+    std::function<void(const std::string& key)> runProject;
+    std::function<void(const std::string& key)> reloadProject;
+    /// Lets the user choose the file the hub runs.
+    std::function<void(const std::string& key)> chooseFile;
+    /// The file the hub runs for the project, or empty.
+    std::function<std::string(const std::string& key)> runsFile;
+    /// Progress of a transfer to the hub, 0 to 1, or nothing.
+    std::function<std::optional<float>(const std::string& key)> transfer;
 
     /// Hub that the inspector and the file browser stay with; empty: they follow the active
     /// one.

@@ -18,6 +18,7 @@ b2op_add_module(ui
         SettingsWindow.cpp
         Shortcut.cpp
         SystemFilePicker.cpp
+        Textures.cpp
         WidgetGallery.cpp
         Widgets.cpp
         devices/ConnectDialog.cpp
@@ -32,11 +33,19 @@ b2op_add_module(ui
         devices/HardwareTestDialog.cpp
         devices/HardwareTestDialog.h
         devices/InspectorPanel.cpp
+        projects/ExplorerPanel.cpp
+        projects/FileDocument.cpp
+        projects/FileDocument.h
+        projects/HubsDialog.cpp
+        projects/ProjectPanels.h
+        projects/ProjectUi.cpp
+        projects/ProjectUi.h
+        projects/ProjectsPanel.cpp
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_device b2op_hwtest b2op_i18n b2op_settings b2op::imgui
-    PRIVATE_DEPENDS b2op::sdl)
+    DEPENDS b2op_base b2op_device b2op_hwtest b2op_i18n b2op_project b2op_run b2op_settings b2op::imgui
+    PRIVATE_DEPENDS b2op::sdl b2op::stb_image)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)
 endif()

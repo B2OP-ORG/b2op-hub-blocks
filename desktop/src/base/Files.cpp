@@ -68,9 +68,10 @@ Result<> writeFile(const std::filesystem::path& file, std::string_view content)
             return fileError(errors::kFileWrite, file, error.message());
     }
 
+    // Hidden, so that a file left behind by a crash is not taken for a project file.
     static std::atomic<unsigned> counter = 0;
-    std::filesystem::path temporary = target;
-    temporary += fmt::format(".{}-{}.tmp", detail::currentProcessId(), counter++);
+    std::filesystem::path temporary = target.parent_path() / pathFromUtf8(fmt::format(
+        ".{}.{}-{}.tmp", pathToUtf8(target.filename()), detail::currentProcessId(), counter++));
 
     const auto abandon = [&](const std::string& reason) {
         std::error_code ignored;

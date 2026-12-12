@@ -3,6 +3,12 @@
 #include "base/BuildInfo.h"
 #include "devices/DevicePanels.h"
 #include "devices/HardwareTestDialog.h"
+#include "projects/FileDocument.h"
+#include "projects/ProjectPanels.h"
+#include "projects/ProjectUi.h"
+#include "project/Paths.h"
+#include "settings/Schema.h"
+#include "ui/Textures.h"
 #include "i18n/Translations.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
@@ -18,39 +24,6 @@ namespace b2op::ui
 {
 
 using i18n::tr;
-
-namespace
-{
-
-/// Has its place and its title already; the content comes with the feature.
-class EmptyPanel final : public Panel
-{
-  public:
-    struct Description
-    {
-        const char* id;
-        const char* titleKey;
-        const char* icon;
-        PanelPlace place;
-        const char* noteKey;
-    };
-    explicit EmptyPanel(const Description& description) : m_description(description) {}
-
-    std::string id() const override { return m_description.id; }
-    std::string title() const override { return tr(m_description.titleKey); }
-    const char* icon() const override { return m_description.icon; }
-    PanelPlace place() const override { return m_description.place; }
-    void draw() override { emptyNote(tr(m_description.noteKey), m_description.icon); }
-
-  private:
-    Description m_description;
-};
-
-constexpr EmptyPanel::Description kPanels[] = {
-    {"explorer", "sidebar.tabs.explorer", icons::kFolder, PanelPlace::Left, "desktop.panels.explorerEmpty"},
-};
-
-} // namespace
 
 struct MainUi::Devices
 {
@@ -85,22 +58,181 @@ MainUi::MainUi(Needs needs)
                                                    .connect = [this] { m_devices->connectDialog.open(); }}))
 {
     m_devices->ui.testHardware = [this](const std::string& key) { m_devices->testDialog.open(key); };
+    const base::Paths& paths = m_needs.paths;
+    m_workbench = std::make_unique<project::Workbench>(project::Workbench::Needs{
+        .queue = m_needs.queue,
+        .stateFile = paths.state / "projects.json",
+        .locks = paths.state / "locks",
+        .defaultWorkspace = paths.documents / "B2OP"});
+    m_records = std::make_unique<run::UploadRecords>(paths.data / "uploads.json");
+    m_runner = std::make_unique<run::Runner>(run::Runner::Needs{m_needs.devices, *m_workbench, *m_records, m_needs.queue});
+    m_projects = std::make_unique<ProjectUi>(ProjectUi::Needs{.bench = *m_workbench,
+                                                              .runner = *m_runner,
+                                                              .records = *m_records,
+                                                              .devices = m_needs.devices,
+                                                              .queue = m_needs.queue,
+                                                              .settings = m_needs.settings.settings(),
+                                                              .dialogs = m_dialogs,
+                                                              .notices = m_notices,
+                                                              .picker = m_picker,
+                                                              .editors = m_editors,
+                                                              .panels = m_panels});
+    DeviceUi& devices = m_devices->ui;
+    devices.runProject = [this](const std::string& key) {
+        if (const int project = m_projects->activeProject())
+            m_runner->runOn(project, key);
+    };
+    devices.reloadProject = [this](const std::string& key) { m_runner->reloadDevice(key); };
+    devices.runsFile = [this](const std::string& key) {
+        const int project = m_projects->activeProject();
+        const project::OpenProject* open = m_workbench->find(project);
+        const std::string entry = open ? m_runner->entryFor(project, key) : std::string();
+        return open && open->project().file(entry) ? entry : std::string();
+    };
+    devices.chooseFile = [this](const std::string& key) {
+        const int project = m_projects->activeProject();
+        const project::OpenProject* open = m_workbench->find(project);
+        const device::Session* session = m_needs.devices.find(key);
+        if (!open || !session || session->hello().chipId.empty())
+        {
+            m_dialogs.message(tr("desktop.devices.chooseFile"), tr("desktop.panels.explorerEmpty"));
+            return;
+        }
+        std::vector<Dialogs::ListItem> items{{"", tr("hubsDialog.notInProject"), {}, !open->project().binding(session->hello().chipId)}};
+        for (const project::ProjectFile& file : open->project().files)
+        {
+            if (!file.binary && project::foldCase(file.path).ends_with(".py") && !project::isSceneFile(file))
+            {
+                const project::HubBinding* binding = open->project().binding(session->hello().chipId);
+                items.push_back({file.path, file.path, {}, binding && binding->entry == file.path});
+            }
+        }
+        m_dialogs.list(tr("desktop.devices.chooseFile"), tr("hubs.hubFileAria", {{"hub", m_needs.devices.label(key)}}),
+                       std::move(items), [this, project, key](std::optional<std::string> entry) {
+                           const device::Session* now = m_needs.devices.find(key);
+                           if (!entry || !now || !m_workbench->find(project))
+                               return;
+                           m_workbench->change(project, [&](project::Project& p) {
+                               p.bind(now->hello().chipId, entry->empty() ? std::nullopt : std::optional(*entry),
+                                      now->name());
+                               return project::Outcome{};
+                           });
+                       });
+    };
+    devices.transfer = [this](const std::string& key) -> std::optional<float> {
+        const run::TransferStatus* status = m_runner->transfer(key);
+        if (!status)
+            return std::nullopt;
+        return status->total > 0 ? static_cast<float>(status->done) / static_cast<float>(status->total) : -1.0f;
+    };
     addPanels();
     addCommands();
+    addProjectCommands();
     addDeviceCommands();
+    m_projects->reopenLast();
 }
 
 MainUi::~MainUi() = default;
 
 void MainUi::addPanels()
 {
-    for (const EmptyPanel::Description& description : kPanels)
-        m_panels.add(std::make_unique<EmptyPanel>(description));
+    m_panels.add(std::make_unique<ExplorerPanel>(*m_projects));
+    m_panels.add(std::make_unique<ProjectsPanel>(*m_projects));
     DeviceUi& devices = m_devices->ui;
     m_panels.add(std::make_unique<DevicesPanel>(devices));
     m_panels.add(std::make_unique<ConsolePanel>(devices));
     m_panels.add(std::make_unique<InspectorPanel>(devices));
     m_panels.add(std::make_unique<DeviceFilesPanel>(devices));
+}
+
+void MainUi::addProjectCommands()
+{
+    project::Workbench& bench = *m_workbench;
+    ProjectUi& projects = *m_projects;
+    run::Runner& runner = *m_runner;
+    const auto active = [&projects] { return projects.activeProject(); };
+    const auto hasProject = [active] { return active() != 0; };
+    const auto hasHub = [&runner, active] { return active() != 0 && !runner.runnable().empty(); };
+    m_commands.add({.id = "project.new",
+                    .title = text("projects.new"),
+                    .icon = icons::kFilePlus,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N},
+                    .run = [&projects, &bench] { projects.newProject(bench.defaultWorkspace()); }});
+    m_commands.add({.id = "project.open",
+                    .title = text("projects.openFolder"),
+                    .icon = icons::kFolderOpen,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_O},
+                    .run = [&projects] { projects.pickProjectFolder(); }});
+    m_commands.add({.id = "project.openWorkspace",
+                    .title = text("projects.openWorkspace"),
+                    .icon = icons::kFolderPlus,
+                    .run = [&projects] { projects.pickWorkspace(); }});
+    m_commands.add({.id = "project.importZip",
+                    .title = text("projects.importZip"),
+                    .icon = icons::kFileArchive,
+                    .run = [&projects, &bench] { projects.importZip(bench.defaultWorkspace()); }});
+    m_commands.add({.id = "project.openFromHub",
+                    .title = text("projects.openFromHub"),
+                    .icon = icons::kCpu,
+                    .run = [&projects] { projects.openFromHub(); }});
+    m_commands.add({.id = "project.exportZip",
+                    .title = text("desktop.project.exportZip"),
+                    .icon = icons::kDownload,
+                    .run = [&projects, active] { projects.exportZip(active()); },
+                    .enabled = hasProject});
+    m_commands.add({.id = "project.hubs",
+                    .title = text("explorer.hubsBoard"),
+                    .icon = icons::kCpu,
+                    .run = [&projects, active] { showHubsDialog(projects, active()); },
+                    .enabled = hasProject});
+    m_commands.add({.id = "project.close",
+                    .title = text("desktop.project.close"),
+                    .icon = icons::kX,
+                    .run = [&projects, active] { projects.closeProject(active()); },
+                    .enabled = hasProject});
+    m_commands.add({.id = "run.run",
+                    .title = text("common.run"),
+                    .icon = icons::kPlay,
+                    .shortcuts = {ImGuiKey_F5},
+                    .run = [&runner, active] { runner.run(active()); },
+                    .enabled = hasProject});
+    m_commands.add({.id = "run.runFile",
+                    .title = text("desktop.commands.runFile"),
+                    .icon = icons::kCirclePlay,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_F5},
+                    .run =
+                        [this, &runner] {
+                            if (const auto* file = dynamic_cast<const FileDocument*>(m_editors.active()))
+                                runner.runFile(file->project(), file->path());
+                        },
+                    .enabled = [this] { return dynamic_cast<const FileDocument*>(m_editors.active()) != nullptr; }});
+    m_commands.add({.id = "run.reload",
+                    .title = text("desktop.commands.reload"),
+                    .icon = icons::kRotateCw,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_R},
+                    .run = [&runner, active] { runner.reload(active()); },
+                    .enabled = hasProject});
+    m_commands.add({.id = "run.stop",
+                    .title = text("desktop.commands.stopProject"),
+                    .icon = icons::kSquare,
+                    .run = [&runner, active] { runner.stop(active()); },
+                    .enabled = [this, &runner, active] {
+                        return std::ranges::any_of(runner.stopTargets(active()), [this](const std::string& key) {
+                            const device::Session* s = m_needs.devices.find(key);
+                            return s && s->isRunning();
+                        });
+                    }});
+    m_commands.add({.id = "run.upload",
+                    .title = text("explorer.uploadChanged"),
+                    .icon = icons::kUpload,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U},
+                    .run = [&runner, active] { runner.upload(active(), false); },
+                    .enabled = hasHub});
+    m_commands.add({.id = "run.uploadAll",
+                    .title = text("explorer.uploadAll"),
+                    .icon = icons::kUpload,
+                    .run = [&runner, active] { runner.upload(active(), true); },
+                    .enabled = hasHub});
 }
 
 void MainUi::addDeviceCommands()
@@ -232,6 +364,16 @@ void MainUi::applySettings()
     m_appliedRevision = s.revision();
     i18n::translations().setLanguage(resolvedLanguage(s.get(settings::kLanguage)));
     m_commands.loadShortcuts(s);
+    const auto rule = [&](const settings::ChoiceSetting& mode, const settings::NumberSetting& delay) {
+        const std::string value(s.get(mode));
+        return run::ReloadRule{value == "delay"   ? run::ReloadRule::Mode::Delay
+                               : value == "focus" ? run::ReloadRule::Mode::Focus
+                                                  : run::ReloadRule::Mode::Off,
+                               std::chrono::milliseconds(static_cast<long long>(s.get(delay) * 1000))};
+    };
+    m_runner->setReloadRules({rule(settings::kReloadBlocksMode, settings::kReloadBlocksDelay),
+                              rule(settings::kReloadScenesMode, settings::kReloadScenesDelay),
+                              rule(settings::kReloadPythonMode, settings::kReloadPythonDelay)});
     m_needs.devices.setOptions({.autoReconnect = s.get(settings::kAutoReconnect),
                                 .bleEchoOverUsb = s.get(settings::kBleEchoOverUsb),
                                 .simulatedHubs = m_needs.simulatedHubs || s.get(settings::kSimulatedHubs)});
@@ -246,19 +388,133 @@ void MainUi::prepareFrame(float displayScale)
 
 void MainUi::requestQuit()
 {
-    m_editors.requestQuit(m_needs.quit);
+    if (m_quitting)
+        return;
+    // Everything is saved on the way out; what cannot be is asked about.
+    if (m_workbench->saveAllNow())
+    {
+        m_editors.requestQuit(m_needs.quit);
+        return;
+    }
+    std::string list;
+    for (const project::OpenProject* open : m_workbench->unsaved())
+        list += "\n• " + open->project().title + (open->saveError() ? ": " + tr(*open->saveError()) : std::string());
+    m_quitting = true;
+    m_dialogs.choose(tr("desktop.project.quitUnsavedTitle"), tr("desktop.project.quitUnsavedBody") + list,
+                     {{"cancel", tr("common.cancel")},
+                      {"quit", tr("desktop.project.quitAnyway"), ButtonKind::Danger},
+                      {"retry", tr("desktop.project.tryAgain"), ButtonKind::Primary}},
+                     "cancel", [this](const std::string& answer) {
+                         m_quitting = false;
+                         if (answer == "retry")
+                             requestQuit();
+                         else if (answer == "quit")
+                             m_editors.requestQuit(m_needs.quit);
+                     });
+}
+
+std::optional<std::chrono::steady_clock::time_point> MainUi::nextWake() const
+{
+    std::optional<std::chrono::steady_clock::time_point> wake = m_workbench->nextWake();
+    if (const auto reload = m_runner->nextWake())
+        wake = wake ? std::min(*wake, *reload) : *reload;
+    return wake;
+}
+
+void MainUi::tick(std::chrono::steady_clock::time_point now)
+{
+    m_workbench->tick(now);
+    m_runner->tick(now);
+}
+
+void MainUi::windowFocus(bool focused)
+{
+    if (focused)
+    {
+        m_workbench->checkDisk();
+        return;
+    }
+    m_workbench->saveSoon();
+    m_runner->editorLeft();
+}
+
+void MainUi::dropped(const std::vector<std::filesystem::path>& paths)
+{
+    m_projects->dropped(paths);
+}
+
+void MainUi::watchEditorFocus()
+{
+    // Leaving the editor counts for auto-reload: another tab, another panel.
+    const Document* active = m_editors.active();
+    const ImGuiWindow* focused = ImGui::GetCurrentContext()->NavWindow;
+    const bool inEditor = active && focused && std::string_view(focused->Name).find("###doc:") != std::string_view::npos;
+    const std::string now = inEditor ? active->id() : std::string();
+    if (!m_focusedEditor.empty() && now != m_focusedEditor)
+        m_runner->editorLeft();
+    m_focusedEditor = now;
+}
+
+void MainUi::drawRunButtons()
+{
+    // Next to the tabs of the editor in use.
+    const Document* active = m_editors.active();
+    const int project = m_projects->activeProject();
+    if (!active || project == 0)
+        return;
+    ImGuiWindow* window = ImGui::FindWindowByName(("###doc:" + active->id()).c_str());
+    ImGuiDockNode* node = window ? window->DockNode : nullptr;
+    if (!node || !ImGui::DockNodeBeginAmendTabBar(node))
+        return;
+    const auto tabButton = [](const char* id, const char* icon, const std::string& tip, bool enabled = true,
+                              ImU32 colour = 0) {
+        ImGui::BeginDisabled(!enabled);
+        if (colour)
+            ImGui::PushStyleColor(ImGuiCol_Text, colour);
+        const bool pressed = ImGui::TabItemButton((std::string(icon) + "##" + id).c_str(),
+                                                  ImGuiTabItemFlags_Trailing | ImGuiTabItemFlags_NoTooltip);
+        if (colour)
+            ImGui::PopStyleColor();
+        ImGui::EndDisabled();
+        tooltip(tip);
+        return pressed;
+    };
+    const auto title = [this](const char* id) {
+        const Command& command = *m_commands.find(id);
+        const std::string keys = toString(m_commands.shortcut(command));
+        return command.title() + (keys.empty() ? "" : "  (" + keys + ")");
+    };
+    const bool running = !m_runner->stopTargets(project).empty() &&
+                         std::ranges::any_of(m_runner->stopTargets(project), [this](const std::string& key) {
+                             const device::Session* s = m_needs.devices.find(key);
+                             return s && s->isRunning();
+                         });
+    const bool hubs = !m_runner->runnable().empty();
+    if (tabButton("upload", icons::kUpload, title("run.upload"), hubs))
+        m_commands.run("run.upload");
+    if (tabButton("stop", icons::kSquare, title("run.stop"), running))
+        m_commands.run("run.stop");
+    if (tabButton("reload", icons::kRotateCw, title("run.reload"), hubs))
+        m_commands.run("run.reload");
+    if (tabButton("run", icons::kPlay, title("run.run"), hubs, palette().okText))
+        m_commands.run("run.run");
+    ImGui::DockNodeEndAmendTabBar();
 }
 
 void MainUi::draw()
 {
     if (!m_settingsWindow.isRecording())
         m_commands.handleShortcuts();
+    m_projects->update();
+    collectTextures();
     drawMenuBar();
     m_layout.draw();
     if (m_editors.count() == 0)
-        drawEmptyCentre();
+        drawStartPage(*m_projects, m_layout.centralNode());
     m_panels.draw();
     m_editors.draw(m_layout.centralNode());
+    drawRunButtons();
+    watchEditorFocus();
     m_settingsWindow.draw();
     if (m_needs.gallery)
         m_gallery.draw();
@@ -286,6 +542,16 @@ void MainUi::drawMenuBar()
     const auto item = [&](std::string_view id) { m_commands.menuItem(id); };
 
     menu("desktop.menu.file", [&] {
+        item("project.new");
+        item("project.open");
+        item("project.openWorkspace");
+        item("project.importZip");
+        item("project.openFromHub");
+        ImGui::Separator();
+        item("project.exportZip");
+        item("project.hubs");
+        item("project.close");
+        ImGui::Separator();
         item("file.newText");
         item("editor.close");
         ImGui::Separator();
@@ -316,6 +582,15 @@ void MainUi::drawMenuBar()
         ImGui::Separator();
         item("view.darkMode");
     });
+    menu("desktop.menu.run", [&] {
+        item("run.run");
+        item("run.runFile");
+        item("run.reload");
+        item("run.stop");
+        ImGui::Separator();
+        item("run.upload");
+        item("run.uploadAll");
+    });
     menu("sidebar.tabs.devices", [&] {
         item("hub.connect");
         ImGui::Separator();
@@ -326,32 +601,6 @@ void MainUi::drawMenuBar()
     });
     menu("desktop.menu.help", [&] { item("help.about"); });
     ImGui::EndMainMenuBar();
-}
-
-void MainUi::drawEmptyCentre() const
-{
-    const ImGuiDockNode* node = ImGui::DockBuilderGetNode(m_layout.centralNode());
-    if (!node || node->Size.x < px(120) || node->Size.y < px(120))
-        return;
-    // The dock space lets the background show through where nothing is docked.
-    ImDrawList& draw = *ImGui::GetBackgroundDrawList();
-    const ImVec2 centre(node->Pos.x + node->Size.x / 2, node->Pos.y + node->Size.y / 2);
-    const float size = ImGui::GetFontSize();
-    float y = std::floor(centre.y - 2.5f * size);
-    const auto centred = [&](const std::string& line, ImU32 colour) {
-        const float width = ImGui::CalcTextSize(line.c_str()).x;
-        draw.AddText({std::floor(centre.x - width / 2), y}, colour, line.c_str());
-        y += std::round(size * 1.6f);
-    };
-    draw.PushClipRect(node->Pos, {node->Pos.x + node->Size.x, node->Pos.y + node->Size.y});
-    centred(tr("desktop.panels.editorsEmpty"), palette().dimText);
-    for (const char* id : {"file.newText", "view.palette"})
-    {
-        const Command& command = *m_commands.find(id);
-        const std::string keys = toString(m_commands.shortcut(command));
-        centred(command.title() + (keys.empty() ? "" : "   " + keys), withAlpha(palette().dimText, 0.7f));
-    }
-    draw.PopClipRect();
 }
 
 void MainUi::showAbout()

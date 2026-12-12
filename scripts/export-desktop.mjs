@@ -62,7 +62,106 @@ export const goldenExporters = [
     data: async (load) => goldenProtocol(await load("/src/device/protocol/index.ts"), await load("/src/device/cmdHelpers.ts"),
       await load("/src/device/protocolFeatures.ts"), await load("/src/device/sim/mockFrames.ts")),
   },
+  {
+    file: "projects.json",
+    data: async (load) => goldenProjects(await load("/src/project/serialize.ts"), await load("/src/project/format.ts"),
+      await load("/src/project/assets.ts")),
+  },
 ];
+
+/** Bytes for JSON: text when it is UTF-8, else base64. */
+function encodeBytes(bytes) {
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { base64: Buffer.from(bytes).toString("base64") };
+  }
+}
+
+/**
+ * Projects as the web app writes them into a folder ("written": the files, byte for byte), and
+ * folders as the web app reads them ("read": what it makes of them). The desktop app must
+ * write the same bytes and read the same projects.
+ */
+async function goldenProjects({ projectToEntries, entriesToProject, MANIFEST_NAME }, { newMultiFileProject, withBlocksHeader }, { sha256Hex }) {
+  const enc = (t) => new TextEncoder().encode(t);
+  const fixed = (p, id) => ({ ...p, id, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", version: "2.20.0" });
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const original = new Uint8Array([0xff, 0xd8, 0xff, 9, 8, 7]);
+  const pngHash = await sha256Hex(png), originalHash = await sha256Hex(original);
+
+  const robots = fixed(newMultiFileProject("Árvíztűrő \"robots\"", "python"), "4b3f2a1e-0000-4000-8000-000000000001");
+  robots.files[0].content = "from hub import port\r\nprint('Windows line ends')\r\n";
+  robots.files.push({ id: "b", name: "lib/b.py", content: "B = 1\n", mode: "python" });
+  robots.files.push({ id: "c", name: "ctl.remote", content: "{\n  \"files\": [\n    \"main.py\"\n  ]\n}\n" });
+  robots.files.push({ id: "n", name: "notes/ő.txt", content: "" });
+  robots.files.push({ id: "i", name: "pic.png", content: "", asset: { hash: pngHash, type: "image/png", size: png.length,
+    source: { hash: originalHash, type: "image/jpeg", size: original.length, width: 300, height: 200, crop: { x: 1, y: 2, w: 30, h: 20 } } } });
+  robots.folders = ["empty", "lib", "notes"];
+  robots.hubs = [{ chipId: "3C84AABBCCDD", entry: "main.py", name: "Rex" }, { chipId: "3C84AABBCCEE", entry: "lib/b.py" }];
+  robots.unassigned = [{ name: "Robot 3", entry: "lib/b.py" }];
+  robots.settings = { ...robots.settings, board: "Generic ESP32-S3", fileBoards: { "lib/b.py": "B2OP Hub" } };
+
+  const blocks = fixed(newMultiFileProject("Blocks", "blocks"), "4b3f2a1e-0000-4000-8000-000000000002");
+  blocks.files[0].content = withBlocksHeader({ blocks: { languageVersion: 0, blocks: [] } }, "print(1)\n");
+
+  const written = [];
+  for (const [name, p] of [["robots", robots], ["blocks", blocks]]) {
+    const assets = new Map([[pngHash, png], [originalHash, original]]);
+    const { files, emptyDirs } = projectToEntries(p, assets);
+    const out = {};
+    for (const [path, bytes] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) out[path] = encodeBytes(bytes);
+    written.push({ name, files: out, emptyDirs });
+  }
+
+  const reads = [
+    {
+      name: "version 2 with roles",
+      files: {
+        "main.py": "x",
+        "b.py": "",
+        "ctl.remote": JSON.stringify({ format: "b2op-remote", version: 1, widgets: [], roles: ["r1", "gone"] }),
+        [MANIFEST_NAME]: JSON.stringify({ format: "b2op-project", version: 2, id: "old", title: "Old", settings: {}, modes: { "main.py": "blocks" }, folders: [],
+          targets: [{ id: "r1", role: "Robot 1", entry: "main.py", board: "Generic ESP32-S3" }, { id: "r2", role: "Robot 2", entry: "b.py" }] }),
+      },
+      dirs: [],
+    },
+    {
+      name: "version 1 zip manifest",
+      files: { "main.py": "x", [MANIFEST_NAME]: JSON.stringify({ format: "b2op-project-zip", version: 1, title: "Zip", settings: { liveMode: true }, modes: { "main.py": "python" }, folders: ["a"] }) },
+      dirs: ["lib"],
+    },
+    {
+      name: "no manifest",
+      files: { "main.py": "print(1)", "lib/x.py": "", "data.bin": null, "pic.gif": "GIF89a" },
+      dirs: ["empty"],
+    },
+  ];
+  const read = [];
+  for (const r of reads) {
+    const files = new Map(Object.entries(r.files).map(([k, v]) => [k, v === null ? new Uint8Array([0xff, 0xfe, 0, 0x80]) : enc(v)]));
+    const { project, skipped } = await entriesToProject(files, "fallback", sha256Hex, { dirs: r.dirs });
+    const input = {};
+    for (const [k, v] of files) input[k] = encodeBytes(v);
+    read.push({
+      name: r.name,
+      input,
+      dirs: r.dirs,
+      result: {
+        title: project.title,
+        ...(r.files[MANIFEST_NAME] && JSON.parse(r.files[MANIFEST_NAME]).id ? { id: project.id } : {}),
+        version: project.version ?? "",
+        settings: project.settings,
+        folders: project.folders,
+        hubs: project.hubs,
+        unassigned: project.unassigned ?? [],
+        files: project.files.map((f) => ({ name: f.name, ...(f.mode ? { mode: f.mode } : {}), ...(f.asset ? { hash: f.asset.hash } : { content: f.content }) })),
+        skipped,
+      },
+    });
+  }
+  return { written, read };
+}
 
 /** Messages of the hub protocol as the web app encodes them, in hexadecimal. */
 function goldenProtocol(protocol, { Cmd, CmdId }, { PROTO_FEATURES }, { helloBoardPayload }) {

@@ -23,7 +23,10 @@ class Document
     virtual std::string id() const = 0;
     virtual std::string title() const = 0;
     virtual const char* icon() const = 0;
+    /// Shows a dot on its tab.
     virtual bool isModified() const = 0;
+    /// Closing it would lose something. Documents that save themselves never ask.
+    virtual bool asksBeforeClosing() const { return isModified(); }
     virtual void draw() = 0;
 };
 
@@ -37,6 +40,11 @@ class EditorHost
     void open(std::unique_ptr<Document> document);
     /// Asks first if there are changes.
     void close(std::string_view id);
+    /// Without asking.
+    void discard(std::string_view id) { remove(id); }
+    bool has(std::string_view id) const;
+    Document* document(std::string_view id) const;
+    std::vector<Document*> documents() const;
     /// Whether the program may end: asks if there are changes. `quit` is called if yes.
     void requestQuit(std::function<void()> quit);
 
@@ -47,6 +55,7 @@ class EditorHost
     void activateNext(int direction);
 
     std::size_t count() const { return m_editors.size(); }
+    /// Documents that ask before closing.
     std::size_t modifiedCount() const;
 
     /// Once per frame. New windows go to the dock node `node`.

@@ -18,6 +18,8 @@ const ICONS = `
   plus power puzzle radio redo-2 refresh-cw rotate-ccw rotate-cw save scissors search settings shapes sliders-horizontal
   square square-pen square-terminal star sun terminal text-cursor-input trash-2 triangle-alert undo-2 unlink upload usb user
   volume-2 wifi wrench x zap zoom-in zoom-out
+  archive file-archive file-box file-braces file-cog file-digit file-down file-lock file-music file-play
+  file-spreadsheet file-terminal file-type file-up folder-input folder-pen folder-x import refresh-ccw
 `.trim().split(/\s+/).sort();
 
 const source = process.argv[2];

@@ -18,3 +18,11 @@
 	path = desktop/third_party/imgui
 	url = https://github.com/ocornut/imgui.git
 	shallow = true
+[submodule "desktop/third_party/miniz"]
+	path = desktop/third_party/miniz
+	url = https://github.com/richgel999/miniz.git
+	shallow = true
+[submodule "desktop/third_party/stb"]
+	path = desktop/third_party/stb
+	url = https://github.com/nothings/stb.git
+	shallow = true

@@ -78,10 +78,12 @@ b2op_add_test(ui
         ui/HardwareTestDialogTest.cpp
         ui/MainUiTest.cpp
         ui/MainWindowTest.cpp
+        ui/ProjectPanelsTest.cpp
         ui/RasterizerTest.cpp
         ui/WidgetsTest.cpp
     DEPENDS b2op_ui b2op_ui_test_support)
-target_include_directories(b2op_test_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src")
+target_include_directories(b2op_test_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/src/ui")
+target_compile_definitions(b2op_test_ui PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 b2op_add_test(app
     SOURCES app/ApplicationTest.cpp app/CommandLineTest.cpp
@@ -94,3 +96,19 @@ string(REPLACE "." "\\." _version_pattern "${B2OP_VERSION}")
 set_tests_properties(program_version PROPERTIES PASS_REGULAR_EXPRESSION "b2op-hub-editor ${_version_pattern}")
 add_test(NAME program_unknown_argument COMMAND b2op-hub-editor --nonsense)
 set_tests_properties(program_unknown_argument PROPERTIES WILL_FAIL ON)
+
+b2op_add_test(project
+    SOURCES
+        project/FolderTest.cpp
+        project/ManifestTest.cpp
+        project/ProjectTest.cpp
+        project/WebCompatTest.cpp
+        project/WorkbenchTest.cpp
+    DEPENDS b2op_project b2op::miniz)
+add_dependencies(b2op_test_project b2op_stage_resources)
+target_compile_definitions(b2op_test_project PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+b2op_add_test(run
+    SOURCES run/RunnerTest.cpp
+    DEPENDS b2op_run)
+add_dependencies(b2op_test_run b2op_stage_resources)

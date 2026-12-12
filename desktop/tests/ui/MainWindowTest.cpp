@@ -39,6 +39,8 @@ struct Fixture
     {
         paths.state = directory.path() / "state";
         paths.config = directory.path() / "config";
+        paths.data = directory.path() / "data";
+        paths.documents = directory.path() / "Documents";
         settings.emplace(paths.config / "settings.json");
     }
     void open()

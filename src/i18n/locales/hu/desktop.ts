@@ -6,6 +6,7 @@ export const desktop: Section<"desktop"> = {
     view: "Nézet",
     help: "Súgó",
     panels: "Panelek",
+    run: "Futtatás",
   },
 
   commands: {
@@ -27,6 +28,9 @@ export const desktop: Section<"desktop"> = {
     disconnect: "Az aktív hub lecsatlakoztatása",
     stopProgram: "Az aktív hub programjának leállítása",
     clearConsole: "Konzol törlése",
+    runFile: "A megnyitott fájl futtatása",
+    reload: "Újratöltés",
+    stopProject: "A projekt programjainak leállítása",
   },
 
   panels: {
@@ -66,6 +70,9 @@ export const desktop: Section<"desktop"> = {
     chooseAgain: "Ennek a hubnak a legutóbbi kapcsolata már nem ismert. Válaszd ki a listából.",
     battery: "{{percent}}%",
     linkOf: "{{link}} · {{name}}",
+    runHere: "{{file}} futtatása itt",
+    reload: "Újratöltés",
+    chooseFile: "Az általa futtatott fájl…",
   },
 
   hwTests: {
@@ -129,6 +136,7 @@ export const desktop: Section<"desktop"> = {
       noLamp: "Ezen a panelen nincs lábra kötött RGB LED.",
       noWire: "A lábak nincsenek vezetékkel összekötve.",
       usbDrive: "Az SD-kártyát most USB-meghajtóként használják.",
+      projectThere: "A(z) {{folder}} már tartalmaz valamit tőled, ezért a teszt nem nyúl hozzá.",
     },
 
     ask: {
@@ -186,6 +194,10 @@ export const desktop: Section<"desktop"> = {
       many: "Sok fájl egy mappában",
       cancel: "Átvitel megszakítása",
       meanwhile: "Kérések átvitel közben",
+    },
+    projects: {
+      title: "Projektek",
+      roundTrip: "Projekt feltöltése, futtatása és visszatöltése",
     },
     programs: {
       title: "Programok",
@@ -378,6 +390,71 @@ export const desktop: Section<"desktop"> = {
     notInBuild: "A programnak ebben a változatában nincs Bluetooth.",
   },
 
+  project: {
+    create: "Létrehozás",
+    close: "Projekt bezárása",
+    exportZip: "Exportálás .zip fájlba…",
+    exported: "Mentve ide: {{file}}.",
+    exportFailed: "A projekt nem exportálható",
+    zipFiles: "Zip fájlok",
+    recent: "Nemrég megnyitott",
+    isOpen: "nyitva",
+    workspaceEmpty: "Még nincsenek projektek.",
+    startTitle: "Projektek",
+    startBody: "A projekt egy mappa a fájljaival és egy <code>b2op-project.json</code> fájllal. A webes változat ugyanezeket a mappákat nyitja meg.",
+    notSaved: "nincs mentve",
+    readOnly: "Ez a projekt csak olvasásra van megnyitva.",
+    openReadOnly: "Megnyitás csak olvasásra",
+    migrate: "Frissítés és megnyitás",
+    newerTitle: "A(z) „{{title}}” egy újabb verzióból való",
+    newerBody: "A szerkesztő {{version}} verziója mentette, amely újabb ennél ({{current}}). Ez a verzió elveszíthetné, amit az újabb tárolt, ezért nem módosítja a projektet. Frissítsd ezt a programot, vagy nyisd meg a projektet a(z) {{minor}} verzióban.",
+    olderTitle: "A(z) „{{title}}” egy régebbi verzióból való",
+    olderBody: "A szerkesztő {{version}} verziója mentette. Ha szerkesztésre nyitod meg, ennek a verziónak ({{current}}) a formátumában mentődik, és a régebbi verziók utána talán nem tudják megnyitni.",
+    lockedTitle: "A(z) „{{title}}” egy másik ablakban nyitva van",
+    lockedBody: "A program egy másik példánya már megnyitotta ezt a projektet. Ha két program módosítja ugyanazokat a fájlokat, felülírják egymás munkáját.",
+    locked: "A(z) {{folder}} a program egy másik példányában nyitva van.",
+    conflictTitle: "A(z) {{file}} megváltozott a lemezen",
+    conflictBody: "Egy másik program módosította a(z) „{{title}}” projekt {{file}} fájlját, miközben itt is módosult.",
+    conflictRemoved: "Egy másik program törölte a(z) „{{title}}” projekt {{file}} fájlját, miközben itt módosult.",
+    keepMine: "Az enyém marad",
+    takeDisk: "A lemezen lévő",
+    keepBoth: "Mindkettő marad",
+    reloaded: "A(z) „{{title}}” projektet egy másik program módosította, ezért újra be lett olvasva.",
+    saveFailed: "A(z) „{{title}}” nem menthető. A program újra próbálja; addig a módosítások itt maradnak.",
+    quitUnsavedTitle: "Nincs minden elmentve",
+    quitUnsavedBody: "Ezeket a projekteket nem sikerült menteni:",
+    quitAnyway: "Kilépés a módosítások elvesztésével",
+    tryAgain: "Újra",
+    deleteBody: "A(z) <code>{{folder}}</code> mappa és minden fájlja a lomtárba kerül. A hubon lévő fájlokat ez nem érinti.",
+    noTrashTitle: "Itt nincs lomtár",
+    noTrashBody: "A(z) „{{title}}” nem helyezhető a lomtárba. Végleg törlöd? Ez nem vonható vissza.",
+    deleteForGood: "Végleges törlés",
+    skippedNotText: "A(z) {{file}} kimaradt: se nem UTF-8 szöveg, se nem kép.",
+    skippedTooLarge: "A(z) {{file}} kimaradt: nagyobb 16 MB-nál.",
+    caseConflicts: "Ezek a nevek csak kis- és nagybetűkben térnek el, amit a Windows nem tud megkülönböztetni: {{files}}",
+    nameCharacters: "A nevek nem tartalmazhatnak < > : \" / \\ | ? * vagy vezérlőkaraktereket.",
+    nameEnd: "A nevek nem végződhetnek ponttal vagy szóközzel.",
+    nameReserved: "Ezt a nevet a Windows foglalja le.",
+    readFolder: "A(z) {{folder}} nem olvasható.",
+    writeFolder: "A(z) {{folder}} nem írható.",
+    folderExists: "A(z) {{folder}} már létezik.",
+    trash: "A(z) {{folder}} nem helyezhető a lomtárba.",
+    zipRead: "A(z) {{file}} nem olvasható zip fájl.",
+    zipWrite: "A(z) {{file}} zip fájlja nem készíthető el.",
+  },
+
+  explorer: {
+    treatAsBlocks: "Szerkesztés blokkokkal",
+    treatAsPython: "Szerkesztés Pythonként",
+    runsFile: "futtatja: {{file}}",
+    runOnHubBody: "Válaszd ki a hubot, amely a(z) {{file}} fájlt futtatja.",
+  },
+
+  run: {
+    liveLater: "az élő mód egy későbbi verzióban érkezik: a program a hubon fut",
+    newerProject: "A projekt a szerkesztő egy újabb verziójából való, ezért nem kerül fel a hubra.",
+  },
+
   palette: {
     placeholder: "Írj be egy parancsot",
     noMatch: "Nincs ilyen parancs",
@@ -391,6 +468,12 @@ export const desktop: Section<"desktop"> = {
     quitBody_one: "{{count}} fájlnak vannak mentetlen módosításai. Ezek elvesznek.",
     quitBody_other: "{{count}} fájlnak vannak mentetlen módosításai. Ezek elvesznek.",
     discard: "Módosítások elvetése",
+    blocksReadOnly: "Ez a fájl blokkokból készült. A Python-kódja csak olvasható, amíg meg nem érkezik a blokkszerkesztő.",
+    sceneReadOnly: "Ez a fájl egy képernyő-elrendezés. A Python-kódja csak olvasható, amíg meg nem érkezik a jelenetszerkesztő.",
+    projectReadOnly: "A projekt csak olvasásra van megnyitva.",
+    noPreview: "Ehhez a képfajtához nincs előnézet. Változatlanul megmarad, és így kerül fel a hubra.",
+    imageBroken: "A kép nem jeleníthető meg: {{error}}",
+    fit: "Igazítás",
   },
 
   picker: {

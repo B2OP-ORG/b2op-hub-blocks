@@ -287,6 +287,23 @@ void MainWindow::handleEvent(const SDL_Event& event)
     case SDL_EVENT_RENDER_DEVICE_RESET:
         m_renderer->invalidate();
         break;
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        m_ui->windowFocus(true);
+        break;
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        m_ui->windowFocus(false);
+        break;
+    case SDL_EVENT_DROP_BEGIN:
+        m_dropped.clear();
+        break;
+    case SDL_EVENT_DROP_FILE:
+        if (event.drop.data)
+            m_dropped.push_back(base::pathFromUtf8(event.drop.data));
+        break;
+    case SDL_EVENT_DROP_COMPLETE:
+        if (!m_dropped.empty())
+            m_ui->dropped(std::exchange(m_dropped, {}));
+        break;
     case SDL_EVENT_WINDOW_MAXIMIZED:
     case SDL_EVENT_WINDOW_RESIZED:
     case SDL_EVENT_WINDOW_MOVED: {
@@ -333,6 +350,7 @@ bool MainWindow::step(std::optional<std::chrono::milliseconds> limit)
         if (when)
             wake = wake ? std::min(*wake, *when) : *when;
     };
+    consider(m_ui->nextWake());
     if (!m_hidden)
         consider(m_pacer.nextFrame());
     if (limit)
@@ -354,6 +372,7 @@ bool MainWindow::step(std::optional<std::chrono::milliseconds> limit)
     }
     if (m_needs.queue.run() > 0)
         m_pacer.activity(Clock::now());
+    m_ui->tick(Clock::now());
 
     if (const base::Result<> saved = m_needs.settings.saveWhenSettled(Clock::now()); !saved)
     {

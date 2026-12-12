@@ -4,7 +4,9 @@
 //   b2op_screenshots <folder>
 
 #include "MainUiHarness.h"
+#include "base/Files.h"
 #include "i18n/Translations.h"
+#include "project/Workbench.h"
 #include "ui/Look.h"
 
 #include <imgui_internal.h>
@@ -174,6 +176,72 @@ int main(int argc, char** argv)
         save(h, "hardware-tests-hover" + suffix);
         h.ui.key(ImGuiKey_Enter); // "Run again" still has the focus
         save(h, "hardware-tests-again" + suffix);
+    }
+    for (const bool hungarianLight : {false, true})
+    {
+        // A project with a hub bound to one of its files.
+        MainUiHarness h({1280, 800}, hungarianLight ? 1.25f : 1.0f);
+        if (hungarianLight)
+        {
+            h.settings.settings().set(settings::kLanguage, "hu");
+            h.settings.settings().set(settings::kDarkMode, false);
+        }
+        const std::string suffix = hungarianLight ? "-hu-light-125" : "";
+        h.settings.settings().set(settings::kSimulatedHubs, true);
+        project::Workbench& bench = h.main.workbench();
+        const std::filesystem::path projectFolder =
+            bench.createProject(bench.defaultWorkspace(), "Line follower", project::FileMode::Python).value();
+        bench.createProject(bench.defaultWorkspace(), "Robot arm", project::FileMode::Blocks).value();
+        (void)base::writeFile(projectFolder / "main.py", "from hub import port\nimport lib.motors as motors\n\n"
+                                                  "while True:\n    motors.follow(port.A)\n");
+        (void)base::writeFile(projectFolder / "lib/motors.py", "def follow(sensor):\n    pass\n");
+        (void)base::writeFile(projectFolder / "logo.png",
+                              base::readFile(*h.paths().resources / ".." / ".." / "data/icons/b2op-hub-editor-128.png")
+                                  .value_or(""));
+        h.devices.connect({.link = device::LinkKind::Simulated, .address = "Sim 1"});
+        h.waitFor([&] { return h.devices.connecting() == 0 && !h.devices.sessions().empty(); });
+        h.main.commands().run("project.open");
+        h.ui.frames(3);
+        h.ui.key(ImGuiKey_Escape);
+        bool opened = false;
+        // Straight to the folder, as the picker would answer.
+        h.main.workbench().read(projectFolder, [&](auto read) {
+            bench.adopt(*read.value(), false);
+            opened = true;
+        });
+        h.waitFor([&] { return opened; });
+        const int id = bench.projects().front()->id();
+        const std::string chip = h.devices.sessions().front()->hello().chipId;
+        bench.change(id, [&](project::Project& p) {
+            p.bind(chip, std::string("main.py"), h.devices.sessions().front()->name());
+            return project::Outcome{};
+        });
+        h.main.commands().run("view.panel.projects");
+        h.main.commands().run("view.panel.projects");
+        h.ui.frames(3);
+        h.main.panels().show("explorer");
+        h.ui.frames(3);
+        for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            if (window->Active && std::string_view(window->Name).contains("###panel:explorer/tree"))
+            {
+                const float s = hungarianLight ? 1.25f : 1;
+                h.ui.click({window->Pos.x + 80 * s, window->Pos.y + 10 * s + 3 * 19 * s});
+                break;
+            }
+        }
+        h.ui.frames(10);
+        save(h, "project" + suffix);
+        h.main.panels().show("projects");
+        save(h, "projects" + suffix);
+        h.main.commands().run("project.hubs");
+        save(h, "hubs" + suffix);
+        h.ui.key(ImGuiKey_Escape);
+        h.main.panels().show("explorer");
+        h.ui.frames(3);
+        h.main.commands().run("run.run");
+        h.wait(std::chrono::milliseconds(600));
+        save(h, "project-run" + suffix);
     }
     {
         MainUiHarness h({1366, 768}, 2);

@@ -14,7 +14,7 @@ class MainUiHarness
 {
   public:
     explicit MainUiHarness(ImVec2 size = {1280, 800}, float scale = 1, bool gallery = false)
-        : ui(size, scale), settings(m_directory.path() / "settings.json"), m_paths(base::locatePaths().value()),
+        : ui(size, scale), settings(m_directory.path() / "settings.json"), m_paths(testPaths(m_directory.path())),
           devices({.queue = queue,
                    .serial = std::make_unique<FakeSerialPorts>(world),
                    .bluetooth = std::make_unique<FakeBluetooth>(world),
@@ -32,6 +32,7 @@ class MainUiHarness
         displayScale = scale;
         ui.beforeFrame = [this] {
             queue.run();
+            main.tick();
             main.prepareFrame(displayScale);
         };
         ui.content = [this] { main.draw(); };
@@ -63,7 +64,22 @@ class MainUiHarness
         }
     }
 
+    /// Where projects and the program's own files go.
+    const std::filesystem::path& folder() const { return m_directory.path(); }
+    const base::Paths& paths() const { return m_paths; }
+
   private:
+    /// The resources of the build, the rest in `folder`.
+    static base::Paths testPaths(const std::filesystem::path& folder)
+    {
+        base::Paths paths = base::locatePaths().value();
+        paths.state = folder / "state";
+        paths.data = folder / "data";
+        paths.cache = folder / "cache";
+        paths.documents = folder / "Documents";
+        return paths;
+    }
+
     TemporaryDirectory m_directory; // first, because the settings file is in it
 
   public:

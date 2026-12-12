@@ -1,0 +1,1055 @@
+#include "ProjectUi.h"
+
+#include "FileDocument.h"
+#include "base/BuildInfo.h"
+#include "base/Files.h"
+#include "base/Log.h"
+#include "base/Strings.h"
+#include "i18n/Translations.h"
+#include "project/ErrorKeys.h"
+#include "project/Folder.h"
+#include "project/Paths.h"
+#include "project/Zip.h"
+#include "ui/Icons.h"
+#include "ui/Look.h"
+#include "ui/RichText.h"
+#include "ui/Widgets.h"
+
+#include <fmt/format.h>
+
+#include <algorithm>
+#include <set>
+
+namespace b2op::ui
+{
+
+namespace fs = std::filesystem;
+using i18n::tr;
+using project::Compat;
+using project::FileKind;
+using project::OpenProject;
+using project::Workbench;
+
+// ── Kinds of files ───────────────────────────────────────────────────────────────────────
+
+const char* kindIcon(FileKind kind)
+{
+    switch (kind)
+    {
+    case FileKind::Python:
+    case FileKind::Source:
+        return icons::kFileCode;
+    case FileKind::Blocks:
+        return icons::kBlocks;
+    case FileKind::Scene:
+        return icons::kMonitor;
+    case FileKind::Remote:
+        return icons::kGamepad2;
+    case FileKind::Image:
+        return icons::kFileImage;
+    case FileKind::Folder:
+        return icons::kFolder;
+    case FileKind::Mpy:
+        return icons::kFileBox;
+    case FileKind::Json:
+        return icons::kFileBraces;
+    case FileKind::Text:
+        return icons::kFileText;
+    case FileKind::Spreadsheet:
+        return icons::kFileSpreadsheet;
+    case FileKind::Config:
+        return icons::kFileCog;
+    case FileKind::Audio:
+        return icons::kFileMusic;
+    case FileKind::Video:
+        return icons::kFilePlay;
+    case FileKind::Archive:
+        return icons::kFileArchive;
+    case FileKind::Binary:
+        return icons::kFileDigit;
+    case FileKind::Font:
+        return icons::kFileType;
+    case FileKind::Script:
+        return icons::kFileTerminal;
+    case FileKind::Certificate:
+        return icons::kFileLock;
+    case FileKind::File:
+        break;
+    }
+    return icons::kFile;
+}
+
+ImU32 kindColour(FileKind kind)
+{
+    const auto rgb = [](unsigned value) { return IM_COL32(value >> 16, (value >> 8) & 0xff, value & 0xff, 0xff); };
+    switch (kind)
+    {
+    case FileKind::Python:
+        return palette().accent;
+    case FileKind::Blocks:
+    case FileKind::Folder:
+        return rgb(0xd97706);
+    case FileKind::Scene:
+        return rgb(0x7c3aed);
+    case FileKind::Remote:
+        return rgb(0xdb2777);
+    case FileKind::Image:
+        return rgb(0x0d9488);
+    case FileKind::Mpy:
+        return rgb(0x0891b2);
+    case FileKind::Json:
+        return rgb(0xca8a04);
+    case FileKind::Spreadsheet:
+        return rgb(0x16a34a);
+    case FileKind::Config:
+    case FileKind::Source:
+        return rgb(0x64748b);
+    case FileKind::Audio:
+        return rgb(0xe11d48);
+    case FileKind::Video:
+        return rgb(0x9333ea);
+    case FileKind::Archive:
+        return rgb(0xa16207);
+    case FileKind::Binary:
+        return rgb(0x475569);
+    case FileKind::Font:
+        return rgb(0x2563eb);
+    case FileKind::Script:
+        return rgb(0x15803d);
+    case FileKind::Certificate:
+        return rgb(0xb45309);
+    case FileKind::Text:
+    case FileKind::File:
+        break;
+    }
+    return palette().dimText;
+}
+
+// ── ProjectUi ────────────────────────────────────────────────────────────────────────────
+
+ProjectUi::ProjectUi(Needs needs) : m_needs(needs)
+{
+    m_needs.bench.onConflict = [this](const Workbench::Conflict& conflict) { askConflict(conflict); };
+    m_needs.bench.onNote = [this](int, const std::string& text) { m_needs.notices.show(NoticeKind::Warning, text); };
+    wireRunner();
+}
+
+ProjectUi::~ProjectUi()
+{
+    *m_self = nullptr;
+    m_needs.bench.onConflict = {};
+    m_needs.bench.onNote = {};
+    m_needs.runner.ask = {};
+}
+
+std::string ProjectUi::explain(const project::Problem& problem)
+{
+    return tr(problem.key, {{"path", problem.path}});
+}
+
+void ProjectUi::error(const std::string& title, const base::Error& error)
+{
+    base::log::warning("{}: {}", title, error.detail);
+    m_needs.dialogs.message(title, tr(error));
+}
+
+int ProjectUi::activeProject() const
+{
+    if (const auto* document = dynamic_cast<const FileDocument*>(m_needs.editors.active()))
+    {
+        if (m_needs.bench.find(document->project()))
+            return document->project();
+    }
+    if (m_needs.bench.find(m_activeProject))
+        return m_activeProject;
+    const OpenProject* active = m_needs.bench.active();
+    return active ? active->id() : 0;
+}
+
+void ProjectUi::setActiveProject(int id)
+{
+    m_activeProject = id;
+    m_needs.bench.setActive(id);
+}
+
+void ProjectUi::wireRunner()
+{
+    run::Runner& runner = m_needs.runner;
+    runner.ask.message = [this](const std::string& title, const std::string& body) {
+        m_needs.dialogs.message(title, body);
+    };
+    runner.ask.pickDevice = [this](const std::string& title, const std::string& body,
+                                   const std::vector<std::string>& keys,
+                                   std::function<void(std::optional<std::string>)> answer) {
+        std::vector<Dialogs::ListItem> items;
+        for (const std::string& key : keys)
+        {
+            const device::Session* s = m_needs.devices.find(key);
+            items.push_back({key, m_needs.devices.label(key), s ? s->hello().boardName : std::string(), false});
+        }
+        m_needs.dialogs.list(title, body, std::move(items), std::move(answer));
+    };
+    runner.ask.replaceRoot = [this](const std::string& key, const std::string& projectTitle,
+                                    const run::RootClaim& claim, std::function<void(bool)> answer) {
+        std::string body = claim.existing.empty()
+                               ? tr("deviceFiles.replaceHoldsOther", {{"project", projectTitle}})
+                               : tr("deviceFiles.replaceHoldsProject", {{"project", claim.existing}});
+        body += "\n";
+        const std::size_t shown = std::min<std::size_t>(claim.entries.size(), 12);
+        for (std::size_t i = 0; i < shown; ++i)
+            body += "\n• <code>/" + claim.entries[i] + "</code>";
+        if (claim.entries.size() > shown)
+            body += "\n• " + tr("deviceFiles.andMore", {{"count", static_cast<int>(claim.entries.size() - shown)}});
+        body += "\n\n" + tr("deviceFiles.replaceWarning", {{"project", projectTitle}});
+        m_needs.dialogs.confirm({.title = tr("deviceFiles.replaceTitle", {{"device", m_needs.devices.label(key)}}),
+                                 .body = body,
+                                 .confirm = tr("deviceFiles.deleteAndUpload"),
+                                 .danger = true},
+                                std::move(answer));
+    };
+}
+
+// ── Opening projects ─────────────────────────────────────────────────────────────────────
+
+void ProjectUi::openFolder(const fs::path& folder, std::function<void(int id)> opened)
+{
+    if (OpenProject* open = m_needs.bench.findByFolder(folder))
+    {
+        setActiveProject(open->id());
+        m_needs.panels.show("explorer");
+        if (opened)
+            opened(open->id());
+        return;
+    }
+    m_needs.bench.read(folder, [this, self = m_self, folder,
+                                opened = std::move(opened)](base::Result<std::shared_ptr<Workbench::Opening>> read) {
+        if (!*self)
+            return;
+        if (!read)
+        {
+            error(tr("projects.openFailed"), read.error());
+            return;
+        }
+        std::shared_ptr<Workbench::Opening> opening = *read;
+        const project::Project& p = opening->read.imported.project;
+        const std::string current(base::appVersion());
+        // Then: somebody else's?
+        auto afterVersion = [this, self, opening, opened](bool readOnly, bool migrate) {
+            if (!*self)
+                return;
+            if (opening->lock || readOnly)
+            {
+                adopt(opening, readOnly, migrate, opened);
+                return;
+            }
+            m_needs.dialogs.choose(
+                tr("desktop.project.lockedTitle", {{"title", opening->read.imported.project.title}}),
+                tr("desktop.project.lockedBody"),
+                {{"cancel", tr("common.cancel")}, {"read", tr("desktop.project.openReadOnly"), ButtonKind::Primary}},
+                "cancel", [this, self, opening, opened, migrate](const std::string& answer) {
+                    if (*self && answer == "read")
+                        adopt(opening, true, migrate, opened);
+                });
+        };
+        if (opening->compat == Compat::Newer)
+        {
+            m_needs.dialogs.choose(
+                tr("desktop.project.newerTitle", {{"title", p.title}}),
+                tr("desktop.project.newerBody",
+                   {{"version", p.version}, {"current", current}, {"minor", project::majorMinor(p.version)}}),
+                {{"cancel", tr("common.cancel")}, {"read", tr("desktop.project.openReadOnly"), ButtonKind::Primary}},
+                "cancel", [afterVersion](const std::string& answer) {
+                    if (answer == "read")
+                        afterVersion(true, false);
+                });
+            return;
+        }
+        if (opening->compat == Compat::Older)
+        {
+            m_needs.dialogs.choose(tr("desktop.project.olderTitle", {{"title", p.title}}),
+                                   tr("desktop.project.olderBody", {{"version", p.version}, {"current", current}}),
+                                   {{"cancel", tr("common.cancel")},
+                                    {"read", tr("desktop.project.openReadOnly")},
+                                    {"migrate", tr("desktop.project.migrate"), ButtonKind::Primary}},
+                                   "cancel", [afterVersion](const std::string& answer) {
+                                       if (answer == "read")
+                                           afterVersion(true, false);
+                                       else if (answer == "migrate")
+                                           afterVersion(false, true);
+                                   });
+            return;
+        }
+        afterVersion(false, false);
+    });
+}
+
+void ProjectUi::adopt(const std::shared_ptr<Workbench::Opening>& opening, bool readOnly, bool migrate,
+                      const std::function<void(int)>& opened)
+{
+    OpenProject& open = m_needs.bench.adopt(*opening, readOnly, migrate);
+    setActiveProject(open.id());
+    for (const std::string& note : open.notes())
+        m_needs.notices.show(NoticeKind::Warning, note);
+    const project::Project& p = open.project();
+    const project::ProjectFile* first = p.file("main.py");
+    if (!first && !p.files.empty())
+        first = &p.files.front();
+    if (first)
+        openFile(open.id(), first->path);
+    m_needs.panels.show("explorer");
+    if (opened)
+        opened(open.id());
+}
+
+void ProjectUi::reopenLast()
+{
+    for (const fs::path& folder : m_needs.bench.lastOpen())
+    {
+        std::error_code error;
+        if (fs::is_directory(folder, error))
+            openFolder(folder);
+    }
+}
+
+void ProjectUi::closeProject(int id)
+{
+    for (Document* document : m_needs.editors.documents())
+    {
+        if (const auto* file = dynamic_cast<const FileDocument*>(document); file && file->project() == id)
+            m_needs.editors.discard(file->id());
+    }
+    std::erase_if(m_documents, [&](const auto& entry) { return entry.first.first == id; });
+    m_needs.bench.close(id);
+}
+
+void ProjectUi::pickWorkspaceFor(const std::string& title, std::function<void(fs::path)> chosen)
+{
+    const std::vector<fs::path>& workspaces = m_needs.bench.workspaces();
+    if (workspaces.size() == 1)
+    {
+        chosen(workspaces.front());
+        return;
+    }
+    std::vector<Dialogs::ListItem> items;
+    for (const fs::path& workspace : workspaces)
+        items.push_back({base::pathToUtf8(workspace), base::pathToUtf8(workspace.filename()), base::pathToUtf8(workspace),
+                         workspace == workspaces.front()});
+    m_needs.dialogs.list(title, {}, std::move(items), [chosen = std::move(chosen)](std::optional<std::string> value) {
+        if (value)
+            chosen(base::pathFromUtf8(*value));
+    });
+}
+
+void ProjectUi::newProject(const fs::path& workspace)
+{
+    struct State
+    {
+        std::string title;
+        project::FileMode kind = project::FileMode::Blocks;
+        bool first = true;
+    };
+    auto state = std::make_shared<State>();
+    state->title = tr("projects.newDefaultName");
+    m_needs.dialogs.custom(tr("projects.newTitle"), 440, [this, self = m_self, state, workspace] {
+        richText(tr("projects.newBody"));
+        ImGui::Dummy({0, px(4)});
+        ImGui::SetNextItemWidth(-1);
+        textField("##title", state->title, {.focus = state->first});
+        state->first = false;
+        ImGui::Dummy({0, px(4)});
+        for (const auto& [kind, key, icon] : {std::tuple{project::FileMode::Blocks, "files.kinds.blocks", icons::kBlocks},
+                                              std::tuple{project::FileMode::Python, "files.kinds.python", icons::kFileCode}})
+        {
+            if (button(tr(key) + "##" + key, {.kind = state->kind == kind ? ButtonKind::Primary : ButtonKind::Default,
+                                              .icon = icon}))
+                state->kind = kind;
+            ImGui::SameLine();
+        }
+        ImGui::NewLine();
+        ImGui::Dummy({0, px(6)});
+        const std::string cancel = tr("common.cancel");
+        const std::string create = tr("desktop.project.create");
+        const bool valid = !base::trim(state->title).empty();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth(cancel) -
+                             buttonWidth(create) - ImGui::GetStyle().ItemSpacing.x);
+        if (button(cancel))
+            return false;
+        ImGui::SameLine();
+        if (button(create, {.kind = ButtonKind::Primary, .enabled = valid}) ||
+            (valid && ImGui::IsKeyPressed(ImGuiKey_Enter)))
+        {
+            if (!*self)
+                return false;
+            base::Result<fs::path> folder =
+                m_needs.bench.createProject(workspace, std::string(base::trim(state->title)), state->kind);
+            if (!folder)
+                error(tr("projects.createFailed"), folder.error());
+            else
+                openFolder(*folder);
+            return false;
+        }
+        return true;
+    });
+}
+
+void ProjectUi::pickProjectFolder()
+{
+    m_needs.picker.pick({.mode = PickRequest::Mode::OpenFolder, .title = tr("projects.openFolder"),
+                         .folder = m_needs.bench.defaultWorkspace()},
+                        [this, self = m_self](std::optional<fs::path> folder) {
+                            if (!*self || !folder)
+                                return;
+                            if (!project::looksLikeProject(*folder))
+                            {
+                                const auto projects = project::listWorkspace(*folder);
+                                if (projects && !projects->empty())
+                                {
+                                    const std::string name = base::pathToUtf8(folder->filename());
+                                    m_needs.dialogs.choose(
+                                        tr("storage.isWorkspaceTitle", {{"name", name}}), tr("storage.isWorkspaceBody"),
+                                        {{"cancel", tr("common.cancel")},
+                                         {"project", tr("storage.openAsOneProject")},
+                                         {"workspace", tr("storage.openAsWorkspace"), ButtonKind::Primary}},
+                                        "cancel", [this, self, folder = *folder](const std::string& answer) {
+                                            if (!*self)
+                                                return;
+                                            if (answer == "workspace")
+                                            {
+                                                m_needs.bench.addWorkspace(folder);
+                                                m_needs.panels.show("projects");
+                                            }
+                                            else if (answer == "project")
+                                                openFolder(folder);
+                                        });
+                                    return;
+                                }
+                            }
+                            openFolder(*folder);
+                        });
+}
+
+void ProjectUi::pickWorkspace()
+{
+    m_needs.picker.pick({.mode = PickRequest::Mode::OpenFolder, .title = tr("projects.openWorkspace"),
+                         .folder = m_needs.bench.defaultWorkspace().parent_path()},
+                        [this, self = m_self](std::optional<fs::path> folder) {
+                            if (!*self || !folder)
+                                return;
+                            if (project::looksLikeProject(*folder))
+                            {
+                                const std::string name = base::pathToUtf8(folder->filename());
+                                m_needs.dialogs.choose(tr("storage.isProjectTitle", {{"name", name}}),
+                                                       tr("storage.isProjectBody"),
+                                                       {{"cancel", tr("common.cancel")},
+                                                        {"workspace", tr("storage.openAsWorkspace")},
+                                                        {"project", tr("storage.openAsProject"), ButtonKind::Primary}},
+                                                       "cancel", [this, self, folder = *folder](const std::string& answer) {
+                                                           if (!*self)
+                                                               return;
+                                                           if (answer == "project")
+                                                               openFolder(folder);
+                                                           else if (answer == "workspace")
+                                                               m_needs.bench.addWorkspace(folder);
+                                                       });
+                                return;
+                            }
+                            m_needs.bench.addWorkspace(*folder);
+                            m_needs.panels.show("projects");
+                        });
+}
+
+void ProjectUi::importZip(const fs::path& workspace)
+{
+    m_needs.picker.pick(
+        {.mode = PickRequest::Mode::OpenFile,
+         .title = tr("projects.importZip"),
+         .filters = {{tr("desktop.project.zipFiles"), {"zip"}}}},
+        [this, self = m_self, workspace](std::optional<fs::path> file) {
+            if (!*self || !file)
+                return;
+            base::Result<std::string> bytes = base::readFile(*file);
+            if (!bytes)
+            {
+                error(tr("projects.importFailed"), bytes.error());
+                return;
+            }
+            base::Result<project::Imported> imported = project::zipToProject(*bytes, base::pathToUtf8(file->stem()));
+            if (!imported)
+            {
+                error(tr("projects.importFailed"), imported.error());
+                return;
+            }
+            if (imported->project.files.empty())
+            {
+                m_needs.dialogs.message(tr("projects.nothingToImport"), tr("projects.zipNoText"));
+                return;
+            }
+            if (!imported->skipped.empty())
+            {
+                std::string list;
+                for (const std::string& path : imported->skipped)
+                    list += "\n• " + path;
+                m_needs.dialogs.message(tr("projects.filesSkipped"), tr("projects.filesSkippedBody") + list);
+            }
+            base::Result<fs::path> folder = m_needs.bench.importProject(workspace, std::move(*imported));
+            if (!folder)
+                error(tr("projects.importFailed"), folder.error());
+            else
+                openFolder(*folder);
+        });
+}
+
+void ProjectUi::exportZip(int id)
+{
+    const OpenProject* open = m_needs.bench.find(id);
+    if (!open)
+        return;
+    m_needs.picker.pick({.mode = PickRequest::Mode::SaveFile,
+                         .title = tr("desktop.project.exportZip"),
+                         .filters = {{tr("desktop.project.zipFiles"), {"zip"}}},
+                         .folder = open->folder().parent_path(),
+                         .fileName = project::sanitizeFilename(open->project().title) + ".zip"},
+                        [this, self = m_self, id](std::optional<fs::path> file) {
+                            const OpenProject* still = *self ? m_needs.bench.find(id) : nullptr;
+                            if (!still || !file)
+                                return;
+                            const base::Result<std::string> zip = project::projectToZip(
+                                still->project(), project::readOriginals(still->folder(), still->project()));
+                            base::Result<> written = zip ? base::writeFile(*file, *zip) : base::fail(zip.error());
+                            if (!written)
+                                error(tr("desktop.project.exportFailed"), written.error());
+                            else
+                                m_needs.notices.show(NoticeKind::Success,
+                                                     tr("desktop.project.exported", {{"file", base::pathToUtf8(*file)}}));
+                        });
+}
+
+void ProjectUi::openFromHub()
+{
+    std::vector<Dialogs::ListItem> hubs;
+    for (const std::unique_ptr<device::Session>& s : m_needs.devices.sessions())
+    {
+        if (s->has(device::Part::Files))
+            hubs.push_back({s->key(), m_needs.devices.label(s->key()), s->hello().boardName,
+                            m_needs.devices.active() == s.get()});
+    }
+    if (hubs.empty())
+    {
+        m_needs.dialogs.message(tr("storage.noHubTitle"), tr("storage.noHubBody"));
+        return;
+    }
+    auto fromHub = [this, self = m_self](const std::string& key) {
+        m_needs.runner.listHubProjects(key, [this, self, key](base::Result<std::vector<run::HubProject>> found) {
+            if (!*self)
+                return;
+            if (!found)
+            {
+                error(tr("storage.readHubFailed"), found.error());
+                return;
+            }
+            if (found->empty())
+            {
+                m_needs.dialogs.message(tr("storage.noProjectsTitle"), tr("storage.noProjectsBody"));
+                return;
+            }
+            std::vector<Dialogs::ListItem> items;
+            for (const run::HubProject& hubProject : *found)
+                items.push_back({hubProject.folder, hubProject.title, hubProject.folder, false});
+            m_needs.dialogs.list(
+                tr("storage.projectsOn", {{"device", m_needs.devices.label(key)}}), {}, std::move(items),
+                [this, self, key](std::optional<std::string> folder) {
+                    if (!*self || !folder)
+                        return;
+                    pickWorkspaceFor(tr("storage.saveCopyIn"), [this, self, key, folder = *folder](fs::path workspace) {
+                        if (!*self)
+                            return;
+                        m_needs.runner.downloadProject(
+                            key, folder, [this, self, folder, workspace](base::Result<project::Entries> entries) {
+                                if (!*self)
+                                    return;
+                                if (!entries)
+                                {
+                                    error(tr("deviceFiles.failed.loadFolder"), entries.error());
+                                    return;
+                                }
+                                std::string fallback = project::devBaseName(folder);
+                                if (fallback.empty())
+                                    fallback = tr("projects.importedName");
+                                base::Result<fs::path> created = m_needs.bench.importProject(
+                                    workspace, project::projectFromEntries(*entries, fallback));
+                                if (!created)
+                                    error(tr("projects.importFailed"), created.error());
+                                else
+                                    openFolder(*created);
+                            });
+                    });
+                });
+        });
+    };
+    if (hubs.size() == 1)
+    {
+        fromHub(hubs.front().value);
+        return;
+    }
+    m_needs.dialogs.list(tr("storage.pickHub"), {}, std::move(hubs), [fromHub](std::optional<std::string> key) {
+        if (key)
+            fromHub(*key);
+    });
+}
+
+void ProjectUi::renameProject(const fs::path& folder)
+{
+    const project::WorkspaceEntry entry = project::describeProject(folder);
+    const OpenProject* open = m_needs.bench.findByFolder(folder);
+    const std::string title = open ? open->project().title : entry.title;
+    m_needs.dialogs.prompt(
+        {.title = tr("projects.renameTitle"),
+         .body = tr("projects.renameBody"),
+         .text = title,
+         .confirm = tr("common.rename"),
+         .validate = [](const std::string& text) { return base::trim(text).empty() ? tr("files.nameEmpty") : std::string(); }},
+        [this, self = m_self, folder, id = open ? open->project().id : entry.id](std::optional<std::string> text) {
+            if (!*self || !text)
+                return;
+            base::Result<fs::path> renamed = m_needs.bench.renameProject(folder, *text);
+            if (!renamed)
+            {
+                error(tr("projects.renameFailed"), renamed.error());
+                return;
+            }
+            // The next upload goes to a folder of the new name.
+            if (!id.empty())
+                m_needs.records.forgetProject(id);
+        });
+}
+
+void ProjectUi::duplicateProject(const fs::path& folder)
+{
+    const fs::path workspace = m_needs.bench.workspaceOf(folder).value_or(folder.parent_path());
+    if (base::Result<fs::path> copy = m_needs.bench.copyProject(folder, workspace, false); !copy)
+        error(tr("storage.copyFailed"), copy.error());
+}
+
+void ProjectUi::copyOrMove(const fs::path& folder, const fs::path& workspace, bool copy)
+{
+    base::Result<fs::path> done =
+        copy ? m_needs.bench.copyProject(folder, workspace, true) : m_needs.bench.moveProject(folder, workspace);
+    if (!done)
+    {
+        error(tr(copy ? "storage.copyFailed" : "storage.moveFailed"), done.error());
+        return;
+    }
+    const std::string title = project::describeProject(*done).title;
+    m_needs.devices.console().note(tr(copy ? "storage.log.copied" : "storage.log.moved",
+                                      {{"title", title}, {"workspace", base::pathToUtf8(workspace.filename())}}));
+}
+
+void ProjectUi::deleteProject(const fs::path& folder)
+{
+    const project::WorkspaceEntry entry = project::describeProject(folder);
+    m_needs.dialogs.confirm(
+        {.title = tr("projects.deleteTitle", {{"title", entry.title}}),
+         .body = tr("desktop.project.deleteBody", {{"folder", base::pathToUtf8(folder)}}),
+         .confirm = tr("common.delete"),
+         .danger = true},
+        [this, self = m_self, folder, title = entry.title](bool yes) {
+            if (!*self || !yes)
+                return;
+            base::Result<> trashed = m_needs.bench.deleteProject(folder, false);
+            if (trashed)
+                return;
+            base::log::warning("Not moved to the trash: {}", trashed.error().detail);
+            m_needs.dialogs.confirm({.title = tr("desktop.project.noTrashTitle"),
+                                     .body = tr("desktop.project.noTrashBody", {{"title", title}}),
+                                     .confirm = tr("desktop.project.deleteForGood"),
+                                     .danger = true},
+                                    [this, self, folder](bool forGood) {
+                                        if (!*self || !forGood)
+                                            return;
+                                        if (base::Result<> deleted = m_needs.bench.deleteProject(folder, true); !deleted)
+                                            error(tr("projects.deleteFailed"), deleted.error());
+                                    });
+        });
+}
+
+// ── Files ────────────────────────────────────────────────────────────────────────────────
+
+std::string ProjectUi::documentOf(int project, const std::string& path) const
+{
+    const auto found = m_documents.find({project, path});
+    return found != m_documents.end() && m_needs.editors.has(found->second) ? found->second : std::string();
+}
+
+void ProjectUi::forgetDocument(const std::string& documentId)
+{
+    std::erase_if(m_documents, [&](const auto& entry) { return entry.second == documentId; });
+}
+
+void ProjectUi::openFile(int project, const std::string& path)
+{
+    setActiveProject(project);
+    if (const std::string id = documentOf(project, path); !id.empty())
+    {
+        m_needs.editors.activate(id);
+        return;
+    }
+    const std::string id = fmt::format("file:{}", m_nextDocument++);
+    m_documents[{project, path}] = id;
+    m_needs.editors.open(std::make_unique<FileDocument>(*this, id, project, path));
+}
+
+void ProjectUi::moveDocuments(int project, const std::function<std::string(const std::string&)>& move)
+{
+    std::map<std::pair<int, std::string>, std::string> moved;
+    for (auto& [key, id] : m_documents)
+    {
+        if (key.first != project)
+        {
+            moved[key] = id;
+            continue;
+        }
+        const std::string path = move(key.second);
+        if (auto* document = dynamic_cast<FileDocument*>(m_needs.editors.document(id)))
+            document->setPath(path);
+        moved[{project, path}] = id;
+    }
+    m_documents = std::move(moved);
+}
+
+void ProjectUi::newFile(int project, const std::string& folder, project::FileMode kind)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open)
+        return;
+    const std::string suggestion = project::uniqueName(project::relJoin(folder, "untitled.py"), [&](const std::string& c) {
+        return open->project().pathTaken(c);
+    });
+    m_needs.dialogs.prompt(
+        {.title = tr(kind == project::FileMode::Blocks ? "files.newBlocksTitle" : "files.newPythonTitle"),
+         .text = project::relBaseName(suggestion),
+         .confirm = tr("desktop.project.create"),
+         .validate =
+             [this, project, folder](const std::string& name) {
+                 const OpenProject* o = m_needs.bench.find(project);
+                 const std::optional<std::string> path = project::normalizeRelPath(project::relJoin(folder, name));
+                 if (!path)
+                     return tr("files.nameInvalid");
+                 if (const std::optional<std::string> problem = project::checkRelPath(*path))
+                     return tr(*problem, {{"path", *path}});
+                 if (o && o->project().pathTaken(*path))
+                     return tr("files.exists", {{"path", *path}});
+                 return std::string();
+             },
+         .selectStem = true},
+        [this, self = m_self, project, folder, kind](std::optional<std::string> name) {
+            if (!*self || !name)
+                return;
+            std::string created;
+            m_needs.bench.change(project, [&](project::Project& p) {
+                created = project::createFile(p, folder, *name,
+                                              kind == project::FileMode::Blocks ? project::newBlocksContent() : "", kind);
+                return project::Outcome{};
+            });
+            if (!created.empty())
+                openFile(project, created);
+        });
+}
+
+void ProjectUi::newFolder(int project, const std::string& folder)
+{
+    m_needs.dialogs.prompt({.title = tr("explorer.newFolder"),
+                            .text = "",
+                            .confirm = tr("desktop.project.create"),
+                            .validate =
+                                [this, project, folder](const std::string& name) {
+                                    const OpenProject* o = m_needs.bench.find(project);
+                                    const std::optional<std::string> path =
+                                        project::normalizeRelPath(project::relJoin(folder, name));
+                                    if (!path)
+                                        return tr("files.folderInvalid");
+                                    if (const std::optional<std::string> problem = project::checkRelPath(*path))
+                                        return tr(*problem, {{"path", *path}});
+                                    if (o && o->project().pathTaken(*path))
+                                        return tr("files.exists", {{"path", *path}});
+                                    return std::string();
+                                }},
+                           [this, self = m_self, project, folder](std::optional<std::string> name) {
+                               if (!*self || !name)
+                                   return;
+                               const project::Outcome problem = m_needs.bench.change(project, [&](project::Project& p) {
+                                   return project::createFolder(p, project::relJoin(folder, *name));
+                               });
+                               if (problem)
+                                   m_needs.dialogs.message(tr("files.createFolderFailed"), explain(*problem));
+                           });
+}
+
+void ProjectUi::renameEntry(int project, const std::string& path, const std::string& newPath, bool folder)
+{
+    const std::string target = project::normalizeRelPath(newPath).value_or(newPath);
+    const project::Outcome problem = folder ? m_needs.bench.renameFolder(project, path, newPath)
+                                            : m_needs.bench.renameFile(project, path, newPath);
+    if (problem)
+    {
+        m_needs.dialogs.message(tr("explorer.renameFailed"), explain(*problem));
+        return;
+    }
+    moveDocuments(project, [&](const std::string& p) {
+        if (folder)
+            return project::isWithin(p, path) ? target + p.substr(path.size()) : p;
+        return p == path ? target : p;
+    });
+}
+
+void ProjectUi::deleteEntry(int project, const std::string& path, bool folder)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open)
+        return;
+    int count = 0;
+    for (const project::ProjectFile& file : open->project().files)
+        count += project::isWithin(file.path, path) ? 1 : 0;
+    Dialogs::Confirm spec{.confirm = tr("common.delete"), .danger = true};
+    if (folder)
+    {
+        spec.title = tr("files.deleteFolderTitle", {{"path", path}});
+        spec.body = count > 0 ? tr("files.deleteFolderBody", {{"count", count}}) : tr("files.cantUndo");
+    }
+    else
+    {
+        spec.title = tr("files.deleteTitle", {{"name", project::relBaseName(path)}});
+        spec.body = tr("files.deleteBody");
+    }
+    m_needs.dialogs.confirm(std::move(spec), [this, self = m_self, project, path, folder](bool yes) {
+        if (!*self || !yes)
+            return;
+        if (folder)
+            m_needs.bench.deleteFolder(project, path);
+        else
+            m_needs.bench.deleteFile(project, path);
+    });
+}
+
+void ProjectUi::duplicateFile(int project, const std::string& path)
+{
+    std::string copy;
+    m_needs.bench.change(project, [&](project::Project& p) {
+        copy = project::duplicateFile(p, path);
+        return project::Outcome{};
+    });
+    if (!copy.empty())
+        openFile(project, copy);
+}
+
+void ProjectUi::pickFilesToImport(int project, const std::string& folder)
+{
+    m_needs.picker.pick({.mode = PickRequest::Mode::OpenFile, .title = tr("explorer.importFiles")},
+                        [this, self = m_self, project, folder](std::optional<fs::path> file) {
+                            if (*self && file)
+                                importFiles(project, folder, {*file});
+                        });
+}
+
+void ProjectUi::importFiles(int project, const std::string& folder, const std::vector<fs::path>& paths)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open || open->isReadOnly())
+        return;
+    std::vector<project::NewFile> files;
+    std::vector<std::string> skipped;
+    const auto add = [&](const fs::path& file, const std::string& relative) {
+        base::Result<std::string> bytes = base::readFile(file);
+        const bool binary = !project::binaryTypeOf(relative).empty();
+        std::error_code error;
+        if (!bytes || fs::file_size(file, error) > project::kMaxFileBytes || (!binary && !project::isUtf8(*bytes)))
+        {
+            skipped.push_back(relative);
+            return;
+        }
+        files.push_back({project::relJoin(folder, relative), std::move(*bytes), binary});
+    };
+    for (const fs::path& path : paths)
+    {
+        std::error_code error;
+        if (fs::is_directory(path, error))
+        {
+            const std::string top = base::pathToUtf8(path.filename());
+            for (auto it = fs::recursive_directory_iterator(path, error); it != fs::recursive_directory_iterator();
+                 it.increment(error))
+            {
+                const std::string name = base::pathToUtf8(it->path().filename());
+                if (it->is_directory(error) && project::skipFolderName(name))
+                {
+                    it.disable_recursion_pending();
+                    continue;
+                }
+                if (it->is_regular_file(error) && !name.starts_with('.'))
+                    add(it->path(), top + "/" + base::pathToUtf8(it->path().lexically_relative(path)));
+            }
+        }
+        else
+        {
+            add(path, base::pathToUtf8(path.filename()));
+        }
+    }
+    if (!skipped.empty())
+    {
+        std::string list;
+        for (const std::string& name : skipped)
+            list += (list.empty() ? "" : ", ") + name;
+        m_needs.notices.show(NoticeKind::Warning, tr("files.notText", {{"files", list}}));
+    }
+    if (files.empty())
+        return;
+    std::vector<std::string> existing;
+    for (const project::NewFile& file : files)
+    {
+        if (const std::optional<std::string> path = project::normalizeRelPath(file.path);
+            path && open->project().pathTaken(*path))
+            existing.push_back(*path);
+    }
+    auto merge = [this, self = m_self, project, files](bool overwrite) {
+        if (!*self)
+            return;
+        std::vector<std::string> added;
+        m_needs.bench.change(project, [&](project::Project& p) {
+            added = project::mergeFiles(p, files, overwrite);
+            return project::Outcome{};
+        });
+        if (added.size() == 1)
+            openFile(project, added.front());
+    };
+    if (existing.empty())
+    {
+        merge(false);
+        return;
+    }
+    std::string list;
+    for (const std::string& path : existing)
+        list += "\n• <code>" + path + "</code>";
+    m_needs.dialogs.choose(tr("files.existsTitle", {{"count", static_cast<int>(existing.size())}}),
+                           tr("files.existsBody", {{"project", open->project().title}}) + list,
+                           {{"cancel", tr("common.cancel")},
+                            {"both", tr("files.keepBoth")},
+                            {"replace", tr("files.replace"), ButtonKind::Primary}},
+                           "cancel", [merge](const std::string& answer) {
+                               if (answer != "cancel")
+                                   merge(answer == "replace");
+                           });
+}
+
+void ProjectUi::dropped(const std::vector<fs::path>& paths)
+{
+    std::vector<fs::path> files;
+    for (const fs::path& path : paths)
+    {
+        std::error_code failed;
+        // A project folder opens; a zip becomes a project; anything else goes into a project.
+        if (fs::is_directory(path, failed) && fs::exists(path / base::pathFromUtf8(project::kManifestName), failed))
+            openFolder(path);
+        else if (project::foldCase(base::pathToUtf8(path.extension())) == ".zip")
+        {
+            base::Result<std::string> bytes = base::readFile(path);
+            base::Result<project::Imported> imported =
+                bytes ? project::zipToProject(*bytes, base::pathToUtf8(path.stem())) : base::fail(bytes.error());
+            base::Result<fs::path> folder = imported ? m_needs.bench.importProject(m_needs.bench.defaultWorkspace(),
+                                                                                   std::move(*imported))
+                                                     : base::fail(imported.error());
+            if (!folder)
+                error(tr("projects.importFailed"), folder.error());
+            else
+                openFolder(*folder);
+        }
+        else
+            files.push_back(path);
+    }
+    if (files.empty())
+        return;
+    std::pair<int, std::string> target{activeProject(), ""};
+    if (dropTarget)
+    {
+        const std::pair<int, std::string> chosen = dropTarget();
+        if (m_needs.bench.find(chosen.first))
+            target = chosen;
+    }
+    if (target.first == 0)
+    {
+        if (files.size() == 1 && fs::is_directory(files.front()))
+            openFolder(files.front());
+        return;
+    }
+    importFiles(target.first, target.second, files);
+}
+
+// ── Conflicts and transfers ──────────────────────────────────────────────────────────────
+
+void ProjectUi::askConflict(const Workbench::Conflict& conflict)
+{
+    const OpenProject* open = m_needs.bench.find(conflict.project);
+    if (!open)
+        return;
+    const std::string file = conflict.path.empty() ? std::string(project::kManifestName) : conflict.path;
+    std::vector<Dialogs::Choice> buttons{{"mine", tr("desktop.project.keepMine")},
+                                         {"disk", tr("desktop.project.takeDisk")}};
+    if (!conflict.removed && !conflict.path.empty())
+        buttons.push_back({"both", tr("desktop.project.keepBoth")});
+    buttons.back().kind = ButtonKind::Primary;
+    m_needs.dialogs.choose(
+        tr("desktop.project.conflictTitle", {{"file", file}}),
+        tr(conflict.removed ? "desktop.project.conflictRemoved" : "desktop.project.conflictBody",
+           {{"file", file}, {"title", open->project().title}}),
+        std::move(buttons), "mine", [this, self = m_self, conflict](const std::string& answer) {
+            if (!*self)
+                return;
+            m_needs.bench.resolve(conflict, answer == "disk"   ? Workbench::Resolution::TakeDisk
+                                            : answer == "both" ? Workbench::Resolution::KeepBoth
+                                                               : Workbench::Resolution::KeepMine);
+        });
+}
+
+void ProjectUi::showTransfers()
+{
+    for (const std::unique_ptr<device::Session>& s : m_needs.devices.sessions())
+    {
+        const std::string& key = s->key();
+        const run::TransferStatus* status = m_needs.runner.transfer(key);
+        if (!status)
+        {
+            m_transfers.erase(key);
+            continue;
+        }
+        std::shared_ptr<Progress>& progress = m_transfers[key];
+        if (!progress)
+        {
+            progress = m_needs.notices.startProgress(status->label);
+            progress->setCancel([this, key] { m_needs.runner.cancel(key); });
+        }
+        std::string title = status->label;
+        if (status->fileCount > 1)
+            title += fmt::format(" ({}/{})", status->fileIndex, status->fileCount);
+        progress->setTitle(std::move(title));
+        progress->setDetail(m_needs.devices.label(key));
+        progress->setFraction(status->total > 0 ? std::optional(static_cast<float>(status->done) /
+                                                                 static_cast<float>(status->total))
+                                                : std::nullopt);
+    }
+    std::erase_if(m_transfers, [&](const auto& entry) { return !m_needs.runner.transfer(entry.first); });
+}
+
+void ProjectUi::update()
+{
+    // Editors of files that are gone, and of projects that were closed.
+    for (Document* document : m_needs.editors.documents())
+    {
+        const auto* file = dynamic_cast<const FileDocument*>(document);
+        if (!file)
+            continue;
+        const OpenProject* open = m_needs.bench.find(file->project());
+        if (!open || !open->project().file(file->path()))
+            m_needs.editors.discard(file->id());
+    }
+    std::erase_if(m_documents, [&](const auto& entry) { return !m_needs.editors.has(entry.second); });
+    showTransfers();
+}
+
+} // namespace b2op::ui

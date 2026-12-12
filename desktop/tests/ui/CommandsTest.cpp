@@ -130,7 +130,9 @@ TEST_CASE("The program's own commands have titles and no conflicts")
     {
         CAPTURE(command.id);
         CHECK_FALSE(command.title().empty());
-        CHECK(command.title().find('.') == std::string::npos);
+        // A missing text shows its key, such as "desktop.commands.quit".
+        const std::string title = command.title();
+        CHECK_FALSE((title.find(' ') == std::string::npos && title.find('.') != std::string::npos));
         CHECK(command.run);
         for (const Shortcut shortcut : command.shortcuts)
         {

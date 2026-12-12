@@ -4,7 +4,8 @@ The editor as a native program for Linux and Windows, in C++23. It reads and wri
 projects as the web app in the rest of this repository.
 
 **State:** the window with its dockable panels, menus, settings, dialogs and translations works, and so
-do hubs over USB and Bluetooth: console, live values and files. Projects and real editors come next.
+do hubs over USB and Bluetooth: console, live values and files. Projects open from folders, are edited as
+plain text, uploaded and run on one or several hubs. The real editors (Python, blocks, scenes) come next.
 
 ## Build
 
@@ -95,7 +96,9 @@ cmake/          version, warnings, module helper, installed files, packages, Min
 src/base/       foundation: results, log, paths, files, JSON, main-thread queue, processes, external programs
 src/i18n/       translated texts: tr(), plurals, inline markup, choice of language
 src/settings/   settings file and all settings (Schema.h)
+src/project/    projects: the format shared with the web app, folders, workspaces, zip, saving; see below
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
+src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
 src/hwtest/     tests of a connected hub, for the app and the command line
 src/ui/         everything on the screen, see below
 src/platform/   the parts of the modules that differ between Linux and Windows
@@ -143,6 +146,27 @@ them. `build/linux-release/bin/b2op_benchmark` measures it.
 ImGui is pinned to 1.92.9b. From 1.93 on it smooths edges with textures, for which the rasterizer
 has no fast path: measure before updating. ImGui has no support for screen readers; the interface
 can be used entirely with the keyboard and enlarged.
+
+## Projects
+
+A project is a folder with its files and `b2op-project.json`, exactly as the web app's folder storage
+writes it. Files that the web app writes are written byte for byte the same here:
+`tests/project/WebCompatTest.cpp` checks this against `tests/data/golden/projects.json`, which
+`npm run export-desktop` makes with the web app's own `src/project/serialize.ts`.
+
+| Part | |
+|---|---|
+| `Project`, `Manifest` | The project in memory and its manifest. Unknown fields of the manifest are kept. |
+| `Folder` | Reads and writes project folders: only changed files, deletes only files it read or wrote, never hidden folders, caches or files that another program changed meanwhile. Notices outside changes by modification times. |
+| `Workbench` | The open projects (several at once), saving shortly after a change, on focus loss, before running and on exit, outside changes and conflicts, workspaces, recent projects, and a lock per project so that two copies of the program do not change the same one. Files are read and written on a thread of its own. |
+| `ui/projects/` | Explorer, Projects panel, start page, text and image documents, the Hubs dialog. |
+
+Until the block and scene editors exist, files with a `# __blocks__:` or `# __scene__:` header show their
+Python read-only, so that the header and the code cannot disagree.
+
+`Runner` (`src/run/`) uploads only changed files, with records per project and hub in the data folder
+(`uploads.json`). Boards without SD card hold one project in `/`, beside the firmware's files
+(`src/device/firmwareFs.json`, built in); replacing another project there asks first.
 
 ## Hubs
 

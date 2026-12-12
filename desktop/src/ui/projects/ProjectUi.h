@@ -1,0 +1,131 @@
+#pragma once
+
+#include "base/MainQueue.h"
+#include "device/DeviceManager.h"
+#include "project/Workbench.h"
+#include "run/Runner.h"
+#include "settings/Settings.h"
+#include "ui/Dialogs.h"
+#include "ui/EditorHost.h"
+#include "ui/FilePicker.h"
+#include "ui/Notices.h"
+#include "ui/Panels.h"
+
+#include <imgui.h>
+
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace b2op::ui
+{
+
+/// What the panels and editors for projects share, and what they do. Owned by MainUi.
+class ProjectUi
+{
+  public:
+    struct Needs
+    {
+        project::Workbench& bench;
+        run::Runner& runner;
+        run::UploadRecords& records;
+        device::DeviceManager& devices;
+        base::MainQueue& queue;
+        const settings::Settings& settings;
+        Dialogs& dialogs;
+        Notices& notices;
+        FilePicker& picker;
+        EditorHost& editors;
+        PanelRegistry& panels;
+    };
+    explicit ProjectUi(Needs needs);
+    ~ProjectUi();
+
+    project::Workbench& bench() { return m_needs.bench; }
+    run::Runner& runner() { return m_needs.runner; }
+    device::DeviceManager& devices() { return m_needs.devices; }
+    Dialogs& dialogs() { return m_needs.dialogs; }
+    Notices& notices() { return m_needs.notices; }
+    const settings::Settings& settings() const { return m_needs.settings; }
+
+    /// The project of the active editor, else the one chosen last. 0 for none.
+    int activeProject() const;
+    void setActiveProject(int id);
+
+    // ── Projects ─────────────────────────────────────────────────────────────────────────
+
+    /// Reads a folder, asks what needs asking (version, lock), opens it and shows its main.py.
+    void openFolder(const std::filesystem::path& folder, std::function<void(int id)> opened = {});
+    /// Opens the projects that were open last time.
+    void reopenLast();
+    void closeProject(int id);
+    void newProject(const std::filesystem::path& workspace);
+    void pickProjectFolder();
+    void pickWorkspace();
+    void importZip(const std::filesystem::path& workspace);
+    void exportZip(int id);
+    void openFromHub();
+    void renameProject(const std::filesystem::path& folder);
+    void duplicateProject(const std::filesystem::path& folder);
+    void copyOrMove(const std::filesystem::path& folder, const std::filesystem::path& workspace, bool copy);
+    void deleteProject(const std::filesystem::path& folder);
+    void showHubs(int id);
+
+    // ── Files ────────────────────────────────────────────────────────────────────────────
+
+    void openFile(int project, const std::string& path);
+    void newFile(int project, const std::string& folder, project::FileMode kind);
+    void newFolder(int project, const std::string& folder);
+    void renameEntry(int project, const std::string& path, const std::string& newPath, bool folder);
+    void deleteEntry(int project, const std::string& path, bool folder);
+    void duplicateFile(int project, const std::string& path);
+    /// Files from the computer into a folder of the project. Asks before replacing.
+    void importFiles(int project, const std::string& folder, const std::vector<std::filesystem::path>& files);
+    void pickFilesToImport(int project, const std::string& folder);
+
+    /// Where an open file is shown: its document id, or empty.
+    std::string documentOf(int project, const std::string& path) const;
+    /// For documents: their file was renamed or is gone.
+    void forgetDocument(const std::string& documentId);
+
+    /// Once per frame: closes editors of files that are gone, and of closed projects.
+    void update();
+    /// Files dropped from the system's file manager onto the window.
+    void dropped(const std::vector<std::filesystem::path>& paths);
+
+    /// Text for a problem reported by the project module.
+    static std::string explain(const project::Problem& problem);
+
+    /// Where files dropped onto the window go: a project and a folder in it. Set by the
+    /// explorer.
+    std::function<std::pair<int, std::string>()> dropTarget;
+
+  private:
+    void adopt(const std::shared_ptr<project::Workbench::Opening>& opening, bool readOnly, bool migrate,
+               const std::function<void(int)>& opened);
+    void askConflict(const project::Workbench::Conflict& conflict);
+    void wireRunner();
+    void error(const std::string& title, const base::Error& error);
+    void moveDocuments(int project, const std::function<std::string(const std::string&)>& move);
+    void showTransfers();
+    /// The workspace for something new: the only one, or the user's choice.
+    void pickWorkspaceFor(const std::string& title, std::function<void(std::filesystem::path)> chosen);
+
+    Needs m_needs;
+    int m_activeProject = 0;
+    /// (project, path) → document id.
+    std::map<std::pair<int, std::string>, std::string> m_documents;
+    int m_nextDocument = 1;
+    /// Progress of transfers, by device.
+    std::map<std::string, std::shared_ptr<Progress>> m_transfers;
+    std::shared_ptr<ProjectUi*> m_self = std::make_shared<ProjectUi*>(this);
+};
+
+/// Icon and colour of a kind of file, as in the web app's src/ui/sidebar/fileKind.ts.
+const char* kindIcon(project::FileKind kind);
+ImU32 kindColour(project::FileKind kind);
+
+} // namespace b2op::ui

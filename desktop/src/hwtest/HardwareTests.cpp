@@ -54,7 +54,7 @@ HardwareTests::HardwareTests(Options options)
     std::vector<const Test*> all;
     std::set<std::size_t> chosen;
     for (const std::span<const Test> part :
-         {connectionTests(), fileTests(), programTests(), pythonTests(), liveTests(), hubTests(), partTests(),
+         {connectionTests(), fileTests(), projectTests(), programTests(), pythonTests(), liveTests(), hubTests(), partTests(),
           portTests(), pinTests(), restartTests(), radioTests()})
     {
         for (const Test& test : part)

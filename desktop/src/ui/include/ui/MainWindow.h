@@ -81,6 +81,8 @@ class MainWindow
     bool m_maximised = false;
     bool m_placeChanged = false;
     bool m_hidden = false;
+    /// Files of a drop that is not complete yet.
+    std::vector<std::filesystem::path> m_dropped;
     bool m_drawing = false;
     bool m_quit = false;
     unsigned m_frames = 0;

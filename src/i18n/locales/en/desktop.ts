@@ -6,6 +6,7 @@ export const desktop = {
     view: "View",
     help: "Help",
     panels: "Panels",
+    run: "Run",
   },
 
   commands: {
@@ -27,6 +28,9 @@ export const desktop = {
     disconnect: "Disconnect the active hub",
     stopProgram: "Stop the program on the active hub",
     clearConsole: "Clear console",
+    runFile: "Run the open file",
+    reload: "Reload",
+    stopProject: "Stop the project's programs",
   },
 
   panels: {
@@ -66,6 +70,9 @@ export const desktop = {
     chooseAgain: "The last connection of this hub is not known any more. Choose it from the list.",
     battery: "{{percent}}%",
     linkOf: "{{link}} · {{name}}",
+    runHere: "Run {{file}} here",
+    reload: "Reload",
+    chooseFile: "File it runs…",
   },
 
   hwTests: {
@@ -129,6 +136,7 @@ export const desktop = {
       noLamp: "This board has no RGB LED on a pin.",
       noWire: "The pins are not connected with a wire.",
       usbDrive: "The SD card is in use as a USB drive.",
+      projectThere: "{{folder}} holds something of yours already, so the test leaves it alone.",
     },
 
     ask: {
@@ -186,6 +194,10 @@ export const desktop = {
       many: "Many files in a folder",
       cancel: "Cancel transfers",
       meanwhile: "Requests during a transfer",
+    },
+    projects: {
+      title: "Projects",
+      roundTrip: "Upload, run and get back a project",
     },
     programs: {
       title: "Programs",
@@ -378,6 +390,71 @@ export const desktop = {
     notInBuild: "This build of the program has no Bluetooth.",
   },
 
+  project: {
+    create: "Create",
+    close: "Close project",
+    exportZip: "Export as .zip…",
+    exported: "Saved as {{file}}.",
+    exportFailed: "Couldn't export the project",
+    zipFiles: "Zip files",
+    recent: "Opened lately",
+    isOpen: "open",
+    workspaceEmpty: "No projects yet.",
+    startTitle: "Projects",
+    startBody: "A project is a folder with its files and a <code>b2op-project.json</code>. The web app opens the same folders.",
+    notSaved: "not saved",
+    readOnly: "This project is open read-only.",
+    openReadOnly: "Open read-only",
+    migrate: "Update and open",
+    newerTitle: "\"{{title}}\" is from a newer version",
+    newerBody: "It was saved by editor version {{version}}, newer than this one ({{current}}). This version may lose what the newer one stored, so it does not change the project. Update this program, or open the project in {{minor}}.",
+    olderTitle: "\"{{title}}\" is from an older version",
+    olderBody: "It was saved by editor version {{version}}. Opened for editing, it is saved in the format of this version ({{current}}), and older versions may then not open it.",
+    lockedTitle: "\"{{title}}\" is open in another window",
+    lockedBody: "Another copy of this program has the project open. Two programs changing the same files would overwrite each other's work.",
+    locked: "{{folder}} is open in another copy of this program.",
+    conflictTitle: "{{file}} changed on disk",
+    conflictBody: "Another program changed {{file}} of \"{{title}}\", while it was also changed here.",
+    conflictRemoved: "Another program deleted {{file}} of \"{{title}}\", while it was changed here.",
+    keepMine: "Keep mine",
+    takeDisk: "Take the one on disk",
+    keepBoth: "Keep both",
+    reloaded: "\"{{title}}\" was changed by another program and has been read again.",
+    saveFailed: "\"{{title}}\" couldn't be saved. It is tried again; the changes stay here meanwhile.",
+    quitUnsavedTitle: "Not everything is saved",
+    quitUnsavedBody: "These projects couldn't be saved:",
+    quitAnyway: "Quit and lose the changes",
+    tryAgain: "Try again",
+    deleteBody: "The folder <code>{{folder}}</code> and every file in it go to the trash. Files already on a hub are not touched.",
+    noTrashTitle: "No trash here",
+    noTrashBody: "\"{{title}}\" cannot be moved to the trash. Delete it for good? This can't be undone.",
+    deleteForGood: "Delete for good",
+    skippedNotText: "{{file}} was left out: it is neither UTF-8 text nor an image.",
+    skippedTooLarge: "{{file}} was left out: it is larger than 16 MB.",
+    caseConflicts: "These names differ only in upper and lower case, which Windows cannot keep apart: {{files}}",
+    nameCharacters: "Names can't contain < > : \" / \\ | ? * or control characters.",
+    nameEnd: "Names can't end with a dot or a space.",
+    nameReserved: "Windows reserves this name.",
+    readFolder: "{{folder}} cannot be read.",
+    writeFolder: "{{folder}} cannot be written.",
+    folderExists: "{{folder}} exists already.",
+    trash: "{{folder}} cannot be moved to the trash.",
+    zipRead: "{{file}} is not a zip file that can be read.",
+    zipWrite: "The zip file for {{file}} cannot be made.",
+  },
+
+  explorer: {
+    treatAsBlocks: "Edit with blocks",
+    treatAsPython: "Edit as Python",
+    runsFile: "runs {{file}}",
+    runOnHubBody: "Choose the hub that runs {{file}}.",
+  },
+
+  run: {
+    liveLater: "live mode comes in a later version: the program runs on the hub",
+    newerProject: "The project is from a newer version of the editor and is not uploaded.",
+  },
+
   palette: {
     placeholder: "Type a command",
     noMatch: "No matching command",
@@ -391,6 +468,12 @@ export const desktop = {
     quitBody_one: "{{count}} file has unsaved changes. They are lost.",
     quitBody_other: "{{count}} files have unsaved changes. They are lost.",
     discard: "Discard changes",
+    blocksReadOnly: "This file is made with blocks. Its Python is shown read-only until the block editor comes.",
+    sceneReadOnly: "This file is a screen layout. Its Python is shown read-only until the scene editor comes.",
+    projectReadOnly: "The project is open read-only.",
+    noPreview: "No preview for this kind of image. It is kept and uploaded as it is.",
+    imageBroken: "The image cannot be shown: {{error}}",
+    fit: "Fit",
   },
 
   picker: {

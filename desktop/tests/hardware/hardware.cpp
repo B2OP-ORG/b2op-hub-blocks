@@ -10,10 +10,16 @@
 //   b2op_hardware_check <address> again <times>      connect and disconnect
 //   b2op_hardware_check <address> return <seconds>   switch the hub off and on meanwhile; with
 //                                                    0 seconds it restarts by itself
+//   b2op_hardware_check <address> project [<address>…]   what the app does with a project:
+//                                                    upload, run, reload, open from hub, on one or
+//                                                    several hubs at once. In a folder of its own,
+//                                                    which must not be there yet; checks that
+//                                                    nothing else on the hubs has changed.
 //
 // The tests are those of the app ("Run hardware tests" in the menu of a device), in src/hwtest/.
 // They write to the folder "b2op-test" on the hub and delete it at the end.
 
+#include "base/Files.h"
 #include "base/Log.h"
 #include "base/Paths.h"
 #include "base/Strings.h"
@@ -22,8 +28,15 @@
 #include "device/Links.h"
 #include "hwtest/HardwareTests.h"
 #include "i18n/Translations.h"
+#include "project/Paths.h"
+#include "project/Workbench.h"
+#include "run/FirmwareFiles.h"
+#include "run/Runner.h"
 
 #include <fmt/format.h>
+
+#include <filesystem>
+#include <set>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -116,10 +129,11 @@ bool check(const char* what, const base::Result<T>& result, Clock::time_point st
     return false;
 }
 
-void expect(const char* what, bool good)
+bool expect(const char* what, bool good)
 {
     say("{}  {}", good ? "ok    " : "FAILED", what);
     failures += !good;
+    return good;
 }
 
 class Listener final : public HubListener
@@ -296,6 +310,336 @@ int waitForReturn(const std::string& address, int seconds)
     return !connected;
 }
 
+/// Every name on the hub except below `skip`, from the session's thread.
+base::Result<std::set<std::string>> hubTree(HubClient& client, const std::set<std::string>& skip)
+{
+    std::set<std::string> names;
+    std::function<base::Result<>(const std::string&)> walk = [&](const std::string& folder) -> base::Result<> {
+        base::Result<std::vector<DirEntry>> entries = client.listFolder(folder);
+        if (!entries)
+            return base::fail(entries.error());
+        for (const DirEntry& entry : *entries)
+        {
+            const std::string path = project::devJoin(folder, entry.name);
+            if (skip.contains(path))
+                continue;
+            names.insert(path + (entry.isFolder ? "/" : ""));
+            if (entry.isFolder)
+                if (auto inner = walk(path); !inner)
+                    return inner;
+        }
+        return {};
+    };
+    if (auto walked = walk("/"); !walked)
+        return base::fail(walked.error());
+    return names;
+}
+
+void removeTree(HubClient& client, const std::string& path)
+{
+    if (base::Result<std::vector<DirEntry>> entries = client.listFolder(path))
+    {
+        for (const DirEntry& entry : *entries)
+        {
+            const std::string child = project::devJoin(path, entry.name);
+            if (entry.isFolder)
+                removeTree(client, child);
+            else
+                (void)client.remove(child);
+        }
+    }
+    (void)client.remove(path);
+}
+
+/// The app's own classes at work with a project: DeviceManager, Workbench, Runner. With several
+/// hubs, each runs a file of its own, all at the same time.
+int checkProject(const std::vector<std::string>& addresses)
+{
+    namespace fs = std::filesystem;
+    const fs::path folder =
+        fs::temp_directory_path() / fmt::format("b2op-project-check-{}", Clock::now().time_since_epoch().count());
+    base::MainQueue queue;
+    DeviceManager manager({.queue = queue, .serial = systemSerialPorts(), .bluetooth = systemBluetooth()});
+    std::optional<project::Workbench> bench(project::Workbench::Needs{.queue = queue,
+                                                                      .stateFile = folder / "state.json",
+                                                                      .locks = folder / "locks",
+                                                                      .defaultWorkspace = folder / "B2OP",
+                                                                      .saveDelay = 100ms});
+    run::UploadRecords records(folder / "uploads.json");
+    run::Runner runner({manager, *bench, records, queue});
+    std::vector<std::string> messages;
+    runner.ask.message = [&](const std::string& title, const std::string& body) {
+        messages.push_back(title + ": " + body);
+        say("        message: {}: {}", title, body);
+    };
+    // Never replace what the user has.
+    runner.ask.replaceRoot = [&](const std::string&, const std::string&, const run::RootClaim&,
+                                 std::function<void(bool)> answer) {
+        messages.push_back("asked to replace");
+        answer(false);
+    };
+    const auto until = [&](const std::function<bool()>& condition, std::chrono::seconds limit) {
+        const auto end = Clock::now() + limit;
+        while (!condition() && Clock::now() < end)
+        {
+            queue.run();
+            runner.tick();
+            bench->tick();
+            std::this_thread::sleep_for(5ms);
+        }
+        return condition();
+    };
+    const auto onHub = [&]<class T>(const std::string& key, std::function<base::Result<T>(HubClient&)> work) {
+        std::optional<base::Result<T>> result;
+        if (Session* session = manager.find(key))
+        {
+            session->run<T>([&](HubClient& client, const std::stop_token&) { return work(client); },
+                            [&](base::Result<T> done) { result = std::move(done); });
+            until([&] { return result.has_value(); }, 120s);
+        }
+        return result ? std::move(*result) : base::Result<T>(base::fail("desktop.deviceErrors.noAnswer", "no answer"));
+    };
+    const auto printed = [&](const std::string& key, std::string_view text) {
+        return std::ranges::any_of(manager.console().lines(), [&](const ConsoleLine& line) {
+            return line.device == key && line.text.contains(text);
+        });
+    };
+
+    // Connect them all.
+    auto start = Clock::now();
+    if (std::ranges::any_of(addresses, [](const std::string& a) { return a.size() == 17 && a[2] == ':'; }))
+        manager.startScan();
+    std::set<std::string> asked;
+    until([&] {
+        for (const DeviceManager::Found& device : manager.found())
+        {
+            if (std::ranges::find(addresses, device.address) != addresses.end() && !asked.contains(device.address) &&
+                manager.connecting() == 0)
+            {
+                asked.insert(device.address);
+                manager.connect(device);
+            }
+        }
+        return manager.sessions().size() == addresses.size();
+    }, 60s);
+    manager.stopScan();
+    if (manager.sessions().size() != addresses.size())
+    {
+        expect("connected", false);
+        return 1;
+    }
+    struct Hub
+    {
+        std::string key;
+        std::string chipId;
+        bool single = false;
+        std::string root;
+        std::string entry;
+        std::string marker;
+        std::set<std::string> before;
+        std::string running;
+    };
+    const std::string title = "B2OP test project";
+    std::vector<Hub> hubs;
+    for (const std::unique_ptr<Session>& session : manager.sessions())
+    {
+        Hub hub;
+        hub.key = session->key();
+        hub.chipId = session->hello().chipId;
+        hub.single = run::Runner::isSingleProject(*session);
+        hub.root = run::projectRootOn(hub.single, title);
+        hub.entry = hubs.empty() ? "main.py" : fmt::format("hub{}.py", hubs.size() + 1);
+        hub.marker = fmt::format("hub {} of {}", hubs.size() + 1, addresses.size());
+        say("ok      {:<28} {:8.3f} s  {} ({}), {}", "connect", secondsSince(start), session->hello().boardName,
+            session->linkName(), hub.single ? "one project in /" : "projects on the SD card");
+        hubs.push_back(std::move(hub));
+    }
+
+    for (Hub& hub : hubs)
+    {
+        // The user's program is stopped meanwhile and started again at the end.
+        if (manager.find(hub.key)->isRunning())
+        {
+            hub.running = onHub.operator()<std::string>(hub.key, [&](HubClient& client) -> base::Result<std::string> {
+                              const std::string program = client.program();
+                              if (auto stopped = client.stopProgram(); !stopped)
+                                  return base::fail(stopped.error());
+                              return program;
+                          }).value_or("");
+            until([&] { return !manager.find(hub.key)->isRunning(); }, 10s);
+            say("        stopped {}", hub.running);
+        }
+        // Free, or nothing of the user's would be touched.
+        const std::string top = hub.single ? "/" : "/sd";
+        base::Result<std::vector<DirEntry>> list = onHub.operator()<std::vector<DirEntry>>(
+            hub.key, [&](HubClient& client) { return client.listFolder(top); });
+        if (!check("look at the hub", list, start))
+            return 1;
+        for (const DirEntry& entry : *list)
+        {
+            const std::string path = project::devJoin(top, entry.name);
+            const bool ours = !hub.single && entry.name == project::devBaseName(hub.root);
+            const bool theirs =
+                hub.single && !(entry.isFolder ? run::holdsFirmwareFiles(path) : run::isFirmwareFile(path));
+            if (ours || theirs)
+            {
+                say("FAILED  {} is there already: the check leaves the hub alone", path);
+                return 1;
+            }
+        }
+        base::Result<std::set<std::string>> tree = onHub.operator()<std::set<std::string>>(
+            hub.key, [&](HubClient& client) { return hubTree(client, {hub.root}); });
+        if (!check("every name on the hub", tree, start))
+            return 1;
+        hub.before = std::move(*tree);
+        say("        {} names", hub.before.size());
+    }
+
+    // A project of the workbench, as the app makes it; every hub bound to a file of its own.
+    const fs::path projectFolder =
+        bench->createProject(bench->defaultWorkspace(), title, project::FileMode::Python).value();
+    const auto program = [](const std::string& marker, int value) {
+        return fmt::format("import time\nprint('{}:', {})\nwhile True:\n    time.sleep(0.1)\n", marker, value);
+    };
+    for (const Hub& hub : hubs)
+        (void)base::writeFile(projectFolder / hub.entry, program(hub.marker, 42));
+    (void)base::writeFile(projectFolder / "lib/helper.py", "VALUE = 1\n");
+    std::optional<base::Result<std::shared_ptr<project::Workbench::Opening>>> opening;
+    bench->read(projectFolder, [&](auto read) { opening = std::move(read); });
+    until([&] { return opening.has_value(); }, 10s);
+    const int id = bench->adopt(*opening->value(), false).id();
+    bench->change(id, [&](project::Project& p) {
+        for (const Hub& hub : hubs)
+            p.bind(hub.chipId, hub.entry, manager.find(hub.key)->name());
+        return project::Outcome{};
+    });
+
+    bool good = true;
+    const auto all = [&](const std::function<bool(const Hub&)>& condition) { return std::ranges::all_of(hubs, condition); };
+    // Run: every hub gets everything and starts its file, at the same time.
+    start = Clock::now();
+    runner.run(id);
+    good = expect("run: every hub runs its file",
+                  until([&] { return all([&](const Hub& h) { return printed(h.key, h.marker + ": 42"); }); }, 180s)) &&
+           good;
+    say("        {:.1f} s", secondsSince(start));
+    good = expect("run: what the hubs run", all([&](const Hub& h) {
+                      return runner.lastRun(h.key) &&
+                             runner.lastRun(h.key)->path == run::devicePathOn(h.single, title, h.entry);
+                  })) &&
+           good;
+    std::vector<std::string> keys;
+    for (const Hub& hub : hubs)
+        keys.push_back(hub.key);
+    good = expect("run: nothing left to upload", !runner.isFileUnsynced(id, "lib/helper.py", keys)) && good;
+
+    // Reload after an edit: stop, upload the one changed file, start again.
+    const Hub& first = hubs.front();
+    bench->setText(id, first.entry, program(first.marker, 48));
+    start = Clock::now();
+    runner.reload(id);
+    good = expect("reload: runs the new code", until([&] { return printed(first.key, first.marker + ": 48"); }, 60s)) &&
+           good;
+    say("        {:.1f} s", secondsSince(start));
+    // The others take their time too.
+    until([&] {
+        return !runner.isBusy() && all([&](const Hub& h) { return manager.find(h.key)->isRunning(); });
+    }, 60s);
+    good = expect("reload: only one file was uploaded", all([&](const Hub& h) { return printed(h.key, "upload OK: 1 file"); })) &&
+           good;
+
+    runner.stop(id);
+    good = expect("stop", until([&] { return all([&](const Hub& h) { return !manager.find(h.key)->isRunning(); }); }, 20s)) &&
+           good;
+    runner.upload(id, false);
+    good = expect("upload: up to date",
+                  until([&] { return all([&](const Hub& h) { return printed(h.key, "everything already up to date"); }); },
+                        30s)) &&
+           good;
+
+    // Open from hub, from each of them.
+    for (const Hub& hub : hubs)
+    {
+        std::optional<base::Result<std::vector<run::HubProject>>> listed;
+        runner.listHubProjects(hub.key, [&](auto result) { listed = std::move(result); });
+        until([&] { return listed.has_value(); }, 60s);
+        good = expect("open from hub: listed", listed && *listed && std::ranges::any_of(**listed, [&](const run::HubProject& p) {
+                                                   return p.folder == hub.root && p.title == title;
+                                               })) &&
+               good;
+        std::optional<base::Result<project::Entries>> entries;
+        runner.downloadProject(hub.key, hub.root, [&](auto result) { entries = std::move(result); });
+        until([&] { return entries.has_value(); }, 120s);
+        bool same = entries && *entries;
+        if (same)
+        {
+            const project::Imported back = project::projectFromEntries(**entries, "x");
+            const project::Project& mine = bench->find(id)->project();
+            same = back.project.id == mine.id && back.project.files.size() == mine.files.size() &&
+                   back.project.hubs == mine.hubs;
+            for (const project::ProjectFile& file : mine.files)
+            {
+                const project::ProjectFile* there = back.project.file(file.path);
+                same = same && there && there->content == file.content;
+            }
+        }
+        good = expect("open from hub: the same project", same) && good;
+    }
+
+    bench->saveAllNow();
+    good = expect("saved in its folder", base::readFile(projectFolder / first.entry).value_or("").contains("48")) && good;
+    good = expect("no messages", messages.empty()) && good;
+
+    // Away again, and everything else as it was.
+    for (const Hub& hub : hubs)
+    {
+        (void)onHub.operator()<bool>(hub.key, [&](HubClient& client) -> base::Result<bool> {
+            (void)client.stopProgram();
+            if (!hub.single)
+            {
+                removeTree(client, hub.root);
+                return true;
+            }
+            for (const Hub& other : hubs)
+                (void)client.remove("/" + other.entry);
+            (void)client.remove("/lib/helper.py");
+            (void)client.remove("/" + std::string(project::kManifestName));
+            if (!hub.before.contains("/lib/"))
+                (void)client.remove("/lib");
+            return true;
+        });
+        base::Result<std::set<std::string>> after = onHub.operator()<std::set<std::string>>(
+            hub.key, [&](HubClient& client) { return hubTree(client, {hub.root}); });
+        if (check("every name on the hub again", after, start))
+        {
+            for (const std::string& name : hub.before)
+                if (!after->contains(name))
+                    good = expect(fmt::format("still there: {}", name).c_str(), false) && good;
+            for (const std::string& name : *after)
+                if (!hub.before.contains(name))
+                    good = expect(fmt::format("not there before: {}", name).c_str(), false) && good;
+            good = expect("nothing else on the hub has changed", hub.before == *after) && good;
+        }
+        if (!hub.running.empty())
+        {
+            (void)onHub.operator()<bool>(hub.key, [&](HubClient& client) -> base::Result<bool> {
+                if (auto started = client.run(hub.running); !started)
+                    return base::fail(started.error());
+                return true;
+            });
+            say("        started {} again", hub.running);
+        }
+    }
+    bench.reset();
+    std::error_code ignored;
+    fs::remove_all(folder, ignored);
+    if (good && failures == 0)
+        say("Everything works.");
+    else
+        say("{} FAILED", failures);
+    return failures != 0;
+}
+
 /// Whether a connection lasts.
 int watchLive(std::unique_ptr<Transport> link, int seconds)
 {
@@ -371,6 +715,13 @@ int main(int argc, char** argv)
         return failures != 0;
     }
 
+    if (argc > 2 && std::string_view(argv[2]) == "project")
+    {
+        std::vector<std::string> addresses{address};
+        for (int i = 3; i < argc; ++i)
+            addresses.emplace_back(argv[i]);
+        return checkProject(addresses);
+    }
     if (argc > 3 && std::string_view(argv[2]) == "return")
         return waitForReturn(address, std::atoi(argv[3]));
 

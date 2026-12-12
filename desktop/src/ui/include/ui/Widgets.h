@@ -172,6 +172,12 @@ class TreeView
         bool open = false;
         bool draggable = true;
         std::string hint;
+        /// 0 for the palette's muted colour.
+        ImU32 iconColour = 0;
+        /// A dot at the right edge, e.g. for something not uploaded yet; 0 for none.
+        ImU32 mark = 0;
+        /// Shown when the mouse rests on the row.
+        std::string tooltip;
     };
     struct Events
     {

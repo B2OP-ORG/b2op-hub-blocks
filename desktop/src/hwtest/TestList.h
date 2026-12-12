@@ -34,6 +34,7 @@ struct Test
 // In the order in which they run. Each file has its part.
 std::span<const Test> connectionTests();
 std::span<const Test> fileTests();
+std::span<const Test> projectTests();
 std::span<const Test> programTests();
 std::span<const Test> pythonTests();
 std::span<const Test> liveTests();

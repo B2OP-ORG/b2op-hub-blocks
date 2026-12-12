@@ -122,35 +122,75 @@ void DevicesPanel::drawSession(const Session& session)
     if (session.live().battery && session.live().battery->percent > 0)
         detail += " · " + tr("desktop.devices.battery", {{"percent", session.live().battery->percent}});
     detail += " · " + session.hello().boardName;
+    const std::string runs = m_ui.runsFile ? m_ui.runsFile(key) : std::string();
+    if (!runs.empty())
+        detail += " · " + tr("desktop.explorer.runsFile", {{"file", runs}});
 
-    const RowAction actions[] = {
-        {icons::kSquare, tr("common.stop"), !session.isBusy()},
-        {icons::kEllipsis, tr("common.more")},
+    // Run, stop, more: what applies now.
+    enum class Action
+    {
+        Run,
+        Stop,
+        More,
     };
-    const bool stoppable = session.isRunning();
-    const std::span<const RowAction> shown = std::span(actions).subspan(stoppable ? 0 : 1);
+    std::vector<RowAction> actions;
+    std::vector<Action> meaning;
+    const bool canRun = m_ui.runProject && session.has(Part::Program) && !session.isBusy() && !runs.empty();
+    if (canRun && !session.isRunning())
+    {
+        actions.push_back({icons::kPlay, tr("desktop.devices.runHere", {{"file", runs}})});
+        meaning.push_back(Action::Run);
+    }
+    if (session.isRunning())
+    {
+        actions.push_back({icons::kSquare, tr("common.stop"), !session.isBusy()});
+        meaning.push_back(Action::Stop);
+    }
+    actions.push_back({icons::kEllipsis, tr("common.more")});
+    meaning.push_back(Action::More);
     const std::string label = manager.label(key);
     const RowEvents events = listRow(key.c_str(), label,
                                      {.icon = linkIcon(session.link()),
                                       .iconColour = session.isRunning() ? palette().okText : palette().dimText,
                                       .detail = detail,
                                       .selected = active,
-                                      .actions = shown,
+                                      .actions = actions,
                                       .keepActions = true});
     if (events.clicked)
         manager.setActive(key);
-    const int action = events.action < 0 ? -1 : events.action + (stoppable ? 0 : 1);
-    if (action == 0)
+    const std::optional<Action> action =
+        events.action < 0 ? std::nullopt : std::optional(meaning[static_cast<std::size_t>(events.action)]);
+    if (action == Action::Run)
+        m_ui.runProject(key);
+    if (action == Action::Stop)
         manager.stopProgram(key);
+    if (m_ui.transfer)
+    {
+        if (const std::optional<float> done = m_ui.transfer(key))
+        {
+            ImGui::SetCursorPosX(px(34));
+            progressBar(*done < 0 ? std::nullopt : std::optional(*done), ImGui::GetContentRegionAvail().x - px(8));
+        }
+    }
 
     ImGui::PushID(key.c_str());
-    if (events.menu || action == 1)
+    if (events.menu || action == Action::More)
         ImGui::OpenPopup("menu");
     if (ImGui::BeginPopup("menu"))
     {
         const bool busy = session.isBusy();
         if (menuItem(icons::kPlug, tr("devices.makeActive"), !active))
             manager.setActive(key);
+        if (m_ui.runProject && session.has(Part::Program))
+        {
+            if (menuItem(icons::kPlay, tr("desktop.devices.runHere", {{"file", runs.empty() ? "main.py" : runs}}),
+                         canRun && !session.isRunning()))
+                m_ui.runProject(key);
+            if (menuItem(icons::kRotateCw, tr("desktop.devices.reload"), !busy && !runs.empty()))
+                m_ui.reloadProject(key);
+            if (menuItem(icons::kFileCode, tr("desktop.devices.chooseFile")))
+                m_ui.chooseFile(key);
+        }
         if (session.has(Part::Program) && menuItem(icons::kSquare, tr("common.stop"), session.isRunning() && !busy))
             manager.stopProgram(key);
         ImGui::Separator();

@@ -769,6 +769,8 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
             }
             if (focused && ImGui::IsKeyPressed(ImGuiKey_F2, false))
                 startRename(row.id, row.label);
+            if (!row.tooltip.empty())
+                tooltip(row.tooltip);
 
             if (row.id == m_selection)
                 draw.AddRectFilled(box.Min, box.Max, p.activeBg);
@@ -797,7 +799,7 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
         if (row.folder)
             drawText({at.x + indent - px(2), y}, p.dimText, row.open ? icons::kChevronDown : icons::kChevronRight);
         if (row.icon)
-            drawText({at.x + indent + px(16), y}, p.dimText, row.icon);
+            drawText({at.x + indent + px(16), y}, row.iconColour ? row.iconColour : p.dimText, row.icon);
         if (renaming)
         {
             ImGui::SetCursorScreenPos({at.x + textX - px(4), at.y});
@@ -808,6 +810,11 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
         else
         {
             float right = box.Max.x - px(8);
+            if (row.mark)
+            {
+                draw.AddCircleFilled({right - px(3), box.GetCenter().y}, px(3), row.mark);
+                right -= px(12);
+            }
             if (!row.hint.empty())
             {
                 const SmallText small;

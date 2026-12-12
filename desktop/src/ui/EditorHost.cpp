@@ -43,7 +43,7 @@ void EditorHost::close(std::string_view id)
     const auto editor = find(id);
     if (editor == m_editors.end())
         return;
-    if (!editor->document->isModified())
+    if (!editor->document->asksBeforeClosing())
     {
         remove(id);
         return;
@@ -61,7 +61,26 @@ void EditorHost::close(std::string_view id)
 std::size_t EditorHost::modifiedCount() const
 {
     return static_cast<std::size_t>(
-        std::ranges::count_if(m_editors, [](const Editor& e) { return e.document->isModified(); }));
+        std::ranges::count_if(m_editors, [](const Editor& e) { return e.document->asksBeforeClosing(); }));
+}
+
+bool EditorHost::has(std::string_view id) const
+{
+    return document(id) != nullptr;
+}
+
+Document* EditorHost::document(std::string_view id) const
+{
+    const auto editor = std::ranges::find_if(m_editors, [&](const Editor& e) { return e.document->id() == id; });
+    return editor == m_editors.end() ? nullptr : editor->document.get();
+}
+
+std::vector<Document*> EditorHost::documents() const
+{
+    std::vector<Document*> result;
+    for (const Editor& editor : m_editors)
+        result.push_back(editor.document.get());
+    return result;
 }
 
 void EditorHost::requestQuit(std::function<void()> quit)

@@ -3,6 +3,9 @@
 #include "base/MainQueue.h"
 #include "base/Paths.h"
 #include "device/DeviceManager.h"
+#include "project/Workbench.h"
+#include "run/Runner.h"
+#include "run/UploadRecords.h"
 #include "settings/SettingsFile.h"
 #include "ui/CommandPalette.h"
 #include "ui/Commands.h"
@@ -14,6 +17,8 @@
 #include "ui/SettingsWindow.h"
 #include "ui/WidgetGallery.h"
 
+#include <chrono>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -21,6 +26,8 @@
 
 namespace b2op::ui
 {
+
+class ProjectUi;
 
 /// Everything inside the main window. Knows nothing about the window itself, so that tests can
 /// run it in memory.
@@ -56,6 +63,19 @@ class MainUi
     /// The user wants to close the window.
     void requestQuit();
 
+    /// When tick() wants to be called next, even if nothing else happens.
+    std::optional<std::chrono::steady_clock::time_point> nextWake() const;
+    /// Saving, looking for changes on disk, auto-reload. Call it on every turn of the main loop.
+    void tick(std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());
+    /// The window got or lost the focus of the system.
+    void windowFocus(bool focused);
+    /// Files dropped from the system's file manager.
+    void dropped(const std::vector<std::filesystem::path>& paths);
+
+    project::Workbench& workbench() { return *m_workbench; }
+    run::Runner& runner() { return *m_runner; }
+    ProjectUi& projects() { return *m_projects; }
+
     Commands& commands() { return m_commands; }
     PanelRegistry& panels() { return m_panels; }
     DockLayout& layout() { return m_layout; }
@@ -73,9 +93,11 @@ class MainUi
     void addPanels();
     void applySettings();
     void drawMenuBar();
-    void drawEmptyCentre() const;
     void showAbout();
     void addDeviceCommands();
+    void addProjectCommands();
+    void drawRunButtons();
+    void watchEditorFocus();
     std::string resolvedLanguage(std::string_view setting) const;
     void zoomBy(double steps);
 
@@ -104,6 +126,12 @@ class MainUi
     ToolStatus m_tools;
     SettingsWindow m_settingsWindow;
     WidgetGallery m_gallery;
+    std::unique_ptr<project::Workbench> m_workbench;
+    std::unique_ptr<run::UploadRecords> m_records;
+    std::unique_ptr<run::Runner> m_runner;
+    std::unique_ptr<ProjectUi> m_projects;
+    std::string m_focusedEditor;
+    bool m_quitting = false;
     /// What the panels for hubs share.
     struct Devices;
     std::unique_ptr<Devices> m_devices;

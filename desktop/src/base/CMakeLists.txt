@@ -6,6 +6,7 @@ find_package(Threads REQUIRED)
 b2op_add_module(base
     SOURCES
         AtomicFile.h
+        Background.cpp
         BuildInfo.cpp
         CommandLine.cpp
         CommandLine.h
@@ -16,6 +17,7 @@ b2op_add_module(base
         MainQueue.cpp
         Process.cpp
         ProcessImpl.h
+        Sha256.cpp
         Strings.cpp
         ToolLocator.cpp
         ToolLocatorPlatform.h

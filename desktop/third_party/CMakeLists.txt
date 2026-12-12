@@ -1,6 +1,7 @@
 # Pinned submodules, see .gitmodules. EXCLUDE_FROM_ALL builds only what we link, and SYSTEM
 # keeps their headers out of our warnings.
-foreach(_lib fmt/CMakeLists.txt json/CMakeLists.txt doctest/CMakeLists.txt imgui/imgui.h)
+foreach(_lib fmt/CMakeLists.txt json/CMakeLists.txt doctest/CMakeLists.txt imgui/imgui.h miniz/miniz.h
+             stb/stb_image.h)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_lib}")
         message(FATAL_ERROR
             "desktop/third_party/${_lib} is missing. Run: git submodule update --init --depth 1")
@@ -64,3 +65,22 @@ target_compile_definitions(b2op_imgui PUBLIC
     IMGUI_DISABLE_DEFAULT_FONT # we bring our own
     $<$<CONFIG:Release>:IMGUI_DISABLE_DEBUG_TOOLS>)
 target_link_libraries(b2op_imgui PUBLIC b2op_sdl)
+
+# miniz for zip files. Its own build files generate one header and install things; the four
+# sources are all we need.
+add_library(b2op_miniz STATIC miniz/miniz.c miniz/miniz_tdef.c miniz/miniz_tinfl.c miniz/miniz_zip.c)
+add_library(b2op::miniz ALIAS b2op_miniz)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/miniz/miniz_export.h" "#pragma once\n#define MINIZ_EXPORT\n")
+target_include_directories(b2op_miniz SYSTEM PUBLIC miniz "${CMAKE_CURRENT_BINARY_DIR}/miniz")
+# Only what zip files need: no time functions, no zlib names that could clash.
+target_compile_definitions(b2op_miniz PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ_NO_TIME)
+
+# stb_image: PNG, JPEG, GIF and BMP for the image viewer. Its implementation is compiled here,
+# away from our warnings.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/stb/stb_image.c"
+    "#define STB_IMAGE_IMPLEMENTATION\n#define STBI_ONLY_PNG\n#define STBI_ONLY_JPEG\n#define STBI_ONLY_GIF\n"
+    "#define STBI_ONLY_BMP\n#include <stb_image.h>\n")
+add_library(b2op_stb_image STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb/stb_image.c")
+add_library(b2op::stb_image ALIAS b2op_stb_image)
+target_include_directories(b2op_stb_image SYSTEM PUBLIC stb)
+target_compile_definitions(b2op_stb_image PUBLIC STBI_NO_STDIO)

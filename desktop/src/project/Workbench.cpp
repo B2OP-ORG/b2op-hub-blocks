@@ -54,9 +54,14 @@ bool OpenProject::isFileDirty(const std::string& path) const
 Workbench::Workbench(Needs needs) : m_needs(std::move(needs))
 {
     m_needs.defaultWorkspace = realPath(m_needs.defaultWorkspace);
-    loadState();
-    if (std::ranges::none_of(m_workspaces, [&](const fs::path& w) { return sameFolder(w, m_needs.defaultWorkspace); }))
+    const std::optional<fs::path> lastDefault = loadState();
+    // A default workspace the user removed from the list stays away; a new one is shown.
+    const bool listed =
+        std::ranges::any_of(m_workspaces, [&](const fs::path& w) { return sameFolder(w, m_needs.defaultWorkspace); });
+    if (!lastDefault)
         m_workspaces.insert(m_workspaces.begin(), m_needs.defaultWorkspace);
+    else if (!listed && !sameFolder(*lastDefault, m_needs.defaultWorkspace))
+        m_workspaces.push_back(m_needs.defaultWorkspace);
 }
 
 Workbench::~Workbench()
@@ -76,6 +81,23 @@ OpenProject& Workbench::require(int id) const
 
 // ── Workspaces ───────────────────────────────────────────────────────────────────────────
 
+void Workbench::setDefaultWorkspace(const fs::path& folder)
+{
+    const fs::path real = realPath(folder);
+    if (sameFolder(real, m_needs.defaultWorkspace))
+        return;
+    m_needs.defaultWorkspace = real;
+    m_listings.erase(real);
+    if (std::ranges::none_of(m_workspaces, [&](const fs::path& w) { return sameFolder(w, real); }))
+        m_workspaces.push_back(real);
+    saveState();
+}
+
+bool Workbench::isDefaultWorkspace(const fs::path& folder) const
+{
+    return sameFolder(folder, m_needs.defaultWorkspace);
+}
+
 void Workbench::addWorkspace(const fs::path& folder)
 {
     const fs::path real = realPath(folder);
@@ -88,8 +110,6 @@ void Workbench::addWorkspace(const fs::path& folder)
 
 void Workbench::removeWorkspace(const fs::path& folder)
 {
-    if (sameFolder(folder, m_needs.defaultWorkspace))
-        return;
     std::erase_if(m_workspaces, [&](const fs::path& w) { return sameFolder(w, folder); });
     m_listings.erase(folder);
     saveState();
@@ -139,13 +159,13 @@ void Workbench::remember(const OpenProject& open)
 
 // ── State between sessions ───────────────────────────────────────────────────────────────
 
-void Workbench::loadState()
+std::optional<fs::path> Workbench::loadState()
 {
     if (m_needs.stateFile.empty())
-        return;
+        return std::nullopt;
     const base::Result<Json> state = base::readJsonFile(m_needs.stateFile);
     if (!state || !state->is_object())
-        return;
+        return std::nullopt;
     const auto paths = [&](const char* name) {
         std::vector<fs::path> result;
         if (state->contains(name) && (*state)[name].is_array())
@@ -170,6 +190,9 @@ void Workbench::loadState()
                                 entry.value("title", std::string()), entry.value("opened", 0LL)});
         }
     }
+    // Written since 2.24; before it, the default workspace was always in the list.
+    const std::string lastDefault = state->value("defaultWorkspace", std::string());
+    return base::pathFromUtf8(lastDefault);
 }
 
 void Workbench::saveState() const
@@ -182,6 +205,7 @@ void Workbench::saveState() const
     for (const fs::path& workspace : m_workspaces)
         workspaces.push_back(base::pathToUtf8(workspace));
     state["workspaces"] = std::move(workspaces);
+    state["defaultWorkspace"] = base::pathToUtf8(m_needs.defaultWorkspace);
     Json open = Json::array();
     for (const std::unique_ptr<OpenProject>& project : m_projects)
         open.push_back(base::pathToUtf8(project->m_folder));
@@ -425,6 +449,7 @@ base::Result<fs::path> Workbench::createProject(const fs::path& workspace, const
     if (base::Result<> written = writeProjectFolder(folder, newProject(title, kind), state); !written)
         return base::fail(written.error());
     m_listings.erase(workspace);
+    addWorkspace(workspace); // the default one may have been removed from the list
     return folder;
 }
 
@@ -446,6 +471,7 @@ base::Result<fs::path> Workbench::importProject(const fs::path& workspace, Impor
     if (base::Result<> written = writeProjectFolder(folder, project, state, imported.originals); !written)
         return base::fail(written.error());
     m_listings.erase(workspace);
+    addWorkspace(workspace); // the default one may have been removed from the list
     return folder;
 }
 

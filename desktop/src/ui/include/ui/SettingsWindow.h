@@ -61,6 +61,8 @@ class SettingsWindow
         std::function<std::string()> automaticLanguage;
         /// Translated name of the renderer in use.
         std::function<std::string()> renderer;
+        /// Where new projects go.
+        std::function<std::filesystem::path()> projectsFolder;
     };
     explicit SettingsWindow(Needs needs) : m_needs(std::move(needs)) {}
 

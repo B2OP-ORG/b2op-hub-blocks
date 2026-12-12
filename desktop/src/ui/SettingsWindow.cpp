@@ -384,6 +384,37 @@ void SettingsWindow::drawGeneral()
         endRow();
     }
 
+    group(tr("desktop.settings.projects"));
+    if (beginRow(kProjectsFolder.path, tr("desktop.settings.projectsFolder"),
+                 tr("desktop.settings.projectsFolderHelp")))
+    {
+        const std::filesystem::path folder = m_needs.projectsFolder();
+        ImGui::PushFont(fonts().code, kSmallTextSize - 1);
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextUnformatted(base::pathToUtf8(folder).c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        if (button(tr("desktop.tools.choose"), {.icon = icons::kFolderOpen, .small = true}))
+        {
+            PickRequest request;
+            request.mode = PickRequest::Mode::OpenFolder;
+            request.title = tr("desktop.settings.projectsFolder");
+            request.folder = folder;
+            m_needs.picker.pick(std::move(request), [this](std::optional<std::filesystem::path> chosen) {
+                if (chosen)
+                    m_needs.settings.set(kProjectsFolder, base::pathToUtf8(*chosen));
+            });
+        }
+        if (s.isSet(kProjectsFolder.path))
+        {
+            ImGui::SameLine();
+            if (button(tr("desktop.shortcuts.reset"),
+                       {.kind = ButtonKind::Muted, .icon = icons::kUndo2, .small = true}))
+                s.reset(kProjectsFolder.path);
+        }
+        endRow();
+    }
+
     group(tr("settings.general.appearance"));
     row(kDarkMode, "settings.general.darkMode", "settings.general.darkModeHelp");
     if (beginRow(kZoom.path, tr("desktop.settings.zoom"), tr("desktop.settings.zoomHelp")))

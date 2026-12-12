@@ -441,6 +441,9 @@ export const desktop: Section<"desktop"> = {
     trash: "A(z) {{folder}} nem helyezhető a lomtárba.",
     zipRead: "A(z) {{file}} nem olvasható zip fájl.",
     zipWrite: "A(z) {{file}} zip fájlja nem készíthető el.",
+    makeDefault: "Új projektek ide kerüljenek",
+    isDefault: "új projektek",
+    noWorkspaces: "Nincs mappa a listában. Az új projektek ide kerülnek: <code>{{folder}}</code>.",
   },
 
   explorer: {
@@ -505,6 +508,9 @@ export const desktop: Section<"desktop"> = {
     autoReconnectHelp: "A megszakadt kapcsolatú hubok és a projekt hubjai maguktól újra csatlakoznak, amikor elérhetők. Amelyiket te választod le, az leválasztva marad, amíg újra nem csatlakoztatod.",
     simulatedHubs: "Szimulált hubok felkínálása",
     simulatedHubsHelp: "Az eszközök listájában olyan hubok is megjelennek, amelyek csak ebben a programban léteznek, hogy hardver nélkül is ki lehessen próbálni dolgokat.",
+    projects: "Projektek",
+    projectsFolder: "Az új projektek mappája",
+    projectsFolderHelp: "Az új és az importált projektek ide kerülnek. A régi mappában lévő projektek ott maradnak, és a mappa a projektek panel listájában is megmarad.",
     saveFailed: "A beállításokat nem sikerült menteni.",
     ignoredTitle: "A beállításfájl nem olvasható",
     ignoredBody: "A program az alapbeállításokkal indul. A régi fájl megmaradt ezen a néven: {{file}}.",

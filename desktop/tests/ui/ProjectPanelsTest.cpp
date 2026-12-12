@@ -1,7 +1,9 @@
 #include "MainUiHarness.h"
 #include "base/Files.h"
+#include "base/Strings.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
+#include "settings/Schema.h"
 #include "ui/Textures.h"
 
 #include <imgui_internal.h>
@@ -259,4 +261,25 @@ TEST_CASE_FIXTURE(Setup, "Quitting saves first, and asks when that fails")
     CHECK(h.hasQuit);
     CHECK(onDisk("main.py") == "again");
 #endif
+}
+
+TEST_CASE_FIXTURE(Setup, "The folder for new projects follows the setting")
+{
+    const fs::path old = bench().defaultWorkspace();
+    const fs::path other = h.folder() / "Robots";
+    fs::create_directories(other);
+
+    // From the projects panel: the setting changes with it, the old folder stays listed.
+    projects().makeDefaultWorkspace(other);
+    h.ui.frames(2);
+    CHECK(bench().isDefaultWorkspace(other));
+    CHECK(base::pathFromUtf8(h.settings.settings().get(settings::kProjectsFolder)) == other);
+    CHECK(bench().workspaces().size() == 2);
+    CHECK(bench().workspaces().front() == old);
+
+    // Back to the default from the settings.
+    h.settings.settings().reset(settings::kProjectsFolder.path);
+    h.ui.frames(2);
+    CHECK(bench().isDefaultWorkspace(old));
+    CHECK(bench().workspaces().size() == 2);
 }

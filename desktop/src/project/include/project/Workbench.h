@@ -93,7 +93,7 @@ class Workbench
         std::filesystem::path stateFile;
         /// Folder of the lock files.
         std::filesystem::path locks;
-        /// Created when it is first needed.
+        /// New projects go here. Created when it is first needed.
         std::filesystem::path defaultWorkspace;
         std::chrono::milliseconds saveDelay = std::chrono::milliseconds(800);
         std::chrono::milliseconds retryDelay = std::chrono::seconds(5);
@@ -107,9 +107,13 @@ class Workbench
 
     // ── Workspaces ───────────────────────────────────────────────────────────────────────
 
-    /// The default one first.
+    /// In the order they were added. The default one need not be among them: it can be removed
+    /// from the list like the others, and comes back when a project is put into it.
     const std::vector<std::filesystem::path>& workspaces() const { return m_workspaces; }
     const std::filesystem::path& defaultWorkspace() const { return m_needs.defaultWorkspace; }
+    /// Another folder for new projects. It is added to the list; the old one stays in it.
+    void setDefaultWorkspace(const std::filesystem::path& folder);
+    bool isDefaultWorkspace(const std::filesystem::path& folder) const;
     void addWorkspace(const std::filesystem::path& folder);
     void removeWorkspace(const std::filesystem::path& folder);
     /// The projects in a workspace, as last looked at.
@@ -232,7 +236,8 @@ class Workbench
     void reloadFile(OpenProject& open, const std::string& path);
     void reloadAll(OpenProject& open);
     void remember(const OpenProject& open);
-    void loadState();
+    /// The default workspace stored with the state, or nothing without a state.
+    std::optional<std::filesystem::path> loadState();
     void saveState() const;
     OpenProject& require(int id) const;
     /// Ends saving and the lock of a project folder before it is moved or renamed.

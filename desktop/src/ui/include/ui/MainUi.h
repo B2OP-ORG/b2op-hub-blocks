@@ -92,6 +92,8 @@ class MainUi
     void addCommands();
     void addPanels();
     void applySettings();
+    /// Where new projects go, from the settings.
+    std::filesystem::path projectsFolder() const;
     void drawMenuBar();
     void showAbout();
     void addDeviceCommands();

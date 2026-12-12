@@ -1,18 +1,19 @@
 #include "ui/MainUi.h"
 
 #include "base/BuildInfo.h"
+#include "base/Strings.h"
 #include "devices/DevicePanels.h"
 #include "devices/HardwareTestDialog.h"
+#include "i18n/Translations.h"
+#include "project/Paths.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectPanels.h"
 #include "projects/ProjectUi.h"
-#include "project/Paths.h"
 #include "settings/Schema.h"
-#include "ui/Textures.h"
-#include "i18n/Translations.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
 #include "ui/RichText.h"
+#include "ui/Textures.h"
 #include "ui/Widgets.h"
 
 #include <imgui_internal.h>
@@ -45,7 +46,7 @@ MainUi::MainUi(Needs needs)
                             }
                             return code;
                         },
-                        [this] { return tr(m_needs.rendererKey()); }}),
+                        [this] { return tr(m_needs.rendererKey()); }, [this] { return projectsFolder(); }}),
       m_gallery(m_dialogs, m_notices),
       m_devices(std::make_unique<Devices>(DeviceUi{.manager = m_needs.devices,
                                                    .queue = m_needs.queue,
@@ -59,11 +60,11 @@ MainUi::MainUi(Needs needs)
 {
     m_devices->ui.testHardware = [this](const std::string& key) { m_devices->testDialog.open(key); };
     const base::Paths& paths = m_needs.paths;
-    m_workbench = std::make_unique<project::Workbench>(project::Workbench::Needs{
-        .queue = m_needs.queue,
-        .stateFile = paths.state / "projects.json",
-        .locks = paths.state / "locks",
-        .defaultWorkspace = paths.documents / "B2OP"});
+    m_workbench =
+        std::make_unique<project::Workbench>(project::Workbench::Needs{.queue = m_needs.queue,
+                                                                       .stateFile = paths.state / "projects.json",
+                                                                       .locks = paths.state / "locks",
+                                                                       .defaultWorkspace = projectsFolder()});
     m_records = std::make_unique<run::UploadRecords>(paths.data / "uploads.json");
     m_runner = std::make_unique<run::Runner>(run::Runner::Needs{m_needs.devices, *m_workbench, *m_records, m_needs.queue});
     m_projects = std::make_unique<ProjectUi>(ProjectUi::Needs{.bench = *m_workbench,
@@ -356,6 +357,12 @@ void MainUi::zoomBy(double steps)
     s.set(settings::kZoom, s.get(settings::kZoom) + steps * settings::kZoom.step);
 }
 
+std::filesystem::path MainUi::projectsFolder() const
+{
+    const std::string chosen = m_needs.settings.settings().get(settings::kProjectsFolder);
+    return chosen.empty() ? m_needs.paths.documents / "B2OP" : base::pathFromUtf8(chosen);
+}
+
 void MainUi::applySettings()
 {
     const settings::Settings& s = m_needs.settings.settings();
@@ -374,6 +381,7 @@ void MainUi::applySettings()
     m_runner->setReloadRules({rule(settings::kReloadBlocksMode, settings::kReloadBlocksDelay),
                               rule(settings::kReloadScenesMode, settings::kReloadScenesDelay),
                               rule(settings::kReloadPythonMode, settings::kReloadPythonDelay)});
+    m_workbench->setDefaultWorkspace(projectsFolder());
     m_needs.devices.setOptions({.autoReconnect = s.get(settings::kAutoReconnect),
                                 .bleEchoOverUsb = s.get(settings::kBleEchoOverUsb),
                                 .simulatedHubs = m_needs.simulatedHubs || s.get(settings::kSimulatedHubs)});

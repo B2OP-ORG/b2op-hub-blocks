@@ -87,6 +87,14 @@ void ProjectsPanel::draw()
     const std::vector<fs::path> workspaces = bench.workspaces();
     for (const fs::path& workspace : workspaces)
         drawWorkspace(workspace);
+    if (workspaces.empty())
+    {
+        ImGui::Dummy({0, px(6)});
+        ImGui::SetCursorPosX(px(8));
+        richText(
+            tr("desktop.project.noWorkspaces", {{"folder", base::pathToUtf8(bench.defaultWorkspace())}}),
+            {.colour = palette().dimText, .size = kSmallTextSize, .width = ImGui::GetContentRegionAvail().x - px(16)});
+    }
 
     // Projects opened from elsewhere, newest first.
     std::vector<project::RecentProject> elsewhere;
@@ -124,7 +132,9 @@ void ProjectsPanel::draw()
         if (menuItem(icons::kFileArchive, tr("projects.importZip")))
             m_ui.importZip(workspace);
         ImGui::Separator();
-        if (menuItem(icons::kX, tr("projects.removeFromList"), workspace != bench.defaultWorkspace()))
+        if (menuItem(icons::kStar, tr("desktop.project.makeDefault"), !bench.isDefaultWorkspace(workspace)))
+            m_ui.makeDefaultWorkspace(workspace);
+        if (menuItem(icons::kX, tr("projects.removeFromList")))
             bench.removeWorkspace(workspace);
         ImGui::EndPopup();
     }
@@ -137,11 +147,13 @@ void ProjectsPanel::drawWorkspace(const fs::path& workspace)
     const std::string key = base::pathToUtf8(workspace);
     const bool open = !m_closed.contains(key);
     const RowAction actions[] = {{icons::kFilePlus, tr("projects.newHere")}, {icons::kEllipsis, tr("projects.folderActions")}};
-    const RowEvents events = listRow(("ws:" + key).c_str(), base::pathToUtf8(workspace.filename()),
-                                     {.icon = open ? icons::kFolderOpen : icons::kFolder,
-                                      .iconColour = kindColour(project::FileKind::Folder),
-                                      .detail = key,
-                                      .actions = actions});
+    const RowEvents events =
+        listRow(("ws:" + key).c_str(), base::pathToUtf8(workspace.filename()),
+                {.icon = open ? icons::kFolderOpen : icons::kFolder,
+                 .iconColour = kindColour(project::FileKind::Folder),
+                 .detail = key,
+                 .hint = bench.isDefaultWorkspace(workspace) ? tr("desktop.project.isDefault") : std::string(),
+                 .actions = actions});
     if (events.clicked && events.action < 0)
     {
         if (!m_closed.erase(key))

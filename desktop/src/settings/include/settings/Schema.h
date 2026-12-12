@@ -48,6 +48,9 @@ inline constexpr BoolSetting kBleEchoOverUsb{"bleEchoOverUsb", false};
 /// Only here: the web app offers them in its development version.
 inline constexpr BoolSetting kSimulatedHubs{"simulatedHubs", false};
 
+/// Only here: where new projects go. Empty: "B2OP" in the documents folder.
+inline constexpr TextSetting kProjectsFolder{"projects.defaultFolder", ""};
+
 inline constexpr ChoiceSetting kReloadBlocksMode{"autoReload.blocks.mode", "off", values::kReloadMode};
 inline constexpr NumberSetting kReloadBlocksDelay{"autoReload.blocks.delaySec", 1, 0, 60, 0.5};
 inline constexpr ChoiceSetting kReloadScenesMode{"autoReload.scenes.mode", "off", values::kReloadMode};

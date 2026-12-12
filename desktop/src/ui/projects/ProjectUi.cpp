@@ -10,6 +10,7 @@
 #include "project/Folder.h"
 #include "project/Paths.h"
 #include "project/Zip.h"
+#include "settings/Schema.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
 #include "ui/RichText.h"
@@ -426,6 +427,12 @@ void ProjectUi::pickProjectFolder()
                             }
                             openFolder(*folder);
                         });
+}
+
+void ProjectUi::makeDefaultWorkspace(const fs::path& workspace)
+{
+    m_needs.settings.set(settings::kProjectsFolder, base::pathToUtf8(workspace));
+    m_needs.bench.setDefaultWorkspace(workspace);
 }
 
 void ProjectUi::pickWorkspace()

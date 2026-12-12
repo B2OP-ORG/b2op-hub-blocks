@@ -233,7 +233,23 @@ int main(int argc, char** argv)
         h.ui.frames(10);
         save(h, "project" + suffix);
         h.main.panels().show("projects");
+        h.ui.moveMouse({640, 300});
         save(h, "projects" + suffix);
+        h.main.panels().show("deviceFiles");
+        h.ui.frames(10);
+        for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            // Into the first folder, which holds a program.
+            if (window->Active && std::string_view(window->Name).ends_with("###panel:deviceFiles"))
+            {
+                const float s = hungarianLight ? 1.25f : 1;
+                h.ui.doubleClick({window->Pos.x + 60 * s, window->Pos.y + 58 * s});
+                break;
+            }
+        }
+        h.ui.moveMouse({640, 300});
+        h.ui.frames(10);
+        save(h, "hub-files" + suffix);
         h.main.commands().run("project.hubs");
         save(h, "hubs" + suffix);
         h.ui.key(ImGuiKey_Escape);

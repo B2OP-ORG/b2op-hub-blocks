@@ -34,7 +34,7 @@ class ProjectUi
         run::UploadRecords& records;
         device::DeviceManager& devices;
         base::MainQueue& queue;
-        const settings::Settings& settings;
+        settings::Settings& settings;
         Dialogs& dialogs;
         Notices& notices;
         FilePicker& picker;
@@ -65,6 +65,8 @@ class ProjectUi
     void newProject(const std::filesystem::path& workspace);
     void pickProjectFolder();
     void pickWorkspace();
+    /// New projects go there from now on; the setting changes with it.
+    void makeDefaultWorkspace(const std::filesystem::path& workspace);
     void importZip(const std::filesystem::path& workspace);
     void exportZip(int id);
     void openFromHub();

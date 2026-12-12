@@ -441,6 +441,9 @@ export const desktop = {
     trash: "{{folder}} cannot be moved to the trash.",
     zipRead: "{{file}} is not a zip file that can be read.",
     zipWrite: "The zip file for {{file}} cannot be made.",
+    makeDefault: "Put new projects here",
+    isDefault: "new projects",
+    noWorkspaces: "No folders listed. New projects go to <code>{{folder}}</code>.",
   },
 
   explorer: {
@@ -505,6 +508,9 @@ export const desktop = {
     autoReconnectHelp: "Hubs whose connection dropped and this project's hubs connect again on their own when they show up. A hub you disconnect stays disconnected until you connect it again.",
     simulatedHubs: "Offer simulated hubs",
     simulatedHubsHelp: "The list of devices contains hubs that exist only in this program, to try things out without hardware.",
+    projects: "Projects",
+    projectsFolder: "Folder for new projects",
+    projectsFolderHelp: "New and imported projects go here. Projects already in the old folder stay there, and it stays in the list of the projects panel.",
     saveFailed: "The settings could not be saved.",
     ignoredTitle: "The settings file cannot be read",
     ignoredBody: "The program starts with default settings. The old file was kept as {{file}}.",

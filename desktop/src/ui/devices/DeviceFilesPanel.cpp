@@ -3,6 +3,7 @@
 #include "base/Files.h"
 #include "base/Strings.h"
 #include "i18n/Translations.h"
+#include "projects/ProjectUi.h"
 #include "settings/Schema.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
@@ -80,18 +81,6 @@ std::string formatSize(std::size_t bytes)
     if (bytes < 1'000'000)
         return fmt::format("{:.1f} kB", static_cast<double>(bytes) / 1e3);
     return fmt::format("{:.1f} MB", static_cast<double>(bytes) / 1e6);
-}
-
-const char* iconFor(const std::string& name)
-{
-    const auto endsWith = [&](std::initializer_list<std::string_view> endings) {
-        return std::ranges::any_of(endings, [&](std::string_view ending) { return name.ends_with(ending); });
-    };
-    if (endsWith({".py", ".mpy", ".blk", ".json"}))
-        return icons::kFileCode;
-    if (endsWith({".png", ".jpg", ".jpeg", ".bmp", ".gif"}))
-        return icons::kFileImage;
-    return endsWith({".txt", ".md", ".csv", ".log"}) ? icons::kFileText : icons::kFile;
 }
 
 /// A file with everything in it. Reports each name before it goes.
@@ -328,13 +317,18 @@ void DeviceFilesPanel::drawEntries()
             emptyNote(tr("deviceFiles.empty"), icons::kFolderOpen);
         return;
     }
+    // By name: what a .py file holds (blocks, scene) is not known without reading it.
+    const auto kind = [](const DirEntry& entry) {
+        return entry.isFolder ? project::FileKind::Folder : project::fileKindByName(entry.name);
+    };
     std::vector<TreeView::Row> rows;
     for (const DirEntry& entry : m_entries)
         rows.push_back({.id = entry.name,
                         .label = entry.name,
-                        .icon = entry.isFolder ? icons::kFolder : iconFor(entry.name),
+                        .icon = kindIcon(kind(entry)),
                         .folder = entry.isFolder,
-                        .draggable = mayChange()});
+                        .draggable = mayChange(),
+                        .iconColour = kindColour(kind(entry))});
     const TreeView::Events events = m_tree.draw("b2op-device-file", rows);
     const auto find = [&](const std::string& name) { return std::ranges::find(m_entries, name, &DirEntry::name); };
     if (!events.menu.empty())

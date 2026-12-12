@@ -29,12 +29,12 @@ struct Setup
         bench = make();
     }
 
-    std::unique_ptr<Workbench> make()
+    std::unique_ptr<Workbench> make(const std::string& defaultWorkspace = "B2OP")
     {
         return std::make_unique<Workbench>(Workbench::Needs{.queue = queue,
                                                             .stateFile = directory.path() / "state/projects.json",
                                                             .locks = directory.path() / "state/locks",
-                                                            .defaultWorkspace = directory.path() / "B2OP",
+                                                            .defaultWorkspace = directory.path() / defaultWorkspace,
                                                             .saveDelay = 0ms,
                                                             .retryDelay = 0ms,
                                                             .pollInterval = 0ms});
@@ -353,6 +353,46 @@ TEST_CASE_FIXTURE(Setup, "What was open and where comes back next time")
     CHECK(bench->recent()[0].title == "Robot");
     bench->removeWorkspace(other);
     CHECK(bench->workspaces().size() == 1);
+}
+
+TEST_CASE_FIXTURE(Setup, "The default workspace can change, and leave the list")
+{
+    const fs::path first = realPath(directory.path() / "B2OP");
+    const fs::path second = directory.path() / "Robots";
+    fs::create_directories(second);
+    const fs::path project = *bench->createProject(first, "Robot", FileMode::Python);
+
+    // The old one stays in the list, with its projects; new ones go to the new one.
+    bench->setDefaultWorkspace(second);
+    CHECK(bench->defaultWorkspace() == realPath(second));
+    CHECK(bench->isDefaultWorkspace(second));
+    CHECK(bench->workspaces() == std::vector<fs::path>{first, realPath(second)});
+    CHECK(fs::exists(project));
+
+    SUBCASE("removed from the list, it stays away next time")
+    {
+        bench->removeWorkspace(second);
+        CHECK(bench->workspaces() == std::vector<fs::path>{first});
+        bench = make("Robots");
+        CHECK(bench->workspaces() == std::vector<fs::path>{first});
+        CHECK(bench->isDefaultWorkspace(second));
+
+        // A project put into it brings it back.
+        REQUIRE(bench->createProject(bench->defaultWorkspace(), "Arm", FileMode::Python));
+        CHECK(bench->workspaces() == std::vector<fs::path>{first, realPath(second)});
+    }
+    SUBCASE("changed while the program was not running, the new one is shown")
+    {
+        bench.reset();
+        bench = make("Elsewhere");
+        CHECK(bench->workspaces() ==
+              std::vector<fs::path>{first, realPath(second), realPath(directory.path() / "Elsewhere")});
+    }
+    SUBCASE("the first default can leave the list too")
+    {
+        bench->removeWorkspace(first);
+        CHECK(bench->workspaces() == std::vector<fs::path>{realPath(second)});
+    }
 }
 
 TEST_CASE("Undo history")

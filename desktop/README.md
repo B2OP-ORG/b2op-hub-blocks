@@ -161,6 +161,10 @@ writes it. Files that the web app writes are written byte for byte the same here
 | `Workbench` | The open projects (several at once), saving shortly after a change, on focus loss, before running and on exit, outside changes and conflicts, workspaces, recent projects, and a lock per project so that two copies of the program do not change the same one. Files are read and written on a thread of its own. |
 | `ui/projects/` | Explorer, Projects panel, start page, text and image documents, the Hubs dialog. |
 
+New and imported projects go to `B2OP` in the documents folder, or the folder chosen in Settings →
+General (`projects.defaultFolder`) or with "Put new projects here" in the Projects panel. Every
+workspace can leave that panel's list, the default one too; it comes back when a project is put into it.
+
 Until the block and scene editors exist, files with a `# __blocks__:` or `# __scene__:` header show their
 Python read-only, so that the header and the code cannot disagree.
 

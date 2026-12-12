@@ -23,6 +23,8 @@
 namespace b2op::ui
 {
 
+class LanguageUi;
+
 /// What the panels and editors for projects share, and what they do. Owned by MainUi.
 class ProjectUi
 {
@@ -50,6 +52,10 @@ class ProjectUi
     Dialogs& dialogs() { return m_needs.dialogs; }
     Notices& notices() { return m_needs.notices; }
     const settings::Settings& settings() const { return m_needs.settings; }
+    settings::Settings& editableSettings() { return m_needs.settings; }
+    /// The language server, for the code editors.
+    LanguageUi& language() { return *m_language; }
+    void setLanguage(LanguageUi* language) { m_language = language; }
 
     /// The project of the active editor, else the one chosen last. 0 for none.
     int activeProject() const;
@@ -117,6 +123,7 @@ class ProjectUi
     void pickWorkspaceFor(const std::string& title, std::function<void(std::filesystem::path)> chosen);
 
     Needs m_needs;
+    LanguageUi* m_language = nullptr;
     int m_activeProject = 0;
     /// (project, path) → document id.
     std::map<std::pair<int, std::string>, std::string> m_documents;

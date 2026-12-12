@@ -5,6 +5,10 @@
 
 #include "MainUiHarness.h"
 #include "base/Files.h"
+#include "base/Process.h"
+#include "editor/LanguageUi.h"
+#include "projects/ProjectUi.h"
+#include "lsp/Stubs.h"
 #include "i18n/Translations.h"
 #include "project/Workbench.h"
 #include "ui/Look.h"
@@ -46,6 +50,71 @@ int main(int argc, char** argv)
         progress->setCancel([] {});
         h.main.requestQuit();
         save(h, "dialog");
+    }
+    // The code editor with the language server, when ty is installed.
+    const std::vector<std::filesystem::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());
+    for (const bool light : {false, true})
+    {
+        if (ty.empty())
+            break;
+        test::TemporaryDirectory dir;
+        const std::filesystem::path cache = dir.path() / "cache";
+        MainUiHarness h({1280, 800}, 1, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+            base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(B2OP_STUBS, cache);
+            if (!stubs)
+                return base::fail(stubs.error());
+            return lsp::LanguageService::Setup{{ty.front(), {"server"}, {}}, *stubs, ""};
+        });
+        h.settings.settings().set(settings::kDarkMode, !light);
+        const std::filesystem::path project =
+            h.main.workbench().createProject(h.main.workbench().defaultWorkspace(), "Robot", project::FileMode::Python).value();
+        (void)base::writeFile(project / "main.py",
+                              "import hub, time\nfrom lpf2 import devices\n\n\n@hub.buttons.on(\"center\")\n"
+                              "def pressed():\n    \"\"\"Stops the motor.\"\"\"\n    motor.startPower(0)\n\n\n"
+                              "motor = hub.ports.A.device(devices.encoder_motor)\nspeed = 50  # percent\n"
+                              "while not hub.buttons.left():\n    motor.startPower(speed)\n"
+                              "    hub.lcd.backlight(f\"{speed:>3}\")\n    time.sleep_ms(100)\n");
+        int id = 0;
+        h.main.projects().openFolder(project, [&](int opened) { id = opened; });
+        h.waitFor([&] { return id != 0; });
+        h.waitFor([&] { return !h.main.language().service().diagnostics().empty(); });
+        h.wait(std::chrono::milliseconds(800));
+        const std::string suffix = light ? "-light" : "";
+        save(h, "code" + suffix);
+
+        // Typing at the end: completion with documentation.
+        ImGuiWindow* editor = nullptr;
+        for (ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            if (window->Active && std::string_view(window->Name).contains("###doc:"))
+                editor = window;
+        }
+        if (!editor)
+            continue;
+        h.ui.click({editor->Pos.x + 400, editor->Pos.y + 300});
+        h.ui.key(ImGuiMod_Ctrl | ImGuiKey_End);
+        h.ui.type("\nhub.lcd.");
+        h.wait(std::chrono::milliseconds(500));
+        h.ui.type("b");
+        h.wait(std::chrono::milliseconds(500));
+        save(h, "completion" + suffix);
+        h.ui.key(ImGuiKey_Escape);
+        h.ui.type("acklight(");
+        h.wait(std::chrono::milliseconds(600));
+        save(h, "signature" + suffix);
+        h.ui.key(ImGuiKey_Escape);
+
+        // Hover help over "sleep_ms".
+        h.ui.moveMouse({365, 313}); // on "sleep_ms" in line 16
+        h.wait(std::chrono::milliseconds(400));
+        h.ui.moveMouse({366, 313});
+        h.wait(std::chrono::milliseconds(900));
+        save(h, "hover" + suffix);
+
+        h.ui.key(ImGuiMod_Ctrl | ImGuiKey_F);
+        h.ui.type("speed");
+        h.wait(std::chrono::milliseconds(300));
+        save(h, "find" + suffix);
     }
     {
         MainUiHarness h;

@@ -9,9 +9,14 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <iostream>
 #include <iterator>
+#include <map>
+#include <set>
 #include <string>
+
+#include <nlohmann/json.hpp>
 #include <thread>
 #include <vector>
 
@@ -131,6 +136,117 @@ int playFake(std::ifstream& script)
     return std::atoi(exitCode.c_str());
 }
 
+// ── A language server that does what the method names say ────────────────────────────────────
+
+using nlohmann::json;
+
+std::optional<json> readMessage()
+{
+    std::size_t length = 0;
+    std::string line;
+    while (std::getline(std::cin, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.empty())
+            break;
+        if (line.rfind("Content-Length:", 0) == 0)
+            length = static_cast<std::size_t>(std::atol(line.c_str() + 15));
+    }
+    if (!std::cin)
+        return std::nullopt;
+    std::string body(length, '\0');
+    std::cin.read(body.data(), static_cast<std::streamsize>(length));
+    if (!std::cin)
+        return std::nullopt;
+    return json::parse(body, nullptr, false);
+}
+
+void writeMessage(const json& message)
+{
+    const std::string body = message.dump();
+    std::cout << "Content-Length: " << body.size() << "\r\n\r\n" << body << std::flush;
+}
+
+/// Requests: test/echo (params back), test/later (answered after the next one),
+/// test/slow {ms} (answered late, or with an error when cancelled meanwhile), test/crash,
+/// test/garbage (broken output, then an answer), test/ask (asks the client and answers with
+/// what it said), test/notify (sends test/note first). Argument: milliseconds before it
+/// answers "initialize".
+int fakeLanguageServer(int slowStart)
+{
+    std::optional<json> later;
+    std::set<json> cancelled;
+    while (const std::optional<json> message = readMessage())
+    {
+        if (message->is_discarded())
+            continue;
+        const std::string method = message->value("method", "");
+        const json id = message->contains("id") ? (*message)["id"] : json();
+        const json params = message->value("params", json());
+        const auto answer = [&](const json& result) {
+            writeMessage({{"jsonrpc", "2.0"}, {"id", id}, {"result", result}});
+            if (later && method != "test/later")
+            {
+                writeMessage(*later);
+                later.reset();
+            }
+        };
+        if (method == "initialize")
+        {
+            sleepFor(slowStart);
+            answer({{"capabilities", {{"positionEncoding", "utf-16"}, {"hoverProvider", true}}},
+                    {"serverInfo", {{"name", "fake"}, {"version", "1.0"}}}});
+        }
+        else if (method == "$/cancelRequest")
+            cancelled.insert(params["id"]);
+        else if (method == "test/echo")
+            answer(params);
+        else if (method == "test/later")
+            later = json{{"jsonrpc", "2.0"}, {"id", id}, {"result", "later"}};
+        else if (method == "test/slow")
+        {
+            sleepFor(params.value("ms", 100));
+            // A cancel that came meanwhile is still unread: look at what is waiting.
+            writeMessage({{"jsonrpc", "2.0"}, {"id", id}, {"result", "slow"}});
+        }
+        else if (method == "test/crash")
+            std::exit(3);
+        else if (method == "test/garbage")
+        {
+            std::cout << "this is not a header\r\n\r\nContent-Length: 5\r\n\r\nhello" << std::flush;
+            answer("after garbage");
+        }
+        else if (method == "test/ask")
+        {
+            writeMessage({{"jsonrpc", "2.0"}, {"id", "s1"}, {"method", "workspace/configuration"},
+                          {"params", {{"items", {{{"section", "fake"}}}}}}});
+            json said;
+            while (const std::optional<json> reply = readMessage())
+            {
+                if (reply->value("id", json()) == "s1")
+                {
+                    said = (*reply)["result"];
+                    break;
+                }
+            }
+            answer(said);
+        }
+        else if (method == "test/notify")
+        {
+            writeMessage({{"jsonrpc", "2.0"}, {"method", "test/note"}, {"params", params}});
+            answer(nullptr);
+        }
+        else if (method == "shutdown")
+            answer(nullptr);
+        else if (method == "exit")
+            return 0;
+        else if (!id.is_null())
+            writeMessage({{"jsonrpc", "2.0"}, {"id", id}, {"error", {{"code", -32601}, {"message", "unknown"}}}});
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -203,6 +319,8 @@ int main(int argc, char** argv)
         sleepFor(60'000);
         return 0;
     }
+    if (command == "fake-lsp")
+        return fakeLanguageServer(std::atoi(parameter.c_str()));
     if (command == "sleep")
     {
         sleepFor(std::atoi(parameter.c_str()));

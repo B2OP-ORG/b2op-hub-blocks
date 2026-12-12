@@ -30,6 +30,8 @@ export const desktop = {
     clearConsole: "Clear console",
     runFile: "Run the open file",
     reload: "Reload",
+    restartLanguageServer: "Restart the language server",
+    searchInProjects: "Search in projects",
     stopProject: "Stop the project's programs",
   },
 
@@ -40,6 +42,9 @@ export const desktop = {
     consoleEmpty: "Programs print their output here.",
     inspectorEmpty: "Connect a hub to see its live data.",
     editorsEmpty: "No file is open.",
+    problems: "Problems",
+    outline: "Outline",
+    search: "Search",
   },
 
   connect: {
@@ -477,6 +482,14 @@ export const desktop = {
     noPreview: "No preview for this kind of image. It is kept and uploaded as it is.",
     imageBroken: "The image cannot be shown: {{error}}",
     fit: "Fit",
+    goToDefinition: "Go to definition",
+    findReferences: "Find references",
+    rename: "Rename",
+    renameHint: "New name: Enter renames everywhere, Esc cancels",
+    renameFailed: "Renaming did not work: {{error}}",
+    position: "Ln {{line}}, Col {{column}}",
+    spaces: "Spaces: {{count}}",
+    tabs: "Tab size: {{count}}",
   },
 
   picker: {
@@ -552,6 +565,50 @@ export const desktop = {
     drawing: "Drawn by {{renderer}}",
   },
 
+  language: {
+    statusOff: "Language server off",
+    statusLocating: "Looking for the language server…",
+    statusMissing: "No language server",
+    statusStarting: "Language server starting…",
+    statusWaiting: "Language server restarting…",
+    statusFailed: "Language server stopped",
+    notStarted: "Open a Python file to start the language server.",
+    missingNotice: "Completion, help and error marks need the language server ty, which was not found. Install it (for example with “pipx install ty”) or set its path in Settings → Tools. Editing works without it.",
+    failedNotice: "The language server stopped working: {{error}} Completion and error marks are off until it is restarted (command “Restart the language server”).",
+  },
+
+  problems: {
+    none: "No problems found.",
+    summary: "Errors: {{errors}} · Warnings: {{warnings}}",
+  },
+
+  outline: {
+    noFile: "Open a Python file to see its outline.",
+    empty: "Nothing to show.",
+  },
+
+  search: {
+    find: "Find",
+    replace: "Replace",
+    replaceOne: "Replace",
+    replaceAll: "Replace all",
+    toggleReplace: "Show or hide replace",
+    matchCase: "Match case",
+    wholeWord: "Whole word",
+    regex: "Regular expression",
+    previous: "Previous match (Shift+F3)",
+    next: "Next match (F3)",
+    count_one: "{{count}} result",
+    count_other: "{{count}} results",
+    noResults: "No results",
+    badPattern: "The regular expression is not valid.",
+    prompt: "Searches every text file of the open projects.",
+    summary_one: "{{count}} result in {{files}} file(s)",
+    summary_other: "{{count}} results in {{files}} file(s)",
+    references: "References to {{name}}: {{count}}",
+    noReferences: "No references found.",
+  },
+
   errors: {
     fileRead: "{{file}} cannot be read.",
     fileWrite: "{{file}} cannot be written.",
@@ -566,5 +623,9 @@ export const desktop = {
     toolTooOld: "{{tool}} {{version}} is too old. Needed: {{needed}}.",
     toolTooNew: "{{tool}} {{version}} is too new. Needed: {{needed}}.",
     toolStorePlaceholder: "{{tool}} is not installed. Windows only has a link to the Microsoft Store.",
+    serverEnded: "The language server stopped (exit code {{code}}).",
+    serverNotRunning: "The language server is not running.",
+    serverBroken: "The language server does not work.",
+    serverError: "The language server reported an error.",
   },
 } as const;

@@ -1,5 +1,8 @@
 #include "ui/Look.h"
 
+#include "base/Log.h"
+#include "editor/CodeTheme.h"
+
 #include "base/ErrorKeys.h"
 #include "base/Files.h"
 #include "base/Json.h"
@@ -185,6 +188,9 @@ base::Result<> loadLook(const std::filesystem::path& resources)
     const base::Result<Palette> light = readPalette(*theme, "light");
     if (!dark || !light)
         return base::fail(dark ? light.error() : dark.error());
+    // The code editor's colours; without them it uses built-in ones.
+    if (const base::Result<> code = loadCodeThemes(resources); !code)
+        base::log::warning("Code editor colours: {}", code.error().detail);
 
     enum FontFile
     {

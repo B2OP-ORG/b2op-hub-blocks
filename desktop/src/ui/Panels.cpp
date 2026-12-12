@@ -225,7 +225,11 @@ void DockLayout::buildDefault(unsigned dockspace)
             node = rightBottom;
             break;
         }
-        ImGui::DockBuilderDockWindow(PanelRegistry::windowName(*entry.panel).c_str(), node);
+        const std::string name = PanelRegistry::windowName(*entry.panel);
+        ImGui::DockBuilderDockWindow(name.c_str(), node);
+        // The panel added first is in front, also when the others appear before it.
+        if (ImGuiDockNode* dock = ImGui::DockBuilderGetNode(node); dock && dock->SelectedTabId == 0)
+            dock->SelectedTabId = ImHashStr("#TAB", 0, ImHashStr(name.c_str()));
     }
     ImGui::DockBuilderFinish(dockspace);
 }

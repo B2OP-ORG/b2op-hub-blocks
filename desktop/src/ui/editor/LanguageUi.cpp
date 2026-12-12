@@ -1,0 +1,367 @@
+#include "LanguageUi.h"
+
+#include "CodeEditor.h"
+#include "TextSearch.h"
+#include "base/Files.h"
+#include "base/Log.h"
+#include "base/Strings.h"
+#include "base/ToolLocator.h"
+#include "i18n/Translations.h"
+#include "projects/FileDocument.h"
+#include "projects/ProjectUi.h"
+#include "project/Paths.h"
+#include "ui/Icons.h"
+#include "ui/Look.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+
+namespace b2op::ui
+{
+
+namespace fs = std::filesystem;
+using i18n::tr;
+using Status = lsp::LanguageService::Status;
+
+namespace
+{
+
+bool isPython(const project::ProjectFile& file)
+{
+    return !file.binary && project::foldCase(file.path).ends_with(".py");
+}
+
+/// A file outside the projects (a stub), shown read-only for "go to definition".
+class StubDocument final : public Document
+{
+  public:
+    StubDocument(LanguageUi& ui, fs::path file) : m_ui(ui), m_file(std::move(file))
+    {
+        base::Result<std::string> text = base::readFile(m_file);
+        CodeEditor::Options options;
+        options.readOnly = true;
+        options.fontSize = static_cast<float>(m_ui.settings().get(settings::kFontSize));
+        m_editor.setOptions(options);
+        m_editor.setText(text ? *text : std::string());
+    }
+
+    std::string id() const override { return "stub:" + base::pathToUtf8(m_file); }
+    std::string title() const override { return base::pathToUtf8(m_file.filename()); }
+    const char* icon() const override { return icons::kFileCode; }
+    bool isModified() const override { return false; }
+    bool asksBeforeClosing() const override { return false; }
+    void draw() override
+    {
+        if (m_reveal)
+        {
+            m_editor.select(*m_reveal);
+            m_editor.focus();
+            m_reveal.reset();
+        }
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(10), px(6)});
+        ImGui::BeginChild("note", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
+        ImGui::TextDisabled("%s  %s", icons::kLock, base::pathToUtf8(m_file).c_str());
+        ImGui::EndChild();
+        ImGui::PopStyleVar();
+        m_editor.draw("##stub");
+    }
+    void reveal(lsp::Range range) { m_reveal = range; }
+
+  private:
+    LanguageUi& m_ui;
+    fs::path m_file;
+    CodeEditor m_editor;
+    std::optional<lsp::Range> m_reveal;
+};
+
+} // namespace
+
+LanguageUi::LanguageUi(Needs needs) : m_needs(std::move(needs))
+{
+    std::function<base::Result<lsp::LanguageService::Setup>()> setup = m_needs.setup;
+    if (!setup)
+    {
+        const base::Paths& paths = m_needs.paths;
+        std::map<base::Tool, fs::path> tools = m_needs.settings.tools();
+        setup = [paths, tools]() -> base::Result<lsp::LanguageService::Setup> {
+            base::ToolLocator::Options options;
+            options.settings = tools;
+            options.bundledTools = paths.tools;
+            const base::ToolLookup found = base::ToolLocator(std::move(options)).locate(base::Tool::Ty);
+            if (!found.tool)
+                return base::fail(found.tool.error());
+            if (!paths.resources)
+                return base::fail("desktop.errors.fileRead", "no resources", {{"file", "stubs"}});
+            base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(*paths.resources / "stubs", paths.cache / "lsp");
+            if (!stubs)
+                return base::fail(stubs.error());
+            return lsp::LanguageService::Setup{{found.tool->program, {"server"}, {}}, *stubs, found.tool->version.toString()};
+        };
+    }
+    m_service = std::make_unique<lsp::LanguageService>(lsp::LanguageService::Needs{
+        .queue = m_needs.queue,
+        .setup = std::move(setup),
+        .cache = m_needs.paths.cache / "lsp",
+        .restart = {},
+        .onChange = [this] { onServiceChange(); },
+    });
+}
+
+LanguageUi::~LanguageUi()
+{
+    m_service.reset();
+}
+
+void LanguageUi::ensureStarted()
+{
+    if (m_started)
+        return;
+    m_started = true;
+    syncProjects();
+    m_service->start();
+}
+
+void LanguageUi::restart()
+{
+    m_started = true;
+    m_noticeShown = false;
+    m_service->restart();
+}
+
+void LanguageUi::onServiceChange()
+{
+    const Status status = m_service->status();
+    if ((status == Status::Missing || status == Status::Failed) && !m_noticeShown)
+    {
+        m_noticeShown = true;
+        if (status == Status::Missing)
+            m_needs.notices.show(NoticeKind::Info, tr("desktop.language.missingNotice"));
+        else
+        {
+            const std::string error = m_service->problem() ? tr(*m_service->problem()) : std::string();
+            m_needs.notices.show(NoticeKind::Error, tr("desktop.language.failedNotice", {{"error", error}}));
+        }
+    }
+    if (status == Status::Ready)
+        m_noticeShown = false;
+}
+
+fs::path LanguageUi::pathOf(int project, const std::string& file) const
+{
+    const project::OpenProject* open = m_needs.bench.find(project);
+    if (!open)
+        return {};
+    return (open->folder() / base::pathFromUtf8(file)).lexically_normal();
+}
+
+std::pair<int, std::string> LanguageUi::fileOf(const fs::path& file) const
+{
+    const fs::path normal = file.lexically_normal();
+    for (const auto& open : m_needs.bench.projects())
+    {
+        const fs::path relative = normal.lexically_relative(open->folder().lexically_normal());
+        if (relative.empty() || *relative.begin() == "..")
+            continue;
+        const std::u8string generic = relative.generic_u8string();
+        const std::string path(generic.begin(), generic.end());
+        if (open->project().file(path))
+            return {open->id(), path};
+    }
+    return {0, {}};
+}
+
+std::size_t LanguageUi::hiddenLines(const fs::path& file) const
+{
+    const auto [project, path] = fileOf(file);
+    const project::OpenProject* open = m_needs.bench.find(project);
+    const project::ProjectFile* f = open ? open->project().file(path) : nullptr;
+    if (!f)
+        return 0;
+    std::string_view header;
+    if (project::isSceneFile(*f))
+        header = project::splitSceneHeader(f->content).header;
+    else if (open->project().mode(*f) == project::FileMode::Blocks)
+        header = project::splitBlocksHeader(f->content).header;
+    if (header.empty())
+        return 0;
+    return 1 + static_cast<std::size_t>(std::ranges::count(header, '\n'));
+}
+
+void LanguageUi::syncProjects()
+{
+    std::vector<fs::path> folders;
+    std::set<int> alive;
+    for (const auto& open : m_needs.bench.projects())
+    {
+        alive.insert(open->id());
+        folders.push_back(open->folder());
+    }
+    // Projects that closed, or whose folder was renamed: their files go first.
+    for (auto it = m_folders.begin(); it != m_folders.end();)
+    {
+        const project::OpenProject* open = m_needs.bench.find(it->first);
+        if (!open || open->folder() != it->second)
+        {
+            m_service->syncFiles(it->second, {});
+            m_synced.erase(it->first);
+            it = m_folders.erase(it);
+        }
+        else
+            ++it;
+    }
+    m_service->setFolders(folders);
+    for (const auto& open : m_needs.bench.projects())
+    {
+        const auto synced = m_synced.find(open->id());
+        if (synced != m_synced.end() && synced->second == open->revision())
+            continue;
+        m_synced[open->id()] = open->revision();
+        m_folders[open->id()] = open->folder();
+        std::vector<lsp::LanguageService::File> files;
+        for (const project::ProjectFile& file : open->project().files)
+        {
+            if (!isPython(file))
+                continue;
+            const fs::path path = (open->folder() / base::pathFromUtf8(file.path)).lexically_normal();
+            if (!m_onDisk.contains(path))
+            {
+                std::error_code ec;
+                if (fs::exists(path, ec))
+                    m_onDisk.insert(path);
+            }
+            files.push_back({path, file.content, m_onDisk.contains(path)});
+        }
+        m_service->syncFiles(open->folder(), files);
+    }
+}
+
+void LanguageUi::update()
+{
+    if (!m_started)
+        return;
+    syncProjects();
+}
+
+void LanguageUi::tick(std::chrono::steady_clock::time_point now)
+{
+    m_service->tick(now);
+}
+
+std::optional<std::chrono::steady_clock::time_point> LanguageUi::nextWake() const
+{
+    return m_service->nextWake();
+}
+
+void LanguageUi::addEditor(const fs::path& file, CodeEditor* editor)
+{
+    removeEditor(editor);
+    m_editors.emplace(file.lexically_normal(), editor);
+}
+
+void LanguageUi::removeEditor(CodeEditor* editor)
+{
+    for (auto it = m_editors.begin(); it != m_editors.end();)
+        it = it->second == editor ? m_editors.erase(it) : std::next(it);
+}
+
+CodeEditor* LanguageUi::editorOf(const fs::path& file) const
+{
+    const auto it = m_editors.find(file.lexically_normal());
+    return it == m_editors.end() ? nullptr : it->second;
+}
+
+void LanguageUi::reveal(const SourceLocation& location)
+{
+    const auto [project, path] = fileOf(location.file);
+    if (project != 0 && m_projects)
+    {
+        m_projects->openFile(project, path);
+        const std::string id = m_projects->documentOf(project, path);
+        if (auto* document = dynamic_cast<FileDocument*>(m_needs.editors.document(id)))
+        {
+            const std::size_t hidden = hiddenLines(location.file);
+            lsp::Range range = location.range;
+            range.start.line = range.start.line >= hidden ? range.start.line - hidden : 0;
+            range.end.line = range.end.line >= hidden ? range.end.line - hidden : 0;
+            document->reveal(range);
+        }
+        return;
+    }
+    auto document = std::make_unique<StubDocument>(*this, location.file);
+    StubDocument* stub = document.get();
+    const std::string id = document->id();
+    m_needs.editors.open(std::move(document));
+    if (auto* shown = dynamic_cast<StubDocument*>(m_needs.editors.document(id)))
+        stub = shown;
+    stub->reveal(location.range);
+}
+
+void LanguageUi::applyEdit(const lsp::WorkspaceEdit& edit)
+{
+    for (const auto& [file, edits] : edit.files)
+    {
+        const std::size_t hidden = hiddenLines(file);
+        if (CodeEditor* editor = editorOf(file); editor && !editor->options().readOnly)
+        {
+            std::vector<lsp::TextEdit> shifted;
+            for (lsp::TextEdit e : edits)
+            {
+                if (e.range.start.line < hidden)
+                    continue;
+                e.range.start.line -= hidden;
+                e.range.end.line -= hidden;
+                shifted.push_back(std::move(e));
+            }
+            editor->applyEdits(std::move(shifted));
+            continue;
+        }
+        const auto [project, path] = fileOf(file);
+        const project::OpenProject* open = m_needs.bench.find(project);
+        const project::ProjectFile* f = open ? open->project().file(path) : nullptr;
+        if (!f || open->isReadOnly())
+            continue;
+        std::vector<SearchMatch> matches;
+        for (const lsp::TextEdit& e : edits)
+            matches.push_back({e.range, e.newText});
+        m_needs.bench.setText(project, path, replaceMatches(f->content, matches), false);
+    }
+}
+
+void LanguageUi::showReferences(std::string title, std::vector<lsp::Location> locations)
+{
+    m_references.title = std::move(title);
+    m_references.locations = std::move(locations);
+    ++m_references.revision;
+    m_needs.panels.show("search");
+}
+
+std::string LanguageUi::statusText() const
+{
+    switch (m_service->status())
+    {
+    case Status::Off:
+        return tr("desktop.language.statusOff");
+    case Status::Locating:
+        return tr("desktop.language.statusLocating");
+    case Status::Missing:
+        return tr("desktop.language.statusMissing");
+    case Status::Starting:
+        return tr("desktop.language.statusStarting");
+    case Status::Ready:
+        return m_service->serverName();
+    case Status::Waiting:
+        return tr("desktop.language.statusWaiting");
+    case Status::Failed:
+        break;
+    }
+    return tr("desktop.language.statusFailed");
+}
+
+bool LanguageUi::statusIsProblem() const
+{
+    const Status status = m_service->status();
+    return status == Status::Missing || status == Status::Failed || status == Status::Waiting;
+}
+
+} // namespace b2op::ui

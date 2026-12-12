@@ -4,8 +4,9 @@ The editor as a native program for Linux and Windows, in C++23. It reads and wri
 projects as the web app in the rest of this repository.
 
 **State:** the window with its dockable panels, menus, settings, dialogs and translations works, and so
-do hubs over USB and Bluetooth: console, live values and files. Projects open from folders, are edited as
-plain text, uploaded and run on one or several hubs. The real editors (Python, blocks, scenes) come next.
+do hubs over USB and Bluetooth: console, live values and files. Projects open from folders, are uploaded
+and run on one or several hubs. Python files have a code editor with completion, help and error marks
+from the language server ty. The block and scene editors come next.
 
 ## Build
 
@@ -64,6 +65,7 @@ UTF-8 locale.
 |---|---|---|
 | `B2OP_SYSTEM_DEPS` | `ON` on Linux, `OFF` on Windows | SDL3 from the system instead of the submodule |
 | `B2OP_BUNDLE_TOOLS` | `OFF` | put external programs into the package |
+| `B2OP_BUNDLE_LANGUAGE_SERVER` | `ON` on Windows | download ty (pinned, checked by SHA-256) at configure time and put it into the package; the `.deb` and the full AppImage switch it on |
 | `B2OP_BUILD_TESTS` | `ON` | |
 | `B2OP_WERROR` | `OFF` | warnings are errors, as in CI |
 | `B2OP_SANITIZE` | empty | any other sanitizers, e.g. `thread` |
@@ -100,15 +102,18 @@ src/project/    projects: the format shared with the web app, folders, workspace
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
 src/hwtest/     tests of a connected hub, for the app and the command line
+src/python/     Python as text: the highlighting tokenizer
+src/lsp/        the language server: protocol, client, stubs for ty, the service the editors use
 src/ui/         everything on the screen, see below
 src/platform/   the parts of the modules that differ between Linux and Windows
 src/app/        main(), command line, --doctor
 tests/          one doctest program per module, a benchmark, and a tool that takes screenshots
+tools/          icons, and lsp-acceptance/: the acceptance test of a language server against our stubs
 data/generated/ exported from the web app, never edited by hand (also tests/data/golden/)
 data/fonts/     Noto Sans, JetBrains Mono, Lucide icons (names: tools/generate-icon-names.mjs)
 data/icons/     rendered by tools/generate-icons.sh
 packaging/      everything about packages
-third_party/    pinned submodules and their licences
+third_party/    pinned submodules and their licences; patches/ holds our changes to ImGuiColorTextEdit
 ```
 
 Every folder in `src/` with a `CMakeLists.txt` is a static library made by `b2op_add_module()`
@@ -171,6 +176,25 @@ Python read-only, so that the header and the code cannot disagree.
 `Runner` (`src/run/`) uploads only changed files, with records per project and hub in the data folder
 (`uploads.json`). Boards without SD card hold one project in `/`, beside the firmware's files
 (`src/device/firmwareFs.json`, built in); replacing another project there asks first.
+
+## Python editor
+
+| Part | |
+|---|---|
+| `python::tokenizeLine` | Highlighting, one line at a time with a state for strings over several lines. Colours: `data/generated/codeTheme.json`, the web app's Dark+ / Light+. |
+| `lsp::Client` | One language server over stdin/stdout: a thread moves the bytes, the protocol runs on the main thread. Restarts after a crash with growing delays, at most five times in ten minutes. |
+| `lsp::LanguageService` | Every Python file of every open project is open in the server (so diagnostics cover the project and imports see unsaved text), but only once it exists on disk: ty never notices a file it heard about before. Diagnostics are pulled a moment after each change. |
+| `lsp::prepareStubs` | The stubs (`resources/stubs`) laid out for ty in the cache: MicroPython's own modules go into the custom typeshed, because ty never lets a search path shadow a module CPython compiles in (`time`, `math`, …). Configuration goes through `workspace/configuration`, never into the project folder. |
+| `ui/editor/` | `CodeEditor` wraps ImGuiColorTextEdit (nothing else uses the library); `EditorAssist` adds completion, hover, parameter hints, go to definition (F12, Ctrl+click), references (Shift+F12) and rename (F2); find and replace with regular expressions (Ctrl+F, Ctrl+H); Problems, Outline and Search panels. |
+
+ty is looked for like other programs (settings, bundled copy, `PATH`); version 1.x is needed. Without
+it everything but the language features works, and a notice says how to install it. Before raising its
+version in `cmake/LanguageServer.cmake`, run `tools/lsp-acceptance/acceptance.py ty --exe <new ty>`.
+
+ImGuiColorTextEdit is used as upstream has it; our changes are patch files in
+`third_party/patches/ImGuiColorTextEdit/`, applied to a copy in the build folder: our own colouring, hooks
+for the completion list, text that comes back exactly as given (no line break added, tabs kept), and
+typing that undoes as a whole.
 
 ## Hubs
 

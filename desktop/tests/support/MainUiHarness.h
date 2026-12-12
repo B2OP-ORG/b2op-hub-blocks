@@ -13,7 +13,11 @@ namespace b2op::test
 class MainUiHarness
 {
   public:
-    explicit MainUiHarness(ImVec2 size = {1280, 800}, float scale = 1, bool gallery = false)
+    using LanguageServer = std::function<base::Result<lsp::LanguageService::Setup>()>;
+
+    /// `languageServer`: none unless given.
+    explicit MainUiHarness(ImVec2 size = {1280, 800}, float scale = 1, bool gallery = false,
+                           LanguageServer languageServer = {})
         : ui(size, scale), settings(m_directory.path() / "settings.json"), m_paths(testPaths(m_directory.path())),
           devices({.queue = queue,
                    .serial = std::make_unique<FakeSerialPorts>(world),
@@ -26,7 +30,13 @@ class MainUiHarness
                 .systemLanguages = {"en-US"},
                 .quit = [this] { hasQuit = true; },
                 .rendererKey = [] { return std::string("desktop.settings.rendererSoftware"); },
-                .gallery = gallery})
+                .gallery = gallery,
+                .simulatedHubs = false,
+                .languageServer = languageServer ? std::move(languageServer)
+                                                 : [] -> base::Result<lsp::LanguageService::Setup> {
+                                                       return base::fail("desktop.errors.toolNotFound", "test",
+                                                                         {{"tool", "ty"}});
+                                                   }})
     {
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         displayScale = scale;

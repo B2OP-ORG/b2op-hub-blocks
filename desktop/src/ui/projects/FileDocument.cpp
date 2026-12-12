@@ -1,5 +1,9 @@
 #include "FileDocument.h"
 
+#include "editor/Assist.h"
+#include "editor/CodeEditor.h"
+#include "editor/LanguageUi.h"
+
 #include "i18n/Translations.h"
 #include "project/Folder.h"
 #include "project/Paths.h"
@@ -52,19 +56,6 @@ std::string withCr(std::string_view text)
         result += c;
     }
     return result;
-}
-
-/// Offset in the text on disk → offset in the text without "\r".
-int shownOffset(std::string_view disk, std::size_t offset)
-{
-    offset = std::min(offset, disk.size());
-    int crs = 0;
-    for (std::size_t i = 0; i < offset; ++i)
-    {
-        if (disk[i] == '\r' && i + 1 < disk.size() && disk[i + 1] == '\n')
-            ++crs;
-    }
-    return static_cast<int>(offset) - crs;
 }
 
 std::string formatBytes(std::size_t bytes)
@@ -122,6 +113,62 @@ void FileDocument::draw()
 
 // ── Text ─────────────────────────────────────────────────────────────────────────────────
 
+FileDocument::FileDocument(ProjectUi& ui, std::string id, int project, std::string path)
+    : m_ui(ui), m_id(std::move(id)), m_project(project), m_path(std::move(path))
+{
+}
+
+FileDocument::~FileDocument()
+{
+    m_assist.reset();
+    if (m_editor)
+        m_ui.language().removeEditor(m_editor.get());
+}
+
+std::filesystem::path FileDocument::diskPath() const
+{
+    return m_ui.language().pathOf(m_project, m_path);
+}
+
+std::string FileDocument::serverText() const
+{
+    const std::string text = m_editor ? m_editor->text() : m_synced;
+    return m_prefix + (m_crlf ? withCr(text) : text);
+}
+
+namespace
+{
+
+CodeEditor::Options editorOptions(const settings::Settings& s, bool readOnly)
+{
+    using namespace settings;
+    CodeEditor::Options o;
+    o.fontSize = static_cast<float>(s.get(kFontSize));
+    o.lineHeight = static_cast<float>(s.get(kLineHeight));
+    o.tabSize = s.getInt(kTabSize);
+    o.insertSpaces = s.get(kInsertSpaces);
+    o.detectIndentation = s.get(kDetectIndentation);
+    o.wordWrap = s.get(kWordWrap) != "off";
+    o.lineNumbers = s.get(kLineNumbers) != "off";
+    o.relativeLineNumbers = s.get(kLineNumbers) == "relative";
+    o.minimap = s.get(kMinimap);
+    o.whitespace = s.get(kRenderWhitespace) == "all";
+    o.lineHighlight = s.get(kLineHighlight) != "none";
+    o.bracketColours = s.get(kBracketColours);
+    o.indentGuides = s.get(kIndentGuides);
+    o.closePairs = s.get(kAutoCloseBrackets) != "never" || s.get(kAutoCloseQuotes) != "never";
+    o.folding = s.get(kFolding);
+    o.smoothScrolling = s.get(kSmoothScrolling);
+    o.cursorStyle = std::string(s.get(kCursorStyle));
+    o.cursorBlinks = s.get(kCursorBlinking) != "solid";
+    o.quickSuggestions = s.get(kQuickSuggestions);
+    o.acceptOnEnter = s.get(kAcceptOnEnter) != "off";
+    o.readOnly = readOnly;
+    return o;
+}
+
+} // namespace
+
 void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
 {
     const project::Project& p = open.project();
@@ -144,19 +191,53 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
         }
     }
     const bool readOnly = open.isReadOnly() || noteKey != nullptr;
+    LanguageUi& language = m_ui.language();
+    const bool python = project::foldCase(m_path).ends_with(".py");
 
-    if (open.revision() != m_revision || m_shownPath != m_path || m_buffer.empty() != shown.empty())
+    if (!m_editor)
     {
+        m_editor = std::make_unique<CodeEditor>();
+        m_editor->setOptions(editorOptions(m_ui.settings(), readOnly));
+        m_editor->setPython(python);
+        if (python)
+        {
+            m_assist = std::make_unique<EditorAssist>(language, *m_editor);
+            language.ensureStarted();
+        }
+        m_editor->focus();
+    }
+    const CodeEditor::Options options = editorOptions(m_ui.settings(), readOnly);
+    if (!(options == m_editor->options()))
+        m_editor->setOptions(options);
+
+    if (open.revision() != m_revision || m_shownPath != m_path)
+    {
+        const bool first = m_shownPath.empty();
+        if (m_shownPath != m_path)
+        {
+            language.addEditor(diskPath(), m_editor.get());
+            if (m_assist)
+                m_assist->setFile(diskPath(), [this] { return serverText(); });
+        }
         m_revision = open.revision();
         m_shownPath = m_path;
         m_crlf = shown.find("\r\n") != std::string_view::npos;
+        m_prefix = std::string(file.content.substr(0, static_cast<std::size_t>(shown.data() - file.content.data())));
+        if (m_assist)
+            m_assist->setHiddenLines(static_cast<std::size_t>(std::ranges::count(m_prefix, '\n')));
         std::string text = withoutCr(shown);
-        if (text != m_buffer)
+        if (text != m_synced || first)
         {
-            m_buffer = std::move(text);
-            m_reload = true;
+            if (first)
+                m_editor->setText(text);
+            else if (text != m_editor->text())
+                m_editor->updateText(text);
+            m_synced = std::move(text);
+            m_pushedRevision = m_editor->revision();
         }
     }
+    if (m_assist)
+        m_assist->setParameterHints(m_ui.settings().get(settings::kParameterHints));
 
     if (noteKey || open.isReadOnly())
     {
@@ -170,94 +251,276 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
         ImGui::EndChild();
         ImGui::PopStyleVar();
     }
+    if (m_findOpen)
+        drawFindBar();
 
-    const settings::Settings& s = m_ui.settings();
-    m_tabSize = static_cast<int>(s.get(settings::kTabSize));
-    ImGui::PushFont(fonts().code, static_cast<float>(s.get(settings::kFontSize)) * scale());
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {px(10), px(8)});
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, palette().surface);
-    ImGuiInputTextFlags flags = ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_NoUndoRedo |
-                                ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_CallbackCharFilter;
-    if (readOnly)
-        flags |= ImGuiInputTextFlags_ReadOnly;
-    // ImGui takes Escape as "cancel" and would put back the text from before the click.
-    const bool escape = ImGui::IsKeyPressed(ImGuiKey_Escape);
-    const std::string before = escape ? m_buffer : std::string();
-    const bool changed =
-        ImGui::InputTextMultiline("##text", &m_buffer, ImGui::GetContentRegionAvail(), flags, &callback, this);
-    if (escape && m_buffer != before)
+    if (m_reveal)
     {
-        m_buffer = before;
-        m_reload = true;
+        m_editor->select(*m_reveal);
+        m_editor->focus();
+        m_reveal.reset();
     }
-    const bool active = ImGui::IsItemActive();
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(3);
-    ImGui::PopFont();
-
-    if (changed && !readOnly && !escape)
+    if (m_assist)
+        m_assist->beforeDraw();
+    const float status = ImGui::GetFrameHeight();
+    m_editor->draw("##code", {0, std::max(px(40), ImGui::GetContentRegionAvail().y - status)});
+    if (m_editor->isFocused())
     {
-        m_ui.bench().setText(m_project, m_path, m_crlf ? withCr(m_buffer) : m_buffer, true);
-        m_revision = open.revision();
+        language.setActiveFile(diskPath());
+        handleKeys();
     }
-    if (active && !readOnly)
-    {
-        // Our own undo: it belongs to the document, not to the field.
-        const ImGuiKeyChord ctrl = ImGuiMod_Ctrl;
-        if (ImGui::IsKeyChordPressed(ctrl | ImGuiKey_Z))
-            undoOrRedo(false);
-        else if (ImGui::IsKeyChordPressed(ctrl | ImGuiKey_Y) || ImGui::IsKeyChordPressed(ctrl | ImGuiMod_Shift | ImGuiKey_Z))
-            undoOrRedo(true);
-    }
-    if (!active)
-        m_reload = false; // an inactive field shows the buffer as it is
-}
+    if (m_assist)
+        m_assist->afterDraw();
 
-void FileDocument::undoOrRedo(bool redo)
-{
-    project::Workbench& bench = m_ui.bench();
-    const std::optional<std::size_t> cursor = redo ? bench.redo(m_project, m_path) : bench.undo(m_project, m_path);
-    const OpenProject* open = bench.find(m_project);
-    const ProjectFile* file = open ? open->project().file(m_path) : nullptr;
-    if (!cursor || !file)
-        return;
-    m_buffer = withoutCr(file->content);
-    m_revision = open->revision();
-    m_reload = true;
-    m_cursor = shownOffset(file->content, *cursor);
-}
-
-int FileDocument::callback(ImGuiInputTextCallbackData* data)
-{
-    auto* self = static_cast<FileDocument*>(data->UserData);
-    if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
+    // Changes go to the project, which saves them.
+    if (m_editor->revision() != m_pushedRevision && !readOnly)
     {
-        if (data->EventChar == '\t' && self->m_ui.settings().get(settings::kInsertSpaces))
+        m_pushedRevision = m_editor->revision();
+        std::string text = m_editor->text();
+        if (text != m_synced)
         {
-            data->EventChar = ' ';
-            self->m_extraSpaces = std::max(0, self->m_tabSize - 1);
+            m_ui.bench().setText(m_project, m_path, m_prefix + (m_crlf ? withCr(text) : text), true);
+            m_synced = std::move(text);
+            if (const OpenProject* now = m_ui.bench().find(m_project))
+                m_revision = now->revision();
         }
-        return 0;
     }
-    if (self->m_reload)
+    if (m_findOpen)
+        updateMatches();
+
+    // Ctrl and the wheel change the font size, if the settings say so.
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.KeyCtrl && io.MouseWheel != 0 && m_ui.settings().get(settings::kWheelZoom) &&
+        ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
     {
-        self->m_reload = false;
-        const std::string text = self->m_buffer; // the field may resize the buffer meanwhile
-        data->DeleteChars(0, data->BufTextLen);
-        data->InsertChars(0, text.c_str(), text.c_str() + text.size());
-        const int cursor = std::clamp(self->m_cursor.value_or(data->CursorPos), 0, data->BufTextLen);
-        data->CursorPos = data->SelectionStart = data->SelectionEnd = cursor;
-        self->m_cursor.reset();
+        settings::Settings& s = m_ui.editableSettings();
+        s.set(settings::kFontSize, std::clamp(s.get(settings::kFontSize) + (io.MouseWheel > 0 ? 1 : -1), 8.0, 32.0));
     }
-    if (self->m_extraSpaces > 0)
+    drawStatus();
+}
+
+void FileDocument::handleKeys()
+{
+    const auto pressed = [](ImGuiKeyChord chord) { return ImGui::IsKeyChordPressed(chord); };
+    if (m_assist)
     {
-        const std::string spaces(static_cast<std::size_t>(self->m_extraSpaces), ' ');
-        self->m_extraSpaces = 0;
-        data->InsertChars(data->CursorPos, spaces.c_str());
+        if (pressed(ImGuiKey_F12))
+            m_assist->goToDefinition();
+        else if (pressed(ImGuiMod_Shift | ImGuiKey_F12))
+            m_assist->findReferences();
+        else if (pressed(ImGuiKey_F2))
+            m_assist->startRename();
+        else if (pressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Space))
+            m_assist->triggerParameterHints();
     }
-    return 0;
+    if (pressed(ImGuiMod_Ctrl | ImGuiKey_F) || pressed(ImGuiMod_Ctrl | ImGuiKey_H))
+    {
+        m_findOpen = true;
+        m_replaceOpen = pressed(ImGuiMod_Ctrl | ImGuiKey_H) && !m_editor->options().readOnly;
+        m_findFocus = true;
+        const lsp::Range selection = m_editor->selection();
+        if (selection.start.line == selection.end.line && selection.start != selection.end)
+        {
+            const std::string line = m_editor->line(selection.start.line);
+            const std::size_t from = lsp::offsetOf(line, {0, selection.start.column});
+            m_query.text = line.substr(from, lsp::offsetOf(line, {0, selection.end.column}) - from);
+        }
+    }
+    if (m_findOpen && (pressed(ImGuiKey_F3) || pressed(ImGuiMod_Shift | ImGuiKey_F3)))
+        selectMatch(pressed(ImGuiKey_F3) ? 1 : -1);
+    if (m_findOpen && pressed(ImGuiKey_Escape))
+    {
+        m_findOpen = false;
+        m_editor->setHighlights({});
+    }
+}
+
+void FileDocument::updateMatches()
+{
+    if (m_matchesRevision == m_editor->revision() && m_matchesQuery == m_query)
+        return;
+    m_matchesRevision = m_editor->revision();
+    m_matchesQuery = m_query;
+    base::Result<std::vector<SearchMatch>> found = findMatches(m_editor->text(), m_query, m_replacement);
+    m_findError = found ? std::string() : tr("desktop.search.badPattern");
+    m_matches = found ? std::move(*found) : std::vector<SearchMatch>{};
+    std::vector<lsp::Range> ranges;
+    for (const SearchMatch& m : m_matches)
+        ranges.push_back(m.range);
+    m_editor->setHighlights(ranges);
+    m_current = std::min(m_current, m_matches.empty() ? 0 : m_matches.size() - 1);
+}
+
+void FileDocument::selectMatch(int step)
+{
+    updateMatches();
+    if (m_matches.empty())
+        return;
+    // The next one after the cursor, or the one before.
+    const lsp::Position cursor = step > 0 ? m_editor->selection().end : m_editor->selection().start;
+    std::size_t index = 0;
+    if (step > 0)
+    {
+        const auto next = std::ranges::find_if(m_matches, [&](const SearchMatch& m) { return m.range.start >= cursor; });
+        index = next == m_matches.end() ? 0 : static_cast<std::size_t>(next - m_matches.begin());
+    }
+    else
+    {
+        index = m_matches.size() - 1;
+        for (std::size_t i = m_matches.size(); i-- > 0;)
+        {
+            if (m_matches[i].range.end <= cursor)
+            {
+                index = i;
+                break;
+            }
+        }
+    }
+    m_current = index;
+    m_editor->select(m_matches[index].range);
+}
+
+void FileDocument::replaceOne()
+{
+    updateMatches();
+    const lsp::Range selection = m_editor->selection();
+    const auto it = std::ranges::find_if(m_matches, [&](const SearchMatch& m) { return m.range == selection; });
+    if (it == m_matches.end())
+    {
+        selectMatch(1);
+        return;
+    }
+    // Replacements of regular expressions are filled in for the match itself.
+    m_editor->applyEdits({{it->range, it->replacement}});
+    updateMatches();
+    selectMatch(1);
+}
+
+void FileDocument::replaceAll()
+{
+    updateMatches();
+    std::vector<lsp::TextEdit> edits;
+    for (const SearchMatch& m : m_matches)
+        edits.push_back({m.range, m.replacement});
+    m_editor->applyEdits(std::move(edits));
+    updateMatches();
+}
+
+void FileDocument::drawFindBar()
+{
+    beginToolbar("find");
+    const bool readOnly = m_editor->options().readOnly;
+    if (iconButton("toggleReplace", m_replaceOpen ? icons::kChevronDown : icons::kChevronRight,
+                   tr("desktop.search.toggleReplace"), {.enabled = !readOnly}))
+        m_replaceOpen = !m_replaceOpen;
+    ImGui::SameLine();
+    if (m_findFocus)
+    {
+        ImGui::SetKeyboardFocusHere();
+        m_findFocus = false;
+    }
+    ImGui::SetNextItemWidth(px(240));
+    const bool enter = ImGui::InputTextWithHint("##find", tr("desktop.search.find").c_str(), &m_query.text,
+                                                ImGuiInputTextFlags_EnterReturnsTrue);
+    if (enter)
+    {
+        selectMatch(ImGui::GetIO().KeyShift ? -1 : 1);
+        ImGui::SetKeyboardFocusHere(-1);
+    }
+    ImGui::SameLine();
+    if (iconButton("case", "Aa", tr("desktop.search.matchCase"), {.active = m_query.matchCase}))
+        m_query.matchCase = !m_query.matchCase;
+    ImGui::SameLine();
+    if (iconButton("word", "ab", tr("desktop.search.wholeWord"), {.active = m_query.wholeWord}))
+        m_query.wholeWord = !m_query.wholeWord;
+    ImGui::SameLine();
+    if (iconButton("regex", ".*", tr("desktop.search.regex"), {.active = m_query.regex}))
+        m_query.regex = !m_query.regex;
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    if (!m_findError.empty())
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette().danger), "%s", m_findError.c_str());
+    else if (m_query.text.empty())
+        ImGui::TextDisabled(" ");
+    else if (m_matches.empty())
+        ImGui::TextDisabled("%s", tr("desktop.search.noResults").c_str());
+    else
+        ImGui::TextDisabled("%s", tr("desktop.search.count", {{"count", m_matches.size()}}).c_str());
+    ImGui::SameLine();
+    if (iconButton("previous", icons::kArrowUp, tr("desktop.search.previous")))
+        selectMatch(-1);
+    ImGui::SameLine();
+    if (iconButton("next", icons::kArrowDown, tr("desktop.search.next")))
+        selectMatch(1);
+    ImGui::SameLine();
+    if (iconButton("close", icons::kX, tr("workspace.close")))
+    {
+        m_findOpen = false;
+        m_editor->setHighlights({});
+        m_editor->focus();
+    }
+    if (m_replaceOpen && !readOnly)
+    {
+        ImGui::Dummy({iconButtonWidth(), 0});
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(px(240));
+        if (ImGui::InputTextWithHint("##replace", tr("desktop.search.replace").c_str(), &m_replacement,
+                                     ImGuiInputTextFlags_EnterReturnsTrue))
+            replaceOne();
+        if (ImGui::IsItemEdited())
+            m_matchesRevision = ~0u; // the replacements change
+        ImGui::SameLine();
+        if (ImGui::Button(tr("desktop.search.replaceOne").c_str()))
+            replaceOne();
+        ImGui::SameLine();
+        if (ImGui::Button(tr("desktop.search.replaceAll").c_str()))
+            replaceAll();
+    }
+    endToolbar();
+}
+
+void FileDocument::drawStatus()
+{
+    const lsp::Position cursor = m_editor->cursor();
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {px(16), 0});
+    const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + px(8));
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("%s", tr("desktop.editor.position", {{"line", cursor.line + 1}, {"column", cursor.column + 1}}).c_str());
+    ImGui::SameLine();
+    const std::string indent = m_editor->insertsSpaces() ? tr("desktop.editor.spaces", {{"count", m_editor->tabSize()}})
+                                                         : tr("desktop.editor.tabs", {{"count", m_editor->tabSize()}});
+    ImGui::TextDisabled("%s", indent.c_str());
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", m_crlf ? "CRLF" : "LF");
+    if (m_assist)
+    {
+        LanguageUi& language = m_ui.language();
+        const std::string text = language.statusText();
+        const std::string label = std::string(language.statusIsProblem() ? icons::kInfo : icons::kCheck) + " " + text;
+        const float width = ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2 + px(8);
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), right - width));
+        ImGui::PushStyleColor(ImGuiCol_Text, language.statusIsProblem() ? palette().danger : palette().dimText);
+        ImGui::PushStyleColor(ImGuiCol_Button, 0);
+        if (ImGui::SmallButton((label + "###server").c_str()))
+            ImGui::OpenPopup("server");
+        ImGui::PopStyleColor(2);
+        if (ImGui::BeginPopup("server"))
+        {
+            if (const auto& problem = language.service().problem())
+            {
+                ImGui::PushTextWrapPos(px(420));
+                ImGui::TextUnformatted(tr(*problem).c_str());
+                ImGui::PopTextWrapPos();
+                ImGui::Separator();
+            }
+            if (ImGui::MenuItem(tr("desktop.commands.restartLanguageServer").c_str()))
+                language.restart();
+            ImGui::EndPopup();
+        }
+    }
+    ImGui::PopStyleVar();
 }
 
 // ── Images ───────────────────────────────────────────────────────────────────────────────

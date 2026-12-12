@@ -1,6 +1,6 @@
 # A small program that plays every external program the tests need.
 add_executable(b2op_test_helper helper/helper.cpp)
-target_link_libraries(b2op_test_helper PRIVATE b2op_warnings)
+target_link_libraries(b2op_test_helper PRIVATE b2op_warnings nlohmann_json::nlohmann_json)
 
 add_library(b2op_test_support_lib STATIC support/TestSupport.cpp)
 target_include_directories(b2op_test_support_lib PUBLIC support)
@@ -43,6 +43,15 @@ b2op_add_test(i18n
 add_dependencies(b2op_test_i18n b2op_stage_resources)
 target_compile_definitions(b2op_test_i18n PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src")
 
+b2op_add_test(lsp
+    SOURCES lsp/ClientTest.cpp lsp/ServiceTest.cpp lsp/TextTest.cpp
+    DEPENDS b2op_lsp)
+target_compile_definitions(b2op_test_lsp PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src")
+
+b2op_add_test(python
+    SOURCES python/TokenizerTest.cpp
+    DEPENDS b2op_python)
+
 b2op_add_test(settings
     SOURCES settings/SettingsTest.cpp
     DEPENDS b2op_settings)
@@ -71,6 +80,7 @@ add_dependencies(b2op_test_hwtest b2op_stage_resources)
 b2op_add_test(ui
     SOURCES
         ui/CanvasViewTest.cpp
+        ui/CodeEditorTest.cpp
         ui/CommandsTest.cpp
         ui/DevicePanelsTest.cpp
         ui/DialogsTest.cpp

@@ -3,6 +3,7 @@
 #include "base/MainQueue.h"
 #include "base/Paths.h"
 #include "device/DeviceManager.h"
+#include "lsp/LanguageService.h"
 #include "project/Workbench.h"
 #include "run/Runner.h"
 #include "run/UploadRecords.h"
@@ -28,6 +29,7 @@ namespace b2op::ui
 {
 
 class ProjectUi;
+class LanguageUi;
 
 /// Everything inside the main window. Knows nothing about the window itself, so that tests can
 /// run it in memory.
@@ -50,6 +52,8 @@ class MainUi
         bool gallery = false;
         /// Offers simulated hubs, whatever the settings say.
         bool simulatedHubs = false;
+        /// Finds the language server; empty: ty as the settings say. Tests give their own.
+        std::function<base::Result<lsp::LanguageService::Setup>()> languageServer;
     };
     explicit MainUi(Needs needs);
     ~MainUi();
@@ -75,6 +79,7 @@ class MainUi
     project::Workbench& workbench() { return *m_workbench; }
     run::Runner& runner() { return *m_runner; }
     ProjectUi& projects() { return *m_projects; }
+    LanguageUi& language() { return *m_language; }
 
     Commands& commands() { return m_commands; }
     PanelRegistry& panels() { return m_panels; }
@@ -131,6 +136,7 @@ class MainUi
     std::unique_ptr<project::Workbench> m_workbench;
     std::unique_ptr<run::UploadRecords> m_records;
     std::unique_ptr<run::Runner> m_runner;
+    std::unique_ptr<LanguageUi> m_language;
     std::unique_ptr<ProjectUi> m_projects;
     std::string m_focusedEditor;
     bool m_quitting = false;

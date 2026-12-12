@@ -1,6 +1,9 @@
 #include "MainUiHarness.h"
 #include "base/Files.h"
 #include "base/Strings.h"
+#include "editor/CodeEditor.h"
+#include "editor/LanguageUi.h"
+#include "i18n/Translations.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
 #include "settings/Schema.h"
@@ -97,6 +100,14 @@ TEST_CASE_FIXTURE(Setup, "An opened project shows its files, and edits are saved
     CHECK(document()->path() == "main.py");
     h.ui.frames(3);
     CHECK(window("###panel:explorer"));
+
+    // Without a language server the editor works, and says what is missing.
+    REQUIRE(h.waitFor([&] { return h.main.language().service().status() == lsp::LanguageService::Status::Missing; }));
+    CHECK(h.main.notices().count() == 1);
+    CHECK(h.main.language().statusText() == i18n::tr("desktop.language.statusMissing"));
+    CHECK(h.main.language().statusIsProblem());
+    REQUIRE(document()->editor());
+    CHECK(document()->editor()->text() == "print(1)\nprint(2)\n");
 
     // Windows line ends stay; the editor shows "\n".
     clickEditor();

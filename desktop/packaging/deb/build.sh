@@ -12,7 +12,8 @@ fi
 
 cd "$here/../.."
 build=build/deb
-cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DB2OP_WERROR="${B2OP_WERROR:-OFF}"
+# The language server goes along: no Debian package of ty is known (recheck before a release).
+cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DB2OP_BUNDLE_LANGUAGE_SERVER=ON -DB2OP_WERROR="${B2OP_WERROR:-OFF}"
 cmake --build "$build"
 ctest --test-dir "$build" --output-on-failure
 rm -rf "$build/packages"

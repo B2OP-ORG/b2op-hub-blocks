@@ -32,7 +32,7 @@ fi
 cd "$here/../.."
 build=build/appimage
 cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-g -DCMAKE_CXX_FLAGS=-g \
-    -DCMAKE_INSTALL_PREFIX=/usr -DB2OP_SYSTEM_DEPS=OFF -DB2OP_BUNDLE_TOOLS=$tools \
+    -DCMAKE_INSTALL_PREFIX=/usr -DB2OP_SYSTEM_DEPS=OFF -DB2OP_BUNDLE_TOOLS=$tools -DB2OP_BUNDLE_LANGUAGE_SERVER=$tools \
     -DB2OP_WERROR="${B2OP_WERROR:-OFF}"
 cmake --build "$build"
 ctest --test-dir "$build" --output-on-failure

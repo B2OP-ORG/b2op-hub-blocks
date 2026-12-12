@@ -39,6 +39,15 @@ export const exporters = [
     },
   },
   {
+    // Colours of the code editor: the web app's Dark+ / Light+ (src/highlight/), by token kind
+    // of the desktop tokenizer and by semantic token type.
+    file: "codeTheme.json",
+    data: async () => {
+      const [dark, light] = await Promise.all([import("@shikijs/themes/dark-plus"), import("@shikijs/themes/light-plus")]);
+      return { dark: exportCodeTheme(dark.default, true), light: exportCodeTheme(light.default, false) };
+    },
+  },
+  {
     // { code, name } of every language, in the order of the settings.
     file: "i18n/languages.json",
     data: async (load) => (await load("/src/i18n/languages.ts")).LANGUAGES.map(({ code, name }) => ({ code, name })),
@@ -68,6 +77,108 @@ export const goldenExporters = [
       await load("/src/project/assets.ts")),
   },
 ];
+
+// ── Code editor colours ──────────────────────────────────────────────────────────────────────
+
+/** Token kinds of desktop/src/python/Tokenizer.h → TextMate scopes, best first. */
+const CODE_TOKEN_SCOPES = {
+  keyword: ["storage.type.function.python", "storage.type"],
+  control: ["keyword.control.flow.python", "keyword.control"],
+  wordOperator: ["keyword.operator.logical.python", "keyword.operator.logical"],
+  constant: ["constant.language.python", "constant.language"],
+  self: ["variable.parameter.function.language.special.self.python", "variable.language.special.self.python", "variable.language"],
+  builtinFunction: ["support.function.builtin.python", "support.function"],
+  builtinType: ["support.type.python", "support.type"],
+  functionName: ["entity.name.function.python", "entity.name.function"],
+  className: ["entity.name.type.class.python", "entity.name.type"],
+  decorator: ["entity.name.function.decorator.python", "entity.name.function"],
+  number: ["constant.numeric.dec.python", "constant.numeric"],
+  string: ["string.quoted.single.python", "string"],
+  escape: ["constant.character.escape.python", "constant.character.escape"],
+  formatBrace: ["constant.character.format.placeholder.other.python", "storage.type.format.python", "keyword.operator"],
+  comment: ["comment.line.number-sign.python", "comment"],
+  operator: ["keyword.operator.arithmetic.python", "keyword.operator"],
+};
+
+/** Same as SEMANTIC_SCOPES in src/highlight/shiki.ts: keep both alike. */
+const CODE_SEMANTIC_SCOPES = {
+  namespace: ["entity.name.namespace"],
+  type: ["entity.name.type", "support.type"],
+  class: ["entity.name.type.class", "support.class"],
+  enum: ["entity.name.type.enum"],
+  typeParameter: ["entity.name.type.parameter"],
+  parameter: ["variable.parameter"],
+  selfParameter: ["variable.parameter"],
+  clsParameter: ["variable.parameter"],
+  variable: ["variable.other.readwrite", "entity.name.variable"],
+  "variable.readonly": ["variable.other.constant"],
+  property: ["variable.other.property"],
+  "property.readonly": ["variable.other.constant.property", "variable.other.constant"],
+  enumMember: ["variable.other.enummember"],
+  function: ["entity.name.function", "support.function"],
+  method: ["entity.name.function.member", "support.function"],
+  decorator: ["entity.name.decorator", "entity.name.function"],
+};
+
+/** Monaco's own colours for what Dark+ / Light+ leave out (vs-dark / vs). */
+const CODE_EDITOR_DEFAULTS = {
+  dark: {
+    "editor.selectionBackground": "#264F78", "editorLineNumber.foreground": "#858585",
+    "editorLineNumber.activeForeground": "#C6C6C6", "editorCursor.foreground": "#AEAFAD",
+    "editor.lineHighlightBorder": "#282828", "editorWhitespace.foreground": "#E3E4E229",
+    "editorBracketMatch.background": "#0064001A", "editorBracketMatch.border": "#888888",
+    "editorBracketHighlight.foreground1": "#FFD700", "editorBracketHighlight.foreground2": "#DA70D6",
+    "editorBracketHighlight.foreground3": "#179FFF", "editorBracketHighlight.unexpectedBracket.foreground": "#FF1212CC",
+    "editorError.foreground": "#F14C4C", "editorWarning.foreground": "#CCA700", "editorInfo.foreground": "#3794FF",
+    "editor.findMatchHighlightBackground": "#EA5C0055", "editor.wordHighlightBackground": "#575757B8",
+    "editorWidget.background": "#252526", "editorWidget.border": "#454545",
+  },
+  light: {
+    "editor.selectionBackground": "#ADD6FF", "editorLineNumber.foreground": "#237893",
+    "editorLineNumber.activeForeground": "#0B216F", "editorCursor.foreground": "#000000",
+    "editor.lineHighlightBorder": "#EEEEEE", "editorWhitespace.foreground": "#33333333",
+    "editorBracketMatch.background": "#0064001A", "editorBracketMatch.border": "#B9B9B9",
+    "editorBracketHighlight.foreground1": "#0431FA", "editorBracketHighlight.foreground2": "#319331",
+    "editorBracketHighlight.foreground3": "#7B3814", "editorBracketHighlight.unexpectedBracket.foreground": "#FF1212CC",
+    "editorError.foreground": "#E51400", "editorWarning.foreground": "#BF8803", "editorInfo.foreground": "#1A85FF",
+    "editor.findMatchHighlightBackground": "#EA5C0055", "editor.wordHighlightBackground": "#57575740",
+    "editorWidget.background": "#F3F3F3", "editorWidget.border": "#C8C8C8",
+  },
+};
+
+/** "#RGB", "#RRGGBB" or "#RRGGBBAA" → "#rrggbbaa". */
+function rgba(colour) {
+  let c = colour.replace("#", "").toLowerCase();
+  if (c.length === 3 || c.length === 4) c = [...c].map((x) => x + x).join("");
+  return "#" + (c.length === 6 ? c + "ff" : c);
+}
+
+function exportCodeTheme(theme, dark) {
+  // Simple scopes only (no "a b" descendant selectors), like resolveScope in src/highlight/shiki.ts.
+  const rules = [];
+  for (const rule of theme.tokenColors) {
+    if (!rule.settings?.foreground) continue;
+    const scopes = Array.isArray(rule.scope) ? rule.scope : String(rule.scope ?? "").split(",");
+    for (const scope of scopes.map((x) => x.trim()).filter((x) => x && !x.includes(" "))) rules.push({ scope, foreground: rule.settings.foreground });
+  }
+  const resolve = (scope) => {
+    let best;
+    for (const r of rules) if ((scope === r.scope || scope.startsWith(r.scope + ".")) && (!best || r.scope.length >= best.scope.length)) best = r; // later rules win, as in VS Code
+    return best?.foreground;
+  };
+  const first = (scopes) => { for (const s of scopes) { const f = resolve(s); if (f) return rgba(f); } return undefined; };
+  const foreground = rgba(theme.colors["editor.foreground"] ?? (dark ? "#D4D4D4" : "#000000"));
+  const tokens = { text: foreground, identifier: foreground, punctuation: foreground, bracket: foreground };
+  for (const [kind, scopes] of Object.entries(CODE_TOKEN_SCOPES)) tokens[kind] = first(scopes) ?? foreground;
+  const semantic = {};
+  for (const [type, scopes] of Object.entries(CODE_SEMANTIC_SCOPES)) { const f = first(scopes); if (f) semantic[type] = f; }
+  const editor = {};
+  const colours = { ...CODE_EDITOR_DEFAULTS[dark ? "dark" : "light"], ...theme.colors };
+  for (const key of ["editor.background", "editor.foreground", ...Object.keys(CODE_EDITOR_DEFAULTS.dark), "editorIndentGuide.background1", "editorIndentGuide.activeBackground1"]) {
+    if (colours[key]) editor[key] = rgba(colours[key]);
+  }
+  return { editor, tokens, semantic };
+}
 
 /** Bytes for JSON: text when it is UTF-8, else base64. */
 function encodeBytes(bytes) {

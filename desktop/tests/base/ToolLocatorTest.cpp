@@ -29,7 +29,7 @@ TEST_CASE("Tools are found in the PATH with their version")
     const b2op::test::TemporaryDirectory directory;
     const fs::path python = makeFakeProgram(directory.path(), "python3", "Python 3.12.3\n");
     const fs::path esptool = makeFakeProgram(directory.path(), "esptool", "esptool.py v4.7.0\n4.7.0\n");
-    const fs::path ty = makeFakeProgram(directory.path(), "ty", "ty 0.0.1-alpha.8 (abc 2025-05-01)\n");
+    const fs::path ty = makeFakeProgram(directory.path(), "ty", "ty 1.3.0 (03388ac37 2026-12-07)\n");
     const Environment environment = environmentWithPath({directory.path()});
 
     const ToolLookup lookup = locate(Tool::Python, environment);
@@ -40,6 +40,16 @@ TEST_CASE("Tools are found in the PATH with their version")
     CHECK(lookup.rejected.empty());
     CHECK(locate(Tool::Esptool, environment).tool.value().program == esptool);
     CHECK(locate(Tool::Ty, environment).tool.value().program == ty);
+}
+
+TEST_CASE("ty before 1.0 is not used: its settings differ")
+{
+    const b2op::test::TemporaryDirectory directory;
+    makeFakeProgram(directory.path(), "ty", "ty 0.0.1-alpha.8 (abc 2025-05-01)\n");
+    const ToolLookup lookup = locate(Tool::Ty, environmentWithPath({directory.path()}));
+    REQUIRE(!lookup.tool);
+    REQUIRE(lookup.rejected.size() == 1);
+    CHECK(lookup.rejected[0].reason.key == b2op::base::errors::kToolTooOld);
 }
 
 TEST_CASE("Nothing installed")
@@ -101,9 +111,9 @@ TEST_CASE("Unusable programs are skipped and reported")
 TEST_CASE("Search order: settings, bundled, PATH")
 {
     const b2op::test::TemporaryDirectory directory;
-    const fs::path inPath = makeFakeProgram(directory.path() / "path", "ty", "ty 0.3.0");
-    const fs::path bundled = makeFakeProgram(directory.path() / "tools", "ty", "ty 0.2.0");
-    const fs::path chosen = makeFakeProgram(directory.path() / "Saját", "my-ty", "ty 0.1.0");
+    const fs::path inPath = makeFakeProgram(directory.path() / "path", "ty", "ty 1.3.0");
+    const fs::path bundled = makeFakeProgram(directory.path() / "tools", "ty", "ty 1.2.0");
+    const fs::path chosen = makeFakeProgram(directory.path() / "Saját", "my-ty", "ty 1.1.0");
 
     ToolLocator::Options options;
     options.searchWellKnown = false;

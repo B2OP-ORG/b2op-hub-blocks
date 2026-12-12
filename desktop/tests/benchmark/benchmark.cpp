@@ -5,6 +5,8 @@
 //                            release builds only)
 
 #include "UiHarness.h"
+#include "base/Files.h"
+#include "editor/CodeEditor.h"
 #include "scenes.h"
 
 #include <fmt/format.h>
@@ -98,6 +100,48 @@ int main(int argc, char** argv)
         fmt::print("{:<30} {:>9.2f} {:>9.2f} {:>9.2f} {:>9.2f}   {}\n", scene.name, build, full, same, hover,
                    ui.rasterizer().statistics().primitives);
         slow |= full > scene.limit || hover > scene.limit / 4;
+    }
+
+    // The code editor with a 5000-line file: scrolling, typing, and loading the biggest stub.
+    {
+        std::string text;
+        for (int i = 0; i < 2500; ++i)
+            text += fmt::format("def function_{}(value: int = {}) -> str:  # comment ő {}\n    return f\"{{value}}\" + 'x'\n",
+                                i, i, i);
+        ui::CodeEditor editor;
+        editor.setText(text);
+        ui.content = [&] {
+            ImGui::SetNextWindowPos({0, 0});
+            ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+            ImGui::Begin("code", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+            editor.draw("##code");
+            ImGui::End();
+        };
+        ui.frames(5);
+        const double scroll = measure([&](int i) {
+            editor.setCursor({static_cast<std::size_t>(i * 83 % 5000), 0});
+            ui.frames(1);
+            ui.rasterizer().invalidate();
+            ui.draw();
+        });
+        const double type = measure([&](int i) {
+            const lsp::Position at{2500, static_cast<std::size_t>(i % 10)};
+            editor.applyEdits({{{at, at}, "x"}});
+            ui.frames(1);
+            ui.draw();
+        });
+        double load = 0;
+        if (const base::Result<std::string> lvgl = base::readFile(B2OP_STUBS "/lvgl.pyi"))
+        {
+            const auto start = std::chrono::steady_clock::now();
+            editor.setText(*lvgl);
+            ui.frames(1);
+            load = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        }
+        fmt::print("{:<30} scroll {:.2f}, type {:.2f} ms per frame; lvgl.pyi ({} KB) shown in {:.0f} ms\n",
+                   "Code editor, 5000 lines", scroll, type, base::readFile(B2OP_STUBS "/lvgl.pyi").value_or("").size() / 1024,
+                   load);
+        slow |= scroll > 40 || type > 40;
     }
     if (check && slow)
     {

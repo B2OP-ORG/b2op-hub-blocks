@@ -63,6 +63,7 @@ target_compile_definitions(b2op_imgui PUBLIC
     IMGUI_DISABLE_OBSOLETE_FUNCTIONS
     IMGUI_DISABLE_DEMO_WINDOWS
     IMGUI_DISABLE_DEFAULT_FONT # we bring our own
+    IMGUI_USE_WCHAR32 # characters beyond U+FFFF (emoji) in the code editor
     $<$<CONFIG:Release>:IMGUI_DISABLE_DEBUG_TOOLS>)
 target_link_libraries(b2op_imgui PUBLIC b2op_sdl)
 
@@ -84,3 +85,55 @@ add_library(b2op_stb_image STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb/stb_image.c")
 add_library(b2op::stb_image ALIAS b2op_stb_image)
 target_include_directories(b2op_stb_image SYSTEM PUBLIC stb)
 target_compile_definitions(b2op_stb_image PUBLIC STBI_NO_STDIO)
+
+# ImGuiColorTextEdit, the code editor widget. Its sources are copied into the build tree and
+# our changes, patches/ImGuiColorTextEdit/*.patch, applied there: the submodule stays as it is
+# upstream. Only the code editor (src/ui/editor) uses it.
+set(_te_src "${CMAKE_CURRENT_SOURCE_DIR}/ImGuiColorTextEdit")
+set(_te_dir "${CMAKE_CURRENT_BINARY_DIR}/ImGuiColorTextEdit")
+if(NOT EXISTS "${_te_src}/TextEditor.cpp")
+    message(FATAL_ERROR "desktop/third_party/ImGuiColorTextEdit is empty. Run: git submodule update --init --depth 1")
+endif()
+file(GLOB _te_patches CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patches/ImGuiColorTextEdit/*.patch")
+list(SORT _te_patches)
+set(_te_inputs "${_te_src}/TextEditor.h" "${_te_src}/TextEditor.cpp" "${_te_src}/TextEditorLanguages.h" ${_te_patches})
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_te_inputs})
+set(_te_stamp "")
+foreach(_f IN LISTS _te_inputs)
+    file(SHA256 "${_f}" _h)
+    string(APPEND _te_stamp "${_h}\n")
+endforeach()
+if(NOT EXISTS "${_te_dir}/stamp.txt" OR NOT EXISTS "${_te_dir}/TextEditor.cpp")
+    set(_te_old "")
+else()
+    file(READ "${_te_dir}/stamp.txt" _te_old)
+endif()
+if(NOT _te_old STREQUAL _te_stamp)
+    file(REMOVE_RECURSE "${_te_dir}")
+    file(COPY "${_te_src}/TextEditor.h" "${_te_src}/TextEditor.cpp" "${_te_src}/TextEditorLanguages.h"
+        DESTINATION "${_te_dir}")
+    find_program(B2OP_GIT git)
+    find_program(B2OP_PATCH patch)
+    foreach(_p IN LISTS _te_patches)
+        if(B2OP_GIT)
+            execute_process(COMMAND "${B2OP_GIT}" apply -p1 --whitespace=nowarn "${_p}"
+                WORKING_DIRECTORY "${_te_dir}" RESULT_VARIABLE _rc ERROR_VARIABLE _err)
+        elseif(B2OP_PATCH)
+            execute_process(COMMAND "${B2OP_PATCH}" -p1 -i "${_p}"
+                WORKING_DIRECTORY "${_te_dir}" RESULT_VARIABLE _rc ERROR_VARIABLE _err)
+        else()
+            message(FATAL_ERROR "Neither git nor patch was found: needed to patch ImGuiColorTextEdit.")
+        endif()
+        if(NOT _rc EQUAL 0)
+            file(REMOVE_RECURSE "${_te_dir}")
+            message(FATAL_ERROR "Patch ${_p} does not apply to ImGuiColorTextEdit:\n${_err}")
+        endif()
+    endforeach()
+    file(WRITE "${_te_dir}/stamp.txt" "${_te_stamp}")
+endif()
+add_library(b2op_texteditor STATIC "${_te_dir}/TextEditor.cpp")
+add_library(b2op::texteditor ALIAS b2op_texteditor)
+target_include_directories(b2op_texteditor SYSTEM PUBLIC "${_te_dir}")
+target_link_libraries(b2op_texteditor PUBLIC b2op_imgui)
+unset(_te_src)
+unset(_te_dir)

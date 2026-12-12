@@ -27,3 +27,4 @@ dist-ssr
 .TODO.md
 
 /plans/
+__pycache__/

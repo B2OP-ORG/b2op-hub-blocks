@@ -54,7 +54,8 @@ const ToolSpec& spec(Tool tool)
 #endif
         "version",   {4, 7, 0, {}}, Version{6, 0, 0, {}},
     };
-    static const ToolSpec ty{"ty", {"ty"}, "--version", {0, 0, 0, {}}, std::nullopt};
+    // The configuration the editor passes is that of ty 1.x (desktop/tools/lsp-acceptance).
+    static const ToolSpec ty{"ty", {"ty"}, "--version", {1, 0, 0, {}}, Version{2, 0, 0, {}}};
 
     switch (tool)
     {

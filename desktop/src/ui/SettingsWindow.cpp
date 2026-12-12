@@ -340,10 +340,19 @@ void SettingsWindow::row(const ChoiceSetting& setting, std::string_view labelKey
 {
     if (!beginRow(setting.path, tr(labelKey), helpKey.empty() ? std::string() : tr(helpKey)))
         return;
+    // A key starting with '-' is a value the program cannot do yet: kept in the file, offered
+    // only while it is the one set.
+    std::string value(m_needs.settings.get(setting));
     std::vector<Option> options;
     for (std::size_t i = 0; i < setting.values.size(); ++i)
-        options.push_back({setting.values[i], tr(optionKeys.at(i))});
-    std::string value(m_needs.settings.get(setting));
+    {
+        std::string_view key = optionKeys.at(i);
+        const bool hidden = key.starts_with('-');
+        if (hidden)
+            key.remove_prefix(1);
+        if (!hidden || value == setting.values[i])
+            options.push_back({setting.values[i], tr(key)});
+    }
     if (selectField("##value", value, options))
         m_needs.settings.set(setting, value);
     endRow();
@@ -469,8 +478,9 @@ void SettingsWindow::drawVisual()
 
 void SettingsWindow::drawCode()
 {
-    // Not shown until the code editor can do them: ligatures, word wrap, minimap, folding,
-    // sticky scroll, font family.
+    // Not shown until the code editor can do them: ligatures, font family, wrapping at a column,
+    // the side of the minimap, sticky scroll, bracket pair guides, smooth caret, scrolling past the
+    // end, the suggestion preview. Their values stay in the file.
     const std::string& px = tr("settings.units.px");
     group(tr("settings.code.font"), {kFontSize.path, kLineHeight.path});
     row(kFontSize, "settings.code.fontSize", {}, px.c_str());
@@ -490,44 +500,43 @@ void SettingsWindow::drawCode()
     row(kInsertSpaces, "settings.code.insertSpaces", "settings.code.insertSpacesHelp");
     row(kDetectIndentation, "settings.code.detectIndentation", "settings.code.detectIndentationHelp");
 
-    group(tr("settings.code.display"), {kLineNumbers.path, kRenderWhitespace.path, kLineHighlight.path,
-                                        kBracketColours.path, kBracketGuides.path, kIndentGuides.path});
+    group(tr("settings.code.display"), {kWordWrap.path, kLineNumbers.path, kMinimap.path, kRenderWhitespace.path,
+                                        kLineHighlight.path, kBracketColours.path, kIndentGuides.path, kFolding.path});
+    row(kWordWrap, "settings.code.wordWrap", {},
+        {"common.off", "settings.code.wrapAtEdge", "-settings.code.wrapAtColumn", "-settings.code.wrapBounded"});
     row(kLineNumbers, "settings.code.lineNumbers", {}, {"common.on", "settings.code.relative", "common.off"});
+    row(kMinimap, "settings.code.minimap");
     row(kRenderWhitespace, "settings.code.showWhitespace", {},
-        {"common.never", "settings.code.wsSelection", "settings.code.wsBoundary", "settings.code.wsTrailing",
+        {"common.never", "-settings.code.wsSelection", "-settings.code.wsBoundary", "-settings.code.wsTrailing",
          "common.always"});
     row(kLineHighlight, "settings.code.highlightLine", {},
-        {"settings.code.hlLine", "settings.code.hlGutter", "settings.code.hlAll", "common.off"});
+        {"settings.code.hlLine", "-settings.code.hlGutter", "-settings.code.hlAll", "common.off"});
     row(kBracketColours, "settings.code.bracketColours");
-    row(kBracketGuides, "settings.code.bracketGuides");
     row(kIndentGuides, "settings.code.indentGuides");
+    row(kFolding, "settings.code.folding");
 
-    group(tr("settings.code.cursorScrolling"), {kCursorStyle.path, kCursorBlinking.path, kCaretAnimation.path,
-                                                kSmoothScrolling.path, kScrollPastEnd.path, kWheelZoom.path});
+    group(tr("settings.code.cursorScrolling"),
+          {kCursorStyle.path, kCursorBlinking.path, kSmoothScrolling.path, kWheelZoom.path});
     row(kCursorStyle, "settings.code.cursorStyle", {},
         {"settings.code.cursorLine", "settings.code.cursorLineThin", "settings.code.cursorBlock",
          "settings.code.cursorBlockOutline", "settings.code.cursorUnderline", "settings.code.cursorUnderlineThin"});
     row(kCursorBlinking, "settings.code.cursorBlinking", {},
-        {"settings.code.blinkBlink", "settings.code.blinkSmooth", "settings.code.blinkPhase",
-         "settings.code.blinkExpand", "settings.code.blinkSolid"});
-    row(kCaretAnimation, "settings.code.smoothCaret", {},
-        {"common.off", "settings.code.smoothCaretExplicit", "common.always"});
+        {"settings.code.blinkBlink", "-settings.code.blinkSmooth", "-settings.code.blinkPhase",
+         "-settings.code.blinkExpand", "settings.code.blinkSolid"});
     row(kSmoothScrolling, "settings.code.smoothScrolling");
-    row(kScrollPastEnd, "settings.code.scrollPastEnd");
     row(kWheelZoom, "settings.code.wheelZoom");
 
     group(tr("settings.code.editing"), {kAutoCloseBrackets.path, kAutoCloseQuotes.path});
-    const std::vector<std::string_view> autoClose{"settings.code.languageDefault", "common.always",
-                                                  "settings.code.beforeWhitespace", "common.never"};
+    // The editor closes brackets and quotes together; "never" for both switches it off.
+    const std::vector<std::string_view> autoClose{"settings.code.languageDefault", "-common.always",
+                                                  "-settings.code.beforeWhitespace", "common.never"};
     row(kAutoCloseBrackets, "settings.code.autoCloseBrackets", {}, autoClose);
     row(kAutoCloseQuotes, "settings.code.autoCloseQuotes", {}, autoClose);
 
-    group(tr("settings.code.suggestions"),
-          {kQuickSuggestions.path, kSuggestPreview.path, kAcceptOnEnter.path, kParameterHints.path});
+    group(tr("settings.code.suggestions"), {kQuickSuggestions.path, kAcceptOnEnter.path, kParameterHints.path});
     row(kQuickSuggestions, "settings.code.quickSuggestions", "settings.code.quickSuggestionsHelp");
-    row(kSuggestPreview, "settings.code.suggestPreview");
     row(kAcceptOnEnter, "settings.code.acceptOnEnter", "settings.code.acceptOnEnterHelp",
-        {"common.on", "settings.code.smart", "common.off"});
+        {"common.on", "-settings.code.smart", "common.off"});
     row(kParameterHints, "settings.code.parameterHints", "settings.code.parameterHintsHelp");
 }
 

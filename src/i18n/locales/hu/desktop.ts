@@ -30,6 +30,8 @@ export const desktop: Section<"desktop"> = {
     clearConsole: "Konzol törlése",
     runFile: "A megnyitott fájl futtatása",
     reload: "Újratöltés",
+    restartLanguageServer: "A nyelvi szerver újraindítása",
+    searchInProjects: "Keresés a projektekben",
     stopProject: "A projekt programjainak leállítása",
   },
 
@@ -40,6 +42,9 @@ export const desktop: Section<"desktop"> = {
     consoleEmpty: "Itt jelenik meg a programok kimenete.",
     inspectorEmpty: "Csatlakoztass egy hubot, hogy lásd az élő adatait.",
     editorsEmpty: "Nincs megnyitva fájl.",
+    problems: "Problémák",
+    outline: "Vázlat",
+    search: "Keresés",
   },
 
   connect: {
@@ -477,6 +482,14 @@ export const desktop: Section<"desktop"> = {
     noPreview: "Ehhez a képfajtához nincs előnézet. Változatlanul megmarad, és így kerül fel a hubra.",
     imageBroken: "A kép nem jeleníthető meg: {{error}}",
     fit: "Igazítás",
+    goToDefinition: "Ugrás a definícióhoz",
+    findReferences: "Hivatkozások keresése",
+    rename: "Átnevezés",
+    renameHint: "Új név: Enter mindenhol átnevezi, Esc megszakítja",
+    renameFailed: "Az átnevezés nem sikerült: {{error}}",
+    position: "{{line}}. sor, {{column}}. oszlop",
+    spaces: "Szóközök: {{count}}",
+    tabs: "Tabulátorméret: {{count}}",
   },
 
   picker: {
@@ -552,6 +565,50 @@ export const desktop: Section<"desktop"> = {
     drawing: "Megjelenítés: {{renderer}}",
   },
 
+  language: {
+    statusOff: "A nyelvi szerver ki van kapcsolva",
+    statusLocating: "A nyelvi szerver keresése…",
+    statusMissing: "Nincs nyelvi szerver",
+    statusStarting: "A nyelvi szerver indul…",
+    statusWaiting: "A nyelvi szerver újraindul…",
+    statusFailed: "A nyelvi szerver leállt",
+    notStarted: "Nyiss meg egy Python-fájlt a nyelvi szerver elindításához.",
+    missingNotice: "A kódkiegészítéshez, a súgóhoz és a hibajelzésekhez a ty nyelvi szerver kell, de nem található. Telepítsd (például: „pipx install ty”), vagy add meg az útvonalát a Beállítások → Eszközök részben. A szerkesztés nélküle is működik.",
+    failedNotice: "A nyelvi szerver nem működik tovább: {{error}} A kódkiegészítés és a hibajelzés az újraindításáig ki van kapcsolva (parancs: „A nyelvi szerver újraindítása”).",
+  },
+
+  problems: {
+    none: "Nincs probléma.",
+    summary: "Hibák: {{errors}} · Figyelmeztetések: {{warnings}}",
+  },
+
+  outline: {
+    noFile: "Nyiss meg egy Python-fájlt a vázlata megjelenítéséhez.",
+    empty: "Nincs mit megjeleníteni.",
+  },
+
+  search: {
+    find: "Keresés",
+    replace: "Csere",
+    replaceOne: "Csere",
+    replaceAll: "Összes cseréje",
+    toggleReplace: "Csere megjelenítése vagy elrejtése",
+    matchCase: "Kis- és nagybetűk megkülönböztetése",
+    wholeWord: "Teljes szó",
+    regex: "Reguláris kifejezés",
+    previous: "Előző találat (Shift+F3)",
+    next: "Következő találat (F3)",
+    count_one: "{{count}} találat",
+    count_other: "{{count}} találat",
+    noResults: "Nincs találat",
+    badPattern: "A reguláris kifejezés hibás.",
+    prompt: "A megnyitott projektek összes szövegfájljában keres.",
+    summary_one: "{{count}} találat {{files}} fájlban",
+    summary_other: "{{count}} találat {{files}} fájlban",
+    references: "Hivatkozások erre: {{name}} ({{count}})",
+    noReferences: "Nincs hivatkozás.",
+  },
+
   errors: {
     fileRead: "Nem olvasható: {{file}}",
     fileWrite: "Nem írható: {{file}}",
@@ -566,5 +623,9 @@ export const desktop: Section<"desktop"> = {
     toolTooOld: "A(z) {{tool}} {{version}} túl régi. Szükséges: {{needed}}.",
     toolTooNew: "A(z) {{tool}} {{version}} túl új. Szükséges: {{needed}}.",
     toolStorePlaceholder: "A(z) {{tool}} nincs telepítve. A Windowsban csak egy hivatkozás van a Microsoft Store-ra.",
+    serverEnded: "A nyelvi szerver leállt ({{code}} kilépési kóddal).",
+    serverNotRunning: "A nyelvi szerver nem fut.",
+    serverBroken: "A nyelvi szerver nem működik.",
+    serverError: "A nyelvi szerver hibát jelzett.",
   },
 };

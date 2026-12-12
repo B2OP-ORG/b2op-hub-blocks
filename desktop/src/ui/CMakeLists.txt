@@ -22,6 +22,20 @@ b2op_add_module(ui
         WidgetGallery.cpp
         Widgets.cpp
         devices/ConnectDialog.cpp
+        editor/Assist.cpp
+        editor/Assist.h
+        editor/CodeEditor.cpp
+        editor/CodeEditor.h
+        editor/CodeTheme.cpp
+        editor/CodeTheme.h
+        editor/LanguagePanels.cpp
+        editor/LanguagePanels.h
+        editor/LanguageUi.cpp
+        editor/LanguageUi.h
+        editor/Markdown.cpp
+        editor/Markdown.h
+        editor/TextSearch.cpp
+        editor/TextSearch.h
         devices/ConsolePanel.cpp
         devices/ConsoleView.cpp
         devices/ConsoleView.h
@@ -44,8 +58,8 @@ b2op_add_module(ui
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_device b2op_hwtest b2op_i18n b2op_project b2op_run b2op_settings b2op::imgui
-    PRIVATE_DEPENDS b2op::sdl b2op::stb_image)
+    DEPENDS b2op_base b2op_device b2op_hwtest b2op_i18n b2op_lsp b2op_project b2op_python b2op_run b2op_settings b2op::imgui
+    PRIVATE_DEPENDS b2op::sdl b2op::stb_image b2op::texteditor)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)
 endif()

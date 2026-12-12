@@ -12,7 +12,7 @@ If the hub is short of memory (Wi-Fi and many threads need a lot), starting
 a sound raises ``MemoryError``.
 """
 
-from typing import Literal
+from typing import Literal, Sequence
 
 def play(path: str, *, rate: int = 44100, bits: int = 16,
          channels: int = 1, block: bool = True) -> None:
@@ -70,11 +70,11 @@ def play_melody(name: str, *, block: bool = True) -> None:
     ...
 
 def play_melody_from_list(
-    melody: "list[tuple[str | int, float]]",
+    melody: "Sequence[tuple[str | int, float]]",
     *,
     block: bool = True,
 ) -> None:
-    """Play your own tune: a list of ``(note, length)`` pairs.
+    """Play your own tune: a list (or tuple) of ``(note, length)`` pairs.
 
     Each note works like in :func:`note`, for example
     ``[("C4", 1), ("E4", 1), ("G4", 2)]``.

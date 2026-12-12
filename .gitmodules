@@ -26,3 +26,7 @@
 	path = desktop/third_party/stb
 	url = https://github.com/nothings/stb.git
 	shallow = true
+[submodule "desktop/third_party/ImGuiColorTextEdit"]
+	path = desktop/third_party/ImGuiColorTextEdit
+	url = https://github.com/goossens/ImGuiColorTextEdit.git
+	shallow = true

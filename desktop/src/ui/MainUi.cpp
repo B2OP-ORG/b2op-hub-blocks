@@ -8,6 +8,8 @@
 #include "project/Paths.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectPanels.h"
+#include "editor/LanguagePanels.h"
+#include "editor/LanguageUi.h"
 #include "projects/ProjectUi.h"
 #include "settings/Schema.h"
 #include "ui/Icons.h"
@@ -67,6 +69,14 @@ MainUi::MainUi(Needs needs)
                                                                        .defaultWorkspace = projectsFolder()});
     m_records = std::make_unique<run::UploadRecords>(paths.data / "uploads.json");
     m_runner = std::make_unique<run::Runner>(run::Runner::Needs{m_needs.devices, *m_workbench, *m_records, m_needs.queue});
+    m_language = std::make_unique<LanguageUi>(LanguageUi::Needs{.bench = *m_workbench,
+                                                                .queue = m_needs.queue,
+                                                                .settings = m_needs.settings.settings(),
+                                                                .paths = m_needs.paths,
+                                                                .notices = m_notices,
+                                                                .editors = m_editors,
+                                                                .panels = m_panels,
+                                                                .setup = m_needs.languageServer});
     m_projects = std::make_unique<ProjectUi>(ProjectUi::Needs{.bench = *m_workbench,
                                                               .runner = *m_runner,
                                                               .records = *m_records,
@@ -78,6 +88,8 @@ MainUi::MainUi(Needs needs)
                                                               .picker = m_picker,
                                                               .editors = m_editors,
                                                               .panels = m_panels});
+    m_projects->setLanguage(m_language.get());
+    m_language->setProjectUi(m_projects.get());
     DeviceUi& devices = m_devices->ui;
     devices.runProject = [this](const std::string& key) {
         if (const int project = m_projects->activeProject())
@@ -133,15 +145,25 @@ MainUi::MainUi(Needs needs)
     m_projects->reopenLast();
 }
 
-MainUi::~MainUi() = default;
+MainUi::~MainUi()
+{
+    // Editors use the projects and the language server: they go first.
+    for (Document* document : m_editors.documents())
+        m_editors.discard(document->id());
+}
 
 void MainUi::addPanels()
 {
+    // The first panel of a dock node is in front on the first start (DockLayout), and the last
+    // panel of all gets the focus: it stays one that is alone in its node.
+    DeviceUi& devices = m_devices->ui;
     m_panels.add(std::make_unique<ExplorerPanel>(*m_projects));
     m_panels.add(std::make_unique<ProjectsPanel>(*m_projects));
-    DeviceUi& devices = m_devices->ui;
+    m_panels.add(std::make_unique<SearchPanel>(*m_language));
     m_panels.add(std::make_unique<DevicesPanel>(devices));
+    m_panels.add(std::make_unique<OutlinePanel>(*m_language));
     m_panels.add(std::make_unique<ConsolePanel>(devices));
+    m_panels.add(std::make_unique<ProblemsPanel>(*m_language));
     m_panels.add(std::make_unique<InspectorPanel>(devices));
     m_panels.add(std::make_unique<DeviceFilesPanel>(devices));
 }
@@ -154,6 +176,15 @@ void MainUi::addProjectCommands()
     const auto active = [&projects] { return projects.activeProject(); };
     const auto hasProject = [active] { return active() != 0; };
     const auto hasHub = [&runner, active] { return active() != 0 && !runner.runnable().empty(); };
+    m_commands.add({.id = "editor.restartLanguageServer",
+                    .title = text("desktop.commands.restartLanguageServer"),
+                    .icon = icons::kRefreshCw,
+                    .run = [this] { m_language->restart(); }});
+    m_commands.add({.id = "search.inProjects",
+                    .title = text("desktop.commands.searchInProjects"),
+                    .icon = icons::kSearch,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F},
+                    .run = [this] { m_panels.show("search"); }});
     m_commands.add({.id = "project.new",
                     .title = text("projects.new"),
                     .icon = icons::kFilePlus,
@@ -426,6 +457,8 @@ std::optional<std::chrono::steady_clock::time_point> MainUi::nextWake() const
     std::optional<std::chrono::steady_clock::time_point> wake = m_workbench->nextWake();
     if (const auto reload = m_runner->nextWake())
         wake = wake ? std::min(*wake, *reload) : *reload;
+    if (const auto language = m_language->nextWake())
+        wake = wake ? std::min(*wake, *language) : *language;
     return wake;
 }
 
@@ -433,6 +466,7 @@ void MainUi::tick(std::chrono::steady_clock::time_point now)
 {
     m_workbench->tick(now);
     m_runner->tick(now);
+    m_language->tick(now);
 }
 
 void MainUi::windowFocus(bool focused)
@@ -514,6 +548,7 @@ void MainUi::draw()
     if (!m_settingsWindow.isRecording())
         m_commands.handleShortcuts();
     m_projects->update();
+    m_language->update();
     collectTextures();
     drawMenuBar();
     m_layout.draw();

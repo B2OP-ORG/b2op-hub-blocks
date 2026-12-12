@@ -1,6 +1,8 @@
 #pragma once
 
 #include "ProjectUi.h"
+#include "editor/TextSearch.h"
+#include "lsp/Text.h"
 #include "ui/EditorHost.h"
 #include "ui/Textures.h"
 
@@ -13,15 +15,16 @@
 namespace b2op::ui
 {
 
-/// A file of an open project in an editor tab: plain text with undo, or an image. Blocks and
-/// scene files show their Python only, read-only, until their editors exist.
+class CodeEditor;
+class EditorAssist;
+
+/// A file of an open project in an editor tab: Python in the code editor, or an image. Blocks
+/// and scene files show their Python only, read-only, until their editors exist.
 class FileDocument final : public Document
 {
   public:
-    FileDocument(ProjectUi& ui, std::string id, int project, std::string path)
-        : m_ui(ui), m_id(std::move(id)), m_project(project), m_path(std::move(path))
-    {
-    }
+    FileDocument(ProjectUi& ui, std::string id, int project, std::string path);
+    ~FileDocument() override;
 
     std::string id() const override { return m_id; }
     std::string title() const override;
@@ -35,27 +38,51 @@ class FileDocument final : public Document
     const std::string& path() const { return m_path; }
     void setPath(std::string path) { m_path = std::move(path); }
 
+    /// Selects a place (in the shown text) the next time it is drawn.
+    void reveal(lsp::Range range) { m_reveal = range; }
+    CodeEditor* editor() const { return m_editor.get(); }
+
   private:
     void drawText(const project::OpenProject& open, const project::ProjectFile& file);
     void drawImage(const project::ProjectFile& file);
-    void undoOrRedo(bool redo);
-    static int callback(ImGuiInputTextCallbackData* data);
+    void drawFindBar();
+    void drawStatus();
+    void handleKeys();
+    void updateMatches();
+    void selectMatch(int step);
+    void replaceOne();
+    void replaceAll();
+    std::filesystem::path diskPath() const;
+    std::string serverText() const;
 
     ProjectUi& m_ui;
     std::string m_id;
     int m_project;
     std::string m_path;
 
-    /// The text as edited: "\n" between lines, also for files with "\r\n".
-    std::string m_buffer;
+    std::unique_ptr<CodeEditor> m_editor;
+    std::unique_ptr<EditorAssist> m_assist;
+    /// The text the editor last got from the project or gave to it ("\n" line breaks).
+    std::string m_synced;
+    /// What comes before the shown text in the file: a blocks or scene header.
+    std::string m_prefix;
     bool m_crlf = false;
     unsigned m_revision = 0;
     std::string m_shownPath;
-    /// The field must take the buffer anew, and put the cursor here.
-    bool m_reload = false;
-    std::optional<int> m_cursor;
-    int m_extraSpaces = 0;
-    int m_tabSize = 4;
+    unsigned m_pushedRevision = 0;
+    std::optional<lsp::Range> m_reveal;
+
+    // Find and replace in the file.
+    bool m_findOpen = false;
+    bool m_replaceOpen = false;
+    bool m_findFocus = false;
+    SearchQuery m_query;
+    std::string m_replacement;
+    std::vector<SearchMatch> m_matches;
+    std::string m_findError;
+    std::size_t m_current = 0;
+    unsigned m_matchesRevision = ~0u;
+    SearchQuery m_matchesQuery;
 
     std::unique_ptr<Texture> m_image;
     std::string m_imageError;

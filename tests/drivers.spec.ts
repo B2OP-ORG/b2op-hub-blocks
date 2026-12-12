@@ -9,7 +9,7 @@ import {
 import { formatPinList, parseFeatureList, parsePinList } from "../src/device/protocol";
 import { MockTransport } from "../src/device/sim/mockHub";
 import { B2OP_MFR_COMPANY } from "../src/device/transport/ble";
-import boardVersions from "../src/device/boardVersions.json";
+import { setFirmwareCatalog } from "../src/device/firmwareCatalog";
 
 const enc = new TextEncoder();
 
@@ -202,8 +202,8 @@ describe("B2OP hub driver", () => {
 });
 
 describe("firmware lookup", () => {
-  const [board, revs] = Object.entries(boardVersions as Record<string, Record<string, { latestFwVersion: string }>>)[0];
-  const [rev, { latestFwVersion }] = Object.entries(revs)[0];
+  const [board, rev, latestFwVersion] = ["B2OP Hub", "v1.1.0", "v2.7.0"];
+  setFirmwareCatalog({ [board]: { [rev]: { latestFwVersion, manifestFile: "https://fw.b2op.com/bin/b2op_hub_v1.1.0/v2.7.0/manifest.json" } } });
 
   it("offers the newest firmware when the hub runs an older one", () => {
     expect(latestB2opFirmware(board, rev, "v0.0.1")).toBe(latestFwVersion);

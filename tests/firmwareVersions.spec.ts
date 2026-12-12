@@ -1,5 +1,4 @@
-import { describe, expect, it } from "vitest";
-import boardVersions from "../src/device/boardVersions.json";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseSemver, isNewer, isDevBuild } from "../src/device/fwVersion";
 
 describe("parseSemver", () => {
@@ -24,52 +23,75 @@ describe("isDevBuild", () => {
   it("treats empty string as prod",     () => expect(isDevBuild("")).toBe(false));
 });
 
-describe("boardVersions JSON", () => {
-  it("has B2OP Hub board entry", () => {
-    expect((boardVersions as Record<string, unknown>)["B2OP Hub"]).toBeDefined();
+const BASE = "https://fw.b2op.com/bin";
+/** A catalog as tools/fw_deploy.sh publishes it. */
+const CATALOG = {
+  "B2OP Hub": {
+    "v1.1.0": {
+      folder: "b2op_hub_v1.1.0",
+      latestFwVersion: "v2.7.0",
+      manifestFile: `${BASE}/b2op_hub_v1.1.0/v2.7.0/manifest.json`,
+      versions: { "v2.6.0": `${BASE}/b2op_hub_v1.1.0/v2.6.0/manifest.json`, "v2.7.0": `${BASE}/b2op_hub_v1.1.0/v2.7.0/manifest.json` },
+      description: "The B2OP Hub (hardware revision v1.1.0).",
+      prepare: "Turn off the hub.",
+      category: "B2OP",
+    },
+    "v1.0.2": { latestFwVersion: "v2.7.0", manifestFile: `${BASE}/b2op_hub_v1.0.2/v2.7.0/manifest.json`, category: "B2OP" },
+  },
+  "Generic ESP32-S3": {
+    "v1.0.0": {
+      latestFwVersion: "v2.7.0",
+      manifestFile: `${BASE}/generic_esp32s3/v2.7.0/manifest.json`,
+      category: "Generic modules",
+      aliases: ["esp32-s3-wroom-1"],
+    },
+  },
+  Broken: { "v1": { description: "no version / manifest" } },
+};
+
+describe("firmware catalog", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists every board revision of the loaded catalog, skipping incomplete entries", async () => {
+    const { setFirmwareCatalog, firmwareCatalog, firmwareBoards, firmwareFor, firmwareRevisions } = await import("../src/device/firmwareCatalog");
+    setFirmwareCatalog(CATALOG);
+    expect(firmwareBoards()).toEqual(["B2OP Hub", "Generic ESP32-S3"]);
+    expect(firmwareFor("B2OP Hub", "v1.1.0")?.prepare).toBe("Turn off the hub.");
+    expect(firmwareFor("Generic ESP32-S3", "v1.0.0")?.manifestFile).toBe(`${BASE}/generic_esp32s3/v2.7.0/manifest.json`);
+    expect(firmwareRevisions("B2OP Hub").map((e) => e.revision)).toEqual(["v1.1.0", "v1.0.2"]);
+    expect(firmwareFor("Broken", "v1")).toBeUndefined();
+    expect(firmwareCatalog()).toHaveLength(3);
   });
 
-  it("each entry has latestFwVersion and manifestFile", () => {
-    type Entry = { latestFwVersion: string; manifestFile: string };
-    const board = (boardVersions as Record<string, Record<string, Entry>>)["B2OP Hub"];
-    for (const entry of Object.values(board)) {
-      expect(entry).toHaveProperty("latestFwVersion");
-      expect(entry).toHaveProperty("manifestFile");
-      expect(typeof entry.latestFwVersion).toBe("string");
-      expect(typeof entry.manifestFile).toBe("string");
-    }
+  it("groups boards by category and searches aliases", async () => {
+    const { setFirmwareCatalog, firmwareBoardGroups } = await import("../src/device/firmwareCatalog");
+    setFirmwareCatalog(CATALOG);
+    expect(firmwareBoardGroups().map((g) => g.category)).toEqual(["B2OP", "Generic modules"]);
+    expect(firmwareBoardGroups("wroom").flatMap((g) => g.boards.map((b) => b.board))).toEqual(["Generic ESP32-S3"]);
   });
 
-  it("latestFwVersion values are valid semver strings", () => {
-    type Entry = { latestFwVersion: string };
-    const board = (boardVersions as Record<string, Record<string, Entry>>)["B2OP Hub"];
-    for (const entry of Object.values(board)) {
-      const [major, minor, patch] = parseSemver(entry.latestFwVersion);
-      expect(major + minor + patch).toBeGreaterThanOrEqual(0);
-    }
-  });
-});
-
-describe("hosted firmware catalog", () => {
-  it("lists every board revision, generic boards included", async () => {
-    const { FIRMWARE_CATALOG, firmwareBoards, firmwareFor, firmwareRevisions } = await import("../src/device/firmwareCatalog");
-    expect(firmwareBoards()).toEqual(expect.arrayContaining(["B2OP Hub", "Generic ESP32-S3", "Generic ESP32-S3 OPI"]));
-    expect(firmwareFor("Generic ESP32-S3", "v1.0.0")?.manifestFile).toBe("/firmware/generic_esp32s3/v1.0.0/manifest.json");
-    expect(firmwareRevisions("B2OP Hub").map((e) => e.revision)).toContain("v1.1.0");
-    expect(firmwareFor("Nope", "v1")).toBeUndefined();
-    expect(FIRMWARE_CATALOG.length).toBeGreaterThanOrEqual(3);
+  it("fetches the catalog from the firmware server once", async () => {
+    vi.resetModules();
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(CATALOG), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const cat = await import("../src/device/firmwareCatalog");
+    await cat.loadFirmwareCatalog();
+    await cat.loadFirmwareCatalog();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]).toEqual([cat.FW_CATALOG_URL, { cache: "no-cache" }]);
+    expect(cat.firmwareBoards()).toContain("B2OP Hub");
   });
 
-  it("every manifest exists and its parts are in public/", async () => {
-    const { FIRMWARE_CATALOG } = await import("../src/device/firmwareCatalog");
-    const { existsSync, readFileSync } = await import("node:fs");
-    const { dirname, join } = await import("node:path");
-    for (const e of FIRMWARE_CATALOG) {
-      const file = join("public", e.manifestFile);
-      expect(existsSync(file), file).toBe(true);
-      const m = JSON.parse(readFileSync(file, "utf8")) as { name: string; builds: { chipFamily: string; parts: { path: string; offset: number }[] }[] };
-      expect(m.name).toBe(e.board);
-      for (const part of m.builds.flatMap((b) => b.parts)) expect(existsSync(join(dirname(file), part.path)), part.path).toBe(true);
-    }
+  it("rejects when the server can't be reached, and retries on the next call", async () => {
+    vi.resetModules();
+    const fetchMock = vi.fn(async () => new Response("", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const cat = await import("../src/device/firmwareCatalog");
+    await expect(cat.loadFirmwareCatalog()).rejects.toThrow("HTTP 404");
+    expect(cat.firmwareCatalog()).toEqual([]);
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(CATALOG), { status: 200 }));
+    await cat.loadFirmwareCatalog();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(cat.firmwareCatalog()).toHaveLength(3);
   });
 });

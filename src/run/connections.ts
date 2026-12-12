@@ -5,7 +5,7 @@ import { connectDevice, deviceKey, type ConnectRequest, type DeviceHandle, type 
 import { permittedBleDevices } from "../device/transport/ble";
 import { HandshakeError, formatEchoFrame, formatNetValue, type NetEvent } from "../device/protocol";
 import { showAlert, showChoice } from "../ui/dialog/api";
-import { firmwareFor } from "../device/firmwareCatalog";
+import { firmwareFor, loadFirmwareCatalog } from "../device/firmwareCatalog";
 import { EMPTY_LIVE, deviceLabel, useApp, type KnownDevice } from "../state/store";
 import { applyRemoteEvent, remoteDeviceGone } from "../remote/session";
 import { fwPromptsEnabled } from "../ui/settings/constants";
@@ -131,6 +131,7 @@ export async function autoConnect(
 /** Alert for a refused device; offers the firmware update page when the board has hosted firmware. */
 async function handshakeFailed(e: HandshakeError): Promise<void> {
   const b = e.board;
+  if (b) await loadFirmwareCatalog().catch(() => {});
   const hosted = b && firmwareFor(b.boardName, b.boardVersion);
   if (!b || !hosted) {
     await showAlert(t("runs.cantUseDevice"), e.message);
@@ -149,18 +150,13 @@ const fwPrompted = new Set<string>();
 function addSession(key: string, handle: DeviceHandle, running: boolean, auto: boolean): void {
   const st = useApp.getState();
   const id = handle.identity;
-  const latestFw = handle.firmware?.latestVersion() ?? null;
   st.addSession({
     key, handle, kind: handle.transport.kind, friendlyName: id.friendlyName, running, busy: false,
-    live: EMPTY_LIVE, latestFw,
+    live: EMPTY_LIVE, latestFw: null,
     transfer: null, transferCancel: false, transferController: null,
   });
   st.setLost(key, false);
-  // Every connect by hand re-checks: offer the update (App shows the queued prompts one by one).
-  if (latestFw && fwPromptsEnabled() && !(auto && fwPrompted.has(key))) {
-    fwPrompted.add(key);
-    st.queueFwPrompt(key);
-  }
+  void checkFirmware(key, handle, auto);
   if (handle.transport.kind !== "mock") {
     st.rememberDevice({
       key, driverId: handle.driverId, kind: handle.transport.kind, friendlyName: id.friendlyName, chipId: id.chipId,
@@ -170,6 +166,19 @@ function addSession(key: string, handle: DeviceHandle, running: boolean, auto: b
   if (!auto) st.setConnecting(-1, null);
   const device = deviceLabel(useApp.getState(), key);
   log("info", `[${auto ? t("runs.log.reconnected", { device }) : t("runs.log.connected", { device })}]\n`, key);
+}
+
+/** Look up newer firmware (the catalog is fetched on first use) and offer it. */
+async function checkFirmware(key: string, handle: DeviceHandle, auto: boolean): Promise<void> {
+  const latestFw = (await handle.firmware?.latestVersion()) ?? null;
+  const st = useApp.getState();
+  if (!latestFw || st.devices[key]?.handle !== handle) return;
+  st.patchSession(key, { latestFw });
+  // Every connect by hand re-checks: offer the update (App shows the queued prompts one by one).
+  if (fwPromptsEnabled() && !(auto && fwPrompted.has(key))) {
+    fwPrompted.add(key);
+    st.queueFwPrompt(key);
+  }
 }
 
 /** The link dropped (unplugged, out of range, powered off). */

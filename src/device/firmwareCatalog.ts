@@ -1,8 +1,11 @@
-// Firmware the editor hosts for its updater (public/firmware, added with
-// `npm run host-firmware`), keyed by the board name / revision a device
-// reports in HELLO.
+// Firmware the editor's updater installs, keyed by the board name / revision
+// a device reports in HELLO. The catalog is fetched at runtime from the
+// firmware server (the firmware repo's tools/fw_deploy.sh publishes it, with
+// the images, at https://fw.b2op.com/bin/); VITE_FW_CATALOG_URL overrides it.
 
-import boardVersions from "./boardVersions.json";
+import { useEffect, useSyncExternalStore } from "react";
+
+export const FW_CATALOG_URL: string = import.meta.env.VITE_FW_CATALOG_URL || "https://fw.b2op.com/bin/manifest.json";
 
 export interface FirmwareEntry {
   /** HELLO board name ("B2OP Hub"). */
@@ -10,8 +13,12 @@ export interface FirmwareEntry {
   /** HELLO board revision ("v1.1.0"). */
   revision: string;
   latestFwVersion: string;
-  /** esp-web-tools manifest URL. */
+  /** esp-web-tools manifest URL (absolute) of latestFwVersion. */
   manifestFile: string;
+  /** Every hosted firmware version → its manifest URL. */
+  versions?: Record<string, string>;
+  /** Firmware repo board folder ("b2op_hub_v1.1.0"). */
+  folder?: string;
   /** What the board is (shown under the selection). */
   description?: string;
   /** First step before connecting ("Turn off the hub."). */
@@ -24,25 +31,89 @@ export interface FirmwareEntry {
   aliases?: string[];
 }
 
-type RawEntry = Omit<FirmwareEntry, "board" | "revision">;
+export type FirmwareCatalogStatus = "idle" | "loading" | "ready" | "error";
 
-/** Every hosted firmware, in boardVersions.json order. */
-export const FIRMWARE_CATALOG: readonly FirmwareEntry[] = Object.entries(boardVersions as Record<string, Record<string, RawEntry>>)
-  .flatMap(([board, revs]) => Object.entries(revs).map(([revision, e]) => ({ ...e, board, revision })));
+let entries: readonly FirmwareEntry[] = [];
+let status: FirmwareCatalogStatus = "idle";
+let pending: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function setStatus(s: FirmwareCatalogStatus): void {
+  status = s;
+  listeners.forEach((l) => l());
+}
+
+const isStr = (v: unknown): v is string => typeof v === "string";
+
+/**
+ * Replace the catalog with `raw` (catalog JSON: board name → revision →
+ * entry). Entries without a version or manifest URL are skipped.
+ */
+export function setFirmwareCatalog(raw: unknown): void {
+  const out: FirmwareEntry[] = [];
+  if (raw && typeof raw === "object") {
+    for (const [board, revs] of Object.entries(raw as Record<string, unknown>)) {
+      if (!revs || typeof revs !== "object") continue;
+      for (const [revision, e] of Object.entries(revs as Record<string, Record<string, unknown>>)) {
+        if (!e || !isStr(e.latestFwVersion) || !isStr(e.manifestFile)) continue;
+        out.push({ ...(e as unknown as FirmwareEntry), board, revision });
+      }
+    }
+  }
+  entries = out;
+  setStatus("ready");
+}
+
+/** Fetch the catalog (once; after a failure the next call retries). Rejects when it can't be loaded. */
+export function loadFirmwareCatalog(): Promise<void> {
+  if (status === "ready") return Promise.resolve();
+  pending ??= (async () => {
+    setStatus("loading");
+    try {
+      const res = await fetch(FW_CATALOG_URL, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`${FW_CATALOG_URL}: HTTP ${res.status}`);
+      setFirmwareCatalog(await res.json());
+    } catch (e) {
+      setStatus("error");
+      throw e;
+    } finally {
+      pending = null;
+    }
+  })();
+  return pending;
+}
+
+/** Catalog load state for React; starts loading on first use. */
+export function useFirmwareCatalog(): FirmwareCatalogStatus {
+  useEffect(() => {
+    if (status === "idle") void loadFirmwareCatalog().catch(() => {});
+  }, []);
+  return useSyncExternalStore(subscribe, () => status);
+}
+
+function subscribe(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+/** Every hosted firmware, in catalog order (empty until loaded). */
+export function firmwareCatalog(): readonly FirmwareEntry[] {
+  return entries;
+}
 
 /** Hosted firmware of one board revision. */
 export function firmwareFor(board: string, revision: string): FirmwareEntry | undefined {
-  return FIRMWARE_CATALOG.find((e) => e.board === board && e.revision === revision);
+  return entries.find((e) => e.board === board && e.revision === revision);
 }
 
 /** Board names with hosted firmware. */
 export function firmwareBoards(): string[] {
-  return [...new Set(FIRMWARE_CATALOG.map((e) => e.board))];
+  return [...new Set(entries.map((e) => e.board))];
 }
 
 /** Hosted revisions of a board. */
 export function firmwareRevisions(board: string): FirmwareEntry[] {
-  return FIRMWARE_CATALOG.filter((e) => e.board === board);
+  return entries.filter((e) => e.board === board);
 }
 
 /** Category of boards whose board.json has none. */

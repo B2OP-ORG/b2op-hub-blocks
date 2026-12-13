@@ -19,11 +19,11 @@ git submodule update --init --depth 1
 
 ### Linux
 
-You need CMake 3.25+, Ninja, GCC 12+, SDL3 3.2+, libcurl and the header of libsystemd (Bluetooth):
+You need CMake 3.25+, Ninja, GCC 12+, SDL3 3.2+, FreeType 2.13+, libcurl and the header of libsystemd (Bluetooth):
 
 ```sh
-sudo apt install cmake ninja-build g++ pkgconf libsdl3-dev libcurl4-openssl-dev libsystemd-dev   # Debian 13+, Ubuntu 26.04+
-sudo pacman -S cmake ninja gcc sdl3 curl systemd-libs                                            # Arch
+sudo apt install cmake ninja-build g++ pkgconf libsdl3-dev libfreetype-dev libcurl4-openssl-dev libsystemd-dev   # Debian 13+, Ubuntu 26.04+
+sudo pacman -S cmake ninja gcc sdl3 freetype2 curl systemd-libs                                  # Arch
 ```
 
 ```sh
@@ -37,7 +37,7 @@ Useful options: `--doctor` (folders and external programs), `--renderer=software
 `--widget-gallery` (every widget in every state), `--mock-hub` (simulated hubs in the list of devices).
 
 If your distribution has no SDL3, add `-DB2OP_SYSTEM_DEPS=OFF` to the first command to build it
-from the submodule. That needs the development packages listed in
+and FreeType from the submodules. That needs the development packages listed in
 [packaging/appimage/Containerfile](packaging/appimage/Containerfile).
 
 ### Windows with Visual Studio 2022 or newer
@@ -63,7 +63,7 @@ UTF-8 locale.
 
 | Option | Default | |
 |---|---|---|
-| `B2OP_SYSTEM_DEPS` | `ON` on Linux, `OFF` on Windows | SDL3 from the system instead of the submodule |
+| `B2OP_SYSTEM_DEPS` | `ON` on Linux, `OFF` on Windows | SDL3 and FreeType from the system instead of the submodules |
 | `B2OP_BUNDLE_TOOLS` | `OFF` | put external programs into the package |
 | `B2OP_BUNDLE_LANGUAGE_SERVER` | `ON` on Windows | download ty (pinned, checked by SHA-256) at configure time and put it into the package; the `.deb` and the full AppImage switch it on |
 | `B2OP_BUILD_TESTS` | `ON` | |

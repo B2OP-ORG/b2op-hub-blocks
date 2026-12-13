@@ -30,3 +30,7 @@
 	path = desktop/third_party/ImGuiColorTextEdit
 	url = https://github.com/goossens/ImGuiColorTextEdit.git
 	shallow = true
+[submodule "desktop/third_party/freetype"]
+	path = desktop/third_party/freetype
+	url = https://github.com/freetype/freetype.git
+	shallow = true

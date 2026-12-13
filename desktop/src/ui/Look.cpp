@@ -8,6 +8,8 @@
 #include "base/Json.h"
 #include "base/Strings.h"
 
+#include <imgui_freetype.h>
+
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -217,14 +219,14 @@ base::Result<> loadLook(const std::filesystem::path& resources)
 
     ImFontAtlas& atlas = *ImGui::GetIO().Fonts;
     atlas.Clear();
+    // Snapped to the pixel grid only vertically: sharp at small sizes, and the letters keep
+    // their widths.
+    atlas.FontLoaderFlags = ImGuiFreeTypeLoaderFlags_LightHinting;
     const auto add = [&](FontFile file, bool merge) {
         ImFontConfig config;
         config.FontDataOwnedByAtlas = false;
         config.MergeMode = merge;
-        // Glyphs start at whole pixels in any case. Rasterised for that they are sharp, and
-        // the software renderer can copy them.
-        config.OversampleH = 1;
-        config.OversampleV = 1;
+        // Glyphs start at whole pixels in any case, so the software renderer can copy them.
         config.PixelSnapH = true;
         if (file == Icons)
         {

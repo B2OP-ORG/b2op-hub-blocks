@@ -434,7 +434,8 @@ void CodeEditor::draw(const char* id, ImVec2 size)
     else
         w.ClearTextHoverCallback();
 
-    ImGui::PushFont(fonts().code, m_options.fontSize * scale());
+    // Scaled by ImGui with the rest of the text.
+    ImGui::PushFont(fonts().code, m_options.fontSize);
     w.Render(id, size);
     ImGui::PopFont();
     m_focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);

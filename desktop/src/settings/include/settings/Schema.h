@@ -58,7 +58,7 @@ inline constexpr NumberSetting kReloadScenesDelay{"autoReload.scenes.delaySec", 
 inline constexpr ChoiceSetting kReloadPythonMode{"autoReload.python.mode", "off", values::kReloadMode};
 inline constexpr NumberSetting kReloadPythonDelay{"autoReload.python.delaySec", 2, 0, 60, 0.5};
 
-inline constexpr NumberSetting kFontSize{"codeEditor.fontSize", 13, 8, 32};
+inline constexpr NumberSetting kFontSize{"codeEditor.fontSize", 15, 8, 32};
 inline constexpr TextSetting kFontFamily{"codeEditor.fontFamily", ""};
 inline constexpr BoolSetting kFontLigatures{"codeEditor.fontLigatures", false};
 /// 0 = automatic

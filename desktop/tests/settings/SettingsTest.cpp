@@ -27,7 +27,7 @@ TEST_CASE("Missing settings have their defaults")
     CHECK(s.get(kDarkMode));
     CHECK(s.get(kLanguage) == "auto");
     CHECK(s.get(kToolboxBlockScale) == 0.75);
-    CHECK(s.getInt(kFontSize) == 13);
+    CHECK(s.getInt(kFontSize) == 15);
     CHECK(s.get(kReloadPythonMode) == "off");
     CHECK(s.get(kReloadPythonDelay) == 2);
     CHECK(s.get(kAutoCloseQuotes) == "languageDefined");
@@ -58,21 +58,21 @@ TEST_CASE("Changes keep everything else, including unknown entries and their ord
 {
     Settings s = parse(R"({"fromTheFuture": {"a": 1}, "darkMode": true, "codeEditor": {"hologram": true}})");
     s.set(kDarkMode, false);
-    s.set(kFontSize, 15);
+    s.set(kFontSize, 18);
     s.set(kZoom, 1.1);
     s.set(kReloadBlocksMode, "delay");
     s.set(kReloadBlocksMode, "nonsense");
     s.setShortcut("view.zoomIn", "Ctrl+J");
     s.setTool(base::Tool::Ty, base::pathFromUtf8("/opt/ty"));
     CHECK(s.json().dump() ==
-          R"({"fromTheFuture":{"a":1},"darkMode":false,"codeEditor":{"hologram":true,"fontSize":15},"zoom":1.1,)"
+          R"({"fromTheFuture":{"a":1},"darkMode":false,"codeEditor":{"hologram":true,"fontSize":18},"zoom":1.1,)"
           R"("autoReload":{"blocks":{"mode":"delay"}},"shortcuts":{"view.zoomIn":"Ctrl+J"},"tools":{"ty":"/opt/ty"}})");
 
     s.reset(kFontSize.path);
     s.reset(kRenderer.path);
     s.resetShortcut("view.zoomIn");
     s.resetTool(base::Tool::Ty);
-    CHECK(s.getInt(kFontSize) == 13);
+    CHECK(s.getInt(kFontSize) == 15);
     CHECK(s.json()["codeEditor"].dump() == R"({"hologram":true})");
     CHECK(s.shortcuts().empty());
     CHECK(s.tools().empty());

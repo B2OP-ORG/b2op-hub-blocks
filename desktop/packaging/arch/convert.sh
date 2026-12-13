@@ -19,7 +19,7 @@ if [ ${#debs[@]} -ne 1 ] || [ ! -f "${debs[0]}" ]; then
 fi
 
 # What the program needs on Arch. A change here is a change of the .deb's dependencies.
-expected="curl esptool glibc python sdl3 systemd-libs"
+expected="curl esptool freetype2 glibc python sdl3 systemd-libs"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -36,6 +36,7 @@ cd root
 # debtap guesses names from lists of package contents. Debian names it may leave as they are:
 sed -i -e 's/^depend = libcurl4.*/depend = curl/' \
     -e 's/^depend = libsdl3-0.*/depend = sdl3/' \
+    -e 's/^depend = libfreetype6.*/depend = freetype2/' \
     -e 's/^depend = libsystemd0.*/depend = systemd-libs/' \
     -e 's/^depend = libc6.*/depend = glibc/' \
     -e 's/^depend = python3\b.*/depend = python/' \

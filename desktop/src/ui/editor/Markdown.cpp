@@ -39,7 +39,8 @@ void codeLine(std::string_view line, python::LineState& state)
     ImDrawList& draw = *ImGui::GetWindowDrawList();
     ImFont* font = fonts().code;
     const float size = ImGui::GetFontSize();
-    ImVec2 at = ImGui::GetCursorScreenPos();
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    ImVec2 at = start;
     // Runs of one colour, as UTF-8.
     std::size_t byte = 0;
     for (std::size_t i = 0; i < points.size();)
@@ -58,7 +59,8 @@ void codeLine(std::string_view line, python::LineState& state)
         byte = end;
         i = k;
     }
-    ImGui::Dummy({0, ImGui::GetTextLineHeight()});
+    // As wide as the text: a popup sized by its content would cut it off otherwise.
+    ImGui::Dummy({at.x - start.x, ImGui::GetTextLineHeight()});
 }
 
 } // namespace

@@ -42,6 +42,26 @@ else()
     target_link_libraries(b2op_sdl INTERFACE SDL3::SDL3-static)
 endif()
 
+# b2op::freetype rasterises the fonts, with hinting: small text stays sharp. From the system or
+# linked statically from the submodule, without the libraries it can use for other font formats.
+add_library(b2op_freetype INTERFACE)
+add_library(b2op::freetype ALIAS b2op_freetype)
+if(B2OP_SYSTEM_DEPS)
+    # 2.13 is what Debian 13 ships.
+    find_package(Freetype 2.13 REQUIRED GLOBAL)
+    target_link_libraries(b2op_freetype INTERFACE Freetype::Freetype)
+else()
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/freetype/CMakeLists.txt")
+        message(FATAL_ERROR "desktop/third_party/freetype is empty. Run: git submodule update --init --depth 1")
+    endif()
+    foreach(_ft_dep ZLIB BZIP2 PNG HARFBUZZ BROTLI)
+        set(FT_DISABLE_${_ft_dep} ON CACHE INTERNAL "")
+    endforeach()
+    set(SKIP_INSTALL_ALL ON CACHE INTERNAL "")
+    add_subdirectory(freetype EXCLUDE_FROM_ALL SYSTEM)
+    target_link_libraries(b2op_freetype INTERFACE freetype)
+endif()
+
 # libcurl is for Linux only; Windows brings its own HTTP client.
 if(NOT WIN32)
     find_package(CURL REQUIRED GLOBAL)
@@ -55,17 +75,19 @@ add_library(b2op_imgui STATIC
     imgui/imgui_tables.cpp
     imgui/imgui_widgets.cpp
     imgui/backends/imgui_impl_sdl3.cpp
-    imgui/backends/imgui_impl_sdlrenderer3.cpp)
+    imgui/backends/imgui_impl_sdlrenderer3.cpp
+    imgui/misc/freetype/imgui_freetype.cpp)
 add_library(b2op::imgui ALIAS b2op_imgui)
-target_include_directories(b2op_imgui SYSTEM PUBLIC imgui imgui/misc/cpp)
+target_include_directories(b2op_imgui SYSTEM PUBLIC imgui imgui/misc/cpp imgui/misc/freetype)
 target_sources(b2op_imgui PRIVATE imgui/misc/cpp/imgui_stdlib.cpp)
 target_compile_definitions(b2op_imgui PUBLIC
     IMGUI_DISABLE_OBSOLETE_FUNCTIONS
     IMGUI_DISABLE_DEMO_WINDOWS
     IMGUI_DISABLE_DEFAULT_FONT # we bring our own
     IMGUI_USE_WCHAR32 # characters beyond U+FFFF (emoji) in the code editor
+    IMGUI_ENABLE_FREETYPE # fonts rasterised by FreeType instead of stb_truetype
     $<$<CONFIG:Release>:IMGUI_DISABLE_DEBUG_TOOLS>)
-target_link_libraries(b2op_imgui PUBLIC b2op_sdl)
+target_link_libraries(b2op_imgui PUBLIC b2op_sdl PRIVATE b2op_freetype)
 
 # miniz for zip files. Its own build files generate one header and install things; the four
 # sources are all we need.

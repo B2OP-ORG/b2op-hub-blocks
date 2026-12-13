@@ -29,7 +29,7 @@ class CodeEditor
     /// From the code editor settings; values the widget cannot do are mapped to the nearest.
     struct Options
     {
-        float fontSize = 13;
+        float fontSize = 15;
         /// 0: automatic.
         float lineHeight = 0;
         int tabSize = 4;

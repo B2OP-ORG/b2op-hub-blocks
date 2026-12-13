@@ -53,7 +53,7 @@ else()
     string(REPLACE "-" "~" CPACK_DEBIAN_PACKAGE_VERSION "${B2OP_VERSION}")
     set(CPACK_DEBIAN_PACKAGE_SECTION "electronics")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-    # SDL3, libcurl and libc are added by dpkg-shlibdeps.
+    # SDL3, FreeType, libcurl and libc are added by dpkg-shlibdeps.
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     # libsystemd is loaded at run time, for Bluetooth, so it has to be named here.
     set(CPACK_DEBIAN_PACKAGE_DEPENDS "python3 (>= 3.10), esptool, libsystemd0")

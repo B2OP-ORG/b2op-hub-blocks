@@ -18,7 +18,7 @@ else()
     message(FATAL_ERROR "Only Linux and Windows are supported, not ${CMAKE_SYSTEM_NAME}.")
 endif()
 
-option(B2OP_SYSTEM_DEPS "Use the system's SDL3 instead of building it from the submodule" ${B2OP_SYSTEM_DEPS_DEFAULT})
+option(B2OP_SYSTEM_DEPS "Use the system's SDL3 and FreeType instead of building them from the submodules" ${B2OP_SYSTEM_DEPS_DEFAULT})
 option(B2OP_BUNDLE_TOOLS "Put external programs into the package" OFF)
 option(B2OP_BUILD_TESTS "Build the unit tests" ON)
 option(B2OP_WERROR "Treat warnings as errors" OFF)

@@ -1,5 +1,5 @@
 # Builds the AppImages. Debian 12 has an older glibc (2.36) than every system we support, so
-# the result runs on all of them. Its SDL3 comes from the submodule.
+# the result runs on all of them. Its SDL3 and FreeType come from the submodules.
 FROM debian:12
 
 RUN apt-get update \

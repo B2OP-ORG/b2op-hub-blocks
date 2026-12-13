@@ -511,6 +511,13 @@ export const desktop = {
     save: "Save",
   },
 
+  window: {
+    minimise: "Minimise",
+    maximise: "Maximise",
+    restore: "Restore",
+    close: "Close",
+  },
+
   settings: {
     search: "Search settings",
     noMatch: "No setting matches \"{{query}}\".",
@@ -522,6 +529,8 @@ export const desktop = {
     panelLabelsHelp: "What the tab of each panel shows. <b>Automatic</b> hides the name while the panel shares its tab bar with others; hover the icon to see it. Right-click a tab to change it there.",
     panelCloseButtons: "Close buttons",
     panelCloseButtonsHelp: "Shows a × on the tab of each panel that can close. Right-click a tab to close it without one.",
+    systemTitleBar: "Use the system's title bar",
+    systemTitleBarHelp: "Shows the title bar of the operating system above the menu. Otherwise the menu bar contains the window buttons and moves the window when you drag its empty part.",
     drawing: "Drawing",
     renderer: "Draw with",
     rendererHelp: "<b>Automatic</b> uses the graphics card when it works. Choose <b>processor</b> if the window flickers or stays empty. In use now: {{current}}.",

@@ -511,6 +511,13 @@ export const desktop: Section<"desktop"> = {
     save: "Mentés",
   },
 
+  window: {
+    minimise: "Kis méret",
+    maximise: "Teljes méret",
+    restore: "Előző méret",
+    close: "Bezárás",
+  },
+
   settings: {
     search: "Keresés a beállításokban",
     noMatch: "Nincs a(z) „{{query}}” keresésnek megfelelő beállítás.",
@@ -522,6 +529,8 @@ export const desktop: Section<"desktop"> = {
     panelLabelsHelp: "Mi látszik az egyes panelek fülén. Az <b>Automatikus</b> elrejti a nevet, amíg a panel másokkal osztozik a fülsoron; a névért vidd az egeret az ikon fölé. A fülre jobb gombbal kattintva ott is beállíthatod.",
     panelCloseButtons: "Bezárógombok",
     panelCloseButtonsHelp: "× jelet mutat minden bezárható panel fülén. Nélküle a fülre jobb gombbal kattintva zárhatod be.",
+    systemTitleBar: "A rendszer címsorának használata",
+    systemTitleBarHelp: "Az operációs rendszer címsorát mutatja a menü fölött. Nélküle a menüsorban vannak az ablak gombjai, és az üres részét húzva mozgathatod az ablakot.",
     drawing: "Megjelenítés",
     renderer: "Rajzolás ezzel",
     rendererHelp: "Az <b>Automatikus</b> a videokártyát használja, ha működik. Válaszd a <b>processzort</b>, ha az ablak villog vagy üres marad. Most használatban: {{current}}.",

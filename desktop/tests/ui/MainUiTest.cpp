@@ -8,6 +8,8 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
+
 using namespace b2op;
 using test::MainUiHarness;
 
@@ -78,6 +80,54 @@ TEST_CASE("Panel tabs have a close button only when the setting asks for it")
     h.settings.settings().set(settings::kPanelCloseButtons, true);
     h.ui.frames(2);
     CHECK(windowOf("console").HasCloseButton);
+}
+
+TEST_CASE("The menu bar is the title bar")
+{
+    MainUiHarness h({1000, 600}, 1, false, {}, true);
+    CHECK(h.main.ownTitleBar());
+    CHECK(h.main.windowTitle() == "B2OP Hub Editor");
+    const ImGuiWindow* window = ImGui::FindWindowByName("##MainMenuBar");
+    REQUIRE(window);
+    const ImRect bar = window->MenuBarRect();
+    const float y = bar.GetCenter().y;
+    const float button = std::round(bar.GetHeight() * 1.5f);
+    const ImVec2 minimise{bar.Max.x - 2.5f * button, y};
+    const ImVec2 maximise{bar.Max.x - 1.5f * button, y};
+    const ImVec2 close{bar.Max.x - 0.5f * button, y};
+
+    // The empty part moves the window, not the menus, the buttons or anything below.
+    CHECK(h.main.movesWindow({bar.GetCenter().x + 100, y}));
+    CHECK_FALSE(h.main.movesWindow({bar.Min.x + 10, y}));
+    CHECK_FALSE(h.main.movesWindow(close));
+    CHECK_FALSE(h.main.movesWindow({bar.GetCenter().x, bar.Max.y + 20}));
+
+    h.ui.click(minimise);
+    CHECK(h.minimised == 1);
+    h.ui.click(maximise);
+    h.ui.frames(2);
+    CHECK(h.maximised);
+    h.ui.click(maximise);
+    h.ui.frames(2);
+    CHECK_FALSE(h.maximised);
+    h.ui.click(close);
+    h.ui.frames(3);
+    CHECK(h.hasQuit);
+
+    // With the system's title bar, the menu bar is only a menu bar.
+    h.settings.settings().set(settings::kSystemTitleBar, true);
+    h.ui.frames(2);
+    CHECK_FALSE(h.main.ownTitleBar());
+    CHECK_FALSE(h.main.movesWindow({bar.GetCenter().x + 100, y}));
+}
+
+TEST_CASE("Without window buttons the menu bar never moves the window")
+{
+    MainUiHarness h;
+    CHECK_FALSE(h.main.ownTitleBar());
+    const ImGuiWindow* window = ImGui::FindWindowByName("##MainMenuBar");
+    REQUIRE(window);
+    CHECK_FALSE(h.main.movesWindow(window->MenuBarRect().GetCenter()));
 }
 
 TEST_CASE("Editor tabs keep their names and scroll when they do not fit")

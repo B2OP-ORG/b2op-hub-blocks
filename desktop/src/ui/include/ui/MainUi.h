@@ -18,6 +18,8 @@
 #include "ui/SettingsWindow.h"
 #include "ui/WidgetGallery.h"
 
+#include <imgui.h>
+
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -55,6 +57,15 @@ class MainUi
         bool simulatedHubs = false;
         /// Finds the language server; empty: ty as the settings say. Tests give their own.
         std::function<base::Result<lsp::LanguageService::Setup>()> languageServer;
+        /// The buttons of the system's window, which the menu bar shows instead of the title bar
+        /// of the system. Empty: no such buttons (tests).
+        struct WindowButtons
+        {
+            std::function<void()> minimise;
+            std::function<void()> toggleMaximised;
+            std::function<bool()> maximised;
+        };
+        WindowButtons window;
     };
     explicit MainUi(Needs needs);
     ~MainUi();
@@ -67,6 +78,15 @@ class MainUi
 
     /// The user wants to close the window.
     void requestQuit();
+
+    /// The menu bar is the title bar: it has the window buttons, and its empty part moves the
+    /// window.
+    bool ownTitleBar() const;
+    /// Whether the window moves when the mouse is pressed at `pos` (in the coordinates of the
+    /// last frame).
+    bool movesWindow(ImVec2 pos) const;
+    /// For the system: the active project and the program.
+    const std::string& windowTitle() const { return m_windowTitle; }
 
     /// When tick() wants to be called next, even if nothing else happens.
     std::optional<std::chrono::steady_clock::time_point> nextWake() const;
@@ -101,6 +121,8 @@ class MainUi
     /// Where new projects go, from the settings.
     std::filesystem::path projectsFolder() const;
     void drawMenuBar();
+    /// Title and window buttons in the menu bar, right of the menus up to `menusEnd`.
+    void drawTitleBar(float menusEnd);
     void showAbout();
     void addDeviceCommands();
     void addProjectCommands();
@@ -150,6 +172,14 @@ class MainUi
     std::unique_ptr<Devices> m_devices;
     std::optional<unsigned> m_appliedRevision;
     int m_nextUntitled = 1;
+    std::string m_windowTitle;
+    /// The empty part of the menu bar in the last frame, which moves the window.
+    struct
+    {
+        ImVec2 min;
+        ImVec2 max;
+        unsigned window = 0; // ImGuiID of the menu bar
+    } m_moveArea;
 };
 
 } // namespace b2op::ui

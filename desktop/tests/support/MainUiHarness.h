@@ -15,9 +15,9 @@ class MainUiHarness
   public:
     using LanguageServer = std::function<base::Result<lsp::LanguageService::Setup>()>;
 
-    /// `languageServer`: none unless given.
+    /// `languageServer`: none unless given. `windowButtons`: the menu bar can be the title bar.
     explicit MainUiHarness(ImVec2 size = {1280, 800}, float scale = 1, bool gallery = false,
-                           LanguageServer languageServer = {})
+                           LanguageServer languageServer = {}, bool windowButtons = false)
         : ui(size, scale), settings(m_directory.path() / "settings.json"), m_paths(testPaths(m_directory.path())),
           devices({.queue = queue,
                    .serial = std::make_unique<FakeSerialPorts>(world),
@@ -36,7 +36,13 @@ class MainUiHarness
                                                  : [] -> base::Result<lsp::LanguageService::Setup> {
                                                        return base::fail("desktop.errors.toolNotFound", "test",
                                                                          {{"tool", "ty"}});
-                                                   }})
+                                                   },
+                .window = windowButtons ? ui::MainUi::Needs::WindowButtons{
+                                              .minimise = [this] { ++minimised; },
+                                              .toggleMaximised = [this] { maximised = !maximised; },
+                                              .maximised = [this] { return maximised; },
+                                          }
+                                        : ui::MainUi::Needs::WindowButtons{}})
     {
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         displayScale = scale;
@@ -99,6 +105,9 @@ class MainUiHarness
     /// What is plugged in and in range.
     std::shared_ptr<FakeWorld> world = std::make_shared<FakeWorld>();
     bool hasQuit = false;
+    /// What the window buttons did.
+    int minimised = 0;
+    bool maximised = false;
     float displayScale = 1;
 
   private:

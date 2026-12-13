@@ -6,6 +6,7 @@
 #include "base/Log.h"
 #include "base/Strings.h"
 #include "i18n/Translations.h"
+#include "settings/Schema.h"
 #include "ui/Look.h"
 #include "ui/SystemFilePicker.h"
 
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <utility>
 
 namespace b2op::ui
@@ -28,6 +30,8 @@ namespace
 constexpr const char* kDrawingError = "desktop.errors.drawing";
 constexpr int kMinWidth = 800;
 constexpr int kMinHeight = 500;
+/// Longest time between the presses of a double click, in nanoseconds.
+constexpr unsigned long long kDoubleClickNs = 500'000'000;
 
 std::vector<std::string> systemLanguages()
 {
@@ -136,6 +140,12 @@ base::Result<> MainWindow::start()
             },
         .gallery = m_needs.gallery,
         .simulatedHubs = m_needs.simulatedHubs,
+        .window =
+            {
+                .minimise = [this] { SDL_MinimizeWindow(m_window); },
+                .toggleMaximised = [this] { toggleMaximised(); },
+                .maximised = [this] { return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) != 0; },
+            },
     });
     m_ui->setSystemPicker(
         std::make_unique<SystemFilePicker>(m_needs.queue, [this] { return m_window; }, m_ui->builtInPicker()));
@@ -197,10 +207,21 @@ base::Result<> MainWindow::openWindow(std::string_view wanted)
         SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
         if (m_maximised)
             flags |= SDL_WINDOW_MAXIMIZED;
+        m_ownTitleBar = wantsOwnTitleBar();
+        if (m_ownTitleBar)
+            flags |= SDL_WINDOW_BORDERLESS;
         m_window = SDL_CreateWindow(std::string(base::kAppName).c_str(), width, height, flags);
         if (!m_window)
             return false;
         SDL_SetWindowMinimumSize(m_window, std::min(kMinWidth, screen.w), std::min(kMinHeight, screen.h));
+        SDL_SetWindowHitTest(
+            m_window,
+            [](SDL_Window* window, const SDL_Point* point, void* self) {
+                return static_cast<SDL_HitTestResult>(hitTest(window, point, self));
+            },
+            this);
+        if (!m_shownTitle.empty())
+            SDL_SetWindowTitle(m_window, m_shownTitle.c_str());
         // Only where it can be seen: the second display may be gone.
         if (m_place)
         {
@@ -293,6 +314,27 @@ void MainWindow::handleEvent(const SDL_Event& event)
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         m_ui->windowFocus(false);
         break;
+#ifndef _WIN32
+    case SDL_EVENT_WINDOW_HIT_TEST:
+        // A press that moves the window does not reach us. Windows maximises on a double click
+        // by itself, X11 tells us about the presses (Wayland does not).
+        if (m_lastHit == SDL_HITTEST_DRAGGABLE)
+        {
+            const bool near = std::abs(m_lastHitX - m_lastMoveX) <= 4 && std::abs(m_lastHitY - m_lastMoveY) <= 4;
+            if (m_lastMovePress != 0 && near && event.common.timestamp - m_lastMovePress <= kDoubleClickNs)
+            {
+                m_lastMovePress = 0;
+                toggleMaximised();
+            }
+            else
+            {
+                m_lastMovePress = event.common.timestamp;
+                m_lastMoveX = m_lastHitX;
+                m_lastMoveY = m_lastHitY;
+            }
+        }
+        break;
+#endif
     case SDL_EVENT_DROP_BEGIN:
         m_dropped.clear();
         break;
@@ -333,6 +375,77 @@ bool MainWindow::watchEvent(void* self, SDL_Event* event)
         SDL_GetWindowFromEvent(event) == window.m_window && window.m_frames > 0)
         window.drawFrame();
     return true;
+}
+
+bool MainWindow::wantsOwnTitleBar() const
+{
+    return !m_needs.settings.settings().get(settings::kSystemTitleBar);
+}
+
+void MainWindow::toggleMaximised()
+{
+    if (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED)
+        SDL_RestoreWindow(m_window);
+    else
+        SDL_MaximizeWindow(m_window);
+}
+
+int MainWindow::hitTest(SDL_Window* window, const SDL_Point* point, void* self)
+{
+    auto& main = *static_cast<MainWindow*>(self);
+    // Asked while the system handles events, which may be in the middle of a frame on Windows.
+    if (!main.m_drawing)
+    {
+        main.m_lastHit = main.frameHit(window, *point);
+        main.m_lastHitX = point->x;
+        main.m_lastHitY = point->y;
+    }
+    return main.m_lastHit;
+}
+
+int MainWindow::frameHit(SDL_Window* window, const SDL_Point& point) const
+{
+    if (!m_ownTitleBar || !m_ui || m_frames == 0 || window != m_window)
+        return SDL_HITTEST_NORMAL;
+    const SDL_WindowFlags flags = SDL_GetWindowFlags(window);
+    if (!(flags & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN)))
+    {
+        // The edges resize, a little more along them near the corners.
+        const float density = std::max(SDL_GetWindowPixelDensity(window), 0.1f);
+        const float unit = std::max(SDL_GetWindowDisplayScale(window) / density, 1.0f);
+        const int edge = static_cast<int>(std::lround(5 * unit));
+        const int corner = static_cast<int>(std::lround(16 * unit));
+        int width = 0;
+        int height = 0;
+        SDL_GetWindowSize(window, &width, &height);
+        const auto within = [](int value, int from, int to) { return value >= from && value < to; };
+        const bool left = within(point.x, 0, edge);
+        const bool right = within(point.x, width - edge, width);
+        const bool top = within(point.y, 0, edge);
+        const bool bottom = within(point.y, height - edge, height);
+        const bool nearLeft = point.x < corner;
+        const bool nearRight = point.x >= width - corner;
+        const bool nearTop = point.y < corner;
+        const bool nearBottom = point.y >= height - corner;
+        if ((top && nearLeft) || (left && nearTop))
+            return SDL_HITTEST_RESIZE_TOPLEFT;
+        if ((top && nearRight) || (right && nearTop))
+            return SDL_HITTEST_RESIZE_TOPRIGHT;
+        if ((bottom && nearLeft) || (left && nearBottom))
+            return SDL_HITTEST_RESIZE_BOTTOMLEFT;
+        if ((bottom && nearRight) || (right && nearBottom))
+            return SDL_HITTEST_RESIZE_BOTTOMRIGHT;
+        if (top)
+            return SDL_HITTEST_RESIZE_TOP;
+        if (bottom)
+            return SDL_HITTEST_RESIZE_BOTTOM;
+        if (left)
+            return SDL_HITTEST_RESIZE_LEFT;
+        if (right)
+            return SDL_HITTEST_RESIZE_RIGHT;
+    }
+    return m_ui->movesWindow({static_cast<float>(point.x), static_cast<float>(point.y)}) ? SDL_HITTEST_DRAGGABLE
+                                                                                          : SDL_HITTEST_NORMAL;
 }
 
 void MainWindow::run()
@@ -380,6 +493,12 @@ bool MainWindow::step(std::optional<std::chrono::milliseconds> limit)
         m_ui->notices().show(NoticeKind::Error, i18n::tr("desktop.settings.saveFailed"));
         m_pacer.activity(Clock::now());
     }
+    if (m_window && wantsOwnTitleBar() != m_ownTitleBar)
+    {
+        m_ownTitleBar = !m_ownTitleBar;
+        SDL_SetWindowBordered(m_window, !m_ownTitleBar);
+        m_pacer.activity(Clock::now());
+    }
     if (wantedRenderer() != m_currentRenderer)
     {
         closeWindow();
@@ -421,6 +540,11 @@ void MainWindow::drawFrame()
     ImGui::NewFrame();
     m_ui->draw();
     ImGui::Render();
+    if (m_ui->windowTitle() != m_shownTitle)
+    {
+        m_shownTitle = m_ui->windowTitle();
+        SDL_SetWindowTitle(m_window, m_shownTitle.c_str());
+    }
     requestImGuiAnimations(m_pacer);
     const bool good = m_renderer->draw(*ImGui::GetDrawData(), palette().appBg);
     ++m_frames;

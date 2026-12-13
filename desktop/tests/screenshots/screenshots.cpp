@@ -17,6 +17,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 
@@ -51,6 +52,19 @@ int main(int argc, char** argv)
         progress->setCancel([] {});
         h.main.requestQuit();
         save(h, "dialog");
+    }
+    // The menu bar as the title bar, with the mouse on the close button, and maximised.
+    {
+        MainUiHarness h({1280, 800}, 1, false, {}, true);
+        const ImGuiWindow* bar = ImGui::FindWindowByName("##MainMenuBar");
+        const ImRect rect = bar->MenuBarRect();
+        h.ui.moveMouse({rect.Max.x - 5, rect.GetCenter().y});
+        h.ui.frames(3);
+        save(h, "titleBar");
+        h.maximised = true;
+        h.ui.moveMouse({rect.Max.x - std::round(rect.GetHeight() * 1.5f) * 2.5f, rect.GetCenter().y});
+        h.ui.frames(3);
+        save(h, "titleBarMaximised");
     }
     // The code editor with the language server, when ty is installed.
     const std::vector<std::filesystem::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());

@@ -12,6 +12,7 @@
 #include <string_view>
 
 struct SDL_Window;
+struct SDL_Point;
 union SDL_Event;
 
 namespace b2op::ui
@@ -57,6 +58,12 @@ class MainWindow
     std::string_view wantedRenderer() const;
     void handleEvent(const SDL_Event& event);
     static bool watchEvent(void* self, SDL_Event* event);
+    /// Without the system's title bar: where the mouse moves or resizes the window. Returns an
+    /// SDL_HitTestResult.
+    static int hitTest(SDL_Window* window, const SDL_Point* point, void* self);
+    int frameHit(SDL_Window* window, const SDL_Point& point) const;
+    bool wantsOwnTitleBar() const;
+    void toggleMaximised();
     void drawFrame();
     void saveState(bool force);
     std::filesystem::path layoutFile() const { return m_needs.paths.state / "layout.ini"; }
@@ -84,6 +91,17 @@ class MainWindow
     /// Files of a drop that is not complete yet.
     std::vector<std::filesystem::path> m_dropped;
     bool m_drawing = false;
+    /// The window has no title bar of the system; the menu bar replaces it.
+    bool m_ownTitleBar = false;
+    std::string m_shownTitle;
+    /// The last answer of hitTest(), and where.
+    int m_lastHit = 0;
+    int m_lastHitX = 0;
+    int m_lastHitY = 0;
+    /// The last press that moved the window, for double clicks.
+    unsigned long long m_lastMovePress = 0;
+    int m_lastMoveX = 0;
+    int m_lastMoveY = 0;
     bool m_quit = false;
     unsigned m_frames = 0;
     /// Event that wakes the loop for the MainQueue.

@@ -20,6 +20,7 @@
 
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -702,7 +703,107 @@ void MainUi::drawMenuBar()
         item("view.clearConsole");
     });
     menu("desktop.menu.help", [&] { item("help.about"); });
+    drawTitleBar(ImGui::GetCursorScreenPos().x);
     ImGui::EndMainMenuBar();
+}
+
+bool MainUi::ownTitleBar() const
+{
+    return m_needs.window.minimise && !m_needs.settings.settings().get(settings::kSystemTitleBar);
+}
+
+bool MainUi::movesWindow(ImVec2 pos) const
+{
+    const auto& area = m_moveArea;
+    if (!ownTitleBar() || area.window == 0 || pos.x < area.min.x || pos.x >= area.max.x || pos.y < area.min.y ||
+        pos.y >= area.max.y)
+        return false;
+    // Not where a menu or another window covers the bar.
+    ImGuiWindow* hovered = nullptr;
+    ImGui::FindHoveredWindowEx(pos, true, &hovered, nullptr);
+    return hovered && hovered->ID == area.window;
+}
+
+void MainUi::drawTitleBar(float menusEnd)
+{
+    const project::OpenProject* open = m_workbench->find(m_projects->activeProject());
+    m_windowTitle = open ? open->project().title + " - " + std::string(base::kAppName) : std::string(base::kAppName);
+    m_moveArea = {};
+    if (!ownTitleBar())
+        return;
+
+    ImGuiWindow* bar = ImGui::GetCurrentWindow();
+    const ImRect rect = bar->MenuBarRect();
+    ImDrawList& draw = *ImGui::GetWindowDrawList();
+    const float buttonWidth = std::round(rect.GetHeight() * 1.5f);
+    const float buttonsStart = rect.Max.x - 3 * buttonWidth;
+    m_moveArea = {{menusEnd, rect.Min.y}, {buttonsStart, rect.Max.y}, bar->ID};
+
+    // In the middle of the bar, or as near to it as the menus let it be.
+    const float gap = px(16);
+    const float left = menusEnd + gap;
+    const float right = buttonsStart - gap;
+    const ImVec2 size = ImGui::CalcTextSize(m_windowTitle.c_str());
+    if (right - left > px(40))
+    {
+        const float x = std::clamp(std::round(rect.GetCenter().x - size.x / 2), left, std::max(left, right - size.x));
+        const float y = std::round(rect.GetCenter().y - size.y / 2);
+        ImGui::PushStyleColor(ImGuiCol_Text, palette().dimText);
+        ImGui::RenderTextEllipsis(&draw, {x, y}, {right, y + size.y}, right, m_windowTitle.c_str(), nullptr, &size);
+        ImGui::PopStyleColor();
+    }
+
+    // Drawn with lines like those of the system, not with icons.
+    const auto windowButton = [&](const char* id, int index, const std::string& tip, bool close, auto&& glyph) {
+        const ImVec2 min{buttonsStart + static_cast<float>(index) * buttonWidth, rect.Min.y};
+        const ImVec2 max{min.x + buttonWidth, rect.Max.y};
+        ImGui::SetCursorScreenPos(min);
+        const bool pressed = ImGui::InvisibleButton(id, {max.x - min.x, max.y - min.y});
+        const bool hovered = ImGui::IsItemHovered();
+        const bool held = ImGui::IsItemActive();
+        constexpr ImU32 kCloseBg = IM_COL32(0xC4, 0x2B, 0x1C, 0xFF);
+        if (hovered || held)
+            draw.AddRectFilled(min, max,
+                               close  ? withAlpha(kCloseBg, held ? 0.8f : 1)
+                               : held ? palette().activeBg
+                                      : palette().hoverBg);
+        const ImU32 colour = close && (hovered || held) ? IM_COL32_WHITE : palette().text;
+        // On whole pixels: lines and rectangles add half a pixel, so that thin lines stay sharp.
+        const ImVec2 centre{std::floor((min.x + max.x) / 2), std::floor((min.y + max.y) / 2)};
+        glyph(centre, std::round(px(5)), std::max(1.0f, std::round(px(1))), colour);
+        tooltip(tip);
+        return pressed;
+    };
+    const bool maximised = m_needs.window.maximised();
+    if (windowButton("##minimise", 0, tr("desktop.window.minimise"), false,
+                     [&](ImVec2 c, float r, float w, ImU32 colour) {
+                         draw.AddLine({c.x - r - 0.5f, c.y}, {c.x + r - 0.5f, c.y}, colour, w);
+                     }))
+        m_needs.window.minimise();
+    if (windowButton("##maximise", 1, tr(maximised ? "desktop.window.restore" : "desktop.window.maximise"), false,
+                     [&](ImVec2 c, float r, float w, ImU32 colour) {
+                         if (!maximised)
+                         {
+                             draw.AddRect({c.x - r, c.y - r}, {c.x + r, c.y + r}, colour, 0, w);
+                             return;
+                         }
+                         // Two windows, the front one lower left.
+                         const float o = std::round(r / 2.5f);
+                         draw.AddRect({c.x - r, c.y - r + o}, {c.x + r - o, c.y + r}, colour, 0, w);
+                         const float h = 0.5f; // paths do not add it
+                         draw.PathLineTo({c.x - r + o + h, c.y - r + o + h});
+                         draw.PathLineTo({c.x - r + o + h, c.y - r + h});
+                         draw.PathLineTo({c.x + r - h, c.y - r + h});
+                         draw.PathLineTo({c.x + r - h, c.y + r - o - h});
+                         draw.PathLineTo({c.x + r - o - h, c.y + r - o - h});
+                         draw.PathStroke(colour, w);
+                     }))
+        m_needs.window.toggleMaximised();
+    if (windowButton("##close", 2, tr("desktop.window.close"), true, [&](ImVec2 c, float r, float w, ImU32 colour) {
+            draw.AddLine({c.x - r, c.y - r}, {c.x + r - 1, c.y + r - 1}, colour, w);
+            draw.AddLine({c.x - r, c.y + r - 1}, {c.x + r - 1, c.y - r}, colour, w);
+        }))
+        requestQuit();
 }
 
 void MainUi::showAbout()

@@ -426,6 +426,7 @@ void SettingsWindow::drawGeneral()
 
     group(tr("settings.general.appearance"));
     row(kDarkMode, "settings.general.darkMode", "settings.general.darkModeHelp");
+    row(kSystemTitleBar, "desktop.settings.systemTitleBar", "desktop.settings.systemTitleBarHelp");
     if (beginRow(kZoom.path, tr("desktop.settings.zoom"), tr("desktop.settings.zoomHelp")))
     {
         // Buttons instead of a slider, which would grow away under the mouse.

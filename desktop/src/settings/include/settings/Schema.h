@@ -40,6 +40,8 @@ inline constexpr BoolSetting kFirmwareNotifications{"firmwareNotifications", tru
 inline constexpr std::string_view kPanelLabels = "panelLabels";
 /// The × on the tab of each panel that can close. Without it, the tab menu still closes the panel.
 inline constexpr BoolSetting kPanelCloseButtons{"panelCloseButtons", false};
+/// Only here: the title bar of the system instead of the window buttons in the menu bar.
+inline constexpr BoolSetting kSystemTitleBar{"systemTitleBar", false};
 
 inline constexpr BoolSetting kShowAdvancedBlocks{"showAdvanced", true};
 inline constexpr NumberSetting kToolboxBlockScale{"toolboxBlockScale", 0.75, 0.5, 1.5, 0.05};

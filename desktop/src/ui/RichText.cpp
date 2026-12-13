@@ -30,7 +30,8 @@ struct Piece
 void richText(std::string_view source, const RichTextLook& look)
 {
     const std::vector<i18n::TextSpan> spans = i18n::parseRichText(source);
-    const float size = look.size > 0 ? look.size * scale() : ImGui::GetFontSize();
+    // Whole pixels: ImGui rasterises at the rounded size and would stretch the glyphs otherwise.
+    const float size = look.size > 0 ? std::round(look.size * scale()) : ImGui::GetFontSize();
     const float available = look.width > 0 ? look.width : std::max(ImGui::GetContentRegionAvail().x, px(60));
     const ImU32 colour = look.colour ? look.colour : palette().text;
     const float lineHeight = std::round(size * 1.18f);

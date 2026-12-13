@@ -884,8 +884,10 @@ void emptyNote(const std::string& text, const char* icon)
     const ImVec2 at = ImGui::GetCursorScreenPos();
     if (icon)
     {
-        const ImVec2 measured = fonts().regular->CalcTextSizeA(iconSize * 0.8f, FLT_MAX, 0, icon);
-        ImGui::GetWindowDrawList()->AddText(fonts().regular, iconSize * 0.8f,
+        // Whole pixels, or the glyph is stretched from the rounded size and blurs.
+        const float glyphSize = std::round(iconSize * 0.8f);
+        const ImVec2 measured = fonts().regular->CalcTextSizeA(glyphSize, FLT_MAX, 0, icon);
+        ImGui::GetWindowDrawList()->AddText(fonts().regular, glyphSize,
                                             {std::floor(at.x + (available.x - measured.x) / 2), at.y + top},
                                             withAlpha(palette().dimText, 0.6f), icon);
     }

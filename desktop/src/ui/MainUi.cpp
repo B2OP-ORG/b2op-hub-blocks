@@ -512,17 +512,59 @@ void MainUi::watchEditorFocus()
     m_focusedEditor = now;
 }
 
-void MainUi::drawRunButtons()
+void MainUi::drawEditorTabBars()
 {
-    // Next to the tabs of the editor in use.
-    const Document* active = m_editors.active();
+    const auto nodeOf = [](const Document* document) -> ImGuiDockNode* {
+        const ImGuiWindow* window =
+            document ? ImGui::FindWindowByName(("###doc:" + document->id()).c_str()) : nullptr;
+        return window ? window->DockNode : nullptr;
+    };
+    // The run buttons go with the editor in use, whichever editor of its tab bar comes first.
     const int project = m_projects->activeProject();
-    if (!active || project == 0)
-        return;
-    ImGuiWindow* window = ImGui::FindWindowByName(("###doc:" + active->id()).c_str());
-    ImGuiDockNode* node = window ? window->DockNode : nullptr;
-    if (!node || !ImGui::DockNodeBeginAmendTabBar(node))
-        return;
+    const ImGuiDockNode* runNode = project != 0 ? nodeOf(m_editors.active()) : nullptr;
+    std::vector<ImGuiDockNode*> nodes;
+    for (const Document* document : m_editors.documents())
+    {
+        ImGuiDockNode* node = nodeOf(document);
+        if (!node || std::ranges::contains(nodes, node) || !ImGui::DockNodeBeginAmendTabBar(node))
+            continue;
+        nodes.push_back(node);
+        if (node == runNode)
+            drawRunButtons(project);
+        drawTabScrollbar(*node->TabBar);
+        ImGui::DockNodeEndAmendTabBar();
+    }
+}
+
+void MainUi::drawRunButtons(int project)
+{
+    // A group of their own at the right end, apart from the tabs: a gap with a line in it, and a
+    // background behind the buttons, which have none of their own.
+    const ImGuiTabBar& bar = *ImGui::GetCurrentTabBar();
+    const float gap = px(17);
+    ImGui::TabItemSpacing("##runGap", ImGuiTabItemFlags_Trailing, gap);
+    // Where the buttons are, as laid out for this frame.
+    float left = FLT_MAX;
+    float right = -FLT_MAX;
+    for (const ImGuiTabItem& tab : bar.Tabs)
+    {
+        if ((tab.Flags & ImGuiTabItemFlags_Trailing) && !(tab.Flags & ImGuiTabItemFlags_Invisible))
+        {
+            left = std::min(left, bar.BarRect.Min.x + tab.Offset);
+            right = std::max(right, bar.BarRect.Min.x + tab.Offset + tab.Width);
+        }
+    }
+    ImDrawList& draw = *ImGui::GetWindowDrawList();
+    if (left < right)
+    {
+        const float top = bar.BarRect.Min.y + px(3);
+        const float bottom = bar.BarRect.Max.y - px(3);
+        const float divider = std::round(left - gap / 2);
+        draw.AddLine({divider, top + px(2)}, {divider, bottom - px(2)}, palette().border, px(1));
+        draw.AddRectFilled({left - px(2), top}, {right + px(2), bottom}, palette().surface, px(5));
+        draw.AddRect({left - px(2), top}, {right + px(2), bottom}, palette().border, px(5));
+    }
+
     const auto tabButton = [](const char* id, const char* icon, const std::string& tip, bool enabled = true,
                               ImU32 colour = 0) {
         ImGui::BeginDisabled(!enabled);
@@ -547,6 +589,8 @@ void MainUi::drawRunButtons()
                              return s && s->isRunning();
                          });
     const bool hubs = !m_runner->runnable().empty();
+    ImGui::PushStyleColor(ImGuiCol_Tab, 0);
+    ImGui::PushStyleColor(ImGuiCol_TabDimmed, 0);
     if (tabButton("upload", icons::kUpload, title("run.upload"), hubs))
         m_commands.run("run.upload");
     if (tabButton("stop", icons::kSquare, title("run.stop"), running))
@@ -555,7 +599,7 @@ void MainUi::drawRunButtons()
         m_commands.run("run.reload");
     if (tabButton("run", icons::kPlay, title("run.run"), hubs, palette().okText))
         m_commands.run("run.run");
-    ImGui::DockNodeEndAmendTabBar();
+    ImGui::PopStyleColor(2);
 }
 
 void MainUi::draw()
@@ -571,7 +615,7 @@ void MainUi::draw()
         drawStartPage(*m_projects, m_layout.centralNode());
     m_panels.draw();
     m_editors.draw(m_layout.centralNode());
-    drawRunButtons();
+    drawEditorTabBars();
     watchEditorFocus();
     m_settingsWindow.draw();
     if (m_needs.gallery)

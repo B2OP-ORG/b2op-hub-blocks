@@ -146,7 +146,7 @@ void EditorHost::draw(unsigned node)
 
         const std::string name = std::string(document.icon()) + "  " + document.title() + "###doc:" + document.id();
         bool open = true;
-        useTabCloseButtonsOnly();
+        useTabCloseButtonsOnly(true);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
         const bool visible = ImGui::Begin(name.c_str(), &open,
                                           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |

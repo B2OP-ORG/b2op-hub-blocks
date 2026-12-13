@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+struct ImGuiTabBar;
+
 // The building blocks of all panels, dialogs and editors, with the look of the web app's
 // src/ui/components/. Texts are passed translated. Labels may end with "##id" as usual in
 // ImGui.
@@ -54,6 +56,10 @@ float iconButtonWidth();
 
 /// Text for the last widget, after a short time. Shown for disabled ones too.
 void tooltip(const std::string& text);
+
+/// Inside a tab bar whose tabs scroll (with ImGuiDockNodeFlags_TabBarScrollNoButtons_): a thin
+/// scrollbar along its bottom edge while the tabs do not fit, and the mouse wheel over the tabs.
+void drawTabScrollbar(ImGuiTabBar& bar);
 
 // ── Toolbar ──────────────────────────────────────────────────────────────────────────────
 

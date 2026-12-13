@@ -181,6 +181,50 @@ void tooltip(const std::string& text)
     }
 }
 
+void drawTabScrollbar(ImGuiTabBar& bar)
+{
+    const ImGuiID id = ImGui::GetID("##tabScroll");
+    // ImGui scrolls to a tab that is clicked, but not to one in front because its window got the
+    // focus: a file opened, Ctrl+Tab.
+    ImGuiStorage& storage = *ImGui::GetStateStorage();
+    if (static_cast<ImGuiID>(storage.GetInt(id)) != bar.SelectedTabId)
+    {
+        storage.SetInt(id, static_cast<int>(bar.SelectedTabId));
+        bar.NextScrollToTabId = bar.SelectedTabId;
+    }
+
+    // ImGui keeps the scroll position between 0 and this.
+    const float hidden = bar.WidthAllTabs - bar.BarRect.GetWidth();
+    const float visible = bar.ScrollingRectMaxX - bar.ScrollingRectMinX;
+    if (hidden < 1 || visible < 1)
+        return;
+    const ImGuiContext& g = *ImGui::GetCurrentContext();
+    const ImGuiWindow* window = ImGui::GetCurrentWindow();
+
+    // Either wheel moves the tabs sideways while the mouse is over them.
+    const bool hovered = g.HoveredWindow && g.HoveredWindow->RootWindowDockTree == window->RootWindowDockTree &&
+                         ImGui::IsMouseHoveringRect(bar.BarRect.Min, bar.BarRect.Max);
+    if (hovered)
+    {
+        const float wheel = g.IO.MouseWheel + g.IO.MouseWheelH;
+        if (wheel != 0)
+            bar.ScrollingTarget = std::clamp(bar.ScrollingTarget - wheel * ImGui::GetFontSize() * 4, 0.0f, hidden);
+        ImGui::SetKeyOwner(ImGuiKey_MouseWheelY, id);
+        ImGui::SetKeyOwner(ImGuiKey_MouseWheelX, id);
+    }
+
+    const ImRect track({bar.ScrollingRectMinX, bar.BarRect.Max.y - px(5)}, {bar.ScrollingRectMaxX, bar.BarRect.Max.y});
+    auto scroll = static_cast<ImS64>(bar.ScrollingTarget);
+    ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarPadding, 0.0f);
+    ImGui::ScrollbarEx(track, id, ImGuiAxis_X, &scroll, static_cast<ImS64>(visible),
+                       static_cast<ImS64>(visible + hidden), ImDrawFlags_RoundCornersAll);
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor();
+    if (ImGui::IsItemActive())
+        bar.ScrollingTarget = bar.ScrollingAnim = static_cast<float>(scroll); // follows the mouse at once
+}
+
 // ── Buttons ──────────────────────────────────────────────────────────────────────────────
 
 namespace

@@ -294,16 +294,31 @@ TEST_CASE_FIXTURE(Setup, "Images are shown")
 
 TEST_CASE_FIXTURE(Setup, "Run buttons sit next to the editor tabs")
 {
-    open();
+    const auto check = [&] {
+        const ImGuiWindow* editor = window("###doc:" + document()->id());
+        REQUIRE(editor);
+        REQUIRE(editor->DockNode);
+        REQUIRE(editor->DockNode->TabBar);
+        int buttons = 0;
+        int gaps = 0;
+        for (const ImGuiTabItem& tab : editor->DockNode->TabBar->Tabs)
+        {
+            const bool trailing = (tab.Flags & ImGuiTabItemFlags_Trailing) != 0;
+            buttons += trailing && !(tab.Flags & ImGuiTabItemFlags_Invisible);
+            gaps += trailing && (tab.Flags & ImGuiTabItemFlags_Invisible);
+        }
+        CHECK(buttons == 4);
+        CHECK(gaps == 1); // apart from the tabs
+    };
+    const int id = open();
     h.ui.frames(3);
-    const ImGuiWindow* editor = window("###doc:" + document()->id());
-    REQUIRE(editor);
-    REQUIRE(editor->DockNode);
-    REQUIRE(editor->DockNode->TabBar);
-    int buttons = 0;
-    for (const ImGuiTabItem& tab : editor->DockNode->TabBar->Tabs)
-        buttons += (tab.Flags & ImGuiTabItemFlags_Button) != 0;
-    CHECK(buttons == 4);
+    check();
+    // Also when the editor in use is not the first of its tab bar.
+    projects().openFile(id, "lib/blocks.py");
+    h.ui.frames(5);
+    REQUIRE(h.main.editors().count() == 2);
+    REQUIRE(document()->path() == "lib/blocks.py");
+    check();
 }
 
 TEST_CASE_FIXTURE(Setup, "Projects are made, opened, renamed and exported from the menus")

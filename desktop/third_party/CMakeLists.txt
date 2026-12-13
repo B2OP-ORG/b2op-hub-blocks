@@ -68,17 +68,54 @@ if(NOT WIN32)
 endif()
 
 # Dear ImGui, docking branch, with the SDL3 backends. It has no build files of its own.
+#
+# The core files are compiled from copies, with one change of ours, so that the submodule stays
+# as released and every file sees the same imgui_internal.h. The change: a dock node flag,
+# ImGuiDockNodeFlags_TabBarScrollNoButtons_, that keeps the tabs at their full width and lets
+# them scroll without ImGui's arrow buttons; the editor area draws a scrollbar instead.
+set(B2OP_IMGUI_DIR "${CMAKE_CURRENT_BINARY_DIR}/imgui")
+function(b2op_copy_imgui file)
+    set(path "${CMAKE_CURRENT_SOURCE_DIR}/imgui/${file}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+    file(READ "${path}" text)
+    if(ARGC EQUAL 3)
+        string(FIND "${text}" "${ARGV1}" at)
+        if(at EQUAL -1)
+            message(FATAL_ERROR "The ImGui change no longer fits imgui/${file}; redo it for this version of ImGui.")
+        endif()
+        string(REPLACE "${ARGV1}" "${ARGV2}" text "${text}")
+    endif()
+    file(WRITE "${B2OP_IMGUI_DIR}/${file}.new" "${text}")
+    file(COPY_FILE "${B2OP_IMGUI_DIR}/${file}.new" "${B2OP_IMGUI_DIR}/${file}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${B2OP_IMGUI_DIR}/${file}.new")
+endfunction()
+b2op_copy_imgui(imgui_internal.h
+    [=[    ImGuiDockNodeFlags_DockedWindowsInFocusRoute= 1 << 18,]=]
+    [=[    ImGuiDockNodeFlags_TabBarScrollNoButtons_   = 1 << 23,  //       // b2op: tabs keep their width and scroll, without arrow buttons or mouse wheel.
+    ImGuiDockNodeFlags_DockedWindowsInFocusRoute= 1 << 18,]=])
+b2op_copy_imgui(imgui.cpp
+    [=[    tab_bar_flags |= ImGuiTabBarFlags_DrawSelectedOverline;
+]=]
+    [=[    tab_bar_flags |= ImGuiTabBarFlags_DrawSelectedOverline;
+    if (node->MergedFlags & ImGuiDockNodeFlags_TabBarScrollNoButtons_) // b2op
+        tab_bar_flags = (tab_bar_flags & ~ImGuiTabBarFlags_FittingPolicyMask_) | ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_NoTabListScrollingButtons;
+]=])
+foreach(_file imgui_demo.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp)
+    b2op_copy_imgui(${_file})
+endforeach()
+
 add_library(b2op_imgui STATIC
-    imgui/imgui.cpp
-    imgui/imgui_demo.cpp # empty without the demo windows, but ImGui wants it linked
-    imgui/imgui_draw.cpp
-    imgui/imgui_tables.cpp
-    imgui/imgui_widgets.cpp
+    ${B2OP_IMGUI_DIR}/imgui.cpp
+    ${B2OP_IMGUI_DIR}/imgui_demo.cpp # empty without the demo windows, but ImGui wants it linked
+    ${B2OP_IMGUI_DIR}/imgui_draw.cpp
+    ${B2OP_IMGUI_DIR}/imgui_tables.cpp
+    ${B2OP_IMGUI_DIR}/imgui_widgets.cpp
     imgui/backends/imgui_impl_sdl3.cpp
     imgui/backends/imgui_impl_sdlrenderer3.cpp
     imgui/misc/freetype/imgui_freetype.cpp)
 add_library(b2op::imgui ALIAS b2op_imgui)
-target_include_directories(b2op_imgui SYSTEM PUBLIC imgui imgui/misc/cpp imgui/misc/freetype)
+# The copies first: their imgui_internal.h is the one with the change.
+target_include_directories(b2op_imgui SYSTEM PUBLIC ${B2OP_IMGUI_DIR} imgui imgui/misc/cpp imgui/misc/freetype)
 target_sources(b2op_imgui PRIVATE imgui/misc/cpp/imgui_stdlib.cpp)
 target_compile_definitions(b2op_imgui PUBLIC
     IMGUI_DISABLE_OBSOLETE_FUNCTIONS

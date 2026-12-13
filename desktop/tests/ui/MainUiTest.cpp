@@ -80,6 +80,40 @@ TEST_CASE("Panel tabs have a close button only when the setting asks for it")
     CHECK(windowOf("console").HasCloseButton);
 }
 
+TEST_CASE("Editor tabs keep their names and scroll when they do not fit")
+{
+    MainUiHarness h({700, 600});
+    for (int i = 0; i < 14; ++i)
+    {
+        h.main.commands().run("file.newText");
+        h.ui.frames(2);
+    }
+    h.ui.frames(3);
+    const ImGuiWindow& first = *ImGui::FindWindowByName("###doc:text:1");
+    REQUIRE(first.DockNode);
+    REQUIRE(first.DockNode->TabBar);
+    ImGuiTabBar& bar = *first.DockNode->TabBar;
+    CHECK(bar.WidthAllTabs > bar.BarRect.GetWidth());
+    for (const ImGuiTabItem& tab : bar.Tabs)
+        CHECK(tab.Width >= tab.ContentWidth);
+    // The newest tab is in front, so the tabs are scrolled to the end.
+    const float end = bar.WidthAllTabs - bar.BarRect.GetWidth();
+    CHECK(bar.ScrollingTarget == doctest::Approx(end));
+
+    // The wheel over the tabs goes back to the start.
+    h.ui.moveMouse({bar.BarRect.GetCenter().x, bar.BarRect.GetCenter().y});
+    for (int i = 0; i < 40; ++i)
+        h.ui.wheel(1);
+    h.ui.frames(30);
+    CHECK(bar.ScrollingTarget == 0);
+
+    // Dragging the scrollbar at the bottom edge, by its grab at the start, goes to the end again.
+    const float y = bar.BarRect.Max.y - 2;
+    h.ui.drag({bar.ScrollingRectMinX + 5, y}, {bar.ScrollingRectMaxX + 50, y});
+    h.ui.frames(2);
+    CHECK(bar.ScrollingTarget == doctest::Approx(end).epsilon(0.02));
+}
+
 TEST_CASE("Panel tabs show only the icon where they share a tab bar")
 {
     MainUiHarness h;

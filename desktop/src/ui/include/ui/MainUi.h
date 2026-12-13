@@ -104,7 +104,9 @@ class MainUi
     void showAbout();
     void addDeviceCommands();
     void addProjectCommands();
-    void drawRunButtons();
+    /// The run buttons beside the tabs of the editor in use, and a scrollbar under all editor tabs.
+    void drawEditorTabBars();
+    void drawRunButtons(int project);
     void watchEditorFocus();
     std::string resolvedLanguage(std::string_view setting) const;
     void zoomBy(double steps);

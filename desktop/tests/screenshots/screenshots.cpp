@@ -378,6 +378,18 @@ int main(int argc, char** argv)
         save(h, "project-run" + suffix);
     }
     {
+        // More editor tabs than fit: they scroll, with a scrollbar under them.
+        MainUiHarness h;
+        for (int i = 0; i < 12; ++i)
+        {
+            h.main.commands().run("file.newText");
+            h.ui.frames(2);
+        }
+        h.main.editors().activate("text:6");
+        h.ui.frames(30);
+        save(h, "editor-tabs");
+    }
+    {
         MainUiHarness h({1366, 768}, 2);
         save(h, "main-1366x768-200");
     }

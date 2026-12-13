@@ -101,8 +101,9 @@ class PanelRegistry
     std::vector<Entry> m_entries;
 };
 
-/// For the next window: docked, it has one button to close it, on its tab.
-void useTabCloseButtonsOnly();
+/// For the next window: docked, it has one button to close it, on its tab. With scrollingTabs,
+/// the tabs where it is docked keep their full width and scroll; drawTabScrollbar() shows how far.
+void useTabCloseButtonsOnly(bool scrollingTabs = false);
 
 /// The arrangement of panels and editors, kept between sessions.
 class DockLayout

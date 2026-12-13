@@ -217,11 +217,14 @@ void PanelRegistry::hideAll()
     }
 }
 
-void useTabCloseButtonsOnly()
+void useTabCloseButtonsOnly(bool scrollingTabs)
 {
     // ImGui would add a second button at the right edge that closes the visible tab.
     ImGuiWindowClass look;
     look.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoCloseButton | ImGuiDockNodeFlags_NoWindowMenuButton;
+    // Our own flag, see third_party/CMakeLists.txt.
+    if (scrollingTabs)
+        look.DockNodeFlagsOverrideSet |= ImGuiDockNodeFlags_TabBarScrollNoButtons_;
     ImGui::SetNextWindowClass(&look);
 }
 

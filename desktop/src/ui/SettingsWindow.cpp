@@ -462,7 +462,7 @@ void SettingsWindow::drawGeneral()
 
 void SettingsWindow::drawPanelLabels()
 {
-    group(tr("desktop.settings.panelLabels"), {kPanelLabels});
+    group(tr("desktop.settings.panelLabels"), {kPanelLabels, kPanelCloseButtons.path});
     note(tr("desktop.settings.panelLabelsHelp"));
     const std::vector<Option> options{{"auto", tr("desktop.panels.labelAuto")},
                                       {"icon", tr("desktop.panels.labelIcon")},
@@ -485,6 +485,7 @@ void SettingsWindow::drawPanelLabels()
         }
         endRow();
     }
+    row(kPanelCloseButtons, "desktop.settings.panelCloseButtons", "desktop.settings.panelCloseButtonsHelp");
 }
 
 void SettingsWindow::drawBlocks()

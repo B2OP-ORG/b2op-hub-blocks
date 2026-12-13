@@ -741,6 +741,8 @@
   "desktop.settings.zoomHelp": "Az egész ablakot nagyítja, a kijelző méretezésén felül.",
   "desktop.settings.panelLabels": "Panelfülek",
   "desktop.settings.panelLabelsHelp": "Mi látszik az egyes panelek fülén. Az <b>Automatikus</b> elrejti a nevet, amíg a panel másokkal osztozik a fülsoron; a névért vidd az egeret az ikon fölé. A fülre jobb gombbal kattintva ott is beállíthatod.",
+  "desktop.settings.panelCloseButtons": "Bezárógombok",
+  "desktop.settings.panelCloseButtonsHelp": "× jelet mutat minden bezárható panel fülén. Nélküle a fülre jobb gombbal kattintva zárhatod be.",
   "desktop.settings.drawing": "Megjelenítés",
   "desktop.settings.renderer": "Rajzolás ezzel",
   "desktop.settings.rendererHelp": "Az <b>Automatikus</b> a videokártyát használja, ha működik. Válaszd a <b>processzort</b>, ha az ablak villog vagy üres marad. Most használatban: {{current}}.",

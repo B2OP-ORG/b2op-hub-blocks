@@ -520,6 +520,8 @@ export const desktop = {
     zoomHelp: "Enlarges the whole window, in addition to the scale of the display.",
     panelLabels: "Panel tabs",
     panelLabelsHelp: "What the tab of each panel shows. <b>Automatic</b> hides the name while the panel shares its tab bar with others; hover the icon to see it. Right-click a tab to change it there.",
+    panelCloseButtons: "Close buttons",
+    panelCloseButtonsHelp: "Shows a × on the tab of each panel that can close. Right-click a tab to close it without one.",
     drawing: "Drawing",
     renderer: "Draw with",
     rendererHelp: "<b>Automatic</b> uses the graphics card when it works. Choose <b>processor</b> if the window flickers or stays empty. In use now: {{current}}.",

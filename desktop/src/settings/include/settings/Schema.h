@@ -38,6 +38,8 @@ inline constexpr BoolSetting kFirmwareNotifications{"firmwareNotifications", tru
 /// Only here: what the tab of each panel shows, one of values::kPanelLabel at
 /// "panelLabels.<panel id>". "auto" shows only the icon while the panel shares its tab bar.
 inline constexpr std::string_view kPanelLabels = "panelLabels";
+/// The × on the tab of each panel that can close. Without it, the tab menu still closes the panel.
+inline constexpr BoolSetting kPanelCloseButtons{"panelCloseButtons", false};
 
 inline constexpr BoolSetting kShowAdvancedBlocks{"showAdvanced", true};
 inline constexpr NumberSetting kToolboxBlockScale{"toolboxBlockScale", 0.75, 0.5, 1.5, 0.05};

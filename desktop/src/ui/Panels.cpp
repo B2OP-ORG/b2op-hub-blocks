@@ -189,9 +189,10 @@ void PanelRegistry::draw()
         const Panel& panel = *entry.panel;
         const bool iconOnly = showsIconOnly(panel);
         const std::string name = iconOnly ? panel.icon() + windowId(panel) : windowName(panel);
+        const bool closeButton = panel.canClose() && m_settings.get(settings::kPanelCloseButtons);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
         const bool visible =
-            ImGui::Begin(name.c_str(), panel.canClose() ? &open : nullptr, ImGuiWindowFlags_NoCollapse);
+            ImGui::Begin(name.c_str(), closeButton ? &open : nullptr, ImGuiWindowFlags_NoCollapse);
         ImGui::PopStyleVar();
         drawTabExtras(panel, iconOnly);
         setVisible(entry, visible);

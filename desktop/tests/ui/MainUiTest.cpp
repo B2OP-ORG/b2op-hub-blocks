@@ -63,6 +63,16 @@ TEST_CASE("Panels close, open again and are reset")
     CHECK(h.main.panels().isOpen("devices"));
 }
 
+TEST_CASE("Panel tabs have a close button only when the setting asks for it")
+{
+    MainUiHarness h;
+    h.ui.frames(3);
+    CHECK_FALSE(windowOf("console").HasCloseButton);
+    h.settings.settings().set(settings::kPanelCloseButtons, true);
+    h.ui.frames(2);
+    CHECK(windowOf("console").HasCloseButton);
+}
+
 TEST_CASE("Panel tabs show only the icon where they share a tab bar")
 {
     MainUiHarness h;

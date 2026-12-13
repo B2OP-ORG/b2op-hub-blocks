@@ -741,6 +741,8 @@
   "desktop.settings.zoomHelp": "Enlarges the whole window, in addition to the scale of the display.",
   "desktop.settings.panelLabels": "Panel tabs",
   "desktop.settings.panelLabelsHelp": "What the tab of each panel shows. <b>Automatic</b> hides the name while the panel shares its tab bar with others; hover the icon to see it. Right-click a tab to change it there.",
+  "desktop.settings.panelCloseButtons": "Close buttons",
+  "desktop.settings.panelCloseButtonsHelp": "Shows a × on the tab of each panel that can close. Right-click a tab to close it without one.",
   "desktop.settings.drawing": "Drawing",
   "desktop.settings.renderer": "Draw with",
   "desktop.settings.rendererHelp": "<b>Automatic</b> uses the graphics card when it works. Choose <b>processor</b> if the window flickers or stays empty. In use now: {{current}}.",

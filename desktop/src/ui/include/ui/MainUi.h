@@ -122,7 +122,7 @@ class MainUi
 
     Needs m_needs;
     Commands m_commands;
-    PanelRegistry m_panels;
+    PanelRegistry m_panels{m_needs.settings.settings()};
     DockLayout m_layout{m_panels};
     Dialogs m_dialogs;
     Notices m_notices;

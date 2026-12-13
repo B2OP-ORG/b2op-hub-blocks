@@ -1,7 +1,10 @@
 #include "ui/Panels.h"
 
 #include "base/Strings.h"
+#include "i18n/Translations.h"
+#include "settings/Schema.h"
 #include "ui/Look.h"
+#include "ui/Widgets.h"
 
 #include <imgui_internal.h>
 
@@ -11,6 +14,8 @@
 
 namespace b2op::ui
 {
+
+using i18n::tr;
 
 namespace
 {
@@ -23,6 +28,21 @@ constexpr std::string_view kClosedPrefix = "; closed ";
 ImGuiID dockspaceId()
 {
     return ImHashStr("b2op-dockspace");
+}
+
+std::string windowId(const Panel& panel)
+{
+    return "###panel:" + panel.id();
+}
+
+std::string labelPath(std::string_view id)
+{
+    return std::string(settings::kPanelLabels) + '.' + std::string(id);
+}
+
+settings::ChoiceSetting labelSetting(const std::string& path)
+{
+    return {path, settings::values::kPanelLabel[0], settings::values::kPanelLabel};
 }
 
 } // namespace
@@ -70,9 +90,80 @@ void PanelRegistry::openAll()
         entry.open = true;
 }
 
+PanelLabel PanelRegistry::label(std::string_view id) const
+{
+    const std::string path = labelPath(id);
+    const std::string_view value = m_settings.get(labelSetting(path));
+    if (value == "icon")
+        return PanelLabel::IconOnly;
+    if (value == "name")
+        return PanelLabel::Name;
+    return PanelLabel::Auto;
+}
+
+void PanelRegistry::setLabel(std::string_view id, PanelLabel label)
+{
+    const std::string path = labelPath(id);
+    switch (label)
+    {
+    case PanelLabel::Auto:
+        m_settings.reset(path);
+        break;
+    case PanelLabel::IconOnly:
+        m_settings.set(labelSetting(path), "icon");
+        break;
+    case PanelLabel::Name:
+        m_settings.set(labelSetting(path), "name");
+        break;
+    }
+}
+
+bool PanelRegistry::showsIconOnly(const Panel& panel) const
+{
+    switch (label(panel.id()))
+    {
+    case PanelLabel::IconOnly:
+        return true;
+    case PanelLabel::Name:
+        return false;
+    case PanelLabel::Auto:
+        break;
+    }
+    // As the tab bar was in the last frame: ImGui takes windows that are gone out of it.
+    const ImGuiWindow* window = ImGui::FindWindowByID(ImHashStr(windowId(panel).c_str()));
+    return window && window->DockIsActive && window->DockNode && window->DockNode->Windows.Size > 1;
+}
+
 std::string PanelRegistry::windowName(const Panel& panel)
 {
-    return std::string(panel.icon()) + "  " + panel.title() + "###panel:" + panel.id();
+    return std::string(panel.icon()) + "  " + panel.title() + windowId(panel);
+}
+
+void PanelRegistry::drawTabExtras(const Panel& panel, bool iconOnly)
+{
+    if (iconOnly)
+        tooltip(panel.title());
+    // ImGui's own context menu helpers ignore the tab of a panel that is behind another.
+    if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
+        ImGui::OpenPopup("tab-menu");
+    if (!ImGui::BeginPopup("tab-menu"))
+        return;
+    const PanelLabel current = label(panel.id());
+    const auto choice = [&](PanelLabel value, std::string_view key) {
+        if (ImGui::MenuItem(tr(key).c_str(), nullptr, current == value))
+            setLabel(panel.id(), value);
+    };
+    ImGui::TextDisabled("%s", tr("desktop.panels.label").c_str());
+    choice(PanelLabel::Auto, "desktop.panels.labelAuto");
+    choice(PanelLabel::IconOnly, "desktop.panels.labelIcon");
+    choice(PanelLabel::Name, "desktop.panels.labelName");
+    if (panel.canClose())
+    {
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("desktop.panels.close").c_str()))
+            setOpen(panel.id(), false);
+    }
+    ImGui::EndPopup();
 }
 
 void PanelRegistry::draw()
@@ -95,10 +186,14 @@ void PanelRegistry::draw()
         ImGui::SetNextWindowSizeConstraints({px(140), px(90)}, {FLT_MAX, FLT_MAX});
         useTabCloseButtonsOnly();
         bool open = true;
+        const Panel& panel = *entry.panel;
+        const bool iconOnly = showsIconOnly(panel);
+        const std::string name = iconOnly ? panel.icon() + windowId(panel) : windowName(panel);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
-        const bool visible = ImGui::Begin(windowName(*entry.panel).c_str(), entry.panel->canClose() ? &open : nullptr,
-                                          ImGuiWindowFlags_NoCollapse);
+        const bool visible =
+            ImGui::Begin(name.c_str(), panel.canClose() ? &open : nullptr, ImGuiWindowFlags_NoCollapse);
         ImGui::PopStyleVar();
+        drawTabExtras(panel, iconOnly);
         setVisible(entry, visible);
         if (visible)
             entry.panel->draw();

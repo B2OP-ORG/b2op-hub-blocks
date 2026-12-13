@@ -441,6 +441,8 @@ void SettingsWindow::drawGeneral()
         endRow();
     }
 
+    drawPanelLabels();
+
     group(tr("desktop.settings.drawing"));
     if (beginRow(kRenderer.path, tr("desktop.settings.renderer"),
                  tr("desktop.settings.rendererHelp", {{"current", m_needs.renderer()}})))
@@ -456,6 +458,33 @@ void SettingsWindow::drawGeneral()
 
     group(tr("settings.general.notifications"));
     row(kFirmwareNotifications, "settings.general.fwNotifications", "settings.general.fwNotificationsHelp");
+}
+
+void SettingsWindow::drawPanelLabels()
+{
+    group(tr("desktop.settings.panelLabels"), {kPanelLabels});
+    note(tr("desktop.settings.panelLabelsHelp"));
+    const std::vector<Option> options{{"auto", tr("desktop.panels.labelAuto")},
+                                      {"icon", tr("desktop.panels.labelIcon")},
+                                      {"name", tr("desktop.panels.labelName")}};
+    constexpr std::array kLabels{PanelLabel::Auto, PanelLabel::IconOnly, PanelLabel::Name};
+    PanelRegistry& panels = m_needs.panels;
+    for (const PanelRegistry::Entry& entry : panels.all())
+    {
+        const Panel& panel = *entry.panel;
+        const std::string id = "panelLabel:" + panel.id();
+        if (!beginRow(id, std::string(panel.icon()) + "  " + panel.title()))
+            continue;
+        const auto current = static_cast<std::size_t>(std::ranges::find(kLabels, panels.label(panel.id())) -
+                                                      kLabels.begin());
+        std::string value(options.at(current).value);
+        if (selectField("##value", value, options))
+        {
+            const auto chosen = std::ranges::find(options, value, &Option::value) - options.begin();
+            panels.setLabel(panel.id(), kLabels.at(static_cast<std::size_t>(chosen)));
+        }
+        endRow();
+    }
 }
 
 void SettingsWindow::drawBlocks()

@@ -38,7 +38,7 @@ struct MainUi::Devices
 MainUi::MainUi(Needs needs)
     : m_needs(std::move(needs)), m_builtInPicker(m_dialogs, m_needs.paths.documents.parent_path()),
       m_tools(m_needs.queue, m_needs.paths.tools),
-      m_settingsWindow({m_needs.settings.settings(), m_commands, m_picker, m_tools,
+      m_settingsWindow({m_needs.settings.settings(), m_commands, m_picker, m_tools, m_panels,
                         [this] {
                             const std::string code = resolvedLanguage(i18n::kAutomatic);
                             for (const i18n::Language& language : i18n::translations().languages())

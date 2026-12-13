@@ -45,6 +45,11 @@ export const desktop = {
     problems: "Problems",
     outline: "Outline",
     search: "Search",
+    label: "Tab shows",
+    labelAuto: "Automatic",
+    labelIcon: "Icon only",
+    labelName: "Icon and name",
+    close: "Close",
   },
 
   connect: {
@@ -512,6 +517,8 @@ export const desktop = {
     tools: "Tools",
     zoom: "Zoom",
     zoomHelp: "Enlarges the whole window, in addition to the scale of the display.",
+    panelLabels: "Panel tabs",
+    panelLabelsHelp: "What the tab of each panel shows. <b>Automatic</b> hides the name while the panel shares its tab bar with others; hover the icon to see it. Right-click a tab to change it there.",
     drawing: "Drawing",
     renderer: "Draw with",
     rendererHelp: "<b>Automatic</b> uses the graphics card when it works. Choose <b>processor</b> if the window flickers or stays empty. In use now: {{current}}.",

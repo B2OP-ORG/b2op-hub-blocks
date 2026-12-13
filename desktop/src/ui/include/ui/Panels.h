@@ -6,6 +6,11 @@
 #include <string_view>
 #include <vector>
 
+namespace b2op::settings
+{
+class Settings;
+}
+
 namespace b2op::ui
 {
 
@@ -17,6 +22,15 @@ enum class PanelPlace
     Bottom,
     Right,
     RightBottom,
+};
+
+/// What the tab or title bar of a panel shows besides its icon.
+enum class PanelLabel
+{
+    /// The name, unless the panel shares its tab bar with other windows.
+    Auto,
+    IconOnly,
+    Name,
 };
 
 /// A dockable window with one task: files, devices, console, ….
@@ -45,6 +59,9 @@ class Panel
 class PanelRegistry
 {
   public:
+    /// The labels of the panels are settings.
+    explicit PanelRegistry(settings::Settings& settings) : m_settings(settings) {}
+
     struct Entry
     {
         std::unique_ptr<Panel> panel;
@@ -62,6 +79,9 @@ class PanelRegistry
     void show(std::string_view id);
     void openAll();
 
+    PanelLabel label(std::string_view id) const;
+    void setLabel(std::string_view id, PanelLabel label);
+
     void draw();
     /// Nothing is drawn for a while, because the window is minimised.
     void hideAll();
@@ -72,6 +92,13 @@ class PanelRegistry
 
   private:
     Entry* find(std::string_view id);
+    /// Only the icon on its tab or title bar, now.
+    bool showsIconOnly(const Panel& panel) const;
+    /// Right after Begin(): the menu of the panel's tab or title bar, and its name as a tooltip
+    /// where it is not shown.
+    void drawTabExtras(const Panel& panel, bool iconOnly);
+
+    settings::Settings& m_settings;
     std::vector<Entry> m_entries;
 };
 

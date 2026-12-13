@@ -25,6 +25,7 @@ inline constexpr std::array<std::string_view, 5> kCursorBlinking{"blink", "smoot
 inline constexpr std::array<std::string_view, 3> kCaretAnimation{"off", "explicit", "on"};
 inline constexpr std::array<std::string_view, 4> kAutoClose{"languageDefined", "always", "beforeWhitespace", "never"};
 inline constexpr std::array<std::string_view, 3> kAcceptOnEnter{"on", "smart", "off"};
+inline constexpr std::array<std::string_view, 3> kPanelLabel{"auto", "icon", "name"};
 } // namespace values
 
 /// A language code, or "auto" for the system's.
@@ -34,6 +35,9 @@ inline constexpr BoolSetting kDarkMode{"darkMode", true};
 inline constexpr NumberSetting kZoom{"zoom", 1, 0.5, 3, 0.1};
 inline constexpr ChoiceSetting kRenderer{"renderer", "auto", values::kRenderer};
 inline constexpr BoolSetting kFirmwareNotifications{"firmwareNotifications", true};
+/// Only here: what the tab of each panel shows, one of values::kPanelLabel at
+/// "panelLabels.<panel id>". "auto" shows only the icon while the panel shares its tab bar.
+inline constexpr std::string_view kPanelLabels = "panelLabels";
 
 inline constexpr BoolSetting kShowAdvancedBlocks{"showAdvanced", true};
 inline constexpr NumberSetting kToolboxBlockScale{"toolboxBlockScale", 0.75, 0.5, 1.5, 0.05};

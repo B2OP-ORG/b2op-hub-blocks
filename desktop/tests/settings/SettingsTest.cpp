@@ -78,6 +78,16 @@ TEST_CASE("Changes keep everything else, including unknown entries and their ord
     CHECK(s.tools().empty());
 }
 
+TEST_CASE("A reset takes groups that become empty out too")
+{
+    Settings s = parse(R"({"autoReload": {"blocks": {"mode": "delay"}, "python": {"mode": "focus"}}})");
+    s.reset(kReloadBlocksMode.path);
+    CHECK(s.json().dump() == R"({"autoReload":{"python":{"mode":"focus"}}})");
+    s.reset(kReloadPythonMode.path);
+    CHECK(s.json().dump() == "{}");
+    CHECK_FALSE(s.isSet("autoReload"));
+}
+
 TEST_CASE("The revision grows only with real changes")
 {
     Settings s;

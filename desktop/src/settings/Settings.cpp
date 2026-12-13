@@ -134,9 +134,16 @@ void Settings::reset(std::string_view path)
 {
     if (!isSet(path))
         return;
-    const std::size_t dot = path.rfind('.');
-    Json* parent = dot == std::string_view::npos ? &m_json : const_cast<Json*>(find(path.substr(0, dot)));
-    parent->erase(std::string(dot == std::string_view::npos ? path : path.substr(dot + 1)));
+    // A group that is empty now goes as well, so that nothing tells of a setting that is gone.
+    while (true)
+    {
+        const std::size_t dot = path.rfind('.');
+        Json* parent = dot == std::string_view::npos ? &m_json : const_cast<Json*>(find(path.substr(0, dot)));
+        parent->erase(std::string(dot == std::string_view::npos ? path : path.substr(dot + 1)));
+        if (dot == std::string_view::npos || !parent->empty())
+            break;
+        path = path.substr(0, dot);
+    }
     ++m_revision;
 }
 

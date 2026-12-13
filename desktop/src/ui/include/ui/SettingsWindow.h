@@ -6,6 +6,7 @@
 #include "settings/Schema.h"
 #include "ui/Commands.h"
 #include "ui/FilePicker.h"
+#include "ui/Panels.h"
 
 #include <filesystem>
 #include <functional>
@@ -57,6 +58,8 @@ class SettingsWindow
         Commands& commands;
         FilePicker& picker;
         ToolStatus& tools;
+        /// Whose tab labels are settings.
+        PanelRegistry& panels;
         /// Name of the language that "Automatic" selects.
         std::function<std::string()> automaticLanguage;
         /// Translated name of the renderer in use.
@@ -86,6 +89,7 @@ class SettingsWindow
   private:
     void drawSection(Section section);
     void drawGeneral();
+    void drawPanelLabels();
     void drawBlocks();
     void drawVisual();
     void drawCode();

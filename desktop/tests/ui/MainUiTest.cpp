@@ -63,6 +63,37 @@ TEST_CASE("Panels close, open again and are reset")
     CHECK(h.main.panels().isOpen("devices"));
 }
 
+TEST_CASE("Panel tabs show only the icon where they share a tab bar")
+{
+    MainUiHarness h;
+    h.ui.frames(3);
+    // Explorer and projects share the top left by default; the inspector is alone.
+    const ImGuiWindow& explorer = windowOf("explorer");
+    const ImGuiWindow& inspector = windowOf("inspector");
+    REQUIRE(explorer.DockNode);
+    REQUIRE(explorer.DockNode->Windows.Size > 1);
+    // "<icon>  <title>###panel:…" or "<icon>###panel:…"
+    CHECK(std::string_view(explorer.Name).find("  ") == std::string_view::npos);
+    CHECK(std::string_view(inspector.Name).find("  ") != std::string_view::npos);
+
+    h.main.panels().setLabel("explorer", ui::PanelLabel::Name);
+    h.main.panels().setLabel("inspector", ui::PanelLabel::IconOnly);
+    h.ui.frames(3);
+    CHECK(std::string_view(explorer.Name).find("  ") != std::string_view::npos);
+    CHECK(std::string_view(inspector.Name).find("  ") == std::string_view::npos);
+    CHECK(h.settings.settings().json()["panelLabels"].dump() == R"({"explorer":"name","inspector":"icon"})");
+
+    // Right-click on the tab.
+    const ImRect tab = inspector.DC.DockTabItemRect;
+    h.ui.click(tab.GetCenter(), ImGuiMouseButton_Right);
+    h.ui.frames(2);
+    CHECK(ImGui::GetCurrentContext()->OpenPopupStack.Size == 1);
+
+    h.main.panels().setLabel("explorer", ui::PanelLabel::Auto);
+    h.main.panels().setLabel("inspector", ui::PanelLabel::Auto);
+    CHECK_FALSE(h.settings.settings().isSet("panelLabels"));
+}
+
 TEST_CASE("The layout is saved and loaded")
 {
     std::string saved;

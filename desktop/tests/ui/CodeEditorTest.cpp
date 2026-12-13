@@ -196,6 +196,45 @@ TEST_CASE("search finds text, words and regular expressions, per line")
     CHECK(replaceMatches(text, plain) == "$1 = 50\n$1($1)\nspeedy = ő + $1\n");
 }
 
+TEST_CASE("replacements can keep the case of what they replace")
+{
+    CHECK(withCaseOf("motor", "SPEED") == "MOTOR");
+    CHECK(withCaseOf("Motor", "speed") == "motor");
+    CHECK(withCaseOf("motor", "Speed") == "Motor");
+    CHECK(withCaseOf("Motor", "sPEED") == "motor");
+    CHECK(withCaseOf("motor", "42") == "motor");
+    CHECK(withCaseOf("", "Speed").empty());
+
+    const std::string text = "speed Speed SPEED";
+    const auto replaced = [&](bool preserve) {
+        return replaceMatches(text, findMatches(text, {.text = "speed", .preserveCase = preserve}, "power").value());
+    };
+    CHECK(replaced(false) == "power power power");
+    CHECK(replaced(true) == "power Power POWER");
+}
+
+TEST_CASE("file patterns work as in VS Code")
+{
+    CHECK(matchesGlobs("main.py", "*.py"));
+    CHECK(matchesGlobs("lib/motor.py", "*.py"));
+    CHECK_FALSE(matchesGlobs("lib/motor.json", "*.py"));
+    CHECK(matchesGlobs("lib/motor.py", "lib"));
+    CHECK(matchesGlobs("src/lib/motor.py", "lib/"));
+    CHECK_FALSE(matchesGlobs("library.py", "lib"));
+    CHECK(matchesGlobs("lib/motor.py", "./lib/*.py"));
+    CHECK_FALSE(matchesGlobs("src/lib/motor.py", "./lib/*.py"));
+    CHECK(matchesGlobs("a/b/c/scene.json", "**/*.json"));
+    CHECK(matchesGlobs("Main.PY", "main.py"));
+    CHECK(matchesGlobs("lib/x.txt", "*.py, *.txt"));
+    CHECK(matchesGlobs("lib/x.txt", "*.{py,txt}"));
+    CHECK(matchesGlobs("motor2.py", "motor[0-9].py"));
+    CHECK_FALSE(matchesGlobs("motorx.py", "motor[0-9].py"));
+    CHECK(matchesGlobs("motorx.py", "motor[!0-9].py"));
+    CHECK(matchesGlobs("ő.py", "?.py"));
+    CHECK_FALSE(matchesGlobs("lib/x.py", "lib*.py"));
+    CHECK_FALSE(matchesGlobs("x.py", " , "));
+}
+
 TEST_CASE("documentation text becomes rich text")
 {
     CHECK(markdownInline("Use ``sleep_us()`` or `x < 3`") == "Use <code>sleep_us()</code> or <code>x &lt; 3</code>");

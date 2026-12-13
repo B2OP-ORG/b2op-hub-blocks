@@ -110,8 +110,10 @@ class CodeEditor
     void setDiagnostics(const std::vector<lsp::Diagnostic>& diagnostics);
     /// Colours from the language server on top of the tokenizer's, until the next change.
     void setSemanticTokens(const std::vector<lsp::SemanticToken>& tokens, const lsp::SemanticLegend& legend);
-    /// Backgrounds behind search results.
-    void setHighlights(const std::vector<lsp::Range>& ranges);
+    /// Backgrounds behind the matches of the find bar; `current` is the one it is at.
+    void setHighlights(const std::vector<lsp::Range>& ranges, std::optional<std::size_t> current = std::nullopt);
+    /// Backgrounds behind the matches of the search panel.
+    void setSearchHighlights(const std::vector<lsp::Range>& ranges);
 
     // ── Help from a language server ──────────────────────────────────────────────────────
 

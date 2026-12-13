@@ -30,6 +30,7 @@ namespace b2op::ui
 
 class ProjectUi;
 class LanguageUi;
+class SearchPanel;
 
 /// Everything inside the main window. Knows nothing about the window itself, so that tests can
 /// run it in memory.
@@ -138,6 +139,8 @@ class MainUi
     std::unique_ptr<run::Runner> m_runner;
     std::unique_ptr<LanguageUi> m_language;
     std::unique_ptr<ProjectUi> m_projects;
+    /// Owned by m_panels.
+    SearchPanel* m_search = nullptr;
     std::string m_focusedEditor;
     bool m_quitting = false;
     /// What the panels for hubs share.

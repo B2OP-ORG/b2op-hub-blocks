@@ -20,6 +20,7 @@ using DocPos = TextEditor::DocPos;
 
 constexpr std::size_t kDiagnosticSquiggles = 1;
 constexpr std::size_t kHighlightSquiggles = 2;
+constexpr std::size_t kSearchSquiggles = 3;
 
 DocPos toDoc(lsp::Position p)
 {
@@ -570,11 +571,20 @@ void CodeEditor::setSemanticTokens(const std::vector<lsp::SemanticToken>& tokens
     m_widget->Recolorize();
 }
 
-void CodeEditor::setHighlights(const std::vector<lsp::Range>& ranges)
+void CodeEditor::setHighlights(const std::vector<lsp::Range>& ranges, std::optional<std::size_t> current)
 {
     m_widget->ClearSquiggles(kHighlightSquiggles);
+    for (std::size_t i = 0; i < ranges.size(); ++i)
+        m_widget->AddSquiggle(toDoc(ranges[i].start), toDoc(ranges[i].end), kHighlightSquiggles,
+                              i == current ? codeTheme().findCurrent : codeTheme().findMatch, {},
+                              TextEditor::SquiggleStyle::background);
+}
+
+void CodeEditor::setSearchHighlights(const std::vector<lsp::Range>& ranges)
+{
+    m_widget->ClearSquiggles(kSearchSquiggles);
     for (const lsp::Range& r : ranges)
-        m_widget->AddSquiggle(toDoc(r.start), toDoc(r.end), kHighlightSquiggles, codeTheme().findMatch, {},
+        m_widget->AddSquiggle(toDoc(r.start), toDoc(r.end), kSearchSquiggles, codeTheme().findMatch, {},
                               TextEditor::SquiggleStyle::background);
 }
 

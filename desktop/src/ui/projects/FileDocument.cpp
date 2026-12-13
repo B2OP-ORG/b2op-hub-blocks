@@ -265,10 +265,9 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     const float status = ImGui::GetFrameHeight();
     m_editor->draw("##code", {0, std::max(px(40), ImGui::GetContentRegionAvail().y - status)});
     if (m_editor->isFocused())
-    {
         language.setActiveFile(diskPath());
+    if (m_editor->isFocused() || m_findBarFocused)
         handleKeys();
-    }
     if (m_assist)
         m_assist->afterDraw();
 
@@ -302,7 +301,7 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
 void FileDocument::handleKeys()
 {
     const auto pressed = [](ImGuiKeyChord chord) { return ImGui::IsKeyChordPressed(chord); };
-    if (m_assist)
+    if (m_assist && m_editor->isFocused())
     {
         if (pressed(ImGuiKey_F12))
             m_assist->goToDefinition();
@@ -313,12 +312,16 @@ void FileDocument::handleKeys()
         else if (pressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Space))
             m_assist->triggerParameterHints();
     }
+    const bool readOnly = m_editor->options().readOnly;
     if (pressed(ImGuiMod_Ctrl | ImGuiKey_F) || pressed(ImGuiMod_Ctrl | ImGuiKey_H))
     {
         m_findOpen = true;
-        m_replaceOpen = pressed(ImGuiMod_Ctrl | ImGuiKey_H) && !m_editor->options().readOnly;
+        if (pressed(ImGuiMod_Ctrl | ImGuiKey_H))
+            m_replaceOpen = true;
+        m_replaceOpen = m_replaceOpen && !readOnly;
         m_findFocus = true;
         const lsp::Range selection = m_editor->selection();
+        m_findAnchor = selection.start;
         if (selection.start.line == selection.end.line && selection.start != selection.end)
         {
             const std::string line = m_editor->line(selection.start.line);
@@ -326,74 +329,138 @@ void FileDocument::handleKeys()
             m_query.text = line.substr(from, lsp::offsetOf(line, {0, selection.end.column}) - from);
         }
     }
-    if (m_findOpen && (pressed(ImGuiKey_F3) || pressed(ImGuiMod_Shift | ImGuiKey_F3)))
+    if (!m_findOpen)
+        return;
+    if (pressed(ImGuiKey_F3) || pressed(ImGuiMod_Shift | ImGuiKey_F3))
         selectMatch(pressed(ImGuiKey_F3) ? 1 : -1);
-    if (m_findOpen && pressed(ImGuiKey_Escape))
+    // The keys of VS Code's find widget.
+    if (pressed(ImGuiMod_Alt | ImGuiKey_C))
+        m_query.matchCase = !m_query.matchCase;
+    if (pressed(ImGuiMod_Alt | ImGuiKey_W))
+        m_query.wholeWord = !m_query.wholeWord;
+    if (pressed(ImGuiMod_Alt | ImGuiKey_R))
+        m_query.regex = !m_query.regex;
+    if (m_replaceOpen && !readOnly)
     {
-        m_findOpen = false;
-        m_editor->setHighlights({});
+        if (pressed(ImGuiMod_Alt | ImGuiKey_P))
+            m_query.preserveCase = !m_query.preserveCase;
+        if (pressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_1))
+            replaceOne();
+        if (pressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_Enter))
+            replaceAll();
     }
+    if (pressed(ImGuiKey_Escape))
+        closeFind();
+}
+
+void FileDocument::closeFind()
+{
+    m_findOpen = false;
+    m_findBarFocused = false;
+    m_editor->setHighlights({});
+    m_matchesRevision = ~0u;
+    m_editor->focus();
+}
+
+std::optional<std::size_t> FileDocument::currentMatch() const
+{
+    const lsp::Range selection = m_editor->selection();
+    const auto it = std::ranges::find_if(m_matches, [&](const SearchMatch& m) { return m.range == selection; });
+    if (it == m_matches.end())
+        return std::nullopt;
+    return static_cast<std::size_t>(it - m_matches.begin());
 }
 
 void FileDocument::updateMatches()
 {
-    if (m_matchesRevision == m_editor->revision() && m_matchesQuery == m_query)
+    if (m_matchesRevision != m_editor->revision() || !(m_matchesQuery == m_query) ||
+        m_matchesReplacement != m_replacement)
+    {
+        m_matchesRevision = m_editor->revision();
+        m_matchesQuery = m_query;
+        m_matchesReplacement = m_replacement;
+        base::Result<std::vector<SearchMatch>> found = findMatches(m_editor->text(), m_query, m_replacement);
+        m_findError = found ? std::string() : tr("desktop.search.badPattern");
+        m_matches = found ? std::move(*found) : std::vector<SearchMatch>{};
+        m_shownCurrent = currentMatch();
+        showMatches();
         return;
-    m_matchesRevision = m_editor->revision();
-    m_matchesQuery = m_query;
-    base::Result<std::vector<SearchMatch>> found = findMatches(m_editor->text(), m_query, m_replacement);
-    m_findError = found ? std::string() : tr("desktop.search.badPattern");
-    m_matches = found ? std::move(*found) : std::vector<SearchMatch>{};
+    }
+    // The selection moves with the keys and the mouse too.
+    const std::optional<std::size_t> current = currentMatch();
+    if (current != m_shownCurrent)
+    {
+        m_shownCurrent = current;
+        showMatches();
+    }
+}
+
+void FileDocument::showMatches()
+{
     std::vector<lsp::Range> ranges;
     for (const SearchMatch& m : m_matches)
         ranges.push_back(m.range);
-    m_editor->setHighlights(ranges);
-    m_current = std::min(m_current, m_matches.empty() ? 0 : m_matches.size() - 1);
+    m_editor->setHighlights(ranges, m_shownCurrent);
 }
 
 void FileDocument::selectMatch(int step)
 {
     updateMatches();
+    // The next one after the selection, or the one before.
+    const lsp::Range selection = m_editor->selection();
+    selectMatchFrom(step > 0 ? selection.end : selection.start, step);
+}
+
+void FileDocument::selectMatchFrom(lsp::Position at, int step)
+{
     if (m_matches.empty())
         return;
-    // The next one after the cursor, or the one before.
-    const lsp::Position cursor = step > 0 ? m_editor->selection().end : m_editor->selection().start;
-    std::size_t index = 0;
-    if (step > 0)
+    std::size_t index = m_matches.size() - 1;
+    if (step >= 0)
     {
-        const auto next = std::ranges::find_if(m_matches, [&](const SearchMatch& m) { return m.range.start >= cursor; });
+        const auto next = std::ranges::find_if(m_matches, [&](const SearchMatch& m) { return m.range.start >= at; });
         index = next == m_matches.end() ? 0 : static_cast<std::size_t>(next - m_matches.begin());
     }
     else
     {
-        index = m_matches.size() - 1;
         for (std::size_t i = m_matches.size(); i-- > 0;)
         {
-            if (m_matches[i].range.end <= cursor)
+            if (m_matches[i].range.start < at)
             {
                 index = i;
                 break;
             }
         }
     }
-    m_current = index;
     m_editor->select(m_matches[index].range);
+    m_shownCurrent = index;
+    showMatches();
 }
 
 void FileDocument::replaceOne()
 {
     updateMatches();
-    const lsp::Range selection = m_editor->selection();
-    const auto it = std::ranges::find_if(m_matches, [&](const SearchMatch& m) { return m.range == selection; });
-    if (it == m_matches.end())
+    const std::optional<std::size_t> current = currentMatch();
+    if (!current)
     {
         selectMatch(1);
         return;
     }
     // Replacements of regular expressions are filled in for the match itself.
-    m_editor->applyEdits({{it->range, it->replacement}});
+    const SearchMatch match = m_matches[*current];
+    m_editor->applyEdits({{match.range, match.replacement}});
+    // On to the next one after the new text, which may match too.
+    lsp::Position after = match.range.start;
+    const std::size_t newline = match.replacement.rfind('\n');
+    if (newline == std::string::npos)
+        after.column += lsp::codePointCount(match.replacement);
+    else
+    {
+        after.line += static_cast<std::size_t>(std::ranges::count(match.replacement, '\n'));
+        after.column = lsp::codePointCount(std::string_view(match.replacement).substr(newline + 1));
+    }
     updateMatches();
-    selectMatch(1);
+    selectMatchFrom(after, 0);
 }
 
 void FileDocument::replaceAll()
@@ -408,8 +475,16 @@ void FileDocument::replaceAll()
 
 void FileDocument::drawFindBar()
 {
-    beginToolbar("find");
+    const auto pressed = [](ImGuiKeyChord chord) { return ImGui::IsKeyChordPressed(chord); };
+    // Before the field sees Escape, which would take its text back.
+    if (m_findBarFocused && pressed(ImGuiKey_Escape))
+    {
+        closeFind();
+        return;
+    }
     const bool readOnly = m_editor->options().readOnly;
+    bool focused = false;
+    beginToolbar("find");
     if (iconButton("toggleReplace", m_replaceOpen ? icons::kChevronDown : icons::kChevronRight,
                    tr("desktop.search.toggleReplace"), {.enabled = !readOnly}))
         m_replaceOpen = !m_replaceOpen;
@@ -421,62 +496,81 @@ void FileDocument::drawFindBar()
     }
     ImGui::SetNextItemWidth(px(240));
     const bool enter = ImGui::InputTextWithHint("##find", tr("desktop.search.find").c_str(), &m_query.text,
-                                                ImGuiInputTextFlags_EnterReturnsTrue);
+                                                ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+    if (ImGui::IsItemEdited())
+    {
+        // Find as you type, from where the search began.
+        updateMatches();
+        selectMatchFrom(m_findAnchor, 0);
+    }
     if (enter)
     {
         selectMatch(ImGui::GetIO().KeyShift ? -1 : 1);
         ImGui::SetKeyboardFocusHere(-1);
     }
     ImGui::SameLine();
-    if (iconButton("case", "Aa", tr("desktop.search.matchCase"), {.active = m_query.matchCase}))
+    if (iconButton("case", "Aa", tr("desktop.search.matchCase") + " (Alt+C)", {.active = m_query.matchCase}))
         m_query.matchCase = !m_query.matchCase;
     ImGui::SameLine();
-    if (iconButton("word", "ab", tr("desktop.search.wholeWord"), {.active = m_query.wholeWord}))
+    if (iconButton("word", "W", tr("desktop.search.wholeWord") + " (Alt+W)", {.active = m_query.wholeWord}))
         m_query.wholeWord = !m_query.wholeWord;
     ImGui::SameLine();
-    if (iconButton("regex", ".*", tr("desktop.search.regex"), {.active = m_query.regex}))
+    if (iconButton("regex", ".*", tr("desktop.search.regex") + " (Alt+R)", {.active = m_query.regex}))
         m_query.regex = !m_query.regex;
     ImGui::SameLine();
     ImGui::AlignTextToFramePadding();
+    updateMatches();
     if (!m_findError.empty())
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette().danger), "%s", m_findError.c_str());
     else if (m_query.text.empty())
         ImGui::TextDisabled(" ");
     else if (m_matches.empty())
         ImGui::TextDisabled("%s", tr("desktop.search.noResults").c_str());
+    else if (m_shownCurrent)
+        ImGui::TextDisabled(
+            "%s", tr("desktop.search.position", {{"index", *m_shownCurrent + 1}, {"total", m_matches.size()}}).c_str());
     else
-        ImGui::TextDisabled("%s", tr("desktop.search.count", {{"count", m_matches.size()}}).c_str());
+        ImGui::TextDisabled("%s", tr("desktop.search.positionUnknown", {{"total", m_matches.size()}}).c_str());
     ImGui::SameLine();
-    if (iconButton("previous", icons::kArrowUp, tr("desktop.search.previous")))
+    if (iconButton("previous", icons::kArrowUp, tr("desktop.search.previous"), {.enabled = !m_matches.empty()}))
         selectMatch(-1);
     ImGui::SameLine();
-    if (iconButton("next", icons::kArrowDown, tr("desktop.search.next")))
+    if (iconButton("next", icons::kArrowDown, tr("desktop.search.next"), {.enabled = !m_matches.empty()}))
         selectMatch(1);
     ImGui::SameLine();
-    if (iconButton("close", icons::kX, tr("workspace.close")))
-    {
-        m_findOpen = false;
-        m_editor->setHighlights({});
-        m_editor->focus();
-    }
+    const bool close = iconButton("close", icons::kX, tr("workspace.close") + " (Escape)");
+    focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    endToolbar();
     if (m_replaceOpen && !readOnly)
     {
+        beginToolbar("replace");
         ImGui::Dummy({iconButtonWidth(), 0});
         ImGui::SameLine();
         ImGui::SetNextItemWidth(px(240));
         if (ImGui::InputTextWithHint("##replace", tr("desktop.search.replace").c_str(), &m_replacement,
                                      ImGuiInputTextFlags_EnterReturnsTrue))
+        {
             replaceOne();
-        if (ImGui::IsItemEdited())
-            m_matchesRevision = ~0u; // the replacements change
+            ImGui::SetKeyboardFocusHere(-1);
+        }
         ImGui::SameLine();
-        if (ImGui::Button(tr("desktop.search.replaceOne").c_str()))
+        if (iconButton("preserveCase", "ABC", tr("desktop.search.preserveCase") + " (Alt+P)",
+                       {.active = m_query.preserveCase}))
+            m_query.preserveCase = !m_query.preserveCase;
+        ImGui::SameLine();
+        if (iconButton("one", icons::kReplace, tr("desktop.search.replaceOne") + " (Ctrl+Shift+1)",
+                       {.enabled = !m_matches.empty()}))
             replaceOne();
         ImGui::SameLine();
-        if (ImGui::Button(tr("desktop.search.replaceAll").c_str()))
+        if (iconButton("all", icons::kReplaceAll, tr("desktop.search.replaceAll") + " (Ctrl+Alt+Enter)",
+                       {.enabled = !m_matches.empty()}))
             replaceAll();
+        focused = focused || ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+        endToolbar();
     }
-    endToolbar();
+    m_findBarFocused = focused;
+    if (close)
+        closeFind();
 }
 
 void FileDocument::drawStatus()

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ProjectSearch.h"
 #include "base/MainQueue.h"
 #include "base/Paths.h"
 #include "lsp/LanguageService.h"
@@ -100,6 +101,10 @@ class LanguageUi
     const References& references() const { return m_references; }
     void showReferences(std::string title, std::vector<lsp::Location> locations);
 
+    /// The search of the search panel. While the panel is open, it follows the files and the
+    /// editors highlight its matches.
+    ProjectSearch& search() { return m_search; }
+
     void notify(NoticeKind kind, std::string text) { m_needs.notices.show(kind, std::move(text)); }
 
     /// A text for the status of the server, and whether it is a problem.
@@ -109,6 +114,7 @@ class LanguageUi
   private:
     void syncProjects();
     void onServiceChange();
+    void updateSearch();
 
     Needs m_needs;
     ProjectUi* m_projects = nullptr;
@@ -122,6 +128,10 @@ class LanguageUi
     std::multimap<std::filesystem::path, CodeEditor*> m_editors;
     std::filesystem::path m_activeFile;
     References m_references;
+    ProjectSearch m_search{*this};
+    /// Search revision that the editors show; 0 for none.
+    unsigned m_highlighted = 0;
+    bool m_editorsChanged = false;
 };
 
 } // namespace b2op::ui

@@ -11,6 +11,7 @@
 #include "lsp/Stubs.h"
 #include "i18n/Translations.h"
 #include "project/Workbench.h"
+#include "settings/Schema.h"
 #include "ui/Look.h"
 
 #include <imgui_internal.h>
@@ -115,6 +116,54 @@ int main(int argc, char** argv)
         h.ui.type("speed");
         h.wait(std::chrono::milliseconds(300));
         save(h, "find" + suffix);
+    }
+    for (const bool light : {false, true})
+    {
+        // Search and replace in the projects and in the file.
+        MainUiHarness h;
+        h.settings.settings().set(settings::kDarkMode, !light);
+        const std::filesystem::path project =
+            h.main.workbench().createProject(h.main.workbench().defaultWorkspace(), "Robot", project::FileMode::Python).value();
+        (void)base::writeFile(project / "main.py",
+                              "import hub, time\nfrom motor import Motor\n\nSPEED = 50\nmotor = Motor(hub.ports.A)\n"
+                              "while not hub.buttons.left():\n    motor.run(SPEED)  # the speed in percent\n"
+                              "    time.sleep_ms(100)\n");
+        (void)base::writeFile(project / "lib/motor.py",
+                              "class Motor:\n    def __init__(self, port):\n        self.port = port\n"
+                              "        self.speed = 0\n\n    def run(self, speed):\n        self.speed = speed\n"
+                              "        self.port.device().startPower(speed)\n");
+        int id = 0;
+        h.main.projects().openFolder(project, [&](int opened) { id = opened; });
+        h.waitFor([&] { return id != 0; });
+        h.main.commands().run("search.replaceInProjects");
+        h.ui.frames(3);
+        h.ui.type("speed");
+        h.main.language().search().options.replacement = "power";
+        h.main.language().search().options.query.preserveCase = true;
+        h.ui.frames(3);
+        // The mouse on a result shows its buttons.
+        for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            if (window->Active && std::string_view(window->Name).contains("###panel:search/results"))
+                h.ui.moveMouse({window->Pos.x + 60, window->Pos.y + 32});
+        }
+        h.ui.frames(3);
+        const std::string suffix = light ? "-light" : "";
+        save(h, "search" + suffix);
+
+        h.main.projects().openFile(id, "main.py");
+        h.ui.frames(3);
+        for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            if (window->Active && std::string_view(window->Name).contains("###doc:"))
+                h.ui.click({window->Pos.x + 400, window->Pos.y + 300});
+        }
+        h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Home);
+        h.ui.key(ImGuiMod_Ctrl | ImGuiKey_H);
+        h.ui.frames(2);
+        h.ui.type("speed");
+        h.ui.frames(3);
+        save(h, "find-replace" + suffix);
     }
     {
         MainUiHarness h;

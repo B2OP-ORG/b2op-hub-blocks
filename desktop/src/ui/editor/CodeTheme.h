@@ -31,6 +31,8 @@ struct CodeTheme
     ImU32 warning = 0;
     ImU32 info = 0;
     ImU32 findMatch = 0;
+    /// The match the find bar is at.
+    ImU32 findCurrent = 0;
     ImU32 widgetBackground = 0;
     ImU32 widgetBorder = 0;
     ImU32 indentGuide = 0;

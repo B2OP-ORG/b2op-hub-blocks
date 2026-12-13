@@ -48,8 +48,14 @@ class FileDocument final : public Document
     void drawFindBar();
     void drawStatus();
     void handleKeys();
+    void closeFind();
     void updateMatches();
+    void showMatches();
+    /// The match that is selected in the editor.
+    std::optional<std::size_t> currentMatch() const;
     void selectMatch(int step);
+    /// The first match at or after `at` for step 0 and 1, the one before for -1; around the end.
+    void selectMatchFrom(lsp::Position at, int step);
     void replaceOne();
     void replaceAll();
     std::filesystem::path diskPath() const;
@@ -80,9 +86,14 @@ class FileDocument final : public Document
     std::string m_replacement;
     std::vector<SearchMatch> m_matches;
     std::string m_findError;
-    std::size_t m_current = 0;
+    /// The match the highlights show as the current one.
+    std::optional<std::size_t> m_shownCurrent;
     unsigned m_matchesRevision = ~0u;
     SearchQuery m_matchesQuery;
+    std::string m_matchesReplacement;
+    /// Where find as you type starts.
+    lsp::Position m_findAnchor;
+    bool m_findBarFocused = false;
 
     std::unique_ptr<Texture> m_image;
     std::string m_imageError;

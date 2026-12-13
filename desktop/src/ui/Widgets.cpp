@@ -727,6 +727,60 @@ void TreeView::drawRename(Events& events, float width)
     m_renaming.clear();
 }
 
+namespace
+{
+
+/// Label pieces from `x` on, cut with "…" at `right`.
+void drawParts(ImVec2 at, float right, std::span<const TreeView::Part> parts)
+{
+    using Look = TreeView::Part::Look;
+    const Palette& p = palette();
+    ImDrawList& draw = *ImGui::GetWindowDrawList();
+    const float height = ImGui::GetFontSize();
+    float x = at.x;
+    for (const TreeView::Part& part : parts)
+    {
+        if (x >= right)
+            break;
+        std::string text = part.text;
+        float width = textSize(text).x;
+        if (x + width > right)
+        {
+            text = fitText(text, right - x);
+            width = textSize(text).x;
+        }
+        const ImVec2 from(x, at.y - px(1));
+        const ImVec2 to(x + width, at.y + height + px(1));
+        ImU32 colour = p.text;
+        switch (part.look)
+        {
+        case Look::Plain:
+            break;
+        case Look::Dim:
+            colour = p.dimText;
+            break;
+        case Look::Match:
+            draw.AddRectFilled(from, to, IM_COL32(234, 92, 0, 85), px(2));
+            break;
+        case Look::Removed:
+            draw.AddRectFilled(from, to, IM_COL32(255, 0, 0, 64), px(2));
+            break;
+        case Look::Added:
+            draw.AddRectFilled(from, to, IM_COL32(156, 204, 44, 72), px(2));
+            break;
+        }
+        drawText({x, at.y}, colour, text);
+        if (part.look == Look::Removed)
+        {
+            const float y = std::floor(at.y + height * 0.55f);
+            draw.AddRectFilled({x, y}, {x + width, y + std::max(1.0f, px(1))}, p.text);
+        }
+        x += width;
+    }
+}
+
+} // namespace
+
 TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
 {
     const Palette& p = palette();
@@ -743,8 +797,12 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
         ImDrawList& draw = *ImGui::GetWindowDrawList();
 
         const bool renaming = row.id == m_renaming;
+        bool showActions = false;
         if (!renaming)
         {
+            // The buttons of the actions come later, on top of it.
+            if (!row.actions.empty())
+                ImGui::SetNextItemAllowOverlap();
             if (ImGui::InvisibleButton("row", box.GetSize(), ImGuiButtonFlags_EnableNav))
             {
                 m_selection = row.id;
@@ -771,10 +829,14 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
                 startRename(row.id, row.label);
             if (!row.tooltip.empty())
                 tooltip(row.tooltip);
+            const bool hovered =
+                ImGui::IsItemHovered() || (!row.actions.empty() && ImGui::IsMouseHoveringRect(box.Min, box.Max) &&
+                                           ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem));
+            showActions = !row.actions.empty() && (hovered || focused || row.id == m_selection);
 
             if (row.id == m_selection)
                 draw.AddRectFilled(box.Min, box.Max, p.activeBg);
-            else if (ImGui::IsItemHovered())
+            else if (hovered)
                 draw.AddRectFilled(box.Min, box.Max, p.hoverBg);
             ImGui::RenderNavCursor(box, ImGui::GetItemID());
 
@@ -815,14 +877,44 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
                 draw.AddCircleFilled({right - px(3), box.GetCenter().y}, px(3), row.mark);
                 right -= px(12);
             }
-            if (!row.hint.empty())
+            if (showActions)
+            {
+                const float size = box.GetHeight();
+                right += px(6);
+                for (auto action = row.actions.rbegin(); action != row.actions.rend(); ++action)
+                {
+                    right -= size;
+                    ImGui::SetCursorScreenPos({right, box.Min.y});
+                    if (ImGui::InvisibleButton(action->id.c_str(), {size, size}))
+                    {
+                        events.action = action->id;
+                        events.actionRow = row.id;
+                    }
+                    const bool on = ImGui::IsItemHovered();
+                    const ImRect button(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+                    if (on)
+                        draw.AddRectFilled({button.Min.x + px(1), button.Min.y + px(1)},
+                                           {button.Max.x - px(1), button.Max.y - px(1)}, p.hoverBg, px(3));
+                    const char* icon = action->icon ? action->icon : "";
+                    drawText({std::floor(button.GetCenter().x - textSize(icon).x / 2), y}, on ? p.text : p.dimText,
+                             icon);
+                    tooltip(action->tooltip);
+                }
+                right -= px(4);
+                ImGui::SetCursorScreenPos({at.x, box.Max.y});
+                ImGui::Dummy({0, 0});
+            }
+            else if (!row.hint.empty())
             {
                 const SmallText small;
                 right -= textSize(row.hint).x;
                 drawText({right, y + px(1)}, p.dimText, row.hint);
                 right -= px(6);
             }
-            drawText({at.x + textX, y}, p.text, fitText(row.label, right - at.x - textX));
+            if (row.parts.empty())
+                drawText({at.x + textX, y}, p.text, fitText(row.label, right - at.x - textX));
+            else
+                drawParts({at.x + textX, y}, right, row.parts);
         }
         ImGui::PopID();
     }

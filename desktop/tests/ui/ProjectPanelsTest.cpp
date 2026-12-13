@@ -3,6 +3,7 @@
 #include "base/Strings.h"
 #include "editor/CodeEditor.h"
 #include "editor/LanguageUi.h"
+#include "editor/ProjectSearch.h"
 #include "i18n/Translations.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
@@ -179,6 +180,95 @@ TEST_CASE_FIXTURE(Setup, "Blocks files show their Python only, and do not change
     CHECK(bench().find(id)->project().file("lib/blocks.py")->content ==
           project::newBlocksContent() + "print('generated')\n");
     CHECK_FALSE(document()->isModified());
+}
+
+TEST_CASE_FIXTURE(Setup, "The search panel finds, dismisses and replaces in every project file")
+{
+    REQUIRE(base::writeFile(folder / "lib/motor.py", "print('motor')\nPRINT = print\n"));
+    const int id = open();
+    h.main.panels().show("search");
+    ui::ProjectSearch& search = h.main.language().search();
+    search.options.query.text = "print";
+    h.ui.frames(3);
+    const auto files = [&] {
+        std::vector<std::string> paths;
+        for (const auto& r : search.results())
+            paths.push_back(r.path + ":" + std::to_string(r.matches.size()));
+        std::ranges::sort(paths);
+        return paths;
+    };
+    // The header of the blocks file is no match, and its Python cannot be replaced here.
+    CHECK(files() == std::vector<std::string>{"lib/blocks.py:1", "lib/motor.py:3", "main.py:2"});
+    const auto file = [&](std::string_view path) {
+        const auto it = std::ranges::find(search.results(), path, &ui::ProjectSearch::FileResult::path);
+        REQUIRE(it != search.results().end());
+        return static_cast<std::size_t>(it - search.results().begin());
+    };
+    CHECK(search.results()[file("lib/blocks.py")].readOnly);
+    const ui::ProjectSearch::Match& first = search.results()[file("lib/motor.py")].matches[0];
+    CHECK(first.preview == "print('motor')");
+    CHECK(first.preview.substr(first.from, first.to - first.from) == "print");
+
+    search.options.exclude = "lib";
+    h.ui.frames(2);
+    CHECK(files() == std::vector<std::string>{"main.py:2"});
+    search.options.exclude.clear();
+    search.options.include = "*.py";
+    h.ui.frames(2);
+    CHECK(files().size() == 3);
+
+    search.dismissFile(file("main.py"));
+    search.dismissMatch(file("lib/motor.py"), 0);
+    CHECK(files() == std::vector<std::string>{"lib/blocks.py:1", "lib/motor.py:2"});
+
+    search.options.replacement = "show";
+    search.options.query.preserveCase = true;
+    h.ui.frames(2);
+    search.replaceMatch(file("lib/motor.py"), 0);
+    CHECK(bench().find(id)->project().file("lib/motor.py")->content == "print('motor')\nSHOW = print\n");
+    search.replaceAll();
+    settle();
+    CHECK(onDisk("lib/motor.py") == "print('motor')\nSHOW = show\n");
+    CHECK(onDisk("main.py") == "print(1)\r\nprint(2)\r\n");
+    CHECK(onDisk("lib/blocks.py") == project::newBlocksContent() + "print('generated')\n");
+
+    // Another search brings dismissed results back.
+    search.options.query.text = "print(";
+    h.ui.frames(2);
+    CHECK(files() == std::vector<std::string>{"lib/blocks.py:1", "lib/motor.py:1", "main.py:2"});
+    search.clear();
+    CHECK(search.results().empty());
+}
+
+TEST_CASE_FIXTURE(Setup, "The find bar finds as you type and replaces one match after another")
+{
+    open();
+    REQUIRE(document());
+    clickEditor();
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_F);
+    h.ui.frames(2);
+    h.ui.type("print");
+    h.ui.frames(3);
+    const ui::CodeEditor& editor = *document()->editor();
+    CHECK(editor.selection() == lsp::Range{{0, 0}, {0, 5}});
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(2);
+    CHECK(editor.selection() == lsp::Range{{1, 0}, {1, 5}});
+
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_H);
+    h.ui.frames(2);
+    const ImGuiWindow* replace = window("/replace_");
+    REQUIRE(replace);
+    h.ui.click({replace->Pos.x + replace->Size.x / 4, replace->Pos.y + replace->Size.y / 2});
+    h.ui.frames(2);
+    h.ui.type("show");
+    h.ui.frames(2);
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK(editor.text() == "print(1)\nshow(2)\n");
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(2);
+    CHECK_FALSE(window("/find_"));
 }
 
 TEST_CASE_FIXTURE(Setup, "Images are shown")

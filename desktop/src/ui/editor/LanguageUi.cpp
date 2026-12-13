@@ -238,9 +238,39 @@ void LanguageUi::syncProjects()
 
 void LanguageUi::update()
 {
+    updateSearch();
     if (!m_started)
         return;
     syncProjects();
+}
+
+void LanguageUi::updateSearch()
+{
+    const bool open = m_needs.panels.isOpen("search");
+    if (open)
+        m_search.update();
+    const unsigned wanted = open ? m_search.revision() : 0;
+    if (wanted == m_highlighted && !m_editorsChanged)
+        return;
+    m_highlighted = wanted;
+    m_editorsChanged = false;
+    for (const auto& [file, editor] : m_editors)
+    {
+        std::vector<lsp::Range> shown;
+        if (open)
+        {
+            const std::size_t hidden = hiddenLines(file);
+            for (lsp::Range range : m_search.rangesIn(file))
+            {
+                if (range.start.line < hidden)
+                    continue;
+                range.start.line -= hidden;
+                range.end.line -= hidden;
+                shown.push_back(range);
+            }
+        }
+        editor->setSearchHighlights(shown);
+    }
 }
 
 void LanguageUi::tick(std::chrono::steady_clock::time_point now)
@@ -257,6 +287,7 @@ void LanguageUi::addEditor(const fs::path& file, CodeEditor* editor)
 {
     removeEditor(editor);
     m_editors.emplace(file.lexically_normal(), editor);
+    m_editorsChanged = true;
 }
 
 void LanguageUi::removeEditor(CodeEditor* editor)

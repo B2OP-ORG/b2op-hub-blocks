@@ -34,6 +34,8 @@ b2op_add_module(ui
         editor/LanguageUi.h
         editor/Markdown.cpp
         editor/Markdown.h
+        editor/ProjectSearch.cpp
+        editor/ProjectSearch.h
         editor/TextSearch.cpp
         editor/TextSearch.h
         devices/ConsolePanel.cpp

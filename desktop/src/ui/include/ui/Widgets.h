@@ -161,6 +161,30 @@ RowEvents listRow(const char* id, const std::string& label, const RowLook& look 
 class TreeView
 {
   public:
+    /// A piece of a label with a look of its own.
+    struct Part
+    {
+        enum class Look
+        {
+            Plain,
+            Dim,
+            /// A search result.
+            Match,
+            /// Text that a replacement takes away: struck through.
+            Removed,
+            /// Text that a replacement puts in.
+            Added,
+        };
+        std::string text;
+        Look look = Look::Plain;
+    };
+    /// A button at the right of the row, shown while the mouse is on it or it is selected.
+    struct Action
+    {
+        std::string id;
+        const char* icon = nullptr;
+        std::string tooltip;
+    };
     struct Row
     {
         std::string id;
@@ -178,6 +202,9 @@ class TreeView
         ImU32 mark = 0;
         /// Shown when the mouse rests on the row.
         std::string tooltip;
+        /// Drawn instead of the label when there are any.
+        std::vector<Part> parts;
+        std::vector<Action> actions;
     };
     struct Events
     {
@@ -190,6 +217,8 @@ class TreeView
         std::string newName;
         std::string dropped; ///< moved onto dropTarget
         std::string dropTarget;
+        std::string action; ///< the id of the Action, on the row actionRow
+        std::string actionRow;
     };
 
     /// `payload` names what can be dropped, so that trees of different things do not mix.

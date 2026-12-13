@@ -159,7 +159,9 @@ void MainUi::addPanels()
     DeviceUi& devices = m_devices->ui;
     m_panels.add(std::make_unique<ExplorerPanel>(*m_projects));
     m_panels.add(std::make_unique<ProjectsPanel>(*m_projects));
-    m_panels.add(std::make_unique<SearchPanel>(*m_language));
+    auto search = std::make_unique<SearchPanel>(*m_language, m_dialogs);
+    m_search = search.get();
+    m_panels.add(std::move(search));
     m_panels.add(std::make_unique<DevicesPanel>(devices));
     m_panels.add(std::make_unique<OutlinePanel>(*m_language));
     m_panels.add(std::make_unique<ConsolePanel>(devices));
@@ -184,7 +186,20 @@ void MainUi::addProjectCommands()
                     .title = text("desktop.commands.searchInProjects"),
                     .icon = icons::kSearch,
                     .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F},
-                    .run = [this] { m_panels.show("search"); }});
+                    .run =
+                        [this] {
+                            m_search->start(false);
+                            m_panels.show("search");
+                        }});
+    m_commands.add({.id = "search.replaceInProjects",
+                    .title = text("desktop.commands.replaceInProjects"),
+                    .icon = icons::kReplace,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_H},
+                    .run =
+                        [this] {
+                            m_search->start(true);
+                            m_panels.show("search");
+                        }});
     m_commands.add({.id = "project.new",
                     .title = text("projects.new"),
                     .icon = icons::kFilePlus,

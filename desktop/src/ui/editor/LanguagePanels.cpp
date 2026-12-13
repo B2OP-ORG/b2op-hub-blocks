@@ -1,5 +1,6 @@
 #include "LanguagePanels.h"
 
+#include "CodeEditor.h"
 #include "CodeTheme.h"
 #include "base/Strings.h"
 #include "i18n/Translations.h"
@@ -263,62 +264,43 @@ const char* SearchPanel::icon() const
     return icons::kSearch;
 }
 
-void SearchPanel::search()
+void SearchPanel::start(bool replace)
 {
-    project::Workbench& bench = m_ui.bench();
-    bool changed = !(m_searched == m_query) || m_searchedReplacement != m_replacement;
-    for (const auto& open : bench.projects())
+    ProjectSearch& search = m_ui.search();
+    if (const CodeEditor* editor = m_ui.editorOf(m_ui.activeFile()))
     {
-        const auto it = m_revisions.find(open->id());
-        changed = changed || it == m_revisions.end() || it->second != open->revision();
-    }
-    changed = changed || m_revisions.size() != bench.projects().size();
-    if (!changed)
-        return;
-    m_searched = m_query;
-    m_searchedReplacement = m_replacement;
-    m_revisions.clear();
-    m_results.clear();
-    m_total = 0;
-    m_error.clear();
-    for (const auto& open : bench.projects())
-    {
-        m_revisions[open->id()] = open->revision();
-        if (m_query.text.empty())
-            continue;
-        for (const project::ProjectFile& file : open->project().files)
+        const lsp::Range selection = editor->selection();
+        if (selection.start.line == selection.end.line && selection.start != selection.end)
         {
-            if (file.binary)
-                continue;
-            base::Result<std::vector<SearchMatch>> found = findMatches(file.content, m_query, m_replacement, 2000);
-            if (!found)
-            {
-                m_error = tr("desktop.search.badPattern");
-                return;
-            }
-            if (found->empty())
-                continue;
-            FileResult result{open->id(), file.path, m_ui.pathOf(open->id(), file.path), std::move(*found), {}};
-            for (const SearchMatch& m : result.matches)
-                result.lines.push_back(std::string(base::trim(lsp::lineOf(file.content, m.range.start.line))));
-            m_total += result.matches.size();
-            m_results.push_back(std::move(result));
+            const std::string line = editor->line(selection.start.line);
+            const std::size_t from = lsp::offsetOf(line, {0, selection.start.column});
+            search.options.query.text = line.substr(from, lsp::offsetOf(line, {0, selection.end.column}) - from);
         }
     }
+    m_replaceOpen = m_replaceOpen || replace;
+    m_showReferences = false;
+    m_focus = true;
 }
 
-void SearchPanel::replaceAll()
+void SearchPanel::askReplaceAll()
 {
-    project::Workbench& bench = m_ui.bench();
-    for (const FileResult& result : m_results)
-    {
-        const project::OpenProject* open = bench.find(result.project);
-        const project::ProjectFile* file = open ? open->project().file(result.path) : nullptr;
-        if (!file || open->isReadOnly())
-            continue;
-        bench.setText(result.project, result.path, replaceMatches(file->content, result.matches), false);
-    }
-    m_revisions.clear();
+    const ProjectSearch& search = m_ui.search();
+    const std::size_t count = search.replaceable();
+    if (count == 0)
+        return;
+    const std::string& text = search.options.replacement;
+    const std::string body =
+        text.empty() ? tr("desktop.search.removeAllBody", {{"count", count}, {"files", search.replaceableFiles()}})
+                     : tr("desktop.search.replaceAllBody",
+                          {{"count", count}, {"files", search.replaceableFiles()}, {"text", text}});
+    m_dialogs.confirm({.title = tr("desktop.search.replaceAllTitle"),
+                       .body = body,
+                       .confirm = tr("desktop.search.replaceOne")},
+                      [this, options = search.options](bool yes) {
+                          // Only what the user saw and agreed to.
+                          if (yes && m_ui.search().options == options)
+                              m_ui.search().replaceAll();
+                      });
 }
 
 void SearchPanel::drawReferences()
@@ -384,89 +366,245 @@ void SearchPanel::draw()
         drawReferences();
         return;
     }
+    drawFields();
+    drawResults();
+}
+
+void SearchPanel::drawFields()
+{
+    ProjectSearch& search = m_ui.search();
+    ProjectSearchOptions& o = search.options;
+    const float button = iconButtonWidth() + px(4);
+    const auto fieldWidth = [&] { return std::max(px(80), ImGui::GetContentRegionAvail().x - 3 * button); };
+
     beginToolbar("search");
     if (iconButton("toggleReplace", m_replaceOpen ? icons::kChevronDown : icons::kChevronRight,
                    tr("desktop.search.toggleReplace")))
         m_replaceOpen = !m_replaceOpen;
     ImGui::SameLine();
-    const float buttons = 3 * (iconButtonWidth() + ImGui::GetStyle().ItemSpacing.x);
-    ImGui::SetNextItemWidth(std::max(px(80), ImGui::GetContentRegionAvail().x - buttons));
-    ImGui::InputTextWithHint("##find", tr("desktop.search.find").c_str(), &m_query.text);
+    if (m_focus)
+    {
+        ImGui::SetKeyboardFocusHere();
+        m_focus = false;
+    }
+    ImGui::SetNextItemWidth(fieldWidth());
+    ImGui::InputTextWithHint("##find", tr("desktop.search.find").c_str(), &o.query.text,
+                             ImGuiInputTextFlags_AutoSelectAll);
     ImGui::SameLine();
-    if (iconButton("case", "Aa", tr("desktop.search.matchCase"), {.active = m_query.matchCase}))
-        m_query.matchCase = !m_query.matchCase;
+    if (iconButton("case", "Aa", tr("desktop.search.matchCase") + " (Alt+C)", {.active = o.query.matchCase}))
+        o.query.matchCase = !o.query.matchCase;
     ImGui::SameLine();
-    if (iconButton("word", "ab", tr("desktop.search.wholeWord"), {.active = m_query.wholeWord}))
-        m_query.wholeWord = !m_query.wholeWord;
+    if (iconButton("word", "W", tr("desktop.search.wholeWord") + " (Alt+W)", {.active = o.query.wholeWord}))
+        o.query.wholeWord = !o.query.wholeWord;
     ImGui::SameLine();
-    if (iconButton("regex", ".*", tr("desktop.search.regex"), {.active = m_query.regex}))
-        m_query.regex = !m_query.regex;
+    if (iconButton("regex", ".*", tr("desktop.search.regex") + " (Alt+R)", {.active = o.query.regex}))
+        o.query.regex = !o.query.regex;
+    bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     endToolbar();
+
     if (m_replaceOpen)
     {
         beginToolbar("replace");
         ImGui::Dummy({iconButtonWidth(), 0});
         ImGui::SameLine();
-        ImGui::SetNextItemWidth(std::max(px(80), ImGui::GetContentRegionAvail().x - iconButtonWidth() -
-                                                     ImGui::GetStyle().ItemSpacing.x));
-        ImGui::InputTextWithHint("##replace", tr("desktop.search.replace").c_str(), &m_replacement);
+        ImGui::SetNextItemWidth(fieldWidth());
+        ImGui::InputTextWithHint("##replace", tr("desktop.search.replace").c_str(), &o.replacement);
         ImGui::SameLine();
-        if (iconButton("all", icons::kCheck, tr("desktop.search.replaceAll"), {.enabled = m_total > 0}))
-            replaceAll();
+        if (iconButton("preserveCase", "ABC", tr("desktop.search.preserveCase") + " (Alt+P)",
+                       {.active = o.query.preserveCase}))
+            o.query.preserveCase = !o.query.preserveCase;
+        ImGui::SameLine();
+        if (iconButton("all", icons::kReplaceAll, tr("desktop.search.replaceAll") + " (Ctrl+Alt+Enter)",
+                       {.enabled = search.replaceable() > 0}))
+            askReplaceAll();
+        focused = focused || ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
         endToolbar();
     }
-    search();
-    if (!m_error.empty())
+
+    beginToolbar("details");
+    ImGui::Dummy({iconButtonWidth(), 0});
+    ImGui::SameLine();
+    if (m_detailsOpen)
     {
-        emptyNote(m_error, icons::kTriangleAlert);
+        ImGui::SetNextItemWidth(fieldWidth());
+        ImGui::InputTextWithHint("##include", tr("desktop.search.include").c_str(), &o.include);
+    }
+    else if (!o.include.empty() || !o.exclude.empty())
+    {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", tr("desktop.search.filtered").c_str());
+    }
+    toolbarRight(iconButtonWidth());
+    if (iconButton("details", icons::kEllipsis, tr("desktop.search.toggleDetails"), {.active = m_detailsOpen}))
+        m_detailsOpen = !m_detailsOpen;
+    focused = focused || ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    endToolbar();
+    if (m_detailsOpen)
+    {
+        beginToolbar("exclude");
+        ImGui::Dummy({iconButtonWidth(), 0});
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(fieldWidth());
+        ImGui::InputTextWithHint("##exclude", tr("desktop.search.exclude").c_str(), &o.exclude);
+        focused = focused || ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+        endToolbar();
+    }
+
+    // The keys of VS Code's search view, while one of its fields has the focus.
+    const auto pressed = [](ImGuiKeyChord chord) { return ImGui::IsKeyChordPressed(chord); };
+    if (focused)
+    {
+        if (pressed(ImGuiMod_Alt | ImGuiKey_C))
+            o.query.matchCase = !o.query.matchCase;
+        if (pressed(ImGuiMod_Alt | ImGuiKey_W))
+            o.query.wholeWord = !o.query.wholeWord;
+        if (pressed(ImGuiMod_Alt | ImGuiKey_R))
+            o.query.regex = !o.query.regex;
+        if (m_replaceOpen && pressed(ImGuiMod_Alt | ImGuiKey_P))
+            o.query.preserveCase = !o.query.preserveCase;
+        if (m_replaceOpen && pressed(ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_Enter))
+            askReplaceAll();
+    }
+    search.update();
+}
+
+void SearchPanel::drawResults()
+{
+    ProjectSearch& search = m_ui.search();
+    if (!search.error().empty())
+    {
+        emptyNote(search.error(), icons::kTriangleAlert);
         return;
     }
-    if (m_query.text.empty())
+    if (search.options.query.text.empty())
     {
         emptyNote(tr("desktop.search.prompt"), icons::kSearch);
         return;
     }
-    if (m_results.empty())
+    if (search.results().empty())
     {
         emptyNote(tr("desktop.search.noResults"), icons::kSearch);
         return;
     }
-    ImGui::TextDisabled("%s", tr("desktop.search.summary", {{"count", m_total}, {"files", m_results.size()}}).c_str());
-    std::vector<TreeView::Row> rows;
-    std::vector<std::pair<const FileResult*, std::size_t>> targets;
-    for (const FileResult& r : m_results)
+    const std::vector<ProjectSearch::FileResult>& results = search.results();
+    const bool allClosed = std::ranges::all_of(
+        results, [&](const ProjectSearch::FileResult& r) { return m_closed.contains({r.project, r.path}); });
+
+    beginToolbar("summary");
+    ImGui::AlignTextToFramePadding();
+    const std::string summary = tr("desktop.search.summary", {{"count", search.total()}, {"files", results.size()}});
+    const float buttons = 2 * iconButtonWidth() + px(4);
+    ImGui::TextDisabled("%s", fitText(summary, ImGui::GetContentRegionAvail().x - buttons - px(8)).c_str());
+    if (search.limited())
+        tooltip(tr("desktop.search.limited", {{"count", ProjectSearch::kFileLimit}}));
+    toolbarRight(buttons);
+    if (iconButton("fold", allClosed ? icons::kChevronsUpDown : icons::kListCollapse,
+                   tr(allClosed ? "desktop.search.expandAll" : "desktop.search.collapseAll")))
     {
-        rows.push_back({.id = "f:" + std::to_string(rows.size()),
-                        .label = fileLabel(m_ui, r.disk),
-                        .icon = icons::kFile,
-                        .folder = true,
-                        .open = true,
-                        .draggable = false,
-                        .hint = std::to_string(r.matches.size())});
-        for (std::size_t i = 0; i < r.matches.size() && i < 500; ++i)
+        for (const ProjectSearch::FileResult& r : results)
         {
-            std::string label = r.lines[i];
-            if (m_replaceOpen && !m_replacement.empty())
-                label += "  →  " + r.matches[i].replacement;
-            rows.push_back({.id = std::to_string(targets.size()),
-                            .label = std::move(label),
-                            .depth = 1,
-                            .draggable = false,
-                            .hint = std::to_string(r.matches[i].range.start.line + 1)});
-            targets.emplace_back(&r, i);
+            if (allClosed)
+                m_closed.erase({r.project, r.path});
+            else
+                m_closed.insert({r.project, r.path});
         }
     }
+    ImGui::SameLine();
+    if (iconButton("clear", icons::kListX, tr("desktop.search.clear")))
+        search.clear();
+    endToolbar();
+
+    using Part = TreeView::Part;
+    const bool multipleProjects = m_ui.bench().projects().size() > 1;
+    std::vector<TreeView::Row> rows;
+    for (std::size_t f = 0; f < results.size(); ++f)
+    {
+        const ProjectSearch::FileResult& r = results[f];
+        const bool open = !m_closed.contains({r.project, r.path});
+        const std::size_t slash = r.path.rfind('/');
+        std::string where = slash == std::string::npos ? std::string() : r.path.substr(0, slash);
+        if (multipleProjects)
+        {
+            if (const project::OpenProject* project = m_ui.bench().find(r.project))
+                where = where.empty() ? project->project().title : project->project().title + "/" + where;
+        }
+        TreeView::Row file{.id = fmt::format("f:{}", f),
+                           .icon = project::foldCase(r.path).ends_with(".py") ? icons::kFileCode : icons::kFile,
+                           .folder = true,
+                           .open = open,
+                           .draggable = false,
+                           .hint = std::to_string(r.matches.size()),
+                           .tooltip = r.readOnly && m_replaceOpen ? tr("desktop.search.readOnly") : std::string()};
+        file.parts = {{slash == std::string::npos ? r.path : r.path.substr(slash + 1)}};
+        if (!where.empty())
+            file.parts.push_back({"  " + where, Part::Look::Dim});
+        if (m_replaceOpen && !r.readOnly)
+            file.actions.push_back({"replace", icons::kReplaceAll, tr("desktop.search.replaceInFile")});
+        file.actions.push_back({"dismiss", icons::kX, tr("desktop.search.dismiss")});
+        rows.push_back(std::move(file));
+        if (!open)
+            continue;
+        for (std::size_t i = 0; i < r.matches.size() && i < 500; ++i)
+        {
+            const ProjectSearch::Match& m = r.matches[i];
+            TreeView::Row row{.id = fmt::format("{}:{}", f, i),
+                              .depth = 1,
+                              .draggable = false,
+                              .hint = std::to_string(m.match.range.start.line + 1)};
+            row.parts.push_back({m.preview.substr(0, m.from)});
+            const std::string matched = m.preview.substr(m.from, m.to - m.from);
+            if (m_replaceOpen && !r.readOnly)
+            {
+                row.parts.push_back({matched, Part::Look::Removed});
+                if (!m.match.replacement.empty())
+                    row.parts.push_back({m.match.replacement, Part::Look::Added});
+                row.actions.push_back({"replace", icons::kReplace, tr("desktop.search.replaceOne")});
+            }
+            else
+                row.parts.push_back({matched, Part::Look::Match});
+            row.parts.push_back({m.preview.substr(m.to)});
+            row.actions.push_back({"dismiss", icons::kX, tr("desktop.search.dismiss")});
+            rows.push_back(std::move(row));
+        }
+    }
+
+    ImGui::BeginChild("results", {0, 0}, ImGuiChildFlags_NavFlattened);
     const TreeView::Events events = m_tree.draw("match", rows);
+    ImGui::EndChild();
+
+    // Row ids: "f:<file>" or "<file>:<match>".
+    const auto parse = [&](const std::string& id) -> std::pair<std::size_t, std::optional<std::size_t>> {
+        if (id.starts_with("f:"))
+            return {std::stoul(id.substr(2)), std::nullopt};
+        const std::size_t colon = id.find(':');
+        return {std::stoul(id.substr(0, colon)), std::stoul(id.substr(colon + 1))};
+    };
+    if (!events.toggled.empty())
+    {
+        const std::size_t f = parse(events.toggled).first;
+        if (f < results.size())
+        {
+            const std::pair<int, std::string> key{results[f].project, results[f].path};
+            if (!m_closed.erase(key))
+                m_closed.insert(key);
+        }
+    }
+    if (!events.action.empty())
+    {
+        const auto [f, match] = parse(events.actionRow);
+        if (events.action == "dismiss")
+            match ? search.dismissMatch(f, *match) : search.dismissFile(f);
+        else if (events.action == "replace")
+            match ? search.replaceMatch(f, *match) : search.replaceFile(f);
+        m_tree.select({});
+        return;
+    }
     const std::string& chosen = !events.activated.empty() ? events.activated : events.selected;
     if (!chosen.empty() && !chosen.starts_with("f:"))
     {
-        const std::size_t index = std::stoul(chosen);
-        if (index < targets.size())
-        {
-            const auto& [result, match] = targets[index];
-            m_ui.reveal({result->disk, result->matches[match].range});
-        }
-        m_tree.select({});
+        const auto [f, match] = parse(chosen);
+        if (f < results.size() && match && *match < results[f].matches.size())
+            m_ui.reveal({results[f].disk, results[f].matches[*match].match.range});
     }
 }
 

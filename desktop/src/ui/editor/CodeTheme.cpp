@@ -44,6 +44,7 @@ CodeTheme fallbackTheme(bool dark)
     t.warning = dark ? IM_COL32(204, 167, 0, 255) : IM_COL32(191, 136, 3, 255);
     t.info = IM_COL32(55, 148, 255, 255);
     t.findMatch = IM_COL32(234, 92, 0, 85);
+    t.findCurrent = dark ? IM_COL32(81, 92, 106, 255) : IM_COL32(168, 172, 148, 255);
     t.widgetBackground = dark ? IM_COL32(37, 37, 38, 255) : IM_COL32(243, 243, 243, 255);
     t.widgetBorder = dark ? IM_COL32(69, 69, 69, 255) : IM_COL32(200, 200, 200, 255);
     t.indentGuide = dark ? IM_COL32(64, 64, 64, 255) : IM_COL32(211, 211, 211, 255);
@@ -73,6 +74,7 @@ CodeTheme parseTheme(const base::Json& json, bool dark)
     colour("editorWarning.foreground", t.warning);
     colour("editorInfo.foreground", t.info);
     colour("editor.findMatchHighlightBackground", t.findMatch);
+    colour("editor.findMatchBackground", t.findCurrent);
     colour("editorWidget.background", t.widgetBackground);
     colour("editorWidget.border", t.widgetBorder);
     colour("editorIndentGuide.background1", t.indentGuide);

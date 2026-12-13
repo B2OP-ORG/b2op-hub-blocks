@@ -2,6 +2,7 @@
 
 #include "LanguageUi.h"
 #include "TextSearch.h"
+#include "ui/Dialogs.h"
 #include "ui/Panels.h"
 #include "ui/Widgets.h"
 
@@ -9,6 +10,7 @@
 #include <filesystem>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -53,43 +55,36 @@ class OutlinePanel final : public Panel
     std::vector<lsp::Symbol> m_symbols;
 };
 
-/// Text and regular expressions in every text file of the open projects, with replace; also
-/// shows the references found last.
+/// Text and regular expressions in every text file of the open projects, with replace, as in
+/// VS Code; also shows the references found last. The search itself is LanguageUi::search().
 class SearchPanel final : public Panel
 {
   public:
-    explicit SearchPanel(LanguageUi& ui) : m_ui(ui) {}
+    SearchPanel(LanguageUi& ui, Dialogs& dialogs) : m_ui(ui), m_dialogs(dialogs) {}
     std::string id() const override { return "search"; }
     std::string title() const override;
     const char* icon() const override;
     PanelPlace place() const override { return PanelPlace::Left; }
     void draw() override;
 
+    /// To the search field, with the text selected in the editor if there is one; `replace`
+    /// opens the replace field too.
+    void start(bool replace);
+
   private:
-    struct FileResult
-    {
-        int project = 0;
-        std::string path;
-        std::filesystem::path disk;
-        std::vector<SearchMatch> matches;
-        std::vector<std::string> lines; ///< the line of each match
-    };
-    void search();
-    void replaceAll();
+    void drawFields();
+    void drawResults();
     void drawReferences();
+    void askReplaceAll();
 
     LanguageUi& m_ui;
+    Dialogs& m_dialogs;
     TreeView m_tree;
-    SearchQuery m_query;
-    std::string m_replacement;
     bool m_replaceOpen = false;
-    SearchQuery m_searched;
-    std::string m_searchedReplacement;
-    std::map<int, unsigned> m_revisions;
-    std::vector<FileResult> m_results;
-    std::size_t m_total = 0;
-    std::string m_error;
+    bool m_detailsOpen = false;
     bool m_focus = false;
+    /// Files whose matches are folded away: (project, path).
+    std::set<std::pair<int, std::string>> m_closed;
     unsigned m_referencesSeen = 0;
     bool m_showReferences = false;
 };

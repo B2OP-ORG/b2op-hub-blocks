@@ -21,7 +21,6 @@ enum class PanelPlace
     LeftBottom,
     Bottom,
     Right,
-    RightBottom,
 };
 
 /// What the tab or title bar of a panel shows besides its icon.

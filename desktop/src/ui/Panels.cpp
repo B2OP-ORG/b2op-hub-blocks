@@ -191,8 +191,9 @@ void PanelRegistry::draw()
         const std::string name = iconOnly ? panel.icon() + windowId(panel) : windowName(panel);
         const bool closeButton = panel.canClose() && m_settings.get(settings::kPanelCloseButtons);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
-        const bool visible =
-            ImGui::Begin(name.c_str(), closeButton ? &open : nullptr, ImGuiWindowFlags_NoCollapse);
+        // Focus would bring the last panel to the front of its tab bar; show() focuses on purpose.
+        const bool visible = ImGui::Begin(name.c_str(), closeButton ? &open : nullptr,
+                                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoFocusOnAppearing);
         ImGui::PopStyleVar();
         drawTabExtras(panel, iconOnly);
         setVisible(entry, visible);
@@ -294,12 +295,10 @@ void DockLayout::buildDefault(unsigned dockspace)
     const float side = share(px(270), size.x);
     ImGuiID centre = dockspace;
     ImGuiID leftBottom = 0;
-    ImGuiID rightBottom = 0;
     ImGuiID left = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Left, side, nullptr, &centre);
     ImGuiID right = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Right, side / (1 - side), nullptr, &centre);
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Down, share(px(190), size.y), nullptr, &centre);
-    leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.4f, nullptr, &left);
-    rightBottom = ImGui::DockBuilderSplitNode(right, ImGuiDir_Down, 0.45f, nullptr, &right);
+    leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.31f, nullptr, &left);
 
     for (const PanelRegistry::Entry& entry : m_panels.all())
     {
@@ -316,9 +315,6 @@ void DockLayout::buildDefault(unsigned dockspace)
             break;
         case PanelPlace::Right:
             node = right;
-            break;
-        case PanelPlace::RightBottom:
-            node = rightBottom;
             break;
         }
         const std::string name = PanelRegistry::windowName(*entry.panel);

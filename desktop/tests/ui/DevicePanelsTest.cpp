@@ -55,8 +55,9 @@ struct Setup
         REQUIRE(h.waitFor([&] { return h.devices.found().size() == 1; }));
         h.devices.connect(h.devices.found()[0]);
         REQUIRE(h.waitFor([&] { return h.devices.active() != nullptr; }));
-        // Until the panels have what they need.
-        REQUIRE(h.waitFor([&] { return hub->isWatched() && entries() > 0; }));
+        // The files share their place with the inspector; until they have what they need.
+        h.main.panels().show("deviceFiles");
+        REQUIRE(h.waitFor([&] { return entries() > 0; }));
         return *h.devices.active();
     }
 
@@ -163,6 +164,9 @@ TEST_CASE("The inspector asks for live values only while it can be seen")
 {
     Setup s;
     Session& session = s.connect();
+    CHECK_FALSE(s.hub->isWatched()); // behind the files
+    s.h.main.panels().show("inspector");
+    REQUIRE(s.h.waitFor([&] { return s.hub->isWatched(); }));
     s.hub->emitLive({.battery = device::LiveFrame::Battery{7000, 55, 1}});
     CHECK(s.h.waitFor([&] { return session.live().battery && session.live().battery->percent == 55; }));
 
@@ -475,6 +479,8 @@ TEST_CASE("Hubs seen before connect with a click, or are looked for")
     s.connect();
     s.h.main.commands().run("hub.disconnect");
     REQUIRE(s.h.waitFor([&] { return s.h.devices.sessions().empty(); }));
+    s.h.main.panels().show("devices");
+    s.h.ui.frames(3);
     const ImGuiWindow* list = Setup::child("panel:devices", "list");
     REQUIRE(list);
     const ImVec2 row(list->Pos.x + 80, list->DC.CursorMaxPos.y - 20);

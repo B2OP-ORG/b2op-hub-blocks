@@ -40,7 +40,7 @@ class DevicesPanel final : public Panel
     std::string id() const override { return "devices"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::LeftBottom; }
+    PanelPlace place() const override { return PanelPlace::Right; }
     void draw() override;
 
   private:
@@ -112,7 +112,7 @@ class DeviceFilesPanel final : public Panel
     std::string id() const override { return "deviceFiles"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::RightBottom; }
+    PanelPlace place() const override { return PanelPlace::Right; }
     void draw() override;
 
   private:

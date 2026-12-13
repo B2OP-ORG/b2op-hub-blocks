@@ -30,12 +30,19 @@ TEST_CASE("Default layout")
     const ImGuiWindow& devices = windowOf("devices");
     const ImGuiWindow& console = windowOf("console");
     const ImGuiWindow& inspector = windowOf("inspector");
+    const ImGuiWindow& outline = windowOf("outline");
     CHECK(explorer.Pos.x == 0);
-    CHECK(devices.Pos.x == 0);
-    CHECK(devices.Pos.y > explorer.Pos.y);
+    CHECK(outline.Pos.x == 0);
+    CHECK(outline.Pos.y > explorer.Pos.y);
     CHECK(console.Pos.x > explorer.Pos.x);
     CHECK(console.Pos.y > 400);
-    CHECK(inspector.Pos.x > console.Pos.x);
+    // Devices, inspector and files share the whole right side; the first is in front.
+    CHECK(devices.Pos.x > console.Pos.x);
+    CHECK(devices.DockNode == inspector.DockNode);
+    CHECK(devices.DockNode == windowOf("deviceFiles").DockNode);
+    CHECK(devices.Pos.y == explorer.Pos.y);
+    for (const ImGuiWindow* window : {&explorer, &outline, &console, &devices})
+        CHECK(window->DockTabIsVisible);
     for (const ImGuiWindow* window : {&explorer, &devices, &console, &inspector})
         CHECK(window->DockIsActive);
 }
@@ -77,30 +84,30 @@ TEST_CASE("Panel tabs show only the icon where they share a tab bar")
 {
     MainUiHarness h;
     h.ui.frames(3);
-    // Explorer and projects share the top left by default; the inspector is alone.
+    // Explorer and projects share the top left by default; the outline is alone.
     const ImGuiWindow& explorer = windowOf("explorer");
-    const ImGuiWindow& inspector = windowOf("inspector");
+    const ImGuiWindow& outline = windowOf("outline");
     REQUIRE(explorer.DockNode);
     REQUIRE(explorer.DockNode->Windows.Size > 1);
     // "<icon>  <title>###panel:…" or "<icon>###panel:…"
     CHECK(std::string_view(explorer.Name).find("  ") == std::string_view::npos);
-    CHECK(std::string_view(inspector.Name).find("  ") != std::string_view::npos);
+    CHECK(std::string_view(outline.Name).find("  ") != std::string_view::npos);
 
     h.main.panels().setLabel("explorer", ui::PanelLabel::Name);
-    h.main.panels().setLabel("inspector", ui::PanelLabel::IconOnly);
+    h.main.panels().setLabel("outline", ui::PanelLabel::IconOnly);
     h.ui.frames(3);
     CHECK(std::string_view(explorer.Name).find("  ") != std::string_view::npos);
-    CHECK(std::string_view(inspector.Name).find("  ") == std::string_view::npos);
-    CHECK(h.settings.settings().json()["panelLabels"].dump() == R"({"explorer":"name","inspector":"icon"})");
+    CHECK(std::string_view(outline.Name).find("  ") == std::string_view::npos);
+    CHECK(h.settings.settings().json()["panelLabels"].dump() == R"({"explorer":"name","outline":"icon"})");
 
     // Right-click on the tab.
-    const ImRect tab = inspector.DC.DockTabItemRect;
+    const ImRect tab = outline.DC.DockTabItemRect;
     h.ui.click(tab.GetCenter(), ImGuiMouseButton_Right);
     h.ui.frames(2);
     CHECK(ImGui::GetCurrentContext()->OpenPopupStack.Size == 1);
 
     h.main.panels().setLabel("explorer", ui::PanelLabel::Auto);
-    h.main.panels().setLabel("inspector", ui::PanelLabel::Auto);
+    h.main.panels().setLabel("outline", ui::PanelLabel::Auto);
     CHECK_FALSE(h.settings.settings().isSet("panelLabels"));
 }
 

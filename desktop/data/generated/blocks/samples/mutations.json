@@ -1,0 +1,900 @@
+{
+  "input": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "controls_if",
+          "extraState": {
+            "elseIfCount": 1
+          },
+          "id": "b1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "type": "controls_if",
+          "extraState": {
+            "hasElse": true
+          },
+          "id": "b2",
+          "x": 320,
+          "y": 0
+        },
+        {
+          "type": "controls_if",
+          "extraState": {
+            "elseIfCount": 2,
+            "hasElse": true
+          },
+          "id": "b3",
+          "x": 640,
+          "y": 0
+        },
+        {
+          "type": "text_join",
+          "extraState": {
+            "itemCount": 0
+          },
+          "id": "b4",
+          "x": 960,
+          "y": 0
+        },
+        {
+          "type": "text_join",
+          "extraState": {
+            "itemCount": 1
+          },
+          "id": "b5",
+          "x": 1280,
+          "y": 0
+        },
+        {
+          "type": "text_join",
+          "extraState": {
+            "itemCount": 4
+          },
+          "id": "b6",
+          "x": 1600,
+          "y": 0
+        },
+        {
+          "type": "lists_create_with",
+          "extraState": {
+            "itemCount": 0
+          },
+          "id": "b7",
+          "x": 0,
+          "y": 160
+        },
+        {
+          "type": "lists_create_with",
+          "extraState": {
+            "itemCount": 1
+          },
+          "id": "b8",
+          "x": 320,
+          "y": 160
+        },
+        {
+          "type": "lists_create_with",
+          "extraState": {
+            "itemCount": 5
+          },
+          "id": "b9",
+          "x": 640,
+          "y": 160
+        },
+        {
+          "type": "procedures_defnoreturn",
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "vx"
+              }
+            ]
+          },
+          "id": "b10",
+          "x": 960,
+          "y": 160
+        },
+        {
+          "type": "procedures_defnoreturn",
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "vx"
+              },
+              {
+                "name": "y",
+                "id": "vy"
+              }
+            ]
+          },
+          "id": "b11",
+          "x": 1280,
+          "y": 160
+        },
+        {
+          "type": "procedures_defreturn",
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "vx"
+              }
+            ]
+          },
+          "id": "b12",
+          "x": 1600,
+          "y": 160
+        },
+        {
+          "type": "procedures_defreturn",
+          "extraState": {
+            "hasStatements": false
+          },
+          "id": "b13",
+          "x": 0,
+          "y": 320
+        },
+        {
+          "type": "lists_getIndex",
+          "extraState": "<mutation statement=\"true\" at=\"true\"></mutation>",
+          "fields": {
+            "MODE": "REMOVE"
+          },
+          "id": "b14",
+          "x": 320,
+          "y": 320
+        },
+        {
+          "type": "lists_getIndex",
+          "extraState": "<mutation statement=\"false\" at=\"false\"></mutation>",
+          "fields": {
+            "WHERE": "FIRST",
+            "MODE": "GET"
+          },
+          "id": "b15",
+          "x": 640,
+          "y": 320
+        },
+        {
+          "type": "lists_getIndex",
+          "extraState": "<mutation statement=\"true\" at=\"false\"></mutation>",
+          "fields": {
+            "WHERE": "FIRST",
+            "MODE": "REMOVE"
+          },
+          "id": "b16",
+          "x": 960,
+          "y": 320
+        },
+        {
+          "type": "lists_setIndex",
+          "extraState": "<mutation at=\"false\"></mutation>",
+          "fields": {
+            "WHERE": "FIRST"
+          },
+          "id": "b17",
+          "x": 1280,
+          "y": 320
+        },
+        {
+          "type": "lists_getSublist",
+          "extraState": "<mutation at1=\"false\" at2=\"true\"></mutation>",
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "FROM_START"
+          },
+          "id": "b18",
+          "x": 1600,
+          "y": 320
+        },
+        {
+          "type": "lists_getSublist",
+          "extraState": "<mutation at1=\"true\" at2=\"false\"></mutation>",
+          "fields": {
+            "WHERE1": "FROM_START",
+            "WHERE2": "LAST"
+          },
+          "id": "b19",
+          "x": 0,
+          "y": 480
+        },
+        {
+          "type": "lists_getSublist",
+          "extraState": "<mutation at1=\"false\" at2=\"false\"></mutation>",
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "LAST"
+          },
+          "id": "b20",
+          "x": 320,
+          "y": 480
+        },
+        {
+          "type": "text_charAt",
+          "extraState": "<mutation at=\"false\"></mutation>",
+          "fields": {
+            "WHERE": "FIRST"
+          },
+          "id": "b21",
+          "x": 640,
+          "y": 480
+        },
+        {
+          "type": "text_getSubstring",
+          "extraState": "<mutation at1=\"false\" at2=\"true\"></mutation>",
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "FROM_START"
+          },
+          "id": "b22",
+          "x": 960,
+          "y": 480
+        },
+        {
+          "type": "text_getSubstring",
+          "extraState": "<mutation at1=\"false\" at2=\"false\"></mutation>",
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "LAST"
+          },
+          "id": "b23",
+          "x": 1280,
+          "y": 480
+        },
+        {
+          "type": "math_number_property",
+          "extraState": "<mutation divisor_input=\"true\"></mutation>",
+          "fields": {
+            "PROPERTY": "DIVISIBLE_BY"
+          },
+          "id": "b24",
+          "x": 1600,
+          "y": 480
+        },
+        {
+          "type": "math_on_list",
+          "extraState": "<mutation op=\"MODE\"></mutation>",
+          "fields": {
+            "OP": "MODE"
+          },
+          "id": "b25",
+          "x": 0,
+          "y": 640
+        },
+        {
+          "type": "math_on_list",
+          "extraState": "<mutation op=\"SUM\"></mutation>",
+          "fields": {
+            "OP": "SUM"
+          },
+          "id": "b26",
+          "x": 320,
+          "y": 640
+        },
+        {
+          "type": "lists_split",
+          "extraState": "<mutation mode=\"JOIN\"></mutation>",
+          "fields": {
+            "MODE": "JOIN"
+          },
+          "id": "b27",
+          "x": 640,
+          "y": 640
+        },
+        {
+          "type": "lists_split",
+          "extraState": "<mutation mode=\"SPLIT\"></mutation>",
+          "fields": {
+            "MODE": "SPLIT"
+          },
+          "id": "b28",
+          "x": 960,
+          "y": 640
+        },
+        {
+          "type": "text_prompt_ext",
+          "extraState": "<mutation type=\"NUMBER\"></mutation>",
+          "fields": {
+            "TYPE": "NUMBER"
+          },
+          "id": "b29",
+          "x": 1280,
+          "y": 640
+        },
+        {
+          "type": "text_prompt",
+          "extraState": "<mutation type=\"NUMBER\"></mutation>",
+          "fields": {
+            "TYPE": "NUMBER"
+          },
+          "id": "b30",
+          "x": 1600,
+          "y": 640
+        },
+        {
+          "type": "procedures_defnoreturn",
+          "fields": {
+            "NAME": "f"
+          },
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              }
+            ]
+          },
+          "id": "b31",
+          "x": 0,
+          "y": 800
+        },
+        {
+          "type": "procedures_defreturn",
+          "fields": {
+            "NAME": "g"
+          },
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              },
+              {
+                "name": "y",
+                "id": "v-y"
+              }
+            ]
+          },
+          "inputs": {
+            "STACK": {
+              "block": {
+                "type": "procedures_ifreturn",
+                "extraState": "<mutation value=\"1\"></mutation>",
+                "id": "b33"
+              }
+            }
+          },
+          "id": "b32",
+          "x": 320,
+          "y": 800
+        },
+        {
+          "type": "procedures_callnoreturn",
+          "extraState": {
+            "name": "f",
+            "params": [
+              "x"
+            ]
+          },
+          "inputs": {
+            "ARG0": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 3
+                },
+                "id": "b35"
+              }
+            }
+          },
+          "id": "b34",
+          "x": 640,
+          "y": 800
+        },
+        {
+          "type": "procedures_callreturn",
+          "extraState": {
+            "name": "g",
+            "params": [
+              "x",
+              "y"
+            ]
+          },
+          "id": "b36",
+          "x": 960,
+          "y": 800
+        }
+      ]
+    },
+    "variables": [
+      {
+        "name": "item",
+        "id": "v-item"
+      },
+      {
+        "name": "i",
+        "id": "v-i"
+      },
+      {
+        "name": "j",
+        "id": "v-j"
+      },
+      {
+        "name": "count",
+        "id": "v-count"
+      },
+      {
+        "name": "strip",
+        "id": "v-strip",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "leds",
+        "id": "v-leds",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "x",
+        "id": "v-x"
+      },
+      {
+        "name": "y",
+        "id": "v-y"
+      }
+    ]
+  },
+  "saved": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "controls_if",
+          "id": "b1",
+          "x": 0,
+          "y": 0,
+          "extraState": {
+            "elseIfCount": 1
+          }
+        },
+        {
+          "type": "controls_if",
+          "id": "b2",
+          "x": 320,
+          "y": 0,
+          "extraState": {
+            "hasElse": true
+          }
+        },
+        {
+          "type": "controls_if",
+          "id": "b3",
+          "x": 640,
+          "y": 0,
+          "extraState": {
+            "elseIfCount": 2,
+            "hasElse": true
+          }
+        },
+        {
+          "type": "text_join",
+          "id": "b4",
+          "x": 960,
+          "y": 0,
+          "extraState": {
+            "itemCount": 0
+          }
+        },
+        {
+          "type": "text_join",
+          "id": "b5",
+          "x": 1280,
+          "y": 0,
+          "extraState": {
+            "itemCount": 1
+          }
+        },
+        {
+          "type": "text_join",
+          "id": "b6",
+          "x": 1600,
+          "y": 0,
+          "extraState": {
+            "itemCount": 4
+          }
+        },
+        {
+          "type": "lists_create_with",
+          "id": "b7",
+          "x": 0,
+          "y": 160,
+          "extraState": {
+            "itemCount": 0
+          }
+        },
+        {
+          "type": "lists_create_with",
+          "id": "b8",
+          "x": 320,
+          "y": 160,
+          "extraState": {
+            "itemCount": 1
+          }
+        },
+        {
+          "type": "lists_create_with",
+          "id": "b9",
+          "x": 640,
+          "y": 160,
+          "extraState": {
+            "itemCount": 5
+          }
+        },
+        {
+          "type": "procedures_defnoreturn",
+          "id": "b10",
+          "x": 960,
+          "y": 160,
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              }
+            ]
+          },
+          "fields": {
+            "NAME": "unnamed"
+          }
+        },
+        {
+          "type": "procedures_defnoreturn",
+          "id": "b11",
+          "x": 1280,
+          "y": 160,
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              },
+              {
+                "name": "y",
+                "id": "v-y"
+              }
+            ]
+          },
+          "fields": {
+            "NAME": "unnamed2"
+          }
+        },
+        {
+          "type": "procedures_defreturn",
+          "id": "b12",
+          "x": 1600,
+          "y": 160,
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              }
+            ]
+          },
+          "fields": {
+            "NAME": "unnamed3"
+          }
+        },
+        {
+          "type": "procedures_defreturn",
+          "id": "b13",
+          "x": 0,
+          "y": 320,
+          "extraState": {
+            "hasStatements": false
+          },
+          "fields": {
+            "NAME": "unnamed4"
+          }
+        },
+        {
+          "type": "lists_getIndex",
+          "id": "b14",
+          "x": 320,
+          "y": 320,
+          "extraState": {
+            "isStatement": true
+          },
+          "fields": {
+            "MODE": "REMOVE",
+            "WHERE": "FROM_START"
+          }
+        },
+        {
+          "type": "lists_getIndex",
+          "id": "b15",
+          "x": 640,
+          "y": 320,
+          "fields": {
+            "MODE": "GET",
+            "WHERE": "FIRST"
+          }
+        },
+        {
+          "type": "lists_getIndex",
+          "id": "b16",
+          "x": 960,
+          "y": 320,
+          "extraState": {
+            "isStatement": true
+          },
+          "fields": {
+            "MODE": "REMOVE",
+            "WHERE": "FIRST"
+          }
+        },
+        {
+          "type": "lists_setIndex",
+          "id": "b17",
+          "x": 1280,
+          "y": 320,
+          "fields": {
+            "MODE": "SET",
+            "WHERE": "FIRST"
+          }
+        },
+        {
+          "type": "lists_getSublist",
+          "id": "b18",
+          "x": 1600,
+          "y": 320,
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "FROM_START"
+          }
+        },
+        {
+          "type": "lists_getSublist",
+          "id": "b19",
+          "x": 0,
+          "y": 480,
+          "fields": {
+            "WHERE1": "FROM_START",
+            "WHERE2": "LAST"
+          }
+        },
+        {
+          "type": "lists_getSublist",
+          "id": "b20",
+          "x": 320,
+          "y": 480,
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "LAST"
+          }
+        },
+        {
+          "type": "text_charAt",
+          "id": "b21",
+          "x": 640,
+          "y": 480,
+          "extraState": "<mutation at=\"false\"></mutation>",
+          "fields": {
+            "WHERE": "FIRST"
+          }
+        },
+        {
+          "type": "text_getSubstring",
+          "id": "b22",
+          "x": 960,
+          "y": 480,
+          "extraState": "<mutation at1=\"false\" at2=\"true\"></mutation>",
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "FROM_START"
+          }
+        },
+        {
+          "type": "text_getSubstring",
+          "id": "b23",
+          "x": 1280,
+          "y": 480,
+          "extraState": "<mutation at1=\"false\" at2=\"false\"></mutation>",
+          "fields": {
+            "WHERE1": "FIRST",
+            "WHERE2": "LAST"
+          }
+        },
+        {
+          "type": "math_number_property",
+          "id": "b24",
+          "x": 1600,
+          "y": 480,
+          "extraState": "<mutation divisor_input=\"true\"></mutation>",
+          "fields": {
+            "PROPERTY": "DIVISIBLE_BY"
+          }
+        },
+        {
+          "type": "math_on_list",
+          "id": "b25",
+          "x": 0,
+          "y": 640,
+          "extraState": "<mutation op=\"MODE\"></mutation>",
+          "fields": {
+            "OP": "MODE"
+          }
+        },
+        {
+          "type": "math_on_list",
+          "id": "b26",
+          "x": 320,
+          "y": 640,
+          "extraState": "<mutation op=\"SUM\"></mutation>",
+          "fields": {
+            "OP": "SUM"
+          }
+        },
+        {
+          "type": "lists_split",
+          "id": "b27",
+          "x": 640,
+          "y": 640,
+          "extraState": {
+            "mode": "JOIN"
+          },
+          "fields": {
+            "MODE": "JOIN"
+          }
+        },
+        {
+          "type": "lists_split",
+          "id": "b28",
+          "x": 960,
+          "y": 640,
+          "extraState": {
+            "mode": "SPLIT"
+          },
+          "fields": {
+            "MODE": "SPLIT"
+          }
+        },
+        {
+          "type": "text_prompt_ext",
+          "id": "b29",
+          "x": 1280,
+          "y": 640,
+          "extraState": "<mutation type=\"NUMBER\"></mutation>",
+          "fields": {
+            "TYPE": "NUMBER"
+          }
+        },
+        {
+          "type": "text_prompt",
+          "id": "b30",
+          "x": 1600,
+          "y": 640,
+          "extraState": "<mutation type=\"NUMBER\"></mutation>",
+          "fields": {
+            "TYPE": "NUMBER",
+            "TEXT": ""
+          }
+        },
+        {
+          "type": "procedures_defnoreturn",
+          "id": "b31",
+          "x": 0,
+          "y": 800,
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              }
+            ]
+          },
+          "fields": {
+            "NAME": "f"
+          }
+        },
+        {
+          "type": "procedures_defreturn",
+          "id": "b32",
+          "x": 320,
+          "y": 800,
+          "extraState": {
+            "params": [
+              {
+                "name": "x",
+                "id": "v-x"
+              },
+              {
+                "name": "y",
+                "id": "v-y"
+              }
+            ]
+          },
+          "fields": {
+            "NAME": "g"
+          },
+          "inputs": {
+            "STACK": {
+              "block": {
+                "type": "procedures_ifreturn",
+                "id": "b33",
+                "extraState": "<mutation value=\"1\"></mutation>"
+              }
+            }
+          }
+        },
+        {
+          "type": "procedures_callnoreturn",
+          "id": "b34",
+          "x": 640,
+          "y": 800,
+          "extraState": {
+            "name": "f",
+            "params": [
+              "x"
+            ]
+          },
+          "inputs": {
+            "ARG0": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b35",
+                "fields": {
+                  "NUM": 3
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "procedures_callreturn",
+          "id": "b36",
+          "x": 960,
+          "y": 800,
+          "extraState": {
+            "name": "g",
+            "params": [
+              "x",
+              "y"
+            ]
+          }
+        }
+      ]
+    },
+    "variables": [
+      {
+        "name": "item",
+        "id": "v-item"
+      },
+      {
+        "name": "i",
+        "id": "v-i"
+      },
+      {
+        "name": "j",
+        "id": "v-j"
+      },
+      {
+        "name": "count",
+        "id": "v-count"
+      },
+      {
+        "name": "x",
+        "id": "v-x"
+      },
+      {
+        "name": "y",
+        "id": "v-y"
+      },
+      {
+        "name": "strip",
+        "id": "v-strip",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "leds",
+        "id": "v-leds",
+        "type": "NeoPixel"
+      }
+    ]
+  }
+}

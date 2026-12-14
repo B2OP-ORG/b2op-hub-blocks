@@ -14,6 +14,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createServer } from "vite";
+import { blockExporters, blockGoldenExporters, blocklyNodePlugin } from "./desktop-blocks.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEST = path.join(REPO_ROOT, "desktop/data/generated");
@@ -62,6 +63,7 @@ export const exporters = [
       return checkMessages(code, flatten(await languageInfo(code).messages()));
     },
   })),
+  ...blockExporters,
 ];
 
 /** Like `exporters`, for the folder of the C++ tests. */
@@ -76,6 +78,7 @@ export const goldenExporters = [
     data: async (load) => goldenProjects(await load("/src/project/serialize.ts"), await load("/src/project/format.ts"),
       await load("/src/project/assets.ts")),
   },
+  ...blockGoldenExporters,
 ];
 
 // ── Code editor colours ──────────────────────────────────────────────────────────────────────
@@ -380,6 +383,8 @@ export async function buildFiles(list = exporters, root = REPO_ROOT) {
     appType: "custom",
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
+    plugins: [blocklyNodePlugin()],
+    ssr: { noExternal: ["blockly"] },
   });
   try {
     const files = new Map();

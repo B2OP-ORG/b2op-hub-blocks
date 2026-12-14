@@ -1,0 +1,1497 @@
+[
+  {
+    "type": "controls_if",
+    "extraState": {
+      "elseIfCount": 1
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "IF0",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "if"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "DO0",
+        "check": null,
+        "items": [
+          "do"
+        ]
+      },
+      {
+        "type": "value",
+        "name": "IF1",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "else if"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "DO1",
+        "check": null,
+        "items": [
+          "do"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "elseIfCount": 1
+    }
+  },
+  {
+    "type": "controls_if",
+    "extraState": {
+      "hasElse": true
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "IF0",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "if"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "DO0",
+        "check": null,
+        "items": [
+          "do"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "ELSE",
+        "check": null,
+        "items": [
+          "else"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "hasElse": true
+    }
+  },
+  {
+    "type": "controls_if",
+    "extraState": {
+      "elseIfCount": 2,
+      "hasElse": true
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "IF0",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "if"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "DO0",
+        "check": null,
+        "items": [
+          "do"
+        ]
+      },
+      {
+        "type": "value",
+        "name": "IF1",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "else if"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "DO1",
+        "check": null,
+        "items": [
+          "do"
+        ]
+      },
+      {
+        "type": "value",
+        "name": "IF2",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "else if"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "DO2",
+        "check": null,
+        "items": [
+          "do"
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "ELSE",
+        "check": null,
+        "items": [
+          "else"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "elseIfCount": 2,
+      "hasElse": true
+    }
+  },
+  {
+    "type": "text_join",
+    "extraState": {
+      "itemCount": 0
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "name": "EMPTY",
+        "items": [
+          {
+            "image": {
+              "width": 12,
+              "height": 13,
+              "alt": "“"
+            }
+          },
+          {
+            "image": {
+              "width": 12,
+              "height": 13,
+              "alt": "”"
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": {
+      "itemCount": 0
+    }
+  },
+  {
+    "type": "text_join",
+    "extraState": {
+      "itemCount": 1
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "ADD0",
+        "align": "right",
+        "check": null,
+        "items": [
+          "create text with"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": {
+      "itemCount": 1
+    }
+  },
+  {
+    "type": "text_join",
+    "extraState": {
+      "itemCount": 4
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "ADD0",
+        "align": "right",
+        "check": null,
+        "items": [
+          "create text with"
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ADD1",
+        "align": "right",
+        "check": null,
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "ADD2",
+        "align": "right",
+        "check": null,
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "ADD3",
+        "align": "right",
+        "check": null,
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": {
+      "itemCount": 4
+    }
+  },
+  {
+    "type": "lists_create_with",
+    "extraState": {
+      "itemCount": 0
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "name": "EMPTY",
+        "items": [
+          "create empty list"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": {
+      "itemCount": 0
+    }
+  },
+  {
+    "type": "lists_create_with",
+    "extraState": {
+      "itemCount": 1
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "ADD0",
+        "align": "right",
+        "check": null,
+        "items": [
+          "create list with"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": {
+      "itemCount": 1
+    }
+  },
+  {
+    "type": "lists_create_with",
+    "extraState": {
+      "itemCount": 5
+    },
+    "inputs": [
+      {
+        "type": "value",
+        "name": "ADD0",
+        "align": "right",
+        "check": null,
+        "items": [
+          "create list with"
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ADD1",
+        "align": "right",
+        "check": null,
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "ADD2",
+        "align": "right",
+        "check": null,
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "ADD3",
+        "align": "right",
+        "check": null,
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "ADD4",
+        "align": "right",
+        "check": null,
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": {
+      "itemCount": 5
+    }
+  },
+  {
+    "type": "procedures_defnoreturn",
+    "extraState": {
+      "params": [
+        {
+          "name": "x",
+          "id": "vx"
+        }
+      ]
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "items": [
+          "to",
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "PARAMS"
+          }
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "STACK",
+        "check": null,
+        "items": []
+      }
+    ],
+    "output": null,
+    "saved": {
+      "params": [
+        {
+          "name": "x",
+          "id": "vx"
+        }
+      ]
+    }
+  },
+  {
+    "type": "procedures_defnoreturn",
+    "extraState": {
+      "params": [
+        {
+          "name": "x",
+          "id": "vx"
+        },
+        {
+          "name": "y",
+          "id": "vy"
+        }
+      ]
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "items": [
+          "to",
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "PARAMS"
+          }
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "STACK",
+        "check": null,
+        "items": []
+      }
+    ],
+    "output": null,
+    "saved": {
+      "params": [
+        {
+          "name": "x",
+          "id": "vx"
+        },
+        {
+          "name": "y",
+          "id": "vy"
+        }
+      ]
+    }
+  },
+  {
+    "type": "procedures_defreturn",
+    "extraState": {
+      "params": [
+        {
+          "name": "x",
+          "id": "vx"
+        }
+      ]
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "items": [
+          "to",
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "PARAMS"
+          }
+        ]
+      },
+      {
+        "type": "statement",
+        "name": "STACK",
+        "check": null,
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "RETURN",
+        "align": "right",
+        "check": null,
+        "items": [
+          "return"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "params": [
+        {
+          "name": "x",
+          "id": "vx"
+        }
+      ]
+    }
+  },
+  {
+    "type": "procedures_defreturn",
+    "extraState": {
+      "hasStatements": false
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "items": [
+          "to",
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "PARAMS"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "RETURN",
+        "align": "right",
+        "check": null,
+        "items": [
+          "return"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "hasStatements": false
+    }
+  },
+  {
+    "type": "procedures_callnoreturn",
+    "extraState": {
+      "name": "f",
+      "params": [
+        "x"
+      ]
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "name": "TOPROW",
+        "items": [
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "WITH"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ARG0",
+        "align": "right",
+        "check": null,
+        "items": [
+          {
+            "field": "ARGNAME0"
+          }
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "name": "f",
+      "params": [
+        "x"
+      ]
+    }
+  },
+  {
+    "type": "procedures_callnoreturn",
+    "extraState": {
+      "name": "g",
+      "params": [
+        "x",
+        "y"
+      ]
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "name": "TOPROW",
+        "items": [
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "WITH"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ARG0",
+        "align": "right",
+        "check": null,
+        "items": [
+          {
+            "field": "ARGNAME0"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ARG1",
+        "align": "right",
+        "check": null,
+        "items": [
+          {
+            "field": "ARGNAME1"
+          }
+        ]
+      }
+    ],
+    "output": null,
+    "saved": {
+      "name": "g",
+      "params": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "type": "procedures_callreturn",
+    "extraState": {
+      "name": "f",
+      "params": []
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "name": "TOPROW",
+        "items": [
+          {
+            "field": "NAME"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "check": null
+    },
+    "saved": {
+      "name": "f"
+    }
+  },
+  {
+    "type": "procedures_callreturn",
+    "extraState": {
+      "name": "g",
+      "params": [
+        "x",
+        "y"
+      ]
+    },
+    "inputs": [
+      {
+        "type": "dummy",
+        "name": "TOPROW",
+        "items": [
+          {
+            "field": "NAME"
+          },
+          {
+            "field": "WITH"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ARG0",
+        "align": "right",
+        "check": null,
+        "items": [
+          {
+            "field": "ARGNAME0"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "ARG1",
+        "align": "right",
+        "check": null,
+        "items": [
+          {
+            "field": "ARGNAME1"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "check": null
+    },
+    "saved": {
+      "name": "g",
+      "params": [
+        "x",
+        "y"
+      ]
+    }
+  },
+  {
+    "type": "procedures_ifreturn",
+    "extraState": "<mutation value=\"0\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "CONDITION",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "if"
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "VALUE",
+        "items": [
+          "return"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": "<mutation value=\"0\"></mutation>"
+  },
+  {
+    "type": "procedures_ifreturn",
+    "extraState": "<mutation value=\"1\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "CONDITION",
+        "check": [
+          "Boolean"
+        ],
+        "items": [
+          "if"
+        ]
+      },
+      {
+        "type": "value",
+        "name": "VALUE",
+        "check": null,
+        "items": [
+          "return"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": "<mutation value=\"1\"></mutation>"
+  },
+  {
+    "type": "lists_getIndex",
+    "extraState": "<mutation statement=\"true\" at=\"true\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "VALUE",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "MODE"
+          },
+          {
+            "field": "SPACE"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "WHERE"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      }
+    ],
+    "output": null,
+    "saved": {
+      "isStatement": true
+    }
+  },
+  {
+    "type": "lists_getIndex",
+    "extraState": "<mutation statement=\"false\" at=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "VALUE",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "MODE"
+          },
+          {
+            "field": "SPACE"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "WHERE"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "AT",
+        "items": []
+      }
+    ],
+    "output": {
+      "check": null
+    },
+    "saved": null
+  },
+  {
+    "type": "lists_getIndex",
+    "extraState": "<mutation statement=\"true\" at=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "VALUE",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "MODE"
+          },
+          {
+            "field": "SPACE"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "WHERE"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "AT",
+        "items": []
+      }
+    ],
+    "output": null,
+    "saved": {
+      "isStatement": true
+    }
+  },
+  {
+    "type": "lists_setIndex",
+    "extraState": "<mutation at=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "LIST",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "MODE"
+          },
+          {
+            "field": "SPACE"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          {
+            "field": "WHERE"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      },
+      {
+        "type": "value",
+        "name": "TO",
+        "check": null,
+        "items": [
+          "as"
+        ]
+      }
+    ],
+    "output": null,
+    "saved": null
+  },
+  {
+    "type": "lists_getSublist",
+    "extraState": "<mutation at1=\"false\" at2=\"true\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "LIST",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE1_INPUT",
+        "items": [
+          "get sub-list from",
+          {
+            "field": "WHERE1"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT1",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE2_INPUT",
+        "items": [
+          "to",
+          {
+            "field": "WHERE2"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT2",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": null
+  },
+  {
+    "type": "lists_getSublist",
+    "extraState": "<mutation at1=\"true\" at2=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "LIST",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE1_INPUT",
+        "items": [
+          "get sub-list from",
+          {
+            "field": "WHERE1"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT1",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE2_INPUT",
+        "items": [
+          "to",
+          {
+            "field": "WHERE2"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT2",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": null
+  },
+  {
+    "type": "lists_getSublist",
+    "extraState": "<mutation at1=\"false\" at2=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "LIST",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "in list"
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE1_INPUT",
+        "items": [
+          "get sub-list from",
+          {
+            "field": "WHERE1"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT1",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE2_INPUT",
+        "items": [
+          "to",
+          {
+            "field": "WHERE2"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT2",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": null
+  },
+  {
+    "type": "text_charAt",
+    "extraState": "<mutation at=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "VALUE",
+        "check": [
+          "String",
+          "Number"
+        ],
+        "items": [
+          "in text"
+        ]
+      },
+      {
+        "type": "dummy",
+        "items": [
+          "get",
+          {
+            "field": "WHERE"
+          }
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": "<mutation at=\"false\"></mutation>"
+  },
+  {
+    "type": "text_getSubstring",
+    "extraState": "<mutation at1=\"false\" at2=\"true\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "STRING",
+        "check": [
+          "String",
+          "Number"
+        ],
+        "items": [
+          "in text"
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE1_INPUT",
+        "items": [
+          "get substring from",
+          {
+            "field": "WHERE1"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "AT1",
+        "items": []
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE2_INPUT",
+        "items": [
+          "to",
+          {
+            "field": "WHERE2"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "AT2",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": "<mutation at1=\"false\" at2=\"true\"></mutation>"
+  },
+  {
+    "type": "text_getSubstring",
+    "extraState": "<mutation at1=\"false\" at2=\"false\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "STRING",
+        "check": [
+          "String",
+          "Number"
+        ],
+        "items": [
+          "in text"
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE1_INPUT",
+        "items": [
+          "get substring from",
+          {
+            "field": "WHERE1"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "AT1",
+        "items": []
+      },
+      {
+        "type": "dummy",
+        "name": "WHERE2_INPUT",
+        "items": [
+          "to",
+          {
+            "field": "WHERE2"
+          }
+        ]
+      },
+      {
+        "type": "dummy",
+        "name": "AT2",
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": "<mutation at1=\"false\" at2=\"false\"></mutation>"
+  },
+  {
+    "type": "math_number_property",
+    "extraState": "<mutation divisor_input=\"true\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "NUMBER_TO_CHECK",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      },
+      {
+        "type": "dummy",
+        "items": [
+          "is",
+          {
+            "field": "PROPERTY"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "DIVISOR",
+        "check": [
+          "Number"
+        ],
+        "items": []
+      }
+    ],
+    "output": {
+      "check": [
+        "Boolean"
+      ]
+    },
+    "saved": "<mutation divisor_input=\"false\"></mutation>"
+  },
+  {
+    "type": "math_on_list",
+    "extraState": "<mutation op=\"MODE\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "LIST",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          {
+            "field": "OP"
+          },
+          "of list"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "Array"
+      ]
+    },
+    "saved": "<mutation op=\"SUM\"></mutation>"
+  },
+  {
+    "type": "math_on_list",
+    "extraState": "<mutation op=\"SUM\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "LIST",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          {
+            "field": "OP"
+          },
+          "of list"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "Number"
+      ]
+    },
+    "saved": "<mutation op=\"SUM\"></mutation>"
+  },
+  {
+    "type": "lists_split",
+    "extraState": "<mutation mode=\"JOIN\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "INPUT",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "make",
+          {
+            "field": "MODE"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "DELIM",
+        "check": [
+          "String",
+          "Number"
+        ],
+        "items": [
+          "with delimiter"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": {
+      "mode": "SPLIT"
+    }
+  },
+  {
+    "type": "lists_split",
+    "extraState": "<mutation mode=\"SPLIT\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "INPUT",
+        "check": [
+          "Array"
+        ],
+        "items": [
+          "make",
+          {
+            "field": "MODE"
+          }
+        ]
+      },
+      {
+        "type": "value",
+        "name": "DELIM",
+        "check": [
+          "String",
+          "Number"
+        ],
+        "items": [
+          "with delimiter"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "String"
+      ]
+    },
+    "saved": {
+      "mode": "SPLIT"
+    }
+  },
+  {
+    "type": "text_prompt_ext",
+    "extraState": "<mutation type=\"NUMBER\"></mutation>",
+    "inputs": [
+      {
+        "type": "value",
+        "name": "TEXT",
+        "check": null,
+        "items": [
+          "prompt for",
+          {
+            "field": "TYPE"
+          },
+          "with message"
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "Number"
+      ]
+    },
+    "saved": "<mutation type=\"TEXT\"></mutation>"
+  },
+  {
+    "type": "text_prompt",
+    "extraState": "<mutation type=\"NUMBER\"></mutation>",
+    "inputs": [
+      {
+        "type": "dummy",
+        "items": [
+          "prompt for",
+          {
+            "field": "TYPE"
+          },
+          "with message",
+          {
+            "image": {
+              "width": 12,
+              "height": 13,
+              "alt": "“"
+            }
+          },
+          {
+            "field": "TEXT"
+          },
+          {
+            "image": {
+              "width": 12,
+              "height": 13,
+              "alt": "”"
+            }
+          }
+        ]
+      }
+    ],
+    "output": {
+      "check": [
+        "Number"
+      ]
+    },
+    "saved": "<mutation type=\"TEXT\"></mutation>"
+  }
+]

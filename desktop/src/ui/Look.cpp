@@ -181,8 +181,19 @@ void applySizes(float factor)
 
 } // namespace
 
+namespace
+{
+std::filesystem::path g_resources;
+} // namespace
+
+const std::filesystem::path& resourcesPath()
+{
+    return g_resources;
+}
+
 base::Result<> loadLook(const std::filesystem::path& resources)
 {
+    g_resources = resources;
     const base::Result<base::Json> theme = base::readJsonFile(resources / "generated" / "theme.json");
     if (!theme)
         return base::fail(theme.error());

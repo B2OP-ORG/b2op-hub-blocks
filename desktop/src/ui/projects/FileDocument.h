@@ -15,11 +15,13 @@
 namespace b2op::ui
 {
 
+class BlockCanvas;
 class CodeEditor;
 class EditorAssist;
 
 /// A file of an open project in an editor tab: Python in the code editor, or an image. Blocks
-/// and scene files show their Python only, read-only, until their editors exist.
+/// files show their blocks (a preview that cannot change them yet) or their Python, read-only;
+/// scene files their Python, read-only, until the scene editor exists.
 class FileDocument final : public Document
 {
   public:
@@ -44,6 +46,7 @@ class FileDocument final : public Document
 
   private:
     void drawText(const project::OpenProject& open, const project::ProjectFile& file);
+    void drawBlocks(const project::OpenProject& open, const project::ProjectFile& file, std::string_view workspaceJson);
     void drawImage(const project::ProjectFile& file);
     void drawFindBar();
     void drawStatus();
@@ -74,6 +77,9 @@ class FileDocument final : public Document
     std::string m_prefix;
     bool m_crlf = false;
     unsigned m_revision = 0;
+    // Blocks files
+    bool m_showPython = false;
+    std::unique_ptr<BlockCanvas> m_blocks;
     std::string m_shownPath;
     unsigned m_pushedRevision = 0;
     std::optional<lsp::Range> m_reveal;

@@ -16,12 +16,12 @@ describe("export-desktop", () => {
     const first: Map<string, string> = await buildFiles();
     expect(JSON.parse(first.get("version.json")!)).toEqual({ version: pkg.version });
     expect([...(await buildFiles())]).toEqual([...first]);
-  });
+  }, 60_000); // the block data runs headless Blockly in two languages
 
   it("has been run after the last change of its sources", async () => {
     expect(await findDifferences(await buildFiles())).toEqual([]);
     expect(await findDifferences(await buildFiles(goldenExporters), GOLDEN_DEST)).toEqual([]);
-  });
+  }, 60_000);
 
   it("reports changed, missing and left-over files, and repairs them", async () => {
     const files = new Map([["a.json", "1\n"], ["sub/b.json", "2\n"]]);

@@ -6,7 +6,8 @@ projects as the web app in the rest of this repository.
 **State:** the window with its dockable panels, menus, settings, dialogs and translations works, and so
 do hubs over USB and Bluetooth: console, live values and files. Projects open from folders, are uploaded
 and run on one or several hubs. Python files have a code editor with completion, help and error marks
-from the language server ty. The block and scene editors come next.
+from the language server ty. Blocks files show their blocks as the web app draws them (a preview
+that cannot change them yet); editing blocks and the scene editor come next.
 
 ## Build
 

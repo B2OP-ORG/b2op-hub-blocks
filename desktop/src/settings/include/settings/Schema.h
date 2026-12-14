@@ -26,6 +26,7 @@ inline constexpr std::array<std::string_view, 3> kCaretAnimation{"off", "explici
 inline constexpr std::array<std::string_view, 4> kAutoClose{"languageDefined", "always", "beforeWhitespace", "never"};
 inline constexpr std::array<std::string_view, 3> kAcceptOnEnter{"on", "smart", "off"};
 inline constexpr std::array<std::string_view, 3> kPanelLabel{"auto", "icon", "name"};
+inline constexpr std::array<std::string_view, 3> kBlockArea{"auto", "light", "dark"};
 } // namespace values
 
 /// A language code, or "auto" for the system's.
@@ -45,6 +46,8 @@ inline constexpr BoolSetting kSystemTitleBar{"systemTitleBar", false};
 
 inline constexpr BoolSetting kShowAdvancedBlocks{"showAdvanced", true};
 inline constexpr NumberSetting kToolboxBlockScale{"toolboxBlockScale", 0.75, 0.5, 1.5, 0.05};
+/// Only here: the area behind the blocks. "auto" follows darkMode; the web app's is always light.
+inline constexpr ChoiceSetting kBlockArea{"blockArea", "auto", values::kBlockArea};
 
 inline constexpr NumberSetting kRotateNear{"rotateSnap.near", 15, 1, 90};
 inline constexpr NumberSetting kRotateFar{"rotateSnap.far", 1, 1, 90};

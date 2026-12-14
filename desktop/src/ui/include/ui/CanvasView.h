@@ -60,6 +60,8 @@ class CanvasView
     void zoomTo(float zoom);
     /// In the next frame, when the size of the view is known.
     void fit(ImVec2 position, ImVec2 size);
+    /// Puts a point of the content at the view's top left.
+    void scrollTo(ImVec2 content) { m_transform.scroll = {content.x * m_transform.factor(), content.y * m_transform.factor()}; }
 
     /// The mouse is moving the view: editors should ignore it.
     bool isPanning() const { return m_panning; }

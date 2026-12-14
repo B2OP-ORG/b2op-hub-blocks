@@ -494,6 +494,19 @@ void SettingsWindow::drawBlocks()
     group(tr("settings.blocks.toolbox"), {kShowAdvancedBlocks.path, kToolboxBlockScale.path});
     row(kShowAdvancedBlocks, "settings.blocks.showAdvanced", "settings.blocks.showAdvancedHelp");
     slider(kToolboxBlockScale, "settings.blocks.blockSize");
+
+    settings::Settings& s = m_needs.settings;
+    group(tr("desktop.settings.blockLook"), {kBlockArea.path});
+    if (beginRow(kBlockArea.path, tr("desktop.settings.blockArea"), tr("desktop.settings.blockAreaHelp")))
+    {
+        const std::vector<Option> options{{"auto", tr("desktop.settings.blockAreaAuto")},
+                                          {"light", tr("desktop.settings.blockAreaLight")},
+                                          {"dark", tr("desktop.settings.blockAreaDark")}};
+        std::string value(s.get(kBlockArea));
+        if (selectField("##value", value, options))
+            s.set(kBlockArea, value);
+        endRow();
+    }
 }
 
 void SettingsWindow::drawVisual()

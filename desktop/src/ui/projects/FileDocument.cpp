@@ -1,4 +1,5 @@
 #include "FileDocument.h"
+#include "blocks/BlockCanvas.h"
 
 #include "editor/Assist.h"
 #include "editor/CodeEditor.h"
@@ -107,8 +108,71 @@ void FileDocument::draw()
     }
     if (file->binary)
         drawImage(*file);
+    else if (open->project().mode(*file) == project::FileMode::Blocks)
+    {
+        const project::SplitContent split = project::splitBlocksHeader(file->content);
+        if (split.header.empty())
+            drawText(*open, *file);
+        else
+            drawBlocks(*open, *file, split.header.substr(project::kBlocksHeaderPrefix.size()));
+    }
     else
         drawText(*open, *file);
+}
+
+// ── Blocks ───────────────────────────────────────────────────────────────────────────────
+
+void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, std::string_view workspaceJson)
+{
+    if (!m_blocks)
+        m_blocks = std::make_unique<BlockCanvas>();
+    // Loads again only when the file or the language changed.
+    m_blocks->show(workspaceJson);
+
+    beginToolbar("blocksbar");
+    if (iconButton("blocks", icons::kBlocks, tr("desktop.blocks.showBlocks"), {.active = !m_showPython}))
+        m_showPython = false;
+    ImGui::SameLine();
+    if (iconButton("python", icons::kCode, tr("desktop.blocks.showPython"), {.active = m_showPython}))
+        m_showPython = true;
+    if (!m_showPython)
+    {
+        toolbarRight(BlockCanvas::zoomControlsWidth());
+        m_blocks->drawZoomControls();
+    }
+    endToolbar();
+    if (m_showPython)
+    {
+        drawText(open, file);
+        return;
+    }
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(10), px(6)});
+    ImGui::BeginChild("note", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PushStyleColor(ImGuiCol_Text, palette().dimText);
+    ImGui::TextUnformatted(icons::kEye);
+    ImGui::SameLine();
+    ImGui::PopStyleColor();
+    helpText(tr("desktop.blocks.preview"));
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    if (!m_blocks->error().empty())
+    {
+        emptyNote(m_blocks->error(), icons::kTriangleAlert);
+        return;
+    }
+    if (!m_blocks->report().unknownTypes.empty())
+    {
+        std::vector<std::string> types = m_blocks->report().unknownTypes;
+        std::ranges::sort(types);
+        types.erase(std::unique(types.begin(), types.end()), types.end());
+        std::string list;
+        for (const std::string& type : types)
+            list += (list.empty() ? "" : ", ") + type;
+        warningBox(tr("desktop.blocks.unknownTypes", {{"types", list}}));
+    }
+    const std::string area(m_ui.settings().get(settings::kBlockArea));
+    m_blocks->draw(area == "auto" ? isDark() : area == "dark");
 }
 
 // ── Text ─────────────────────────────────────────────────────────────────────────────────

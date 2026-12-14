@@ -1,0 +1,2226 @@
+{
+  "categories": [
+    {
+      "kind": "category",
+      "id": "hub",
+      "name": "toolbox.categories.hub",
+      "colour": "#5b80a5",
+      "contents": [
+        {
+          "type": "hub_led_color",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "BLUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "hub_led_rgb",
+          "inputs": {
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "hub_button_pressed"
+        },
+        {
+          "type": "on_button_pressed"
+        },
+        {
+          "type": "hub_stop_callbacks"
+        },
+        {
+          "type": "hub_imu_axis"
+        },
+        {
+          "type": "hub_imu_reset"
+        },
+        {
+          "type": "hub_poweroff"
+        },
+        {
+          "type": "color_literal"
+        },
+        {
+          "type": "hub_imu_accel"
+        },
+        {
+          "type": "hub_imu_gyro"
+        },
+        {
+          "type": "hub_imu_calibrated"
+        },
+        {
+          "type": "hub_log_level"
+        },
+        {
+          "type": "hub_lcd_backlight"
+        },
+        {
+          "type": "hub_lcd_backlight_duty",
+          "inputs": {
+            "DUTY": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "port_disable"
+        },
+        {
+          "type": "port_enable"
+        },
+        {
+          "type": "hub_lcd_fill",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "motor",
+      "name": "toolbox.categories.motor",
+      "colour": "#5ba58c",
+      "contents": [
+        {
+          "type": "motor_start_speed",
+          "inputs": {
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_start_power",
+          "inputs": {
+            "POWER": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_stop"
+        },
+        {
+          "type": "motor_run_for_time",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1000
+                }
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_run_for_degrees",
+          "inputs": {
+            "DEG": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 360
+                }
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_goto_position",
+          "inputs": {
+            "DEG": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_reset_encoder"
+        },
+        {
+          "type": "motor_set_acc_time",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 500
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_set_dec_time",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 500
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "basic_motor_power",
+          "inputs": {
+            "POWER": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_get_position"
+        },
+        {
+          "type": "motor_get_speed"
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "sensor",
+      "name": "toolbox.categories.sensor",
+      "colour": "#745ba5",
+      "contents": [
+        {
+          "type": "color_get_color"
+        },
+        {
+          "type": "color_get_reflectivity"
+        },
+        {
+          "type": "color_get_rgb"
+        },
+        {
+          "type": "color_set_light",
+          "inputs": {
+            "L1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L3": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "distance_get"
+        },
+        {
+          "type": "distance_set_light",
+          "inputs": {
+            "L1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L3": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L4": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "color_distance_get_color"
+        },
+        {
+          "type": "color_distance_get_distance"
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "screen",
+      "name": "toolbox.categories.screen",
+      "colour": "#8c5ba5",
+      "advancedOnly": true,
+      "contents": [
+        {
+          "type": "lvgl_screen_bg",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "BLACK"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_clear_screen"
+        },
+        {
+          "type": "lvgl_label",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": {
+                    "key": "toolbox.defaults.helloLower"
+                  }
+                }
+              }
+            },
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_rect",
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "W": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "H": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 20
+                }
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "RED"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_circle",
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "D": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 20
+                }
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "GREEN"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_line",
+          "inputs": {
+            "X1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "Y1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "X2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 60
+                }
+              }
+            },
+            "Y2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "WHITE"
+                }
+              }
+            },
+            "WIDTH": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 2
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_update_screen"
+        },
+        {
+          "type": "lvgl_no_screen_update"
+        },
+        {
+          "type": "lvgl_hex_color"
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "neopixel",
+      "name": "toolbox.categories.neopixel",
+      "colour": "#5ba55b",
+      "custom": "NEOPIXEL"
+    },
+    {
+      "kind": "category",
+      "id": "pins",
+      "name": "toolbox.categories.pins",
+      "colour": "#a5745b",
+      "contents": [
+        {
+          "type": "pin_write",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_write_value",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            },
+            "VALUE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_toggle",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_input_mode",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_read",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_analog_read",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number_adc"
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_pwm",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            },
+            "FREQ": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1000
+                }
+              }
+            },
+            "DUTY": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_pwm_off",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "scenes",
+      "name": "toolbox.categories.scenes",
+      "colour": "#a55ba5",
+      "custom": "SCENES"
+    },
+    {
+      "kind": "category",
+      "id": "remote",
+      "name": "toolbox.categories.remote",
+      "colour": "#a55b80",
+      "custom": "REMOTE_CONTROLLER"
+    },
+    {
+      "kind": "category",
+      "id": "messages",
+      "name": "toolbox.categories.messages",
+      "colour": "#a5745b",
+      "contents": [
+        {
+          "type": "net_send"
+        },
+        {
+          "type": "net_send_value",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "net_on_message"
+        },
+        {
+          "type": "net_message_value"
+        },
+        {
+          "type": "net_message_sender"
+        },
+        {
+          "type": "net_received"
+        },
+        {
+          "type": "net_last_value"
+        },
+        {
+          "type": "net_wait"
+        },
+        {
+          "type": "net_wait_timeout",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1000
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "net_hub_name"
+        }
+      ]
+    },
+    {
+      "kind": "separator"
+    },
+    {
+      "kind": "category",
+      "id": "control",
+      "name": "toolbox.categories.control",
+      "colour": "#a5935b",
+      "contents": [
+        {
+          "type": "when_program_starts"
+        },
+        {
+          "type": "program_forever"
+        },
+        {
+          "type": "hub_wait",
+          "inputs": {
+            "SECONDS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "hub_quit"
+        },
+        {
+          "type": "controls_repeat_ext",
+          "inputs": {
+            "TIMES": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "controls_whileUntil",
+          "inputs": {
+            "BOOL": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "controls_for",
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "BY": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "logic",
+      "name": "toolbox.categories.logic",
+      "style": "logic_category",
+      "contents": [
+        {
+          "type": "controls_if",
+          "inputs": {
+            "IF0": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "logic_compare",
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "logic_operation",
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "logic_negate",
+          "inputs": {
+            "BOOL": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "math",
+      "name": "toolbox.categories.math",
+      "style": "math_category",
+      "contents": [
+        {
+          "type": "math_arithmetic",
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_single",
+          "inputs": {
+            "NUM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 9
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_modulo",
+          "inputs": {
+            "DIVIDEND": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 64
+                }
+              }
+            },
+            "DIVISOR": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_random_int",
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "text",
+      "name": "toolbox.categories.text",
+      "style": "text_category",
+      "contents": [
+        {
+          "type": "text_print",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": {
+                    "key": "toolbox.defaults.helloLower"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_join",
+          "inputs": {
+            "ADD0": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": {
+                    "key": "toolbox.defaults.joinFirst"
+                  }
+                }
+              }
+            },
+            "ADD1": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": {
+                    "key": "toolbox.defaults.joinSecond"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_append",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_length",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_isEmpty",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": ""
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_indexOf",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello"
+                }
+              }
+            },
+            "FIND": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "l"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_charAt",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            },
+            "AT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_getSubstring",
+          "inputs": {
+            "STRING": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello world"
+                }
+              }
+            },
+            "AT1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "AT2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 5
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_changeCase",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_trim",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "  abc  "
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_count",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "banana"
+                }
+              }
+            },
+            "SUB": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "a"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_replace",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "banana"
+                }
+              }
+            },
+            "FROM": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "a"
+                }
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "o"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_reverse",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "lists",
+      "name": "toolbox.categories.lists",
+      "style": "list_category",
+      "contents": [
+        {
+          "type": "lists_create_with",
+          "inputs": {
+            "ADD0": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "ADD1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 2
+                }
+              }
+            },
+            "ADD2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 3
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lists_length"
+        },
+        {
+          "type": "lists_getIndex",
+          "inputs": {
+            "AT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "category",
+      "id": "variables",
+      "name": "toolbox.categories.variables",
+      "style": "variable_category",
+      "custom": "VARIABLE"
+    },
+    {
+      "kind": "category",
+      "id": "functions",
+      "name": "toolbox.categories.functions",
+      "style": "procedure_category",
+      "custom": "PROCEDURE"
+    }
+  ],
+  "advanced": [
+    "basic_motor_power",
+    "hub_imu_accel",
+    "hub_imu_calibrated",
+    "hub_imu_gyro",
+    "hub_lcd_backlight",
+    "hub_lcd_backlight_duty",
+    "hub_lcd_fill",
+    "hub_log_level",
+    "motor_get_position",
+    "motor_get_speed",
+    "motor_set_acc_time",
+    "motor_set_dec_time",
+    "port_disable",
+    "port_enable"
+  ],
+  "defaultShadows": {
+    "basic_motor_power": {
+      "POWER": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "color_set_light": {
+      "L1": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      },
+      "L2": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      },
+      "L3": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      }
+    },
+    "controls_for": {
+      "BY": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "FROM": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "TO": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      }
+    },
+    "controls_if": {
+      "IF0": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      }
+    },
+    "controls_repeat_ext": {
+      "TIMES": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      }
+    },
+    "controls_whileUntil": {
+      "BOOL": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      }
+    },
+    "distance_set_light": {
+      "L1": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      },
+      "L2": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      },
+      "L3": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      },
+      "L4": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      }
+    },
+    "hub_lcd_backlight_duty": {
+      "DUTY": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      }
+    },
+    "hub_lcd_fill": {
+      "COLOR": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      }
+    },
+    "hub_led_color": {
+      "COLOR": {
+        "type": "color_literal",
+        "fields": {
+          "COLOR": "BLUE"
+        }
+      }
+    },
+    "hub_led_rgb": {
+      "B": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      },
+      "G": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      },
+      "R": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      }
+    },
+    "hub_wait": {
+      "SECONDS": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "lists_create_with": {
+      "ADD0": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "ADD1": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 2
+        }
+      },
+      "ADD2": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 3
+        }
+      }
+    },
+    "lists_getIndex": {
+      "AT": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "logic_compare": {
+      "A": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "B": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      }
+    },
+    "logic_negate": {
+      "BOOL": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      }
+    },
+    "logic_operation": {
+      "A": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      },
+      "B": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      }
+    },
+    "lvgl_circle": {
+      "COLOR": {
+        "type": "color_literal",
+        "fields": {
+          "COLOR": "GREEN"
+        }
+      },
+      "D": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 20
+        }
+      },
+      "X": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 40
+        }
+      },
+      "Y": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 40
+        }
+      }
+    },
+    "lvgl_label": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": {
+            "key": "toolbox.defaults.helloLower"
+          }
+        }
+      },
+      "X": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      },
+      "Y": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      }
+    },
+    "lvgl_line": {
+      "COLOR": {
+        "type": "color_literal",
+        "fields": {
+          "COLOR": "WHITE"
+        }
+      },
+      "WIDTH": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 2
+        }
+      },
+      "X1": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "X2": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 60
+        }
+      },
+      "Y1": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "Y2": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 40
+        }
+      }
+    },
+    "lvgl_rect": {
+      "COLOR": {
+        "type": "color_literal",
+        "fields": {
+          "COLOR": "RED"
+        }
+      },
+      "H": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 20
+        }
+      },
+      "W": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 40
+        }
+      },
+      "X": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      },
+      "Y": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      }
+    },
+    "lvgl_screen_bg": {
+      "COLOR": {
+        "type": "color_literal",
+        "fields": {
+          "COLOR": "BLACK"
+        }
+      }
+    },
+    "math_arithmetic": {
+      "A": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "B": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "math_change": {
+      "DELTA": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "math_modulo": {
+      "DIVIDEND": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 64
+        }
+      },
+      "DIVISOR": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      }
+    },
+    "math_random_int": {
+      "FROM": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "TO": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 100
+        }
+      }
+    },
+    "math_single": {
+      "NUM": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 9
+        }
+      }
+    },
+    "motor_goto_position": {
+      "DEG": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "SPEED": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "motor_run_for_degrees": {
+      "DEG": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 360
+        }
+      },
+      "SPEED": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "motor_run_for_time": {
+      "MS": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1000
+        }
+      },
+      "SPEED": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "motor_set_acc_time": {
+      "MS": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 500
+        }
+      }
+    },
+    "motor_set_dec_time": {
+      "MS": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 500
+        }
+      }
+    },
+    "motor_start_power": {
+      "POWER": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "motor_start_speed": {
+      "SPEED": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "neopixel_fill": {
+      "B": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      },
+      "G": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      },
+      "R": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      }
+    },
+    "neopixel_init": {
+      "NUM": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 8
+        }
+      }
+    },
+    "neopixel_init_pin": {
+      "NUM": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 8
+        }
+      },
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "neopixel_rainbow": {
+      "SAT": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "START": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "STEP": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0.125
+        }
+      },
+      "VAL": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "neopixel_set_hsv": {
+      "H": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "INDEX": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "S": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "V": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "neopixel_set_rgb": {
+      "B": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "G": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "INDEX": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      },
+      "R": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 255
+        }
+      }
+    },
+    "net_send_value": {
+      "VALUE": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      }
+    },
+    "net_wait_timeout": {
+      "MS": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1000
+        }
+      }
+    },
+    "pin_analog_read": {
+      "PIN": {
+        "type": "pin_number_adc"
+      }
+    },
+    "pin_input_mode": {
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "pin_pwm": {
+      "DUTY": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      },
+      "FREQ": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1000
+        }
+      },
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "pin_pwm_off": {
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "pin_read": {
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "pin_toggle": {
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "pin_write": {
+      "PIN": {
+        "type": "pin_number"
+      }
+    },
+    "pin_write_value": {
+      "PIN": {
+        "type": "pin_number"
+      },
+      "VALUE": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      }
+    },
+    "scene_chart_add": {
+      "VALUE": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "scene_chart_points": {
+      "COUNT": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 20
+        }
+      }
+    },
+    "scene_move": {
+      "X": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      },
+      "Y": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 10
+        }
+      }
+    },
+    "scene_set_checked": {
+      "STATE": {
+        "type": "logic_boolean",
+        "fields": {
+          "BOOL": "TRUE"
+        }
+      }
+    },
+    "scene_set_color": {
+      "COLOR": {
+        "type": "color_literal",
+        "fields": {
+          "COLOR": "RED"
+        }
+      }
+    },
+    "scene_set_text": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": {
+            "key": "toolbox.defaults.hello"
+          }
+        }
+      }
+    },
+    "scene_set_value": {
+      "VALUE": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 50
+        }
+      }
+    },
+    "text_append": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": "text"
+        }
+      }
+    },
+    "text_changeCase": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": "abc"
+        }
+      }
+    },
+    "text_charAt": {
+      "AT": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "VALUE": {
+        "type": "text",
+        "fields": {
+          "TEXT": "abc"
+        }
+      }
+    },
+    "text_count": {
+      "SUB": {
+        "type": "text",
+        "fields": {
+          "TEXT": "a"
+        }
+      },
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": "banana"
+        }
+      }
+    },
+    "text_getSubstring": {
+      "AT1": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 1
+        }
+      },
+      "AT2": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 5
+        }
+      },
+      "STRING": {
+        "type": "text",
+        "fields": {
+          "TEXT": "hello world"
+        }
+      }
+    },
+    "text_indexOf": {
+      "FIND": {
+        "type": "text",
+        "fields": {
+          "TEXT": "l"
+        }
+      },
+      "VALUE": {
+        "type": "text",
+        "fields": {
+          "TEXT": "hello"
+        }
+      }
+    },
+    "text_isEmpty": {
+      "VALUE": {
+        "type": "text",
+        "fields": {
+          "TEXT": ""
+        }
+      }
+    },
+    "text_join": {
+      "ADD0": {
+        "type": "text",
+        "fields": {
+          "TEXT": {
+            "key": "toolbox.defaults.joinFirst"
+          }
+        }
+      },
+      "ADD1": {
+        "type": "text",
+        "fields": {
+          "TEXT": {
+            "key": "toolbox.defaults.joinSecond"
+          }
+        }
+      }
+    },
+    "text_length": {
+      "VALUE": {
+        "type": "text",
+        "fields": {
+          "TEXT": "abc"
+        }
+      }
+    },
+    "text_print": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": {
+            "key": "toolbox.defaults.helloLower"
+          }
+        }
+      }
+    },
+    "text_replace": {
+      "FROM": {
+        "type": "text",
+        "fields": {
+          "TEXT": "a"
+        }
+      },
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": "banana"
+        }
+      },
+      "TO": {
+        "type": "text",
+        "fields": {
+          "TEXT": "o"
+        }
+      }
+    },
+    "text_reverse": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": "abc"
+        }
+      }
+    },
+    "text_trim": {
+      "TEXT": {
+        "type": "text",
+        "fields": {
+          "TEXT": "  abc  "
+        }
+      }
+    },
+    "variables_set": {
+      "VALUE": {
+        "type": "math_number",
+        "fields": {
+          "NUM": 0
+        }
+      }
+    }
+  }
+}

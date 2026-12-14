@@ -1,0 +1,3424 @@
+{
+  "input": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "hub_led_color",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "BLUE"
+                },
+                "id": "b2"
+              }
+            }
+          },
+          "id": "b1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "type": "hub_led_rgb",
+          "inputs": {
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b4"
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b5"
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b6"
+              }
+            }
+          },
+          "id": "b3",
+          "x": 320,
+          "y": 0
+        },
+        {
+          "type": "hub_button_pressed",
+          "id": "b7",
+          "x": 640,
+          "y": 0
+        },
+        {
+          "type": "on_button_pressed",
+          "id": "b8",
+          "x": 960,
+          "y": 0
+        },
+        {
+          "type": "hub_stop_callbacks",
+          "id": "b9",
+          "x": 1280,
+          "y": 0
+        },
+        {
+          "type": "hub_imu_axis",
+          "id": "b10",
+          "x": 1600,
+          "y": 0
+        },
+        {
+          "type": "hub_imu_reset",
+          "id": "b11",
+          "x": 0,
+          "y": 160
+        },
+        {
+          "type": "hub_poweroff",
+          "id": "b12",
+          "x": 320,
+          "y": 160
+        },
+        {
+          "type": "color_literal",
+          "id": "b13",
+          "x": 640,
+          "y": 160
+        },
+        {
+          "type": "hub_imu_accel",
+          "id": "b14",
+          "x": 960,
+          "y": 160
+        },
+        {
+          "type": "hub_imu_gyro",
+          "id": "b15",
+          "x": 1280,
+          "y": 160
+        },
+        {
+          "type": "hub_imu_calibrated",
+          "id": "b16",
+          "x": 1600,
+          "y": 160
+        },
+        {
+          "type": "hub_log_level",
+          "id": "b17",
+          "x": 0,
+          "y": 320
+        },
+        {
+          "type": "hub_lcd_backlight",
+          "id": "b18",
+          "x": 320,
+          "y": 320
+        },
+        {
+          "type": "hub_lcd_backlight_duty",
+          "inputs": {
+            "DUTY": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b20"
+              }
+            }
+          },
+          "id": "b19",
+          "x": 640,
+          "y": 320
+        },
+        {
+          "type": "port_disable",
+          "id": "b21",
+          "x": 960,
+          "y": 320
+        },
+        {
+          "type": "port_enable",
+          "id": "b22",
+          "x": 1280,
+          "y": 320
+        },
+        {
+          "type": "hub_lcd_fill",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b24"
+              }
+            }
+          },
+          "id": "b23",
+          "x": 1600,
+          "y": 320
+        },
+        {
+          "type": "motor_start_speed",
+          "inputs": {
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b26"
+              }
+            }
+          },
+          "id": "b25",
+          "x": 0,
+          "y": 480
+        },
+        {
+          "type": "motor_start_power",
+          "inputs": {
+            "POWER": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b28"
+              }
+            }
+          },
+          "id": "b27",
+          "x": 320,
+          "y": 480
+        },
+        {
+          "type": "motor_stop",
+          "id": "b29",
+          "x": 640,
+          "y": 480
+        },
+        {
+          "type": "motor_run_for_time",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1000
+                },
+                "id": "b31"
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b32"
+              }
+            }
+          },
+          "id": "b30",
+          "x": 960,
+          "y": 480
+        },
+        {
+          "type": "motor_run_for_degrees",
+          "inputs": {
+            "DEG": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 360
+                },
+                "id": "b34"
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b35"
+              }
+            }
+          },
+          "id": "b33",
+          "x": 1280,
+          "y": 480
+        },
+        {
+          "type": "motor_goto_position",
+          "inputs": {
+            "DEG": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b37"
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b38"
+              }
+            }
+          },
+          "id": "b36",
+          "x": 1600,
+          "y": 480
+        },
+        {
+          "type": "motor_reset_encoder",
+          "id": "b39",
+          "x": 0,
+          "y": 640
+        },
+        {
+          "type": "motor_set_acc_time",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 500
+                },
+                "id": "b41"
+              }
+            }
+          },
+          "id": "b40",
+          "x": 320,
+          "y": 640
+        },
+        {
+          "type": "motor_set_dec_time",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 500
+                },
+                "id": "b43"
+              }
+            }
+          },
+          "id": "b42",
+          "x": 640,
+          "y": 640
+        },
+        {
+          "type": "basic_motor_power",
+          "inputs": {
+            "POWER": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b45"
+              }
+            }
+          },
+          "id": "b44",
+          "x": 960,
+          "y": 640
+        },
+        {
+          "type": "motor_get_position",
+          "id": "b46",
+          "x": 1280,
+          "y": 640
+        },
+        {
+          "type": "motor_get_speed",
+          "id": "b47",
+          "x": 1600,
+          "y": 640
+        },
+        {
+          "type": "color_get_color",
+          "id": "b48",
+          "x": 0,
+          "y": 800
+        },
+        {
+          "type": "color_get_reflectivity",
+          "id": "b49",
+          "x": 320,
+          "y": 800
+        },
+        {
+          "type": "color_get_rgb",
+          "id": "b50",
+          "x": 640,
+          "y": 800
+        },
+        {
+          "type": "color_set_light",
+          "inputs": {
+            "L1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b52"
+              }
+            },
+            "L2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b53"
+              }
+            },
+            "L3": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b54"
+              }
+            }
+          },
+          "id": "b51",
+          "x": 960,
+          "y": 800
+        },
+        {
+          "type": "distance_get",
+          "id": "b55",
+          "x": 1280,
+          "y": 800
+        },
+        {
+          "type": "distance_set_light",
+          "inputs": {
+            "L1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b57"
+              }
+            },
+            "L2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b58"
+              }
+            },
+            "L3": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b59"
+              }
+            },
+            "L4": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b60"
+              }
+            }
+          },
+          "id": "b56",
+          "x": 1600,
+          "y": 800
+        },
+        {
+          "type": "color_distance_get_color",
+          "id": "b61",
+          "x": 0,
+          "y": 960
+        },
+        {
+          "type": "color_distance_get_distance",
+          "id": "b62",
+          "x": 320,
+          "y": 960
+        },
+        {
+          "type": "lvgl_screen_bg",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "BLACK"
+                },
+                "id": "b64"
+              }
+            }
+          },
+          "id": "b63",
+          "x": 640,
+          "y": 960
+        },
+        {
+          "type": "lvgl_clear_screen",
+          "id": "b65",
+          "x": 960,
+          "y": 960
+        },
+        {
+          "type": "lvgl_label",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello"
+                },
+                "id": "b67"
+              }
+            },
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b68"
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b69"
+              }
+            }
+          },
+          "id": "b66",
+          "x": 1280,
+          "y": 960
+        },
+        {
+          "type": "lvgl_rect",
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b71"
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b72"
+              }
+            },
+            "W": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                },
+                "id": "b73"
+              }
+            },
+            "H": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 20
+                },
+                "id": "b74"
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "RED"
+                },
+                "id": "b75"
+              }
+            }
+          },
+          "id": "b70",
+          "x": 1600,
+          "y": 960
+        },
+        {
+          "type": "lvgl_circle",
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                },
+                "id": "b77"
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                },
+                "id": "b78"
+              }
+            },
+            "D": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 20
+                },
+                "id": "b79"
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "GREEN"
+                },
+                "id": "b80"
+              }
+            }
+          },
+          "id": "b76",
+          "x": 0,
+          "y": 1120
+        },
+        {
+          "type": "lvgl_line",
+          "inputs": {
+            "X1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b82"
+              }
+            },
+            "Y1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b83"
+              }
+            },
+            "X2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 60
+                },
+                "id": "b84"
+              }
+            },
+            "Y2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 40
+                },
+                "id": "b85"
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "WHITE"
+                },
+                "id": "b86"
+              }
+            },
+            "WIDTH": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 2
+                },
+                "id": "b87"
+              }
+            }
+          },
+          "id": "b81",
+          "x": 320,
+          "y": 1120
+        },
+        {
+          "type": "lvgl_update_screen",
+          "id": "b88",
+          "x": 640,
+          "y": 1120
+        },
+        {
+          "type": "lvgl_no_screen_update",
+          "id": "b89",
+          "x": 960,
+          "y": 1120
+        },
+        {
+          "type": "lvgl_hex_color",
+          "id": "b90",
+          "x": 1280,
+          "y": 1120
+        },
+        {
+          "type": "pin_write",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b92"
+              }
+            }
+          },
+          "id": "b91",
+          "x": 1600,
+          "y": 1120
+        },
+        {
+          "type": "pin_write_value",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b94"
+              }
+            },
+            "VALUE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b95"
+              }
+            }
+          },
+          "id": "b93",
+          "x": 0,
+          "y": 1280
+        },
+        {
+          "type": "pin_toggle",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b97"
+              }
+            }
+          },
+          "id": "b96",
+          "x": 320,
+          "y": 1280
+        },
+        {
+          "type": "pin_input_mode",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b99"
+              }
+            }
+          },
+          "id": "b98",
+          "x": 640,
+          "y": 1280
+        },
+        {
+          "type": "pin_read",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b101"
+              }
+            }
+          },
+          "id": "b100",
+          "x": 960,
+          "y": 1280
+        },
+        {
+          "type": "pin_analog_read",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number_adc",
+                "id": "b103"
+              }
+            }
+          },
+          "id": "b102",
+          "x": 1280,
+          "y": 1280
+        },
+        {
+          "type": "pin_pwm",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b105"
+              }
+            },
+            "FREQ": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1000
+                },
+                "id": "b106"
+              }
+            },
+            "DUTY": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b107"
+              }
+            }
+          },
+          "id": "b104",
+          "x": 1600,
+          "y": 1280
+        },
+        {
+          "type": "pin_pwm_off",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b109"
+              }
+            }
+          },
+          "id": "b108",
+          "x": 0,
+          "y": 1440
+        },
+        {
+          "type": "net_send",
+          "id": "b110",
+          "x": 320,
+          "y": 1440
+        },
+        {
+          "type": "net_send_value",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b112"
+              }
+            }
+          },
+          "id": "b111",
+          "x": 640,
+          "y": 1440
+        },
+        {
+          "type": "net_on_message",
+          "id": "b113",
+          "x": 960,
+          "y": 1440
+        },
+        {
+          "type": "net_message_value",
+          "id": "b114",
+          "x": 1280,
+          "y": 1440
+        },
+        {
+          "type": "net_message_sender",
+          "id": "b115",
+          "x": 1600,
+          "y": 1440
+        },
+        {
+          "type": "net_received",
+          "id": "b116",
+          "x": 0,
+          "y": 1600
+        },
+        {
+          "type": "net_last_value",
+          "id": "b117",
+          "x": 320,
+          "y": 1600
+        },
+        {
+          "type": "net_wait",
+          "id": "b118",
+          "x": 640,
+          "y": 1600
+        },
+        {
+          "type": "net_wait_timeout",
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1000
+                },
+                "id": "b120"
+              }
+            }
+          },
+          "id": "b119",
+          "x": 960,
+          "y": 1600
+        },
+        {
+          "type": "net_hub_name",
+          "id": "b121",
+          "x": 1280,
+          "y": 1600
+        },
+        {
+          "type": "when_program_starts",
+          "id": "b122",
+          "x": 1600,
+          "y": 1600
+        },
+        {
+          "type": "program_forever",
+          "id": "b123",
+          "x": 0,
+          "y": 1760
+        },
+        {
+          "type": "hub_wait",
+          "inputs": {
+            "SECONDS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b125"
+              }
+            }
+          },
+          "id": "b124",
+          "x": 320,
+          "y": 1760
+        },
+        {
+          "type": "hub_quit",
+          "id": "b126",
+          "x": 640,
+          "y": 1760
+        },
+        {
+          "type": "controls_repeat_ext",
+          "inputs": {
+            "TIMES": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b128"
+              }
+            }
+          },
+          "id": "b127",
+          "x": 960,
+          "y": 1760
+        },
+        {
+          "type": "controls_whileUntil",
+          "inputs": {
+            "BOOL": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b130"
+              }
+            }
+          },
+          "id": "b129",
+          "x": 1280,
+          "y": 1760
+        },
+        {
+          "type": "controls_for",
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b132"
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b133"
+              }
+            },
+            "BY": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b134"
+              }
+            }
+          },
+          "id": "b131",
+          "x": 1600,
+          "y": 1760
+        },
+        {
+          "type": "controls_if",
+          "inputs": {
+            "IF0": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b136"
+              }
+            }
+          },
+          "id": "b135",
+          "x": 0,
+          "y": 1920
+        },
+        {
+          "type": "logic_compare",
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b138"
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b139"
+              }
+            }
+          },
+          "id": "b137",
+          "x": 320,
+          "y": 1920
+        },
+        {
+          "type": "logic_operation",
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b141"
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b142"
+              }
+            }
+          },
+          "id": "b140",
+          "x": 640,
+          "y": 1920
+        },
+        {
+          "type": "logic_negate",
+          "inputs": {
+            "BOOL": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b144"
+              }
+            }
+          },
+          "id": "b143",
+          "x": 960,
+          "y": 1920
+        },
+        {
+          "type": "math_arithmetic",
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b146"
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b147"
+              }
+            }
+          },
+          "id": "b145",
+          "x": 1280,
+          "y": 1920
+        },
+        {
+          "type": "math_single",
+          "inputs": {
+            "NUM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 9
+                },
+                "id": "b149"
+              }
+            }
+          },
+          "id": "b148",
+          "x": 1600,
+          "y": 1920
+        },
+        {
+          "type": "math_modulo",
+          "inputs": {
+            "DIVIDEND": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 64
+                },
+                "id": "b151"
+              }
+            },
+            "DIVISOR": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b152"
+              }
+            }
+          },
+          "id": "b150",
+          "x": 0,
+          "y": 2080
+        },
+        {
+          "type": "math_random_int",
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b154"
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 100
+                },
+                "id": "b155"
+              }
+            }
+          },
+          "id": "b153",
+          "x": 320,
+          "y": 2080
+        },
+        {
+          "type": "text_print",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello"
+                },
+                "id": "b157"
+              }
+            }
+          },
+          "id": "b156",
+          "x": 640,
+          "y": 2080
+        },
+        {
+          "type": "text_join",
+          "inputs": {
+            "ADD0": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello "
+                },
+                "id": "b159"
+              }
+            },
+            "ADD1": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "world"
+                },
+                "id": "b160"
+              }
+            }
+          },
+          "id": "b158",
+          "x": 960,
+          "y": 2080
+        },
+        {
+          "type": "text_append",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "text"
+                },
+                "id": "b162"
+              }
+            }
+          },
+          "id": "b161",
+          "x": 1280,
+          "y": 2080
+        },
+        {
+          "type": "text_length",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                },
+                "id": "b164"
+              }
+            }
+          },
+          "id": "b163",
+          "x": 1600,
+          "y": 2080
+        },
+        {
+          "type": "text_isEmpty",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": ""
+                },
+                "id": "b166"
+              }
+            }
+          },
+          "id": "b165",
+          "x": 0,
+          "y": 2240
+        },
+        {
+          "type": "text_indexOf",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello"
+                },
+                "id": "b168"
+              }
+            },
+            "FIND": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "l"
+                },
+                "id": "b169"
+              }
+            }
+          },
+          "id": "b167",
+          "x": 320,
+          "y": 2240
+        },
+        {
+          "type": "text_charAt",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                },
+                "id": "b171"
+              }
+            },
+            "AT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b172"
+              }
+            }
+          },
+          "id": "b170",
+          "x": 640,
+          "y": 2240
+        },
+        {
+          "type": "text_getSubstring",
+          "inputs": {
+            "STRING": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "hello world"
+                },
+                "id": "b174"
+              }
+            },
+            "AT1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b175"
+              }
+            },
+            "AT2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 5
+                },
+                "id": "b176"
+              }
+            }
+          },
+          "id": "b173",
+          "x": 960,
+          "y": 2240
+        },
+        {
+          "type": "text_changeCase",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                },
+                "id": "b178"
+              }
+            }
+          },
+          "id": "b177",
+          "x": 1280,
+          "y": 2240
+        },
+        {
+          "type": "text_trim",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "  abc  "
+                },
+                "id": "b180"
+              }
+            }
+          },
+          "id": "b179",
+          "x": 1600,
+          "y": 2240
+        },
+        {
+          "type": "text_count",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "banana"
+                },
+                "id": "b182"
+              }
+            },
+            "SUB": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "a"
+                },
+                "id": "b183"
+              }
+            }
+          },
+          "id": "b181",
+          "x": 0,
+          "y": 2400
+        },
+        {
+          "type": "text_replace",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "banana"
+                },
+                "id": "b185"
+              }
+            },
+            "FROM": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "a"
+                },
+                "id": "b186"
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "o"
+                },
+                "id": "b187"
+              }
+            }
+          },
+          "id": "b184",
+          "x": 320,
+          "y": 2400
+        },
+        {
+          "type": "text_reverse",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "abc"
+                },
+                "id": "b189"
+              }
+            }
+          },
+          "id": "b188",
+          "x": 640,
+          "y": 2400
+        },
+        {
+          "type": "lists_create_with",
+          "inputs": {
+            "ADD0": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b191"
+              }
+            },
+            "ADD1": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 2
+                },
+                "id": "b192"
+              }
+            },
+            "ADD2": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 3
+                },
+                "id": "b193"
+              }
+            }
+          },
+          "id": "b190",
+          "x": 960,
+          "y": 2400
+        },
+        {
+          "type": "lists_length",
+          "id": "b194",
+          "x": 1280,
+          "y": 2400
+        },
+        {
+          "type": "lists_getIndex",
+          "inputs": {
+            "AT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b196"
+              }
+            }
+          },
+          "id": "b195",
+          "x": 1600,
+          "y": 2400
+        }
+      ]
+    },
+    "variables": [
+      {
+        "name": "item",
+        "id": "v-item"
+      },
+      {
+        "name": "i",
+        "id": "v-i"
+      },
+      {
+        "name": "j",
+        "id": "v-j"
+      },
+      {
+        "name": "count",
+        "id": "v-count"
+      },
+      {
+        "name": "strip",
+        "id": "v-strip",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "leds",
+        "id": "v-leds",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "x",
+        "id": "v-x"
+      },
+      {
+        "name": "y",
+        "id": "v-y"
+      }
+    ]
+  },
+  "saved": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "hub_led_color",
+          "id": "b1",
+          "x": 0,
+          "y": 0,
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "id": "b2",
+                "fields": {
+                  "COLOR": "BLUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "hub_led_rgb",
+          "id": "b3",
+          "x": 320,
+          "y": 0,
+          "inputs": {
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b4",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b5",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b6",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "hub_button_pressed",
+          "id": "b7",
+          "x": 640,
+          "y": 0,
+          "fields": {
+            "BTN": "center"
+          }
+        },
+        {
+          "type": "on_button_pressed",
+          "id": "b8",
+          "x": 960,
+          "y": 0,
+          "fields": {
+            "BTN": "center"
+          }
+        },
+        {
+          "type": "hub_stop_callbacks",
+          "id": "b9",
+          "x": 1280,
+          "y": 0
+        },
+        {
+          "type": "hub_imu_axis",
+          "id": "b10",
+          "x": 1600,
+          "y": 0,
+          "fields": {
+            "AXIS": "pitch"
+          }
+        },
+        {
+          "type": "hub_imu_reset",
+          "id": "b11",
+          "x": 0,
+          "y": 160
+        },
+        {
+          "type": "hub_poweroff",
+          "id": "b12",
+          "x": 320,
+          "y": 160
+        },
+        {
+          "type": "color_literal",
+          "id": "b13",
+          "x": 640,
+          "y": 160,
+          "fields": {
+            "COLOR": "BLACK"
+          }
+        },
+        {
+          "type": "hub_imu_accel",
+          "id": "b14",
+          "x": 960,
+          "y": 160,
+          "fields": {
+            "AXIS": "x"
+          }
+        },
+        {
+          "type": "hub_imu_gyro",
+          "id": "b15",
+          "x": 1280,
+          "y": 160,
+          "fields": {
+            "AXIS": "x"
+          }
+        },
+        {
+          "type": "hub_imu_calibrated",
+          "id": "b16",
+          "x": 1600,
+          "y": 160
+        },
+        {
+          "type": "hub_log_level",
+          "id": "b17",
+          "x": 0,
+          "y": 320,
+          "fields": {
+            "LEVEL": "0"
+          }
+        },
+        {
+          "type": "hub_lcd_backlight",
+          "id": "b18",
+          "x": 320,
+          "y": 320,
+          "fields": {
+            "STATE": "on"
+          }
+        },
+        {
+          "type": "hub_lcd_backlight_duty",
+          "id": "b19",
+          "x": 640,
+          "y": 320,
+          "inputs": {
+            "DUTY": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b20",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "port_disable",
+          "id": "b21",
+          "x": 960,
+          "y": 320,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "port_enable",
+          "id": "b22",
+          "x": 1280,
+          "y": 320,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "hub_lcd_fill",
+          "id": "b23",
+          "x": 1600,
+          "y": 320,
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b24",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_start_speed",
+          "id": "b25",
+          "x": 0,
+          "y": 480,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b26",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_start_power",
+          "id": "b27",
+          "x": 320,
+          "y": 480,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "POWER": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b28",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_stop",
+          "id": "b29",
+          "x": 640,
+          "y": 480,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "motor_run_for_time",
+          "id": "b30",
+          "x": 960,
+          "y": 480,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b31",
+                "fields": {
+                  "NUM": 1000
+                }
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b32",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_run_for_degrees",
+          "id": "b33",
+          "x": 1280,
+          "y": 480,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "DEG": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b34",
+                "fields": {
+                  "NUM": 360
+                }
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b35",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_goto_position",
+          "id": "b36",
+          "x": 1600,
+          "y": 480,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "DEG": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b37",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "SPEED": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b38",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_reset_encoder",
+          "id": "b39",
+          "x": 0,
+          "y": 640,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "motor_set_acc_time",
+          "id": "b40",
+          "x": 320,
+          "y": 640,
+          "fields": {
+            "PORT": "A",
+            "PROFILE": "0"
+          },
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b41",
+                "fields": {
+                  "NUM": 500
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_set_dec_time",
+          "id": "b42",
+          "x": 640,
+          "y": 640,
+          "fields": {
+            "PORT": "A",
+            "PROFILE": "0"
+          },
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b43",
+                "fields": {
+                  "NUM": 500
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "basic_motor_power",
+          "id": "b44",
+          "x": 960,
+          "y": 640,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "POWER": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b45",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "motor_get_position",
+          "id": "b46",
+          "x": 1280,
+          "y": 640,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "motor_get_speed",
+          "id": "b47",
+          "x": 1600,
+          "y": 640,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "color_get_color",
+          "id": "b48",
+          "x": 0,
+          "y": 800,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "color_get_reflectivity",
+          "id": "b49",
+          "x": 320,
+          "y": 800,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "color_get_rgb",
+          "id": "b50",
+          "x": 640,
+          "y": 800,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "color_set_light",
+          "id": "b51",
+          "x": 960,
+          "y": 800,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "L1": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b52",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L2": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b53",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L3": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b54",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "distance_get",
+          "id": "b55",
+          "x": 1280,
+          "y": 800,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "distance_set_light",
+          "id": "b56",
+          "x": 1600,
+          "y": 800,
+          "fields": {
+            "PORT": "A"
+          },
+          "inputs": {
+            "L1": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b57",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L2": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b58",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L3": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b59",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            },
+            "L4": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b60",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "color_distance_get_color",
+          "id": "b61",
+          "x": 0,
+          "y": 960,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "color_distance_get_distance",
+          "id": "b62",
+          "x": 320,
+          "y": 960,
+          "fields": {
+            "PORT": "A"
+          }
+        },
+        {
+          "type": "lvgl_screen_bg",
+          "id": "b63",
+          "x": 640,
+          "y": 960,
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "id": "b64",
+                "fields": {
+                  "COLOR": "BLACK"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_clear_screen",
+          "id": "b65",
+          "x": 960,
+          "y": 960
+        },
+        {
+          "type": "lvgl_label",
+          "id": "b66",
+          "x": 1280,
+          "y": 960,
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b67",
+                "fields": {
+                  "TEXT": "hello"
+                }
+              }
+            },
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b68",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b69",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_rect",
+          "id": "b70",
+          "x": 1600,
+          "y": 960,
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b71",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b72",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "W": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b73",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "H": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b74",
+                "fields": {
+                  "NUM": 20
+                }
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "id": "b75",
+                "fields": {
+                  "COLOR": "RED"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_circle",
+          "id": "b76",
+          "x": 0,
+          "y": 1120,
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b77",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b78",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "D": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b79",
+                "fields": {
+                  "NUM": 20
+                }
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "id": "b80",
+                "fields": {
+                  "COLOR": "GREEN"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_line",
+          "id": "b81",
+          "x": 320,
+          "y": 1120,
+          "inputs": {
+            "X1": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b82",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "Y1": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b83",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "X2": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b84",
+                "fields": {
+                  "NUM": 60
+                }
+              }
+            },
+            "Y2": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b85",
+                "fields": {
+                  "NUM": 40
+                }
+              }
+            },
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "id": "b86",
+                "fields": {
+                  "COLOR": "WHITE"
+                }
+              }
+            },
+            "WIDTH": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b87",
+                "fields": {
+                  "NUM": 2
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lvgl_update_screen",
+          "id": "b88",
+          "x": 640,
+          "y": 1120
+        },
+        {
+          "type": "lvgl_no_screen_update",
+          "id": "b89",
+          "x": 960,
+          "y": 1120
+        },
+        {
+          "type": "lvgl_hex_color",
+          "id": "b90",
+          "x": 1280,
+          "y": 1120,
+          "fields": {
+            "HEX": "FF0000"
+          }
+        },
+        {
+          "type": "pin_write",
+          "id": "b91",
+          "x": 1600,
+          "y": 1120,
+          "fields": {
+            "LEVEL": "1"
+          },
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b92",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_write_value",
+          "id": "b93",
+          "x": 0,
+          "y": 1280,
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b94",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            },
+            "VALUE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b95",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_toggle",
+          "id": "b96",
+          "x": 320,
+          "y": 1280,
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b97",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_input_mode",
+          "id": "b98",
+          "x": 640,
+          "y": 1280,
+          "fields": {
+            "PULL": "PULL_UP"
+          },
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b99",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_read",
+          "id": "b100",
+          "x": 960,
+          "y": 1280,
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b101",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_analog_read",
+          "id": "b102",
+          "x": 1280,
+          "y": 1280,
+          "fields": {
+            "UNIT": "raw"
+          },
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number_adc",
+                "id": "b103",
+                "fields": {
+                  "PIN": "1"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_pwm",
+          "id": "b104",
+          "x": 1600,
+          "y": 1280,
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b105",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            },
+            "FREQ": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b106",
+                "fields": {
+                  "NUM": 1000
+                }
+              }
+            },
+            "DUTY": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b107",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_pwm_off",
+          "id": "b108",
+          "x": 0,
+          "y": 1440,
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b109",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "net_send",
+          "id": "b110",
+          "x": 320,
+          "y": 1440,
+          "fields": {
+            "NAME": "go",
+            "TO": ""
+          }
+        },
+        {
+          "type": "net_send_value",
+          "id": "b111",
+          "x": 640,
+          "y": 1440,
+          "fields": {
+            "NAME": "go",
+            "TO": ""
+          },
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b112",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "net_on_message",
+          "id": "b113",
+          "x": 960,
+          "y": 1440,
+          "fields": {
+            "NAME": "go"
+          }
+        },
+        {
+          "type": "net_message_value",
+          "id": "b114",
+          "x": 1280,
+          "y": 1440
+        },
+        {
+          "type": "net_message_sender",
+          "id": "b115",
+          "x": 1600,
+          "y": 1440
+        },
+        {
+          "type": "net_received",
+          "id": "b116",
+          "x": 0,
+          "y": 1600,
+          "fields": {
+            "NAME": "go"
+          }
+        },
+        {
+          "type": "net_last_value",
+          "id": "b117",
+          "x": 320,
+          "y": 1600,
+          "fields": {
+            "NAME": "go"
+          }
+        },
+        {
+          "type": "net_wait",
+          "id": "b118",
+          "x": 640,
+          "y": 1600,
+          "fields": {
+            "NAME": "go"
+          }
+        },
+        {
+          "type": "net_wait_timeout",
+          "id": "b119",
+          "x": 960,
+          "y": 1600,
+          "fields": {
+            "NAME": "go"
+          },
+          "inputs": {
+            "MS": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b120",
+                "fields": {
+                  "NUM": 1000
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "net_hub_name",
+          "id": "b121",
+          "x": 1280,
+          "y": 1600
+        },
+        {
+          "type": "when_program_starts",
+          "id": "b122",
+          "x": 1600,
+          "y": 1600
+        },
+        {
+          "type": "program_forever",
+          "id": "b123",
+          "x": 0,
+          "y": 1760
+        },
+        {
+          "type": "hub_wait",
+          "id": "b124",
+          "x": 320,
+          "y": 1760,
+          "inputs": {
+            "SECONDS": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b125",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "hub_quit",
+          "id": "b126",
+          "x": 640,
+          "y": 1760
+        },
+        {
+          "type": "controls_repeat_ext",
+          "id": "b127",
+          "x": 960,
+          "y": 1760,
+          "inputs": {
+            "TIMES": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b128",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "controls_whileUntil",
+          "id": "b129",
+          "x": 1280,
+          "y": 1760,
+          "fields": {
+            "MODE": "WHILE"
+          },
+          "inputs": {
+            "BOOL": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b130",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "controls_for",
+          "id": "b131",
+          "x": 1600,
+          "y": 1760,
+          "fields": {
+            "VAR": {
+              "id": "S7wqowq;xC]K{BkH2q]U"
+            }
+          },
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b132",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b133",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "BY": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b134",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "controls_if",
+          "id": "b135",
+          "x": 0,
+          "y": 1920,
+          "inputs": {
+            "IF0": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b136",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "logic_compare",
+          "id": "b137",
+          "x": 320,
+          "y": 1920,
+          "fields": {
+            "OP": "EQ"
+          },
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b138",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b139",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "logic_operation",
+          "id": "b140",
+          "x": 640,
+          "y": 1920,
+          "fields": {
+            "OP": "AND"
+          },
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b141",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b142",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "logic_negate",
+          "id": "b143",
+          "x": 960,
+          "y": 1920,
+          "inputs": {
+            "BOOL": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b144",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_arithmetic",
+          "id": "b145",
+          "x": 1280,
+          "y": 1920,
+          "fields": {
+            "OP": "ADD"
+          },
+          "inputs": {
+            "A": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b146",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b147",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_single",
+          "id": "b148",
+          "x": 1600,
+          "y": 1920,
+          "fields": {
+            "OP": "ROOT"
+          },
+          "inputs": {
+            "NUM": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b149",
+                "fields": {
+                  "NUM": 9
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_modulo",
+          "id": "b150",
+          "x": 0,
+          "y": 2080,
+          "inputs": {
+            "DIVIDEND": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b151",
+                "fields": {
+                  "NUM": 64
+                }
+              }
+            },
+            "DIVISOR": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b152",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "math_random_int",
+          "id": "b153",
+          "x": 320,
+          "y": 2080,
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b154",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b155",
+                "fields": {
+                  "NUM": 100
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_print",
+          "id": "b156",
+          "x": 640,
+          "y": 2080,
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b157",
+                "fields": {
+                  "TEXT": "hello"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_join",
+          "id": "b158",
+          "x": 960,
+          "y": 2080,
+          "extraState": {
+            "itemCount": 2
+          },
+          "inputs": {
+            "ADD0": {
+              "shadow": {
+                "type": "text",
+                "id": "b159",
+                "fields": {
+                  "TEXT": "hello "
+                }
+              }
+            },
+            "ADD1": {
+              "shadow": {
+                "type": "text",
+                "id": "b160",
+                "fields": {
+                  "TEXT": "world"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_append",
+          "id": "b161",
+          "x": 1280,
+          "y": 2080,
+          "fields": {
+            "VAR": {
+              "id": "v-item"
+            }
+          },
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b162",
+                "fields": {
+                  "TEXT": "text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_length",
+          "id": "b163",
+          "x": 1600,
+          "y": 2080,
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "id": "b164",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_isEmpty",
+          "id": "b165",
+          "x": 0,
+          "y": 2240,
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "id": "b166",
+                "fields": {
+                  "TEXT": ""
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_indexOf",
+          "id": "b167",
+          "x": 320,
+          "y": 2240,
+          "fields": {
+            "END": "FIRST"
+          },
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "id": "b168",
+                "fields": {
+                  "TEXT": "hello"
+                }
+              }
+            },
+            "FIND": {
+              "shadow": {
+                "type": "text",
+                "id": "b169",
+                "fields": {
+                  "TEXT": "l"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_charAt",
+          "id": "b170",
+          "x": 640,
+          "y": 2240,
+          "extraState": "<mutation at=\"true\"></mutation>",
+          "fields": {
+            "WHERE": "FROM_START"
+          },
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "text",
+                "id": "b171",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            },
+            "AT": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b172",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_getSubstring",
+          "id": "b173",
+          "x": 960,
+          "y": 2240,
+          "extraState": "<mutation at1=\"true\" at2=\"true\"></mutation>",
+          "fields": {
+            "WHERE1": "FROM_START",
+            "WHERE2": "FROM_START"
+          },
+          "inputs": {
+            "STRING": {
+              "shadow": {
+                "type": "text",
+                "id": "b174",
+                "fields": {
+                  "TEXT": "hello world"
+                }
+              }
+            },
+            "AT1": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b175",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "AT2": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b176",
+                "fields": {
+                  "NUM": 5
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_changeCase",
+          "id": "b177",
+          "x": 1280,
+          "y": 2240,
+          "fields": {
+            "CASE": "UPPERCASE"
+          },
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b178",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_trim",
+          "id": "b179",
+          "x": 1600,
+          "y": 2240,
+          "fields": {
+            "MODE": "BOTH"
+          },
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b180",
+                "fields": {
+                  "TEXT": "  abc  "
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_count",
+          "id": "b181",
+          "x": 0,
+          "y": 2400,
+          "inputs": {
+            "SUB": {
+              "shadow": {
+                "type": "text",
+                "id": "b183",
+                "fields": {
+                  "TEXT": "a"
+                }
+              }
+            },
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b182",
+                "fields": {
+                  "TEXT": "banana"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_replace",
+          "id": "b184",
+          "x": 320,
+          "y": 2400,
+          "inputs": {
+            "FROM": {
+              "shadow": {
+                "type": "text",
+                "id": "b186",
+                "fields": {
+                  "TEXT": "a"
+                }
+              }
+            },
+            "TO": {
+              "shadow": {
+                "type": "text",
+                "id": "b187",
+                "fields": {
+                  "TEXT": "o"
+                }
+              }
+            },
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b185",
+                "fields": {
+                  "TEXT": "banana"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "text_reverse",
+          "id": "b188",
+          "x": 640,
+          "y": 2400,
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b189",
+                "fields": {
+                  "TEXT": "abc"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lists_create_with",
+          "id": "b190",
+          "x": 960,
+          "y": 2400,
+          "extraState": {
+            "itemCount": 3
+          },
+          "inputs": {
+            "ADD0": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b191",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "ADD1": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b192",
+                "fields": {
+                  "NUM": 2
+                }
+              }
+            },
+            "ADD2": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b193",
+                "fields": {
+                  "NUM": 3
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "lists_length",
+          "id": "b194",
+          "x": 1280,
+          "y": 2400
+        },
+        {
+          "type": "lists_getIndex",
+          "id": "b195",
+          "x": 1600,
+          "y": 2400,
+          "fields": {
+            "MODE": "GET",
+            "WHERE": "FROM_START"
+          },
+          "inputs": {
+            "AT": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b196",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "variables": [
+      {
+        "name": "item",
+        "id": "v-item"
+      },
+      {
+        "name": "i",
+        "id": "v-i"
+      },
+      {
+        "name": "j",
+        "id": "v-j"
+      },
+      {
+        "name": "count",
+        "id": "v-count"
+      },
+      {
+        "name": "x",
+        "id": "v-x"
+      },
+      {
+        "name": "y",
+        "id": "v-y"
+      },
+      {
+        "name": "k",
+        "id": "S7wqowq;xC]K{BkH2q]U"
+      },
+      {
+        "name": "strip",
+        "id": "v-strip",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "leds",
+        "id": "v-leds",
+        "type": "NeoPixel"
+      }
+    ]
+  }
+}

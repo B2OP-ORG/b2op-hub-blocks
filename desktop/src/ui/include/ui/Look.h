@@ -48,6 +48,8 @@ struct Fonts
 /// Reads the two palettes (generated/theme.json) and the fonts (fonts/) from the resources
 /// folder. Needs an ImGui context.
 base::Result<> loadLook(const std::filesystem::path& resources);
+/// The resources folder loadLook() read.
+const std::filesystem::path& resourcesPath();
 
 /// Applies the dark or light palette and the size of everything. `scale` is 1 on an ordinary
 /// display; cheap when nothing changed.

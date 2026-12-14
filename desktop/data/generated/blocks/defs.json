@@ -1,0 +1,4076 @@
+{
+  "blockly": "12.5.1",
+  "types": {
+    "basic_motor_power": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "POWER": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "color_distance_get_color": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#745ba5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "color_distance_get_distance": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#745ba5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "color_get_color": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#745ba5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "color_get_reflectivity": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#745ba5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "color_get_rgb": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "style": "auto_#745ba5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "color_literal": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "COLOR": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "COLOR": "BLACK"
+      }
+    },
+    "color_set_light": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#745ba5",
+      "inputs": {
+        "L1": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "L2": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "L3": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "controls_flow_statements": {
+      "previous": {
+        "check": null
+      },
+      "style": "loop_blocks",
+      "inputs": {},
+      "fields": {
+        "FLOW": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "FLOW": "BREAK"
+      },
+      "extensions": [
+        "controls_flow_tooltip",
+        "controls_flow_in_loop_check"
+      ]
+    },
+    "controls_for": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "loop_blocks",
+      "inputs": {
+        "FROM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "TO": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "BY": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "contextMenu_newGetVariableBlock",
+        "controls_for_tooltip"
+      ]
+    },
+    "controls_forEach": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "loop_blocks",
+      "inputs": {
+        "LIST": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        },
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "contextMenu_newGetVariableBlock",
+        "controls_forEach_tooltip"
+      ]
+    },
+    "controls_if": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "logic_blocks",
+      "inputs": {
+        "IF0": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        },
+        "DO0": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {},
+      "extraState": null,
+      "mutator": "controls_if_mutator",
+      "extensions": [
+        "controls_if_tooltip"
+      ]
+    },
+    "controls_ifelse": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "logic_blocks",
+      "inputs": {
+        "IF0": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        },
+        "DO0": {
+          "type": "statement",
+          "check": null
+        },
+        "ELSE": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {},
+      "extensions": [
+        "controls_if_tooltip"
+      ]
+    },
+    "controls_repeat": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "loop_blocks",
+      "inputs": {
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "TIMES": {
+          "type": "number",
+          "min": 0,
+          "precision": 1
+        }
+      },
+      "values": {
+        "TIMES": 10
+      }
+    },
+    "controls_repeat_ext": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "loop_blocks",
+      "inputs": {
+        "TIMES": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {}
+    },
+    "controls_whileUntil": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "loop_blocks",
+      "inputs": {
+        "BOOL": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        },
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "MODE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "MODE": "WHILE"
+      },
+      "extensions": [
+        "controls_whileUntil_tooltip"
+      ]
+    },
+    "distance_get": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#745ba5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "distance_set_light": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#745ba5",
+      "inputs": {
+        "L1": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "L2": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "L3": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "L4": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "hub_button_pressed": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "BTN": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "BTN": "center"
+      }
+    },
+    "hub_imu_accel": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "AXIS": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "AXIS": "x"
+      }
+    },
+    "hub_imu_axis": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "AXIS": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "AXIS": "pitch"
+      }
+    },
+    "hub_imu_calibrated": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {}
+    },
+    "hub_imu_gyro": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "AXIS": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "AXIS": "x"
+      }
+    },
+    "hub_imu_reset": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {}
+    },
+    "hub_lcd_backlight": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "STATE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "STATE": "on"
+      }
+    },
+    "hub_lcd_backlight_duty": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5b80a5",
+      "inputs": {
+        "DUTY": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "hub_lcd_fill": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5b80a5",
+      "inputs": {
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "hub_led_color": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5b80a5",
+      "inputs": {
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "hub_led_rgb": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5b80a5",
+      "inputs": {
+        "R": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "G": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "B": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "hub_log_level": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "LEVEL": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "LEVEL": "0"
+      }
+    },
+    "hub_poweroff": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {}
+    },
+    "hub_quit": {
+      "previous": {
+        "check": null
+      },
+      "style": "auto_#a5935b",
+      "inputs": {},
+      "fields": {}
+    },
+    "hub_stop_callbacks": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {}
+    },
+    "hub_wait": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5935b",
+      "inputs": {
+        "SECONDS": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lists_create_empty": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "style": "list_blocks",
+      "inputs": {},
+      "fields": {}
+    },
+    "lists_create_with": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "style": "list_blocks",
+      "inputs": {
+        "ADD0": {
+          "type": "value",
+          "check": null
+        },
+        "ADD1": {
+          "type": "value",
+          "check": null
+        },
+        "ADD2": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {},
+      "extraState": {
+        "itemCount": 3
+      }
+    },
+    "lists_getIndex": {
+      "output": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "list_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        },
+        "AT": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "MODE": {
+          "type": "dropdown"
+        },
+        "SPACE": {
+          "type": "label"
+        },
+        "WHERE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "MODE": "GET",
+        "WHERE": "FROM_START"
+      },
+      "extraState": null
+    },
+    "lists_getSublist": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "inputsInline": true,
+      "style": "list_blocks",
+      "inputs": {
+        "LIST": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        },
+        "AT1": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "AT2": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WHERE1": {
+          "type": "dropdown"
+        },
+        "WHERE2": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "WHERE1": "FROM_START",
+        "WHERE2": "FROM_START"
+      },
+      "extraState": null
+    },
+    "lists_indexOf": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "list_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        },
+        "FIND": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "END": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "END": "FIRST"
+      }
+    },
+    "lists_isEmpty": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "list_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "String",
+            "Array"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lists_length": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "list_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "String",
+            "Array"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lists_repeat": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "style": "list_blocks",
+      "inputs": {
+        "ITEM": {
+          "type": "value",
+          "check": null
+        },
+        "NUM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lists_reverse": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "inputsInline": true,
+      "style": "list_blocks",
+      "inputs": {
+        "LIST": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lists_setIndex": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "list_blocks",
+      "inputs": {
+        "LIST": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        },
+        "AT": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "TO": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "MODE": {
+          "type": "dropdown"
+        },
+        "SPACE": {
+          "type": "label"
+        },
+        "WHERE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "MODE": "SET",
+        "WHERE": "FROM_START"
+      },
+      "extraState": null
+    },
+    "lists_sort": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "style": "list_blocks",
+      "inputs": {
+        "LIST": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        }
+      },
+      "fields": {
+        "TYPE": {
+          "type": "dropdown"
+        },
+        "DIRECTION": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "TYPE": "NUMERIC",
+        "DIRECTION": "1"
+      }
+    },
+    "lists_split": {
+      "output": {
+        "check": [
+          "Array"
+        ]
+      },
+      "inputsInline": true,
+      "style": "list_blocks",
+      "inputs": {
+        "INPUT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "DELIM": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "MODE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "MODE": "SPLIT"
+      },
+      "extraState": {
+        "mode": "SPLIT"
+      }
+    },
+    "logic_boolean": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "logic_blocks",
+      "inputs": {},
+      "fields": {
+        "BOOL": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "BOOL": "TRUE"
+      }
+    },
+    "logic_compare": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "inputsInline": true,
+      "style": "logic_blocks",
+      "inputs": {
+        "A": {
+          "type": "value",
+          "check": null
+        },
+        "B": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "EQ"
+      },
+      "extensions": [
+        "logic_compare",
+        "logic_op_tooltip"
+      ]
+    },
+    "logic_negate": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "logic_blocks",
+      "inputs": {
+        "BOOL": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "logic_null": {
+      "output": {
+        "check": null
+      },
+      "style": "logic_blocks",
+      "inputs": {},
+      "fields": {}
+    },
+    "logic_operation": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "inputsInline": true,
+      "style": "logic_blocks",
+      "inputs": {
+        "A": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        },
+        "B": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "AND"
+      },
+      "extensions": [
+        "logic_op_tooltip"
+      ]
+    },
+    "logic_ternary": {
+      "output": {
+        "check": null
+      },
+      "style": "logic_blocks",
+      "inputs": {
+        "IF": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        },
+        "THEN": {
+          "type": "value",
+          "check": null
+        },
+        "ELSE": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {},
+      "extensions": [
+        "logic_ternary"
+      ]
+    },
+    "lvgl_circle": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#8c5ba5",
+      "inputs": {
+        "X": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "D": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lvgl_clear_screen": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#8c5ba5",
+      "inputs": {},
+      "fields": {}
+    },
+    "lvgl_hex_color": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#8c5ba5",
+      "inputs": {},
+      "fields": {
+        "HEX": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "HEX": "FF0000"
+      }
+    },
+    "lvgl_label": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#8c5ba5",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "X": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lvgl_line": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#8c5ba5",
+      "inputs": {
+        "X1": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y1": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "X2": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y2": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "WIDTH": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lvgl_no_screen_update": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#8c5ba5",
+      "inputs": {},
+      "fields": {}
+    },
+    "lvgl_rect": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#8c5ba5",
+      "inputs": {
+        "X": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "W": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "H": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lvgl_screen_bg": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#8c5ba5",
+      "inputs": {
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "lvgl_update_screen": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#8c5ba5",
+      "inputs": {},
+      "fields": {}
+    },
+    "math_arithmetic": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "math_blocks",
+      "inputs": {
+        "A": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "B": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "ADD"
+      },
+      "extensions": [
+        "math_op_tooltip"
+      ]
+    },
+    "math_atan2": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "math_blocks",
+      "inputs": {
+        "X": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "math_change": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "variable_blocks",
+      "inputs": {
+        "DELTA": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "math_change_tooltip"
+      ]
+    },
+    "math_constant": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {},
+      "fields": {
+        "CONSTANT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "CONSTANT": "PI"
+      }
+    },
+    "math_constrain": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "math_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "LOW": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "HIGH": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "math_modulo": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "math_blocks",
+      "inputs": {
+        "DIVIDEND": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "DIVISOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "math_number": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {},
+      "fields": {
+        "NUM": {
+          "type": "number"
+        }
+      },
+      "values": {
+        "NUM": 0
+      },
+      "extensions": [
+        "parent_tooltip_when_inline"
+      ]
+    },
+    "math_number_property": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "inputsInline": true,
+      "style": "math_blocks",
+      "inputs": {
+        "NUMBER_TO_CHECK": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PROPERTY": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PROPERTY": "EVEN"
+      },
+      "extraState": "<mutation divisor_input=\"false\"></mutation>",
+      "mutator": "math_is_divisibleby_mutator"
+    },
+    "math_on_list": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {
+        "LIST": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "SUM"
+      },
+      "extraState": "<mutation op=\"SUM\"></mutation>",
+      "mutator": "math_modes_of_list_mutator",
+      "extensions": [
+        "math_op_tooltip"
+      ]
+    },
+    "math_random_float": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {},
+      "fields": {}
+    },
+    "math_random_int": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "math_blocks",
+      "inputs": {
+        "FROM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "TO": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "math_round": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {
+        "NUM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "ROUND"
+      }
+    },
+    "math_single": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {
+        "NUM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "ROOT"
+      },
+      "extensions": [
+        "math_op_tooltip"
+      ]
+    },
+    "math_trig": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "math_blocks",
+      "inputs": {
+        "NUM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "OP": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "OP": "SIN"
+      },
+      "extensions": [
+        "math_op_tooltip"
+      ]
+    },
+    "motor_get_position": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5ba58c",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_get_speed": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5ba58c",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_goto_position": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "DEG": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "SPEED": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_reset_encoder": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5ba58c",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_run_for_degrees": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "DEG": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "SPEED": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_run_for_time": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "MS": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "SPEED": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_set_acc_time": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "MS": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        },
+        "PROFILE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A",
+        "PROFILE": "0"
+      }
+    },
+    "motor_set_dec_time": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "MS": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        },
+        "PROFILE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A",
+        "PROFILE": "0"
+      }
+    },
+    "motor_start_power": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "POWER": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_start_speed": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba58c",
+      "inputs": {
+        "SPEED": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "motor_stop": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5ba58c",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "neopixel_clear": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5ba55b",
+      "inputs": {},
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_fill": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba55b",
+      "inputs": {
+        "R": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "G": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "B": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_init": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba55b",
+      "inputs": {
+        "NUM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        },
+        "PORT": {
+          "type": "dropdown"
+        },
+        "PIN": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A",
+        "PIN": "1"
+      }
+    },
+    "neopixel_init_pin": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba55b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "NUM": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_length": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#5ba55b",
+      "inputs": {},
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_rainbow": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba55b",
+      "inputs": {
+        "START": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "STEP": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "SAT": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "VAL": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_set_hsv": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba55b",
+      "inputs": {
+        "INDEX": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "H": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "S": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "V": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_set_rgb": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#5ba55b",
+      "inputs": {
+        "INDEX": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "R": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "G": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "B": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "neopixel_write": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5ba55b",
+      "inputs": {},
+      "fields": {
+        "STRIP": {
+          "type": "variable",
+          "variableTypes": [
+            "NeoPixel"
+          ],
+          "defaultType": "NeoPixel"
+        }
+      }
+    },
+    "net_hub_name": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {}
+    },
+    "net_last_value": {
+      "output": {
+        "check": null
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "NAME": "go"
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "net_message_sender": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {},
+      "extensions": [
+        "net_event_reporter_warning"
+      ]
+    },
+    "net_message_value": {
+      "output": {
+        "check": null
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {},
+      "extensions": [
+        "net_event_reporter_warning"
+      ]
+    },
+    "net_on_message": {
+      "style": "auto_#a5745b",
+      "inputs": {
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "NAME": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "NAME": "go"
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "net_received": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "NAME": "go"
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "net_send": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "text"
+        },
+        "TO": {
+          "type": "hub_name"
+        }
+      },
+      "values": {
+        "NAME": "go",
+        "TO": ""
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "net_send_value": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "NAME": {
+          "type": "text"
+        },
+        "TO": {
+          "type": "hub_name"
+        }
+      },
+      "values": {
+        "NAME": "go",
+        "TO": ""
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "net_wait": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "NAME": "go"
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "net_wait_timeout": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "MS": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "NAME": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "NAME": "go"
+      },
+      "extensions": [
+        "net_name_warning"
+      ]
+    },
+    "on_button_pressed": {
+      "style": "auto_#5b80a5",
+      "inputs": {
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "BTN": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "BTN": "center"
+      }
+    },
+    "pin_analog_read": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "UNIT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "UNIT": "raw"
+      }
+    },
+    "pin_input_mode": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PULL": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PULL": "PULL_UP"
+      }
+    },
+    "pin_number": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {
+        "PIN": {
+          "type": "pin",
+          "adc": false
+        }
+      },
+      "values": {
+        "PIN": "0"
+      },
+      "extensions": [
+        "pin_on_board_warning"
+      ]
+    },
+    "pin_number_adc": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#a5745b",
+      "inputs": {},
+      "fields": {
+        "PIN": {
+          "type": "pin",
+          "adc": true
+        }
+      },
+      "values": {
+        "PIN": "1"
+      },
+      "extensions": [
+        "pin_on_board_warning"
+      ]
+    },
+    "pin_pwm": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "FREQ": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "DUTY": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "pin_pwm_off": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "pin_read": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "pin_toggle": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "pin_write": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "LEVEL": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "LEVEL": "1"
+      }
+    },
+    "pin_write_value": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a5745b",
+      "inputs": {
+        "PIN": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "Boolean",
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "port_disable": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "port_enable": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#5b80a5",
+      "inputs": {},
+      "fields": {
+        "PORT": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "PORT": "A"
+      }
+    },
+    "procedures_callnoreturn": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "procedure_blocks",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "label"
+        }
+      },
+      "extraState": {
+        "name": ""
+      }
+    },
+    "procedures_callreturn": {
+      "output": {
+        "check": null
+      },
+      "style": "procedure_blocks",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "label"
+        }
+      },
+      "extraState": {
+        "name": ""
+      }
+    },
+    "procedures_defnoreturn": {
+      "style": "procedure_blocks",
+      "inputs": {
+        "STACK": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "NAME": {
+          "type": "text"
+        },
+        "PARAMS": {
+          "type": "label"
+        }
+      },
+      "values": {
+        "NAME": "unnamed"
+      },
+      "extraState": null
+    },
+    "procedures_defreturn": {
+      "style": "procedure_blocks",
+      "inputs": {
+        "STACK": {
+          "type": "statement",
+          "check": null
+        },
+        "RETURN": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "NAME": {
+          "type": "text"
+        },
+        "PARAMS": {
+          "type": "label"
+        }
+      },
+      "values": {
+        "NAME": "unnamed"
+      },
+      "extraState": null
+    },
+    "procedures_ifreturn": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "procedure_blocks",
+      "inputs": {
+        "CONDITION": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        },
+        "VALUE": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {},
+      "extraState": "<mutation value=\"1\"></mutation>"
+    },
+    "program_forever": {
+      "style": "auto_#a5935b",
+      "inputs": {
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {}
+    },
+    "python_import": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#995ba5",
+      "inputs": {},
+      "fields": {
+        "CODE": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "CODE": "import math"
+      }
+    },
+    "raw_python": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "auto_#995ba5",
+      "inputs": {},
+      "fields": {}
+    },
+    "raw_python_expr": {
+      "output": {
+        "check": null
+      },
+      "style": "auto_#995ba5",
+      "inputs": {},
+      "fields": {
+        "CODE": {
+          "type": "label_serializable"
+        }
+      }
+    },
+    "remote_get_bool": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "auto_#a55b80",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "remote_name",
+          "role": "control",
+          "valueKind": "bool"
+        }
+      },
+      "values": {
+        "NAME": ""
+      },
+      "extensions": [
+        "remote_name_warning"
+      ]
+    },
+    "remote_get_number": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#a55b80",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "remote_name",
+          "role": "control",
+          "valueKind": "number"
+        }
+      },
+      "values": {
+        "NAME": ""
+      },
+      "extensions": [
+        "remote_name_warning"
+      ]
+    },
+    "remote_get_text": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "auto_#a55b80",
+      "inputs": {},
+      "fields": {
+        "NAME": {
+          "type": "remote_name",
+          "role": "control",
+          "valueKind": "text"
+        }
+      },
+      "values": {
+        "NAME": ""
+      },
+      "extensions": [
+        "remote_name_warning"
+      ]
+    },
+    "remote_set_indicator": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55b80",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "NAME": {
+          "type": "remote_name",
+          "role": "any"
+        }
+      },
+      "values": {
+        "NAME": ""
+      },
+      "extensions": [
+        "remote_name_warning"
+      ]
+    },
+    "scene_chart_add": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "chart"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_chart_points": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "COUNT": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "chart"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_event_index": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {},
+      "extensions": [
+        "scene_event_reporter_warning"
+      ]
+    },
+    "scene_event_text": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {},
+      "extensions": [
+        "scene_event_reporter_warning"
+      ]
+    },
+    "scene_event_value": {
+      "output": {
+        "check": null
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {},
+      "extensions": [
+        "scene_event_reporter_warning"
+      ]
+    },
+    "scene_focus": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "focus"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_get_value": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "getValue"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_hide": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "SCENE": {
+          "type": "scene_ref",
+          "what": "scene",
+          "kinds": "any"
+        }
+      },
+      "values": {
+        "SCENE": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_is_checked": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "checked"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_is_shown": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "SCENE": {
+          "type": "scene_ref",
+          "what": "scene",
+          "kinds": "any"
+        }
+      },
+      "values": {
+        "SCENE": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_move": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "X": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "Y": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "any"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_on_event": {
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "event"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_selected_text": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "choice"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_set_checked": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "STATE": {
+          "type": "value",
+          "check": [
+            "Boolean"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "check"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_set_color": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "COLOR": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "PART": {
+          "type": "dropdown"
+        },
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "any"
+        }
+      },
+      "values": {
+        "PART": "MAIN",
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_set_items": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "ITEMS": {
+          "type": "value",
+          "check": [
+            "Array"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "items"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_set_text": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "text"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_set_value": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "setValue"
+        }
+      },
+      "values": {
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_set_visible": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "SHOW": {
+          "type": "dropdown"
+        },
+        "WIDGET": {
+          "type": "scene_ref",
+          "what": "widget",
+          "kinds": "any"
+        }
+      },
+      "values": {
+        "SHOW": "SHOW",
+        "WIDGET": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "scene_show": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "inputsInline": true,
+      "style": "auto_#a55ba5",
+      "inputs": {},
+      "fields": {
+        "SCENE": {
+          "type": "scene_ref",
+          "what": "scene",
+          "kinds": "any"
+        }
+      },
+      "values": {
+        "SCENE": ""
+      },
+      "extensions": [
+        "scene_ref_warning"
+      ]
+    },
+    "text": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {},
+      "fields": {
+        "TEXT": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "TEXT": ""
+      },
+      "extensions": [
+        "text_quotes",
+        "parent_tooltip_when_inline"
+      ]
+    },
+    "text_append": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "text_append_tooltip"
+      ]
+    },
+    "text_changeCase": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "CASE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "CASE": "UPPERCASE"
+      }
+    },
+    "text_charAt": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "inputsInline": true,
+      "style": "text_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "AT": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WHERE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "WHERE": "FROM_START"
+      },
+      "extraState": "<mutation at=\"true\"></mutation>",
+      "mutator": "text_charAt_mutator"
+    },
+    "text_count": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "text_blocks",
+      "inputs": {
+        "SUB": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "text_getSubstring": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "inputsInline": true,
+      "style": "text_blocks",
+      "inputs": {
+        "STRING": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "AT1": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        },
+        "AT2": {
+          "type": "value",
+          "check": [
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "WHERE1": {
+          "type": "dropdown"
+        },
+        "WHERE2": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "WHERE1": "FROM_START",
+        "WHERE2": "FROM_START"
+      },
+      "extraState": "<mutation at1=\"true\" at2=\"true\"></mutation>"
+    },
+    "text_indexOf": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "inputsInline": true,
+      "style": "text_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "FIND": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "END": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "END": "FIRST"
+      },
+      "extensions": [
+        "text_indexOf_tooltip"
+      ]
+    },
+    "text_isEmpty": {
+      "output": {
+        "check": [
+          "Boolean"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "String",
+            "Array"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "text_join": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "ADD0": {
+          "type": "value",
+          "check": null
+        },
+        "ADD1": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {},
+      "extraState": {
+        "itemCount": 2
+      },
+      "mutator": "text_join_mutator"
+    },
+    "text_length": {
+      "output": {
+        "check": [
+          "Number"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": [
+            "String",
+            "Array"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "text_print": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {}
+    },
+    "text_prompt": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {},
+      "fields": {
+        "TYPE": {
+          "type": "dropdown"
+        },
+        "TEXT": {
+          "type": "text"
+        }
+      },
+      "values": {
+        "TYPE": "TEXT",
+        "TEXT": ""
+      },
+      "extraState": "<mutation type=\"TEXT\"></mutation>"
+    },
+    "text_prompt_ext": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "TYPE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "TYPE": "TEXT"
+      },
+      "extraState": "<mutation type=\"TEXT\"></mutation>"
+    },
+    "text_replace": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "inputsInline": true,
+      "style": "text_blocks",
+      "inputs": {
+        "FROM": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "TO": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        },
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "text_reverse": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "inputsInline": true,
+      "style": "text_blocks",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {}
+    },
+    "text_trim": {
+      "output": {
+        "check": [
+          "String"
+        ]
+      },
+      "style": "text_blocks",
+      "inputs": {
+        "TEXT": {
+          "type": "value",
+          "check": [
+            "String",
+            "Number"
+          ]
+        }
+      },
+      "fields": {
+        "MODE": {
+          "type": "dropdown"
+        }
+      },
+      "values": {
+        "MODE": "BOTH"
+      }
+    },
+    "variables_get": {
+      "output": {
+        "check": null
+      },
+      "style": "variable_blocks",
+      "inputs": {},
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "contextMenu_variableSetterGetter"
+      ]
+    },
+    "variables_get_dynamic": {
+      "output": {
+        "check": null
+      },
+      "style": "variable_dynamic_blocks",
+      "inputs": {},
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "contextMenu_variableDynamicSetterGetter"
+      ]
+    },
+    "variables_set": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "variable_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "contextMenu_variableSetterGetter"
+      ]
+    },
+    "variables_set_dynamic": {
+      "previous": {
+        "check": null
+      },
+      "next": {
+        "check": null
+      },
+      "style": "variable_dynamic_blocks",
+      "inputs": {
+        "VALUE": {
+          "type": "value",
+          "check": null
+        }
+      },
+      "fields": {
+        "VAR": {
+          "type": "variable",
+          "variableTypes": null,
+          "defaultType": ""
+        }
+      },
+      "extensions": [
+        "contextMenu_variableDynamicSetterGetter"
+      ]
+    },
+    "when_program_starts": {
+      "style": "auto_#a5935b",
+      "inputs": {
+        "DO": {
+          "type": "statement",
+          "check": null
+        }
+      },
+      "fields": {}
+    }
+  }
+}

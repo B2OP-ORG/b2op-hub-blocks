@@ -7,6 +7,7 @@
 #include "UiHarness.h"
 #include "base/Files.h"
 #include "editor/CodeEditor.h"
+#include "blocks/BlockCanvas.h"
 #include "scenes.h"
 
 #include <fmt/format.h>
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <functional>
 #include <vector>
 
 using namespace b2op;
@@ -143,6 +145,60 @@ int main(int argc, char** argv)
                    load);
         slow |= scroll > 40 || type > 40;
     }
+    // Blocks: a program repeated until there are thousands of blocks, at three zoom levels.
+    {
+        const base::Json program =
+            base::readJsonFile(std::filesystem::path(B2OP_BLOCK_SAMPLES) / "program.json").value()["saved"];
+        base::Json workspace = program;
+        base::Json& stacks = workspace["blocks"]["blocks"];
+        stacks = base::Json::array();
+        int copies = 0;
+        // Ids get a suffix per copy.
+        const std::function<void(base::Json&, const std::string&)> rename = [&](base::Json& block, const std::string& suffix) {
+            if (block.contains("id"))
+                block["id"] = block["id"].get<std::string>() + suffix;
+            for (auto& [name, connection] : block.value("inputs", base::Json::object()).items())
+                for (const char* kind : {"block", "shadow"})
+                    if (connection.contains(kind))
+                        rename(block["inputs"][name][kind], suffix);
+            if (block.contains("next"))
+                for (const char* kind : {"block", "shadow"})
+                    if (block["next"].contains(kind))
+                        rename(block["next"][kind], suffix);
+        };
+        for (int row = 0; row < 6; ++row)
+            for (int column = 0; column < 6; ++column, ++copies)
+                for (base::Json stack : program["blocks"]["blocks"])
+                {
+                    rename(stack, "-" + std::to_string(copies));
+                    stack["x"] = stack["x"].get<double>() + column * 1000;
+                    stack["y"] = stack["y"].get<double>() + row * 700;
+                    stacks.push_back(stack);
+                }
+        ui::BlockCanvas canvas;
+        canvas.show(workspace.dump());
+        for (const float zoom : {0.9f, 0.5f, 0.25f})
+        {
+            canvas.setZoom(zoom);
+            ui.content = [&] {
+                ImGui::SetNextWindowPos({0, 0});
+                ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+                ImGui::Begin("blocks", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+                canvas.draw(false);
+                ImGui::End();
+            };
+            ui.frames(5);
+            const double build = measure([&](int) { ui.frames(1); });
+            const double full = measure([&](int) {
+                ui.rasterizer().invalidate();
+                ui.draw();
+            });
+            fmt::print("{:<30} {:>9.2f} {:>9.2f}   {} blocks drawn of {}\n", fmt::format("Blocks at {:.0f} %", zoom * 100), build,
+                       full, canvas.drawnBlocks(), canvas.workspace()->blockCount());
+            slow |= build + full > 100;
+        }
+    }
+
     if (check && slow)
     {
         fmt::print("Slower than expected\n");

@@ -1,0 +1,141 @@
+{
+  "blockStyles": {
+    "auto_#5b80a5": {
+      "primary": "#5b80a5",
+      "secondary": "#4d6d8c",
+      "tertiary": "#44607c"
+    },
+    "auto_#5ba55b": {
+      "primary": "#5ba55b",
+      "secondary": "#4d8c4d",
+      "tertiary": "#447c44"
+    },
+    "auto_#5ba58c": {
+      "primary": "#5ba58c",
+      "secondary": "#4d8c77",
+      "tertiary": "#447c69"
+    },
+    "auto_#745ba5": {
+      "primary": "#745ba5",
+      "secondary": "#634d8c",
+      "tertiary": "#57447c"
+    },
+    "auto_#8c5ba5": {
+      "primary": "#8c5ba5",
+      "secondary": "#774d8c",
+      "tertiary": "#69447c"
+    },
+    "auto_#995ba5": {
+      "primary": "#995ba5",
+      "secondary": "#824d8c",
+      "tertiary": "#73447c"
+    },
+    "auto_#a55b80": {
+      "primary": "#a55b80",
+      "secondary": "#8c4d6d",
+      "tertiary": "#7c4460"
+    },
+    "auto_#a55ba5": {
+      "primary": "#a55ba5",
+      "secondary": "#8c4d8c",
+      "tertiary": "#7c447c"
+    },
+    "auto_#a5745b": {
+      "primary": "#a5745b",
+      "secondary": "#8c634d",
+      "tertiary": "#7c5744"
+    },
+    "auto_#a5935b": {
+      "primary": "#a5935b",
+      "secondary": "#8c7d4d",
+      "tertiary": "#7c6e44"
+    },
+    "list_blocks": {
+      "primary": "#9966ff",
+      "secondary": "#855cd6",
+      "tertiary": "#774dcb"
+    },
+    "logic_blocks": {
+      "primary": "#4c97ff",
+      "secondary": "#4280d7",
+      "tertiary": "#3373cc"
+    },
+    "loop_blocks": {
+      "primary": "#a5935b",
+      "secondary": "#8c7d4d",
+      "tertiary": "#7c6e44"
+    },
+    "math_blocks": {
+      "primary": "#59c059",
+      "secondary": "#46b946",
+      "tertiary": "#389438"
+    },
+    "procedure_blocks": {
+      "primary": "#ff6680",
+      "secondary": "#ff4d6a",
+      "tertiary": "#ff3355"
+    },
+    "text_blocks": {
+      "primary": "#ffbf00",
+      "secondary": "#e6ac00",
+      "tertiary": "#cc9900"
+    },
+    "variable_blocks": {
+      "primary": "#ff8c1a",
+      "secondary": "#ff8000",
+      "tertiary": "#db6e00"
+    },
+    "variable_dynamic_blocks": {
+      "primary": "#ff8c1a",
+      "secondary": "#ff8000",
+      "tertiary": "#db6e00"
+    }
+  },
+  "categoryStyles": {
+    "colour_category": "#cf63cf",
+    "list_category": "#9966ff",
+    "logic_category": "#4c97ff",
+    "loop_category": "#0fbd8c",
+    "math_category": "#59c059",
+    "procedure_category": "#ff6680",
+    "text_category": "#ffbf00",
+    "variable_category": "#ff8c1a",
+    "variable_dynamic_category": "#ff8c1a",
+    "events_category": "#ffbf00",
+    "hub_category": "#4c97ff",
+    "motor_category": "#40bf4a",
+    "sensor_category": "#9966ff"
+  },
+  "components": {
+    "workspaceBackgroundColour": "#fbf7ee",
+    "toolboxBackgroundColour": "#ffffff",
+    "toolboxForegroundColour": "#1a1a1a",
+    "flyoutBackgroundColour": "#f6fbfd",
+    "flyoutForegroundColour": "#0b3b48",
+    "flyoutOpacity": 0.98,
+    "scrollbarColour": "#8ed3e6",
+    "insertionMarkerColour": "#0e7490",
+    "insertionMarkerOpacity": 0.45,
+    "markerColour": "#0e7490",
+    "cursorColour": "#0e7490",
+    "selectedGlowColour": "#0e7490",
+    "selectedGlowOpacity": 0.9,
+    "replacementGlowColour": "#0e7490"
+  },
+  "font": {
+    "family": "system-ui, \"Segoe UI\", Roboto, sans-serif",
+    "weight": 600,
+    "size": 13
+  },
+  "startHats": true,
+  "grid": {
+    "spacing": 25,
+    "length": 3,
+    "colour": "#e2dcce"
+  },
+  "zoom": {
+    "start": 0.9,
+    "min": 0.4,
+    "max": 2
+  }
+}

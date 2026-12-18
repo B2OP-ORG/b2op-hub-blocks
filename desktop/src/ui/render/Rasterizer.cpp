@@ -1,8 +1,13 @@
 #include "ui/render/Rasterizer.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstring>
+#include <functional>
+#include <mutex>
+#include <thread>
 #include <type_traits>
 
 namespace b2op::ui
@@ -227,6 +232,109 @@ constexpr std::uint64_t kHashStart = 0xB2092026u;
 
 } // namespace
 
+// ── Threads ──────────────────────────────────────────────────────────────────────────────
+
+/// Helpers that run parts of one job together with the caller. They only read the
+/// rasterizer's state and write pixels of their own tiles, and the job is over before
+/// render() returns.
+class Rasterizer::Workers
+{
+  public:
+    explicit Workers(int helpers)
+    {
+        for (int i = 0; i < helpers; ++i)
+            m_threads.emplace_back([this] { loop(); });
+    }
+    ~Workers()
+    {
+        {
+            const std::scoped_lock lock(m_mutex);
+            m_stop = true;
+        }
+        m_wake.notify_all();
+        for (std::thread& thread : m_threads)
+            thread.join();
+    }
+    int helpers() const { return static_cast<int>(m_threads.size()); }
+
+    /// Calls `part` for 0 … count − 1, each once, on all threads; returns when all are done.
+    void run(int count, const std::function<void(int)>& part)
+    {
+        {
+            const std::scoped_lock lock(m_mutex);
+            m_part = &part;
+            m_count = count;
+            m_next.store(0);
+            m_busy = static_cast<int>(m_threads.size());
+            ++m_job;
+        }
+        m_wake.notify_all();
+        work(part, count);
+        std::unique_lock lock(m_mutex);
+        m_done.wait(lock, [&] { return m_busy == 0; });
+        m_part = nullptr;
+    }
+
+  private:
+    void work(const std::function<void(int)>& part, int count)
+    {
+        for (int i = m_next.fetch_add(1); i < count; i = m_next.fetch_add(1))
+            part(i);
+    }
+    void loop()
+    {
+        std::uint64_t seen = 0;
+        std::unique_lock lock(m_mutex);
+        for (;;)
+        {
+            m_wake.wait(lock, [&] { return m_stop || m_job != seen; });
+            if (m_stop)
+                return;
+            seen = m_job;
+            const std::function<void(int)>* part = m_part;
+            const int count = m_count;
+            lock.unlock();
+            work(*part, count);
+            lock.lock();
+            if (--m_busy == 0)
+                m_done.notify_one();
+        }
+    }
+
+    std::vector<std::thread> m_threads;
+    std::mutex m_mutex;
+    std::condition_variable m_wake;
+    std::condition_variable m_done;
+    const std::function<void(int)>* m_part = nullptr;
+    int m_count = 0;
+    std::atomic<int> m_next{0};
+    int m_busy = 0;
+    std::uint64_t m_job = 0;
+    bool m_stop = false;
+};
+
+Rasterizer::Rasterizer()
+{
+    setThreads(static_cast<int>(std::thread::hardware_concurrency()));
+}
+
+Rasterizer::~Rasterizer() = default;
+
+void Rasterizer::setThreads(int count)
+{
+    count = std::clamp(count, 1, kMaxThreads);
+    if (count == threads())
+        return;
+    m_workers.reset();
+    if (count > 1)
+        m_workers = std::make_unique<Workers>(count - 1);
+}
+
+int Rasterizer::threads() const
+{
+    return m_workers ? m_workers->helpers() + 1 : 1;
+}
+
 // ── Textures ─────────────────────────────────────────────────────────────────────────────
 
 void Rasterizer::updateTextures(ImVector<ImTextureData*>& textures)
@@ -287,6 +395,14 @@ void Rasterizer::resize(int width, int height)
     m_valid = false;
 }
 
+PixelRect Rasterizer::tileArea(int index) const
+{
+    const int column = index % m_columns;
+    const int row = index / m_columns;
+    return {column * kTileSize, row * kTileSize, std::min((column + 1) * kTileSize, m_width),
+            std::min((row + 1) * kTileSize, m_height)};
+}
+
 ImVec2 Rasterizer::toPixels(const ImVec2& position) const
 {
     return {(position.x - m_offset.x) * m_scale.x, (position.y - m_offset.y) * m_scale.y};
@@ -304,14 +420,16 @@ std::span<const PixelRect> Rasterizer::render(const ImDrawData& data, ImU32 back
     resize(width, height);
 
     const std::uint32_t background = convert(backgroundColour) | 0xFF000000u;
-    for (Tile& tile : m_tiles)
-    {
-        tile.primitives.clear();
-        tile.hash = mix(kHashStart, background);
-    }
     collect(data);
+    // Bands of tile rows, each in order of the primitives.
+    const int bands = std::min(m_rows, threads() * 2);
+    parallel(bands, m_indices >= kIndicesForHelpers,
+             [&](int band) { bin(m_rows * band / bands, m_rows * (band + 1) / bands, background); });
 
-    m_statistics = {static_cast<int>(m_primitives.size()), static_cast<int>(m_tiles.size()), 0};
+    m_statistics = {0, static_cast<int>(m_tiles.size()), 0};
+    for (const Piece& piece : m_pieces)
+        m_statistics.primitives += static_cast<int>(piece.count);
+    m_dirty.clear();
     for (int row = 0; row < m_rows; ++row)
     {
         bool extendsPrevious = false;
@@ -324,11 +442,9 @@ std::span<const PixelRect> Rasterizer::render(const ImDrawData& data, ImU32 back
                 extendsPrevious = false;
                 continue;
             }
-            const PixelRect area{column * kTileSize, row * kTileSize, std::min((column + 1) * kTileSize, m_width),
-                                 std::min((row + 1) * kTileSize, m_height)};
-            drawTile(index, area, background);
+            const PixelRect area = tileArea(index);
+            m_dirty.push_back(index);
             tile.drawnHash = tile.hash;
-            ++m_statistics.drawnTiles;
             if (extendsPrevious)
                 m_changed.back().right = area.right;
             else
@@ -336,13 +452,32 @@ std::span<const PixelRect> Rasterizer::render(const ImDrawData& data, ImU32 back
             extendsPrevious = true;
         }
     }
+    m_statistics.drawnTiles = static_cast<int>(m_dirty.size());
+    // Waking the helpers costs more than a few tiles take.
+    constexpr std::size_t kTilesForHelpers = 6;
+    parallel(static_cast<int>(m_dirty.size()), m_dirty.size() >= kTilesForHelpers, [&](int i) {
+        const int index = m_dirty[static_cast<std::size_t>(i)];
+        drawTile(index, tileArea(index), background);
+    });
     m_valid = true;
     return m_changed;
 }
 
+void Rasterizer::parallel(int count, bool enough, const std::function<void(int)>& part)
+{
+    if (m_workers && enough && count > 1)
+    {
+        m_workers->run(count, part);
+        return;
+    }
+    for (int i = 0; i < count; ++i)
+        part(i);
+}
+
 void Rasterizer::collect(const ImDrawData& data)
 {
-    m_primitives.clear();
+    m_pieces.clear();
+    m_indices = 0;
     m_offset = data.DisplayPos;
     m_scale = data.FramebufferScale;
     for (const ImDrawList* list : data.CmdLists)
@@ -354,12 +489,34 @@ void Rasterizer::collect(const ImDrawData& data)
                 // Only for graphics cards: there is no state that a callback could change.
                 continue;
             }
-            collectCommand(*list, command, data);
+            addPieces(*list, command);
         }
     }
+    // Every triangle may become a primitive.
+    std::uint32_t slots = 0;
+    for (Piece& piece : m_pieces)
+    {
+        piece.first = slots;
+        slots += static_cast<std::uint32_t>((piece.to - piece.from) / 3);
+    }
+    if (m_primitives.size() < slots)
+        m_primitives.resize(slots);
+    parallel(static_cast<int>(m_pieces.size()), m_indices >= kIndicesForHelpers,
+             [&](int i) { convertPiece(m_pieces[static_cast<std::size_t>(i)]); });
 }
 
-void Rasterizer::collectCommand(const ImDrawList& list, const ImDrawCmd& command, const ImDrawData&)
+namespace
+{
+
+/// Rectangles come as a b c, a c d with a = top left and c = bottom right.
+bool rectangleIndices(const ImDrawIdx* index)
+{
+    return index[3] == index[0] && index[4] == index[2];
+}
+
+} // namespace
+
+void Rasterizer::addPieces(const ImDrawList& list, const ImDrawCmd& command)
 {
     const ImVec2 clipMin = toPixels({command.ClipRect.x, command.ClipRect.y});
     const ImVec2 clipMax = toPixels({command.ClipRect.z, command.ClipRect.w});
@@ -371,14 +528,32 @@ void Rasterizer::collectCommand(const ImDrawList& list, const ImDrawCmd& command
         return;
     const auto entry = m_textures.find(command.GetTexID());
     const Texture* texture = entry == m_textures.end() ? nullptr : &entry->second;
-
     const ImDrawVert* vertices = list.VtxBuffer.Data + command.VtxOffset;
     const ImDrawIdx* index = list.IdxBuffer.Data + command.IdxOffset;
-    const ImDrawIdx* const end = index + command.ElemCount;
-    while (index + 3 <= end)
+    const ImDrawIdx* const end = index + command.ElemCount / 3 * 3;
+    m_indices += command.ElemCount;
+    // Long commands (a canvas full of blocks) in pieces. A piece starts only where the
+    // triangle before cannot begin a rectangle, so it reads the same rectangles as one pass.
+    constexpr std::ptrdiff_t kPiece = 3 * 2048;
+    while (index < end)
     {
-        // Rectangles come as a b c, a c d with a = top left and c = bottom right.
-        if (index + 6 <= end && index[3] == index[0] && index[4] == index[2])
+        const ImDrawIdx* to = end - index > kPiece ? index + kPiece : end;
+        while (to < end && to + 3 <= end && rectangleIndices(to - 3))
+            to += 3;
+        m_pieces.push_back({vertices, index, to, texture, clip, 0, 0});
+        index = to;
+    }
+}
+
+void Rasterizer::convertPiece(Piece& piece)
+{
+    Primitive* out = m_primitives.data() + piece.first;
+    std::uint32_t count = 0;
+    const ImDrawVert* vertices = piece.vertices;
+    const ImDrawIdx* index = piece.from;
+    while (index + 3 <= piece.to)
+    {
+        if (index + 6 <= piece.to && rectangleIndices(index))
         {
             const ImDrawVert& a = vertices[index[0]];
             const ImDrawVert& b = vertices[index[1]];
@@ -390,26 +565,30 @@ void Rasterizer::collectCommand(const ImDrawList& list, const ImDrawCmd& command
             const bool straight = a.uv.y == b.uv.y && b.uv.x == c.uv.x && c.uv.y == d.uv.y && d.uv.x == a.uv.x;
             if (rectangle && oneColour && straight)
             {
-                addRectangle(a, c, texture, clip);
+                // Two triangles' slots for one rectangle: there is room.
+                if (makeRectangle(a, c, piece.texture, piece.clip, out[count]))
+                    ++count;
                 index += 6;
                 continue;
             }
         }
         const ImDrawVert* corners[3] = {&vertices[index[0]], &vertices[index[1]], &vertices[index[2]]};
-        addTriangle(corners, texture, clip);
+        if (makeTriangle(corners, piece.texture, piece.clip, out[count]))
+            ++count;
         index += 3;
     }
+    piece.count = count;
 }
 
-void Rasterizer::addRectangle(const ImDrawVert& topLeft, const ImDrawVert& bottomRight, const Texture* texture,
-                              const PixelRect& clip)
+bool Rasterizer::makeRectangle(const ImDrawVert& topLeft, const ImDrawVert& bottomRight, const Texture* texture,
+                               const PixelRect& clip, Primitive& p) const
 {
     if ((topLeft.col & IM_COL32_A_MASK) == 0)
-        return;
+        return false;
     const ImVec2 from = toPixels(topLeft.pos);
     const ImVec2 to = toPixels(bottomRight.pos);
 
-    Primitive p{};
+    p = {};
     p.colour = convert(topLeft.col);
     p.uniform = true;
     PixelRect whole{firstPixel(from.x), firstPixel(from.y), firstPixel(to.x), firstPixel(to.y)};
@@ -452,15 +631,18 @@ void Rasterizer::addRectangle(const ImDrawVert& topLeft, const ImDrawVert& botto
         }
     }
     p.box = intersect(whole, clip);
-    if (!p.box.empty())
-        addToTiles(p);
+    if (p.box.empty())
+        return false;
+    p.hash = hashOf(p);
+    return true;
 }
 
-void Rasterizer::addTriangle(const ImDrawVert* (&corners)[3], const Texture* texture, const PixelRect& clip)
+bool Rasterizer::makeTriangle(const ImDrawVert* (&corners)[3], const Texture* texture, const PixelRect& clip,
+                              Primitive& p) const
 {
     if (((corners[0]->col | corners[1]->col | corners[2]->col) & IM_COL32_A_MASK) == 0)
-        return;
-    Primitive p{};
+        return false;
+    p = {};
     p.kind = Kind::Triangle;
     for (int i = 0; i < 3; ++i)
     {
@@ -483,11 +665,13 @@ void Rasterizer::addTriangle(const ImDrawVert* (&corners)[3], const Texture* tex
     const auto [left, right] = std::minmax({p.corners[0].x, p.corners[1].x, p.corners[2].x});
     const auto [top, bottom] = std::minmax({p.corners[0].y, p.corners[1].y, p.corners[2].y});
     p.box = intersect({firstPixel(left), firstPixel(top), firstPixel(right), firstPixel(bottom)}, clip);
-    if (!p.box.empty())
-        addToTiles(p);
+    if (p.box.empty())
+        return false;
+    p.hash = hashOf(p);
+    return true;
 }
 
-void Rasterizer::addToTiles(const Primitive& p)
+std::uint64_t Rasterizer::hashOf(const Primitive& p)
 {
     std::uint64_t hash = mix(kHashStart, static_cast<std::uint64_t>(p.kind) << 32 | p.colour);
     hash = mixObject(hash, p.box);
@@ -511,27 +695,46 @@ void Rasterizer::addToTiles(const Primitive& p)
     }
     if (p.texture)
         hash = mix(hash, reinterpret_cast<std::uintptr_t>(p.texture->data) ^ p.textureVersion);
+    return hash;
+}
 
-    const auto number = static_cast<std::uint32_t>(m_primitives.size());
-    m_primitives.push_back(p);
-    const bool opaque = p.kind == Kind::Fill && alphaOf(p.colour) == 255;
-    const int lastColumn = (p.box.right - 1) / kTileSize;
-    const int lastRow = (p.box.bottom - 1) / kTileSize;
-    for (int row = p.box.top / kTileSize; row <= lastRow; ++row)
-    {
-        for (int column = p.box.left / kTileSize; column <= lastColumn; ++column)
+void Rasterizer::bin(int firstRow, int lastRow, std::uint32_t background)
+{
+    for (int row = firstRow; row < lastRow; ++row)
+        for (int column = 0; column < m_columns; ++column)
         {
             Tile& tile = m_tiles[static_cast<std::size_t>(row) * m_columns + column];
-            if (opaque &&
-                contains(p.box, {column * kTileSize, row * kTileSize, std::min((column + 1) * kTileSize, m_width),
-                                 std::min((row + 1) * kTileSize, m_height)}))
+            tile.primitives.clear();
+            tile.hash = mix(kHashStart, background);
+        }
+    const int top = firstRow * kTileSize;
+    const int bottom = lastRow * kTileSize;
+    for (const Piece& piece : m_pieces)
+    {
+        for (std::uint32_t number = piece.first; number < piece.first + piece.count; ++number)
+        {
+            const Primitive& p = m_primitives[number];
+            if (p.box.bottom <= top || p.box.top >= bottom)
+                continue;
+            const bool opaque = p.kind == Kind::Fill && alphaOf(p.colour) == 255;
+            const int lastColumn = (p.box.right - 1) / kTileSize;
+            const int to = std::min((p.box.bottom - 1) / kTileSize, lastRow - 1);
+            for (int row = std::max(p.box.top / kTileSize, firstRow); row <= to; ++row)
             {
-                // Covers all that was there, whatever it was.
-                tile.primitives.clear();
-                tile.hash = kHashStart;
+                for (int column = p.box.left / kTileSize; column <= lastColumn; ++column)
+                {
+                    const int index = row * m_columns + column;
+                    Tile& tile = m_tiles[static_cast<std::size_t>(index)];
+                    if (opaque && contains(p.box, tileArea(index)))
+                    {
+                        // Covers all that was there, whatever it was.
+                        tile.primitives.clear();
+                        tile.hash = kHashStart;
+                    }
+                    tile.primitives.push_back(number);
+                    tile.hash = mix(tile.hash, p.hash);
+                }
             }
-            tile.primitives.push_back(number);
-            tile.hash = mix(tile.hash, hash);
         }
     }
 }

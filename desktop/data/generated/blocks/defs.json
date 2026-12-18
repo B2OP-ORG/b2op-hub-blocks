@@ -283,7 +283,22 @@
           "check": null
         }
       },
-      "fields": {},
+      "fields": {
+        "PLUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        },
+        "PLUS_ELSE": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        }
+      },
+      "values": {
+        "PLUS": "plus",
+        "PLUS_ELSE": "plus"
+      },
       "extraState": null,
       "mutator": "controls_if_mutator",
       "extensions": [
@@ -752,10 +767,26 @@
           "check": null
         }
       },
-      "fields": {},
+      "fields": {
+        "PLUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        },
+        "MINUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        }
+      },
+      "values": {
+        "PLUS": "plus",
+        "MINUS": "minus"
+      },
       "extraState": {
         "itemCount": 3
-      }
+      },
+      "mutator": "new_list_create_with_mutator"
     },
     "lists_getIndex": {
       "output": {
@@ -2859,17 +2890,27 @@
         }
       },
       "fields": {
+        "PLUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        },
         "NAME": {
           "type": "text"
-        },
-        "PARAMS": {
-          "type": "label"
         }
       },
       "values": {
-        "NAME": "unnamed"
+        "PLUS": "plus",
+        "NAME": ""
       },
-      "extraState": null
+      "extraState": null,
+      "mutator": "procedure_def_mutator",
+      "extensions": [
+        "get_procedure_def_no_return",
+        "procedure_context_menu",
+        "procedure_rename",
+        "procedure_vars"
+      ]
     },
     "procedures_defreturn": {
       "style": "procedure_blocks",
@@ -2884,17 +2925,27 @@
         }
       },
       "fields": {
+        "PLUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        },
         "NAME": {
           "type": "text"
-        },
-        "PARAMS": {
-          "type": "label"
         }
       },
       "values": {
-        "NAME": "unnamed"
+        "PLUS": "plus",
+        "NAME": ""
       },
-      "extraState": null
+      "extraState": null,
+      "mutator": "procedure_def_mutator",
+      "extensions": [
+        "get_procedure_def_return",
+        "procedure_context_menu",
+        "procedure_rename",
+        "procedure_vars"
+      ]
     },
     "procedures_ifreturn": {
       "previous": {
@@ -3816,7 +3867,22 @@
           "check": null
         }
       },
-      "fields": {},
+      "fields": {
+        "PLUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        },
+        "MINUS": {
+          "type": "image",
+          "width": 15,
+          "height": 16
+        }
+      },
+      "values": {
+        "PLUS": "plus",
+        "MINUS": "minus"
+      },
       "extraState": {
         "itemCount": 2
       },

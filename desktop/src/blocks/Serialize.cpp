@@ -292,6 +292,11 @@ Json saveConnection(const Connection& connection, bool full, bool saveIds)
 {
     Json shadow;
     const Block* child = connection.target();
+    if (child && child->isInsertionMarker())
+    {
+        // The marker stands where the shadow is: the shadow counts.
+        child = nullptr;
+    }
     if (child && child->isShadow())
         shadow = saveBlockState(*child, false, true, true);
     else
@@ -541,7 +546,8 @@ Json saveWorkspace(const Workspace& workspace)
     {
         Json blocks = Json::array();
         for (const Block* block : workspace.topBlocks())
-            blocks.push_back(saveBlockState(*block, true, false, true));
+            if (!block->isInsertionMarker())
+                blocks.push_back(saveBlockState(*block, true, false, true));
         Json section = Json{{"languageVersion", 0}, {"blocks", std::move(blocks)}};
         if (workspace.unknownMembers().contains("blocks"))
             for (const auto& [key, value] : workspace.unknownMembers()["blocks"].items())

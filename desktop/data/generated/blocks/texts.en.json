@@ -426,6 +426,9 @@
           "type": "value",
           "name": "IF0",
           "items": [
+            {
+              "field": "PLUS"
+            },
             "if"
           ]
         },
@@ -434,6 +437,16 @@
           "name": "DO0",
           "items": [
             "do"
+          ]
+        },
+        {
+          "type": "dummy",
+          "name": "ELSE_ADD",
+          "items": [
+            {
+              "field": "PLUS_ELSE"
+            },
+            "else"
           ]
         }
       ],
@@ -977,21 +990,24 @@
         {
           "type": "value",
           "name": "ADD0",
-          "align": "right",
           "items": [
+            {
+              "field": "PLUS"
+            },
+            {
+              "field": "MINUS"
+            },
             "create list with"
           ]
         },
         {
           "type": "value",
           "name": "ADD1",
-          "align": "right",
           "items": []
         },
         {
           "type": "value",
           "name": "ADD2",
-          "align": "right",
           "items": []
         }
       ],
@@ -3549,13 +3565,14 @@
       "rows": [
         {
           "type": "dummy",
+          "name": "TOP",
           "items": [
+            {
+              "field": "PLUS"
+            },
             "to",
             {
               "field": "NAME"
-            },
-            {
-              "field": "PARAMS"
             }
           ]
         },
@@ -3565,9 +3582,6 @@
           "items": []
         }
       ],
-      "values": {
-        "PARAMS": ""
-      },
       "tooltip": "Creates a function with no output.",
       "helpUrl": "https://en.wikipedia.org/wiki/Subroutine"
     },
@@ -3575,13 +3589,14 @@
       "rows": [
         {
           "type": "dummy",
+          "name": "TOP",
           "items": [
+            {
+              "field": "PLUS"
+            },
             "to",
             {
               "field": "NAME"
-            },
-            {
-              "field": "PARAMS"
             }
           ]
         },
@@ -3599,9 +3614,6 @@
           ]
         }
       ],
-      "values": {
-        "PARAMS": ""
-      },
       "tooltip": "Creates a function with an output.",
       "helpUrl": "https://en.wikipedia.org/wiki/Subroutine"
     },
@@ -4351,15 +4363,19 @@
         {
           "type": "value",
           "name": "ADD0",
-          "align": "right",
           "items": [
+            {
+              "field": "PLUS"
+            },
+            {
+              "field": "MINUS"
+            },
             "create text with"
           ]
         },
         {
           "type": "value",
           "name": "ADD1",
-          "align": "right",
           "items": []
         }
       ],
@@ -4406,7 +4422,8 @@
               "image": {
                 "width": 12,
                 "height": 13,
-                "alt": "“"
+                "alt": "“",
+                "src": ""
               }
             },
             {
@@ -4416,7 +4433,8 @@
               "image": {
                 "width": 12,
                 "height": 13,
-                "alt": "”"
+                "alt": "”",
+                "src": ""
               }
             }
           ]
@@ -4988,6 +5006,7 @@
     "PROCEDURES_MUTATORARG_TOOLTIP": "Add an input to the function.",
     "PROCEDURES_MUTATORCONTAINER_TITLE": "inputs",
     "PROCEDURES_MUTATORCONTAINER_TOOLTIP": "Add, remove, or reorder inputs to this function.",
+    "PROCEDURE_VARIABLE": "variable:",
     "REDO": "Redo",
     "REMOVE_COMMENT": "Remove Comment",
     "RENAME_VARIABLE": "Rename variable...",

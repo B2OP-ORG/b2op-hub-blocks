@@ -38,4 +38,5 @@ export const blockFields = {
   pinNotOnBoard: "GPIO {{pin}} (not on this device)",
   notBoardPin: "GPIO {{pin}} isn't one of this device's pins.",
   notAnalogPin: "GPIO {{pin}} isn't one of this device's analog pins.",
+  procedureVariable: "variable:",
 } as const;

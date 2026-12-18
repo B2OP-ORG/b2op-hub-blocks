@@ -256,7 +256,8 @@
             "params": [
               {
                 "name": "x",
-                "id": "v-x"
+                "id": "v-x",
+                "argId": "a-blink-x"
               }
             ]
           },
@@ -695,7 +696,8 @@
             "params": [
               {
                 "name": "x",
-                "id": "v-x"
+                "id": "v-x",
+                "argId": "a-blink-x"
               }
             ]
           },
@@ -708,7 +710,8 @@
             }
           },
           "fields": {
-            "NAME": "blink"
+            "NAME": "blink",
+            "a-blink-x": "x"
           },
           "inputs": {
             "STACK": {

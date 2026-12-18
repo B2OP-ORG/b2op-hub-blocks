@@ -2,13 +2,18 @@
 # format, the layout of the zelos renderer. The block editor in ui/ draws and edits them.
 b2op_add_module(blocks
     SOURCES
+        Actions.cpp
         AutoShadow.cpp
         Behaviours.cpp
         Behaviours.h
         Checks.cpp
+        Edit.cpp
+        Events.cpp
         JsValue.cpp
         Layout.cpp
+        Rules.cpp
         Library.cpp
         Model.cpp
         Serialize.cpp
+        Toolbox.cpp
     DEPENDS b2op_base b2op_i18n)

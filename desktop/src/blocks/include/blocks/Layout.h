@@ -2,6 +2,7 @@
 
 #include "blocks/Model.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -91,13 +92,11 @@ struct InputHole
     Path path;
 };
 
-/// An icon at the start of the first row (Blockly's mutator, warning and comment icons).
+/// An icon at the start of the first row (Blockly's warning and comment icons).
 struct IconBox
 {
     enum class Kind
     {
-        /// The block's shape can be changed (Blockly's gear; plus and minus here).
-        Mutator,
         Warning,
         Comment,
     };
@@ -115,6 +114,8 @@ struct ConnectionPoint
 
 struct BlockLayout
 {
+    /// Different for every layout ever made, for caches of drawn shapes.
+    std::uint64_t generation = 0;
     double width = 0;
     double height = 0;
     /// Width including blocks in its inputs (Blockly's widthWithChildren).
@@ -200,6 +201,8 @@ class LayoutCache
     Point stackSize(Block& block);
     /// Forgets the layouts of the block and of every block above it.
     void invalidate(const Block& block);
+    /// Forgets a block that goes away.
+    void forget(const Block& block);
     void clear();
     /// Positions of every block of a stack in workspace units, from its first block's position.
     void positions(Block& top, std::unordered_map<const Block*, Point>& out);
@@ -214,9 +217,6 @@ class LayoutCache
     std::shared_ptr<const TextMeasurer> m_text;
     std::unordered_map<const Block*, BlockLayout> m_layouts;
 };
-
-/// Whether the block shows Blockly's mutator icon (its shape can be edited).
-bool hasMutatorIcon(const Block& block);
 
 /// Blockly's Block.toString(): the block as one line, for collapsed blocks.
 std::string blockToString(const Block& block, std::size_t maxLength = 30);

@@ -80,7 +80,6 @@ class ProjectUi
     void duplicateProject(const std::filesystem::path& folder);
     void copyOrMove(const std::filesystem::path& folder, const std::filesystem::path& workspace, bool copy);
     void deleteProject(const std::filesystem::path& folder);
-    void showHubs(int id);
 
     // ── Files ────────────────────────────────────────────────────────────────────────────
 

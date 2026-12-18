@@ -26,17 +26,6 @@ const std::string& msg(const Block& block, std::string_view key)
     return block.workspace().library().message(key);
 }
 
-/// JavaScript's parseInt(text, 10) || 0.
-int parseIntOrZero(const std::optional<std::string>& text)
-{
-    if (!text)
-        return 0;
-    const char* begin = text->c_str();
-    while (*begin == ' ' || *begin == '\t' || *begin == '\n')
-        ++begin;
-    return std::atoi(begin);
-}
-
 /// Sets the text of a label field (block types set their own labels without checks).
 void setLabel(Block& block, std::string_view name, const std::string& text)
 {
@@ -71,58 +60,160 @@ std::string boolText(bool value)
     return value ? "true" : "false";
 }
 
-// ── controls_if ──────────────────────────────────────────────────────────────────────────────
+// ── Plus and minus buttons (@blockly/block-plus-minus and src/blocks/plusMinus.ts) ─────────
 
-void ifUpdateShape(Block& b)
+std::string n(int i)
 {
-    if (b.input("ELSE"))
-        b.removeInput("ELSE");
-    for (int i = 1; b.input("IF" + std::to_string(i)); ++i)
-    {
-        b.removeInput("IF" + std::to_string(i));
-        b.removeInput("DO" + std::to_string(i));
-    }
-    const int elseifs = b.state().value("elseifCount", 0);
-    for (int i = 1; i <= elseifs; ++i)
-    {
-        appendValue(b, "IF" + std::to_string(i), checkOf("Boolean")).appendLabel(msg(b, "CONTROLS_IF_MSG_ELSEIF"));
-        b.appendInput(InputType::Statement, "DO" + std::to_string(i)).appendLabel(msg(b, "CONTROLS_IF_MSG_THEN"));
-    }
-    if (b.state().value("elseCount", 0))
-        b.appendInput(InputType::Statement, "ELSE").appendLabel(msg(b, "CONTROLS_IF_MSG_ELSE"));
+    return std::to_string(i);
 }
 
-// ── text_join, lists_create_with ─────────────────────────────────────────────────────────────
+/// A plus or minus picture as the plugin makes them (15×15 plus Blockly's padding).
+std::unique_ptr<Field> button(const char* kind, std::string name = {})
+{
+    return Field::image(kind, 15, 16, std::move(name));
+}
 
-void itemsUpdateShape(Block& b)
+// controls_if: our mutator over the plugin's, with a button for "else".
+
+void ifSetElse(Block& b, bool on)
+{
+    b.state()["hasElse"] = on;
+    if (on)
+    {
+        b.removeInput("ELSE_ADD", true);
+        if (!b.input("ELSE"))
+            b.appendInput(InputType::Statement, "ELSE").appendLabel(msg(b, "CONTROLS_IF_MSG_ELSE")).appendField(button("minus", "MINUS_ELSE"));
+    }
+    else
+    {
+        b.removeInput("ELSE", true);
+        if (!b.input("ELSE_ADD"))
+        {
+            Input& add = b.appendInput(InputType::Dummy, "ELSE_ADD");
+            add.appendField(button("plus", "PLUS_ELSE"));
+            add.appendLabel(msg(b, "CONTROLS_IF_MSG_ELSE"));
+        }
+    }
+}
+
+void ifAddElseIf(Block& b)
+{
+    const int count = b.state().value("elseIfCount", 0) + 1;
+    b.state()["elseIfCount"] = count;
+    appendValue(b, "IF" + n(count), checkOf("Boolean")).appendLabel(msg(b, "CONTROLS_IF_MSG_ELSEIF")).appendField(button("minus", "MINUS" + n(count)));
+    b.appendInput(InputType::Statement, "DO" + n(count)).appendLabel(msg(b, "CONTROLS_IF_MSG_THEN"));
+    for (const char* name : {"ELSE", "ELSE_ADD"})
+        if (b.input(name))
+            b.moveInputBefore(name, std::nullopt);
+}
+
+/// The plugin's removeElseIf_: the blocks of later branches move up one branch.
+void ifRemoveElseIf(Block& b, std::optional<int> index = std::nullopt)
+{
+    const int count = b.state().value("elseIfCount", 0);
+    if (count == 0)
+        return;
+    Workspace& ws = b.workspace();
+    if (index && *index != count)
+    {
+        const std::size_t first = static_cast<std::size_t>(*index) * 2;
+        for (std::size_t k : {first, first + 1})
+            if (k < b.inputs().size())
+                if (Connection* c = b.inputs()[k]->connection(); c && c->target() && !c->target()->isShadow())
+                    ws.disconnect(*c->target());
+        for (std::size_t i = first + 2; i < b.inputs().size(); ++i)
+        {
+            Input& input = *b.inputs()[i];
+            if (input.name() == "ELSE" || input.name() == "ELSE_ADD")
+                break;
+            Block* child = input.connection() ? input.connection()->target() : nullptr;
+            if (!child || child->isShadow())
+                continue;
+            ws.disconnect(*child);
+            if (Connection* to = b.inputs()[i - 2]->connection())
+                ws.connect(*to, *child);
+        }
+    }
+    b.removeInput("IF" + n(count));
+    b.removeInput("DO" + n(count));
+    b.state()["elseIfCount"] = count - 1;
+}
+
+void ifUpdateShape(Block& b, int elseIfs, bool hasElse)
+{
+    ifSetElse(b, hasElse);
+    while (b.state().value("elseIfCount", 0) < elseIfs)
+        ifAddElseIf(b);
+    while (b.state().value("elseIfCount", 0) > elseIfs)
+        ifRemoveElseIf(b);
+}
+
+// text_join, lists_create_with (the plugin's).
+
+Input* itemsTop(Block& b)
+{
+    for (const auto& input : b.inputs())
+        for (const auto& field : input->fields())
+            if (field->name() == "PLUS")
+                return input.get();
+    return nullptr;
+}
+
+void itemsAdd(Block& b)
 {
     const int count = b.state().value("itemCount", 0);
     const bool text = b.type() == "text_join";
-    if (count && b.input("EMPTY"))
-        b.removeInput("EMPTY");
-    else if (!count && !b.input("EMPTY"))
+    if (count == 0)
+    {
+        b.removeInput("EMPTY", true);
+        Input& top = appendValue(b, "ADD0");
+        top.appendField(button("plus", "PLUS"));
+        top.appendLabel(msg(b, text ? "TEXT_JOIN_TITLE_CREATEWITH" : "LISTS_CREATE_WITH_INPUT_WITH"));
+    }
+    else
+        appendValue(b, "ADD" + n(count));
+    b.state()["itemCount"] = count + 1;
+}
+
+void itemsRemove(Block& b)
+{
+    const int count = b.state().value("itemCount", 0) - 1;
+    b.state()["itemCount"] = count;
+    b.removeInput("ADD" + n(count));
+    if (count == 0)
     {
         Input& empty = b.appendInput(InputType::Dummy, "EMPTY");
-        if (text)
+        empty.appendField(button("plus", "PLUS"));
+        if (b.type() == "text_join")
         {
-            // Blockly's two quote pictures (newQuote_).
-            for (const char* quote : {"\u201c", "\u201d"})
+            // Blockly's quote pictures (newQuote_).
+            for (const char* quote : {"“", "”"})
                 empty.appendField(Field::image(quote, 12, 13));
         }
         else
             empty.appendLabel(msg(b, "LISTS_CREATE_EMPTY_TITLE"));
     }
-    for (int i = 0; i < count; ++i)
-    {
-        const std::string name = "ADD" + std::to_string(i);
-        if (b.input(name))
-            continue;
-        Input& input = appendValue(b, name).setAlign(Align::Right);
-        if (i == 0)
-            input.appendLabel(msg(b, text ? "TEXT_JOIN_TITLE_CREATEWITH" : "LISTS_CREATE_WITH_INPUT_WITH"));
-    }
-    for (int i = count; b.input("ADD" + std::to_string(i)); ++i)
-        b.removeInput("ADD" + std::to_string(i));
+}
+
+void itemsUpdateMinus(Block& b)
+{
+    const int count = b.state().value("itemCount", 0);
+    Input* top = itemsTop(b);
+    if (!top)
+        return;
+    if (!b.field("MINUS") && count > 0)
+        top->insertField(1, button("minus", "MINUS"));
+    else if (b.field("MINUS") && count < 1)
+        top->removeField("MINUS");
+}
+
+void itemsUpdateShape(Block& b, int target)
+{
+    while (b.state().value("itemCount", 0) < target)
+        itemsAdd(b);
+    while (b.state().value("itemCount", 0) > target)
+        itemsRemove(b);
+    itemsUpdateMinus(b);
 }
 
 // ── lists_getIndex, lists_setIndex, lists_getSublist, text_charAt, text_getSubstring ─────────
@@ -313,41 +404,28 @@ std::vector<std::string> stringsOf(const Json& value)
     return out;
 }
 
-void defUpdateParams(Block& b)
-{
-    const std::vector<std::string> args = stringsOf(b.state()["arguments"]);
-    std::string text;
-    if (!args.empty())
-    {
-        text = msg(b, "PROCEDURES_BEFORE_PARAMS") + " ";
-        for (std::size_t i = 0; i < args.size(); ++i)
-            text += (i ? ", " : "") + args[i];
-    }
-    setLabel(b, "PARAMS", text);
-}
-
-void defSetStatements(Block& b, bool hasStatements)
-{
-    if (b.state().value("hasStatements", false) == hasStatements && b.state().contains("hasStatements"))
-        return;
-    if (hasStatements)
-    {
-        b.appendInput(InputType::Statement, "STACK").appendLabel(msg(b, "PROCEDURES_DEFNORETURN_DO"));
-        if (b.input("RETURN"))
-            b.moveInputBefore("STACK", "RETURN");
-    }
-    else
-        b.removeInput("STACK", true);
-    b.state()["hasStatements"] = hasStatements;
-}
+// Definitions (the plugin's procedure_def_mutator): each parameter is a row named by its
+// argId, with a minus, "variable:" and a text field (named by the argId too).
 
 void callSetParameters(Block& b, const std::vector<std::string>& names);
+
+/// Names of a definition's parameters, from their variables.
+std::vector<std::string> defArgNames(const Block& b)
+{
+    std::vector<std::string> out;
+    for (const Json& arg : b.state()["args"])
+    {
+        const Variable* v = b.workspace().variables().byId(arg.value("varId", ""));
+        out.push_back(v ? v->name : std::string());
+    }
+    return out;
+}
 
 /// Blockly's Procedures.mutateCallers(): calls of this definition take its parameters.
 void mutateCallers(Block& def)
 {
     const std::string name = def.fieldValue("NAME");
-    const std::vector<std::string> args = stringsOf(def.state()["arguments"]);
+    const std::vector<std::string> args = defArgNames(def);
     std::vector<Block*> calls;
     for (Block* top : def.workspace().topBlocks())
         top->forEachDescendant([&](Block& b) {
@@ -358,21 +436,130 @@ void mutateCallers(Block& def)
         callSetParameters(*call, args);
 }
 
-void defLoadParams(Block& b, const std::vector<std::pair<std::string, std::string>>& params, bool hasStatements)
+/// Blockly's Variables.generateUniqueNameFromOptions().
+std::string uniqueNameFrom(char start, const std::vector<std::string>& used)
 {
-    Json names = Json::array();
-    Json ids = Json::array();
-    for (const auto& [id, name] : params)
+    static constexpr std::string_view letters = "ijkmnopqrstuvwxyzabcdefgh";
+    if (used.empty())
+        return std::string(1, start);
+    std::size_t index = letters.find(start);
+    std::string suffix;
+    std::string name(1, start);
+    for (bool inUse = true; inUse;)
     {
-        const Variable& variable = b.workspace().getOrCreateVariable(id, name, "");
-        names.push_back(variable.name);
-        ids.push_back(variable.id);
+        inUse = false;
+        for (const std::string& u : used)
+        {
+            if (sameName(u, name))
+            {
+                if (++index == letters.size())
+                {
+                    index = 0;
+                    suffix = std::to_string((suffix.empty() ? 0 : std::stoi(suffix)) + 1);
+                }
+                name = std::string(1, letters[index]) + suffix;
+                inUse = true;
+                break;
+            }
+        }
     }
-    b.state()["arguments"] = names;
-    b.state()["argumentIds"] = ids;
-    defUpdateParams(b);
+    return name;
+}
+
+void defAddArg(Block& b, std::optional<std::string> name = std::nullopt, std::string varId = {}, std::string argId = {})
+{
+    Json& args = b.state()["args"];
+    if (args.empty())
+        if (Input* top = b.input("TOP"))
+            top->appendField(Field::label("WITH", msg(b, "PROCEDURES_BEFORE_PARAMS")));
+    if (!name || name->empty())
+        name = uniqueNameFrom('x', defArgNames(b));
+    const Variable& variable = b.workspace().getOrCreateVariable(varId, *name, "");
+    if (argId.empty())
+        argId = b.workspace().newId();
+    Input& row = b.appendInput(InputType::Dummy, argId);
+    row.setAlign(Align::Right);
+    row.appendField(button("minus"));
+    row.appendLabel(msg(b, "PROCEDURE_VARIABLE"));
+    row.appendField(Field::text(argId, *name));
+    b.moveInputBefore(argId, b.input("STACK") ? std::string_view("STACK") : std::string_view("RETURN"));
+    args.push_back(Json{{"varId", variable.id}, {"argId", argId}});
+}
+
+void defRemoveArg(Block& b, const std::string& argId)
+{
+    if (!b.removeInput(argId, true))
+        return;
+    Json& args = b.state()["args"];
+    if (args.size() == 1)
+        if (Input* top = b.input("TOP"))
+            top->removeField("WITH");
+    Json kept = Json::array();
+    for (const Json& arg : args)
+        if (arg.value("argId", "") != argId)
+            kept.push_back(arg);
+    args = kept;
+}
+
+void defUpdateShape(Block& b, const std::vector<std::tuple<std::string, std::string, std::string>>& params)
+{
+    const Json old = b.state()["args"];
+    for (auto it = old.rbegin(); it != old.rend(); ++it)
+        defRemoveArg(b, it->value("argId", ""));
+    b.state()["args"] = Json::array();
+    for (const auto& [name, varId, argId] : params)
+        defAddArg(b, name, varId, argId);
     mutateCallers(b);
-    defSetStatements(b, hasStatements);
+}
+
+/// The plugin's validator of a parameter's name field (without the clean-up after editing).
+std::optional<Json> defArgValidate(Block& b, const Field& field, const Json& value)
+{
+    std::string name;
+    bool space = false;
+    for (char c : jsString(value))
+    {
+        const bool white = c == ' ' || c == '\t' || c == '\n' || c == '\r';
+        if (white)
+            space = true;
+        else
+        {
+            if (space && !name.empty())
+                name += ' ';
+            space = false;
+            name += c;
+        }
+    }
+    Json& args = b.state()["args"];
+    Json* datum = nullptr;
+    for (Json& arg : args)
+        if (arg.value("argId", "") == field.name())
+            datum = &arg;
+    if (!datum)
+        return std::nullopt;
+    for (const Json& arg : args)
+    {
+        if (arg.value("argId", "") == field.name())
+            continue;
+        const Variable* other = b.workspace().variables().byId(arg.value("varId", ""));
+        if (other && sameName(other->name, name))
+            name.clear();
+    }
+    if (name.empty())
+    {
+        mutateCallers(b);
+        return std::nullopt;
+    }
+    const Variable* model = b.workspace().variables().byName(name, "");
+    if (!model)
+        model = &b.workspace().getOrCreateVariable({}, name, "");
+    else if (model->name != name)
+        b.workspace().renameVariable(model->id, name);
+    (*datum)["varId"] = model->id;
+    // mutateCallers() reads the field: let the new value count already.
+    b.setFieldText(field.name(), name);
+    mutateCallers(b);
+    return name;
 }
 
 void callUpdateShape(Block& b)
@@ -628,8 +815,8 @@ void init(Block& b)
     const std::string& type = b.type();
     if (type == "controls_if")
     {
-        b.state()["elseifCount"] = 0;
-        b.state()["elseCount"] = 0;
+        b.state()["elseIfCount"] = 0;
+        b.state()["hasElse"] = false;
     }
     else if (type == "text_join")
         b.state()["itemCount"] = 2;
@@ -639,12 +826,8 @@ void init(Block& b)
         b.state()["isAt"] = true;
     else if (isDefinition(b))
     {
-        b.state()["arguments"] = Json::array();
-        b.state()["argumentIds"] = Json::array();
+        b.state()["args"] = Json::array();
         b.state()["hasStatements"] = true;
-        // Not through the validator: Blockly gives the first name in the constructor.
-        if (b.field("NAME"))
-            b.setFieldText("NAME", b.workspace().legalProcedureName("", &b));
     }
     else if (isCall(b))
         b.state()["arguments"] = Json::array();
@@ -674,26 +857,15 @@ void loadExtraState(Block& b, const Json& state)
     const Json object = state.is_object() ? state : Json::object();
 
     if (type == "controls_if")
-    {
-        if (xml)
-        {
-            b.state()["elseifCount"] = parseIntOrZero(xml->attribute("elseif"));
-            b.state()["elseCount"] = parseIntOrZero(xml->attribute("else"));
-        }
-        else
-        {
-            b.state()["elseifCount"] = object.value("elseIfCount", 0);
-            b.state()["elseCount"] = object.value("hasElse", false) ? 1 : 0;
-        }
-        ifUpdateShape(b);
-    }
+        ifUpdateShape(b, object.contains("elseIfCount") && object["elseIfCount"].is_number() ? object["elseIfCount"].get<int>() : 0,
+                      object.contains("hasElse") && object["hasElse"] == true);
     else if (type == "text_join" || type == "lists_create_with")
     {
-        if (xml)
-            b.state()["itemCount"] = parseIntOrZero(xml->attribute("items"));
+        // A missing count (an XML string) changes nothing but the minus.
+        if (object.contains("itemCount") && object["itemCount"].is_number())
+            itemsUpdateShape(b, object["itemCount"].get<int>());
         else
-            b.state()["itemCount"] = object.value("itemCount", 0);
-        itemsUpdateShape(b);
+            itemsUpdateMinus(b);
     }
     else if (type == "lists_getIndex")
     {
@@ -744,31 +916,17 @@ void loadExtraState(Block& b, const Json& state)
     }
     else if (isDefinition(b))
     {
-        std::vector<std::pair<std::string, std::string>> params;
-        bool hasStatements = true;
-        if (xml)
+        const bool hasStatements = !(object.contains("hasStatements") && object["hasStatements"] == false);
+        b.state()["hasStatements"] = hasStatements;
+        if (!hasStatements)
+            b.removeInput("STACK");
+        std::vector<std::tuple<std::string, std::string, std::string>> params;
+        for (const Json& param : object.value("params", Json::array()))
         {
-            for (const auto& arg : xml->args)
-            {
-                std::string name, id;
-                for (const auto& [key, value] : arg)
-                {
-                    if (key == "name")
-                        name = value;
-                    else if ((key == "varid" || key == "varId") && id.empty())
-                        id = value;
-                }
-                params.emplace_back(id, name);
-            }
-            hasStatements = xml->attribute("statements") != "false";
+            const auto text = [&](const char* key) { return param.contains(key) && param[key].is_string() ? param[key].get<std::string>() : std::string(); };
+            params.emplace_back(text("name"), text("id"), text("argId"));
         }
-        else if (state.is_object())
-        {
-            for (const Json& param : object.value("params", Json::array()))
-                params.emplace_back(param.value("id", ""), param.value("name", ""));
-            hasStatements = !(object.contains("hasStatements") && object["hasStatements"] == false);
-        }
-        defLoadParams(b, params, hasStatements);
+        defUpdateShape(b, params);
     }
     else if (isCall(b))
     {
@@ -817,8 +975,8 @@ Json saveExtraState(const Block& b)
     const Json& s = b.state();
     if (type == "controls_if")
     {
-        const int elseifs = s.value("elseifCount", 0);
-        const int elses = s.value("elseCount", 0);
+        const int elseifs = s.value("elseIfCount", 0);
+        const bool elses = s.value("hasElse", false);
         if (!elseifs && !elses)
             return nullptr;
         Json out = Json::object();
@@ -848,21 +1006,18 @@ Json saveExtraState(const Block& b)
         return writeMutation({{"type", b.fieldValue("TYPE")}});
     if (isDefinition(b))
     {
-        const Json& names = s["arguments"];
+        const Json& args = s["args"];
         const bool hasStatements = s.value("hasStatements", true);
-        if (names.empty() && hasStatements)
+        if (args.empty() && hasStatements)
             return nullptr;
         Json out = Json::object();
-        if (!names.empty())
+        if (!args.empty())
         {
             Json params = Json::array();
-            const Json& ids = s["argumentIds"];
-            for (std::size_t i = 0; i < names.size(); ++i)
+            for (const Json& arg : args)
             {
-                // Names come from the variables: they follow renames.
-                const std::string id = i < ids.size() ? ids[i].get<std::string>() : std::string();
-                const Variable* variable = b.workspace().variables().byId(id);
-                params.push_back(Json{{"name", variable ? variable->name : names[i].get<std::string>()}, {"id", id}});
+                const Variable* variable = b.workspace().variables().byId(arg.value("varId", ""));
+                params.push_back(Json{{"name", variable ? variable->name : std::string()}, {"id", arg.value("varId", "")}, {"argId", arg.value("argId", "")}});
             }
             out["params"] = params;
         }
@@ -881,6 +1036,25 @@ Json saveExtraState(const Block& b)
     if (type == "procedures_ifreturn")
         return writeMutation({{"value", s.value("hasReturnValue", true) ? "1" : "0"}});
     return nullptr;
+}
+
+void updateVarName(Block& b, std::string_view variableId)
+{
+    // The plugin's updateVarName(): the parameter's field shows the new name; its validator
+    // updates the callers.
+    if (!isDefinition(b))
+        return;
+    const Variable* variable = b.workspace().variables().byId(variableId);
+    if (!variable)
+        return;
+    for (const Json& arg : b.state()["args"])
+        if (arg.value("varId", "") == variableId)
+        {
+            const std::string argId = arg.value("argId", "");
+            const std::string name = variable->name;
+            b.setFieldValue(argId, name);
+            return;
+        }
 }
 
 std::optional<Json> validate(Block& b, const Field& field, const Json& value)
@@ -938,7 +1112,68 @@ std::optional<Json> validate(Block& b, const Field& field, const Json& value)
     }
     else if (isDefinition(b) && name == "NAME")
         return renameProcedure(b, field, value);
+    else if (isDefinition(b) && field.kind() == FieldKind::Text)
+        return defArgValidate(b, field, value);
     return value;
+}
+
+bool isButton(const Block& b, const Input& input, const Field& field)
+{
+    if (field.kind() != FieldKind::Image || (field.value() != "plus" && field.value() != "minus"))
+        return false;
+    if (b.type() == "controls_if" || b.type() == "text_join" || b.type() == "lists_create_with")
+        return !field.name().empty();
+    // A definition: its plus, or the minus of a parameter row (named by the parameter's argId).
+    return isDefinition(b) && (field.name() == "PLUS" || (field.name().empty() && b.field(input.name())));
+}
+
+bool click(Block& b, const Input& input, const Field& field)
+{
+    if (!isButton(b, input, field))
+        return false;
+    const std::string& name = field.name();
+    const std::string& type = b.type();
+    if (type == "controls_if")
+    {
+        if (name == "PLUS")
+            ifAddElseIf(b);
+        else if (name == "PLUS_ELSE")
+            ifSetElse(b, true);
+        else if (name == "MINUS_ELSE")
+            ifSetElse(b, false);
+        else if (name.starts_with("MINUS"))
+            ifRemoveElseIf(b, std::atoi(name.c_str() + 5));
+        else
+            return false;
+        return true;
+    }
+    if (type == "text_join" || type == "lists_create_with")
+    {
+        if (name == "PLUS")
+            itemsAdd(b);
+        else if (name == "MINUS")
+        {
+            if (b.state().value("itemCount", 0) == 0)
+                return false;
+            itemsRemove(b);
+        }
+        else
+            return false;
+        itemsUpdateMinus(b);
+        return true;
+    }
+    if (isDefinition(b))
+    {
+        if (name == "PLUS")
+            defAddArg(b);
+        else if (name.empty() && field.value() == "minus" && !b.state()["args"].empty())
+            defRemoveArg(b, std::string(input.name())); // a copy: the input goes
+        else
+            return false;
+        mutateCallers(b);
+        return true;
+    }
+    return false;
 }
 
 std::string fieldText(const Block& b, const Field& field)
@@ -970,9 +1205,18 @@ std::string fieldText(const Block& b, const Field& field)
             return i18n::tr("blockFields.none");
         return field.value();
     case FieldKind::HubName:
+    {
         if (field.value().empty())
             return i18n::tr("blockFields.everyHub");
+        // The web app's FieldHubName: a name the project doesn't have says so.
+        if (const auto& hubs = b.workspace().providers().hubNames)
+        {
+            const std::vector<std::string> names = hubs();
+            if (std::ranges::find(names, field.value()) == names.end())
+                return i18n::tr("blockFields.hubNotInProject", {{"name", field.value()}});
+        }
         return field.value();
+    }
     case FieldKind::Number:
     case FieldKind::Text:
     case FieldKind::Label:

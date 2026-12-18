@@ -141,7 +141,9 @@ Result<std::vector<RowSpec>> rowsOf(const Json& rows)
             else if (item.contains("image"))
             {
                 const Json& image = item["image"];
-                spec.items.push_back({RowItem::Kind::Image, text(image, "alt"), image.value("width", 0.0f), image.value("height", 0.0f)});
+                // "plus" and "minus" pictures by name, others by their replacement text.
+                const std::string src = text(image, "src");
+                spec.items.push_back({RowItem::Kind::Image, src.empty() ? text(image, "alt") : src, image.value("width", 0.0f), image.value("height", 0.0f)});
             }
             else
                 return fail(errors::kBlockData, "unknown row item " + item.dump());

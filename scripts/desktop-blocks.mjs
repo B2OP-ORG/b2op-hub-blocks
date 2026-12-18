@@ -48,6 +48,10 @@ export function blocklyNodePlugin() {
 
 // ── Collection ───────────────────────────────────────────────────────────────────────────────
 
+/** Pictures the C++ side draws itself, by their data URI: "plus", "minus". */
+let imageNames = new Map();
+const imageName = (field) => imageNames.get(field.getValue()) ?? "";
+
 /** One collection per vite server (`load` function): every block file comes from it. */
 const collections = new WeakMap();
 
@@ -70,6 +74,7 @@ export const blockExporters = [
 export const blockGoldenExporters = [
   { file: "blockShapes.json", data: async (load) => (await collect(load)).shapes },
   { file: "blockLayouts.json", data: async (load) => (await collect(load)).layouts },
+  { file: "blockEdits.json", data: async (load) => (await collect(load)).edits },
 ];
 
 function SAMPLE_NAMES() {
@@ -109,6 +114,11 @@ async function collectBlockData(load) {
     await i18next.changeLanguage("cimode");
     const toolboxModule = await load("/src/blocks/toolbox.ts");
     const toolboxRaw = toolboxModule.buildToolbox(true, null);
+    // The NeoPixel category's blocks (without a strip; the app fills in the field), as its
+    // flyout lists them for a board that has everything.
+    const noStrips = { getVariableMap: () => ({ getVariablesOfType: () => [] }) };
+    const neopixelBlocks = toolboxModule.neopixelFlyout(noStrips, null).filter((item) => item.kind === "block");
+    for (const item of toolboxRaw.contents) if (item.custom === toolboxModule.NEOPIXEL_CATEGORY) item.contents = neopixelBlocks;
     const basicCategories = toolboxModule.buildToolbox(false, null).contents.map((c) => c.toolboxitemid).filter(Boolean);
     const { KNOWN_BOARD_FEATURES } = await load("/src/device/protocol/boardCaps.ts");
     const categoryNeeds = dynamicCategoryNeeds(toolboxModule, toolboxRaw);
@@ -124,6 +134,8 @@ async function collectBlockData(load) {
       hub_name: (await load("/src/blocks/defs/net.ts")).FieldHubName,
     };
     const { friendlyTheme } = await load("/src/ui/editor/blocklyTheme.ts");
+    const { PLUS_IMAGE, MINUS_IMAGE } = await load("/src/blocks/plusMinus.ts");
+    imageNames = new Map([[PLUS_IMAGE, "plus"], [MINUS_IMAGE, "minus"]]);
     const boardFeatures = await load("/src/blocks/boardFeatures.ts");
     const { migrateWorkspaceState } = await load("/src/blocks/migrate.ts");
     const textModule = await load("/src/blocks/generators/text.ts");
@@ -159,7 +171,8 @@ async function collectBlockData(load) {
       const { fillAllShadows } = await load("/src/blocks/autoShadow.ts");
       const samples = buildSamples({ Blockly, toolbox, types, migrateWorkspaceState, fillAllShadows, t: i18next.getFixedT("en") });
       const layouts = await buildLayouts(Blockly, friendlyTheme, samples);
-      return { defs, texts, toolbox, features, theme, shapes, samples, layouts };
+      const edits = await buildEdits(Blockly);
+      return { defs, texts, toolbox, features, theme, shapes, samples, layouts, edits };
     } finally {
       Blockly.Block.prototype.jsonInit = jsonInit;
     }
@@ -261,6 +274,7 @@ function describeField(field, { Blockly, fieldClasses }) {
 
 /** Saved value of a field, as in Blockly's JSON (variables by name, not id). */
 function fieldValue(field, Blockly) {
+  if (field instanceof Blockly.FieldImage) return imageName(field) || field.getText();
   // The name a new block's variable gets; "" for a fresh name (i, j, k, …).
   if (field instanceof Blockly.FieldVariable) return field.defaultVariableName ?? "";
   if (field instanceof Blockly.FieldLabel && !(field instanceof Blockly.FieldLabelSerializable)) return field.getValue();
@@ -292,8 +306,8 @@ function describeBlock(type, ctx) {
           continue;
         }
         if (spec.type === "image" && !field.name) {
-          // Decoration, such as the quotes of text_prompt.
-          items.push({ image: { width: spec.width, height: spec.height, alt: field.getText() } });
+          // Decoration, such as the quotes of text_prompt, or a plus or minus button.
+          items.push({ image: { width: spec.width, height: spec.height, alt: field.getText(), src: imageName(field) } });
           continue;
         }
         if (!field.name) throw new Error(`"${type}": field of kind ${spec.type} without a name`);
@@ -604,8 +618,9 @@ const SHAPES = [
   ["controls_if", [{ elseIfCount: 1 }, { hasElse: true }, { elseIfCount: 2, hasElse: true }]],
   ["text_join", [{ itemCount: 0 }, { itemCount: 1 }, { itemCount: 4 }]],
   ["lists_create_with", [{ itemCount: 0 }, { itemCount: 1 }, { itemCount: 5 }]],
-  ["procedures_defnoreturn", [{ params: [{ name: "x", id: "vx" }] }, { params: [{ name: "x", id: "vx" }, { name: "y", id: "vy" }] }]],
-  ["procedures_defreturn", [{ params: [{ name: "x", id: "vx" }] }, { hasStatements: false }]],
+  ["procedures_defnoreturn", [{ params: [{ name: "x", id: "vx", argId: "ax" }] }, { params: [{ name: "x", id: "vx", argId: "ax" }, { name: "y", id: "vy", argId: "ay" }] },
+    { params: [{ name: "x", id: "vx" }] }]],
+  ["procedures_defreturn", [{ params: [{ name: "x", id: "vx", argId: "ax" }] }, { hasStatements: false }]],
   ["procedures_callnoreturn", [{ name: "f", params: ["x"] }, { name: "g", params: ["x", "y"] }]],
   ["procedures_callreturn", [{ name: "f", params: [] }, { name: "g", params: ["x", "y"] }]],
   ["procedures_ifreturn", ['<mutation value="0"></mutation>', '<mutation value="1"></mutation>']],
@@ -641,7 +656,7 @@ function buildShapes(ctx) {
             if (input.align !== -1) row.align = ALIGN[input.align];
             if (input.connection) row.check = input.connection.getCheck() ?? null;
             row.items = input.fieldRow.map((f) => (f.name ? { field: f.name }
-              : f instanceof Blockly.FieldImage ? { image: { width: f.getSize().width, height: f.getSize().height, alt: f.getText() } }
+              : f instanceof Blockly.FieldImage ? { image: { width: f.getSize().width, height: f.getSize().height, alt: f.getText(), src: imageName(f) } }
               : f.getValue()));
             return row;
           }),
@@ -690,6 +705,8 @@ async function buildLayouts(Blockly, theme, samples) {
   const saved = Object.fromEntries(names.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
   for (const n of names) Object.defineProperty(globalThis, n, { value: w[n], configurable: true, writable: true });
   const out = {};
+  const copies = {};
+  const cleanUps = [];
   try {
     for (const name of ["toolbox", "allTypes", "mutations", "program", "comments"]) {
       const host = w.document.getElementById("host");
@@ -728,6 +745,32 @@ async function buildLayouts(Blockly, theme, samples) {
           blocks[block.id] = entry;
         }
         out[name] = blocks;
+        if (name === "program") {
+          // What Ctrl+C puts on the clipboard: Blockly's toCopyData() of every block.
+          for (const block of ws.getAllBlocks(true))
+            if (!block.isShadow()) copies[block.id] = block.toCopyData().blockState;
+        }
+      } finally {
+        ws.dispose();
+      }
+    }
+    // "Clean up": where the stacks of the program go, also with one that can't move.
+    for (const fixed of [null, 1]) {
+      const host = w.document.getElementById("host");
+      const ws = Blockly.inject(host, { renderer: "zelos", theme, sounds: false });
+      try {
+        const { workspaceComments: _comments, ...input } = structuredClone(samples.program.input);
+        if (fixed !== null) input.blocks.blocks[fixed].movable = false;
+        Blockly.serialization.workspaces.load(input, ws);
+        Blockly.renderManagement.triggerQueuedRenders();
+        ws.cleanUp();
+        Blockly.renderManagement.triggerQueuedRenders();
+        const positions = {};
+        for (const block of ws.getTopBlocks(false)) {
+          const xy = block.getRelativeToSurfaceXY();
+          positions[block.id] = [xy.x, xy.y];
+        }
+        cleanUps.push({ immovable: fixed === null ? null : input.blocks.blocks[fixed].id, positions });
       } finally {
         ws.dispose();
       }
@@ -741,7 +784,181 @@ async function buildLayouts(Blockly, theme, samples) {
     }
     w.close();
   }
-  return { charWidth: FAKE_CHAR_WIDTH, textHeight: FAKE_TEXT_HEIGHT, textBaseline: FAKE_TEXT_BASELINE, samples: out };
+  return { charWidth: FAKE_CHAR_WIDTH, textHeight: FAKE_TEXT_HEIGHT, textBaseline: FAKE_TEXT_BASELINE, samples: out, copies, cleanUps };
+}
+
+// ── Scripted edits ───────────────────────────────────────────────────────────────────────────
+
+const stack = (...blocks) => {
+  // a, b, c → a with b below, c below b
+  let chain;
+  for (let i = blocks.length - 1; i >= 0; i--) chain = chain ? { ...blocks[i], next: { block: chain } } : blocks[i];
+  return chain;
+};
+const wait = (id, seconds) => ({ type: "hub_wait", id, inputs: { SECONDS: { shadow: { type: "math_number", id: `${id}-s`, fields: { NUM: seconds } } } } });
+const negate = (id) => ({ type: "logic_negate", id });
+const boolean = (id, value = "TRUE") => ({ type: "logic_boolean", id, fields: { BOOL: value } });
+const workspaceOf = (...blocks) => ({ blocks: { languageVersion: 0, blocks: blocks.map((b, i) => ({ ...b, x: 40 + 300 * i, y: 40 })) }, variables: [{ name: "count", id: "v-count" }] });
+
+/**
+ * Edits as the block editor makes them, each one undoable step. Blockly runs them; the C++
+ * Edits must give the same workspace after every step.
+ */
+const EDIT_SCRIPTS = [
+  {
+    name: "replace a shadow, unplug, undo and redo",
+    start: workspaceOf(stack(wait("w1", 1), wait("w2", 2)), { type: "math_arithmetic", id: "m", inputs: { A: { shadow: { type: "math_number", id: "m-a", fields: { NUM: 1 } } } } }),
+    steps: [
+      { op: "connect", child: "m", parent: "w1", input: "SECONDS" }, { op: "undo" }, { op: "redo" },
+      { op: "unplug", id: "m", heal: false }, { op: "undo" }, { op: "undo" }, { op: "redo" },
+    ],
+  },
+  {
+    name: "insert into a stack and heal",
+    start: workspaceOf(stack(wait("a", 1), wait("b", 2), wait("c", 3)), wait("d", 4)),
+    steps: [
+      { op: "connect", child: "d", parent: "a", input: null }, { op: "undo" }, { op: "redo" },
+      { op: "unplug", id: "b", heal: true }, { op: "undo" },
+      { op: "delete", id: "d", heal: true }, { op: "delete", id: "c", heal: false }, { op: "undo" }, { op: "undo" },
+    ],
+  },
+  {
+    name: "a value block in the way moves into the new one",
+    start: workspaceOf({ type: "controls_if", id: "if", inputs: { IF0: { block: negate("n1") } } }, negate("n2"), boolean("t")),
+    steps: [
+      { op: "connect", child: "n2", parent: "if", input: "IF0" }, { op: "connect", child: "t", parent: "if", input: "IF0" },
+      { op: "undo" }, { op: "undo" }, { op: "redo" }, { op: "delete", id: "n2", heal: true }, { op: "undo" },
+    ],
+  },
+  {
+    name: "if: else if and else with the buttons",
+    start: workspaceOf({ type: "controls_if", id: "if" }, boolean("b1"), boolean("b2"), wait("w1", 1), wait("w2", 2)),
+    steps: [
+      { op: "click", id: "if", field: "PLUS" }, { op: "click", id: "if", field: "PLUS" },
+      { op: "connect", child: "b1", parent: "if", input: "IF1" }, { op: "connect", child: "b2", parent: "if", input: "IF2" },
+      { op: "connect", child: "w1", parent: "if", input: "DO2" },
+      { op: "click", id: "if", field: "MINUS1" }, { op: "click", id: "if", field: "PLUS_ELSE" },
+      { op: "connect", child: "w2", parent: "if", input: "ELSE" }, { op: "click", id: "if", field: "MINUS_ELSE" },
+      { op: "undo" }, { op: "undo" }, { op: "undo" }, { op: "undo" }, { op: "redo" }, { op: "redo" },
+    ],
+  },
+  {
+    name: "text join and list items",
+    start: workspaceOf({ type: "text_join", id: "j", extraState: { itemCount: 2 } }, { type: "lists_create_with", id: "l", extraState: { itemCount: 0 } },
+      { type: "text", id: "t1", fields: { TEXT: "a" } }),
+    steps: [
+      { op: "click", id: "j", field: "PLUS" }, { op: "connect", child: "t1", parent: "j", input: "ADD2" }, { op: "click", id: "j", field: "MINUS" },
+      { op: "undo" }, { op: "click", id: "l", field: "PLUS" }, { op: "click", id: "l", field: "PLUS" }, { op: "click", id: "l", field: "MINUS" },
+      { op: "undo" }, { op: "undo" },
+    ],
+  },
+  {
+    name: "function parameters",
+    start: workspaceOf({ type: "procedures_defnoreturn", id: "f", fields: { NAME: "blink" } },
+      { type: "procedures_callnoreturn", id: "c", extraState: { name: "blink" } }),
+    steps: [
+      { op: "click", id: "f", field: "PLUS" }, { op: "click", id: "f", field: "PLUS" },
+      { op: "renameArg", id: "f", index: 0, value: "times" }, { op: "minusArg", id: "f", index: 1 },
+      { op: "undo" }, { op: "undo" }, { op: "redo" },
+    ],
+  },
+  {
+    name: "fields that change the shape",
+    start: workspaceOf({ type: "lists_getIndex", id: "g", fields: { MODE: "GET", WHERE: "FROM_START" },
+      inputs: { AT: { block: { type: "math_number", id: "num", fields: { NUM: 3 } } } } }, stack(wait("w", 1))),
+    steps: [
+      { op: "field", id: "g", name: "WHERE", value: "FIRST" }, { op: "undo" }, { op: "field", id: "g", name: "MODE", value: "REMOVE" },
+      { op: "connect", child: "g", parent: "w", input: null }, { op: "undo" }, { op: "undo" }, { op: "redo" },
+      { op: "field", id: "w-s", name: "NUM", value: "2,5" }, { op: "undo" },
+    ],
+  },
+  {
+    name: "rename and delete variables",
+    start: {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "procedures_defnoreturn", id: "f", x: 40, y: 40,
+            extraState: { params: [{ name: "x", id: "v-x", argId: "a-x" }] }, fields: { NAME: "blink", "a-x": "x" },
+            inputs: { STACK: { block: stack(
+              { type: "math_change", id: "ch", fields: { VAR: { id: "v-count" } }, inputs: { DELTA: { shadow: { type: "math_number", id: "ch-d", fields: { NUM: 1 } } } } },
+              { type: "variables_set", id: "set", fields: { VAR: { id: "v-x" } } }) } },
+          },
+          { type: "procedures_callnoreturn", id: "c", x: 340, y: 40, extraState: { name: "blink", params: ["x"] } },
+          { type: "variables_get", id: "g", x: 640, y: 40, fields: { VAR: { id: "v-count" } } },
+        ],
+      },
+      variables: [{ name: "count", id: "v-count" }, { name: "x", id: "v-x" }],
+    },
+    steps: [
+      { op: "renameVariable", name: "x", value: "speed" },
+      { op: "renameVariable", name: "count", value: "Count" },
+      { op: "deleteVariable", name: "count" }, { op: "undo" },
+      // A function's parameter: refused.
+      { op: "deleteVariable", name: "speed" },
+    ],
+  },
+];
+
+/** Runs the edit scripts in headless Blockly: the workspace after each step. */
+async function buildEdits(Blockly) {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const strip = (state) => {
+    // Where loose stacks end up depends on rendering; the structure must match.
+    for (const b of state.blocks?.blocks ?? []) { delete b.x; delete b.y; }
+    return state;
+  };
+  // Blockly asks before deleting a variable used more than once: yes. A refusal is an alert.
+  Blockly.dialog.setConfirm((_message, callback) => callback(true));
+  Blockly.dialog.setAlert((_message, callback) => callback?.());
+  const out = [];
+  for (const script of EDIT_SCRIPTS) {
+    const ws = new Blockly.Workspace();
+    try {
+      Blockly.Events.disable();
+      Blockly.serialization.workspaces.load(structuredClone(script.start), ws);
+      Blockly.Events.enable();
+      await flush();
+      ws.clearUndo();
+      const states = [];
+      for (const step of script.steps) {
+        const block = step.id ? ws.getBlockById(step.id) : null;
+        const group = (fn) => { Blockly.Events.setGroup(true); try { fn(); } finally { Blockly.Events.setGroup(false); } };
+        switch (step.op) {
+          case "connect": {
+            const child = ws.getBlockById(step.child);
+            const parent = ws.getBlockById(step.parent);
+            const to = step.input ? parent.getInput(step.input).connection : parent.nextConnection;
+            group(() => to.connect(child.outputConnection ?? child.previousConnection));
+            break;
+          }
+          case "unplug": group(() => block.unplug(step.heal)); break;
+          case "delete": group(() => block.dispose(step.heal)); break;
+          case "field": group(() => block.setFieldValue(step.value, step.name)); break;
+          case "click": { const field = block.getField(step.field); field.clickHandler(field); break; }
+          case "minusArg": {
+            const row = block.inputList.find((i) => i.name === block.argData_[step.index].argId);
+            const minus = row.fieldRow[0];
+            minus.clickHandler(minus);
+            break;
+          }
+          case "renameArg": group(() => block.setFieldValue(step.value, block.argData_[step.index].argId)); break;
+          case "renameVariable": group(() => ws.renameVariableById(ws.getVariable(step.name).getId(), step.value)); break;
+          case "deleteVariable": group(() => ws.deleteVariableById(ws.getVariable(step.name).getId())); break;
+          case "undo": ws.undo(false); break;
+          case "redo": ws.undo(true); break;
+          default: throw new Error(`Unknown step ${step.op}`);
+        }
+        await flush();
+        states.push(strip(Blockly.serialization.workspaces.save(ws)));
+      }
+      out.push({ ...script, states });
+    } finally {
+      ws.dispose();
+    }
+  }
+  return out;
 }
 
 // ── Sample workspaces ────────────────────────────────────────────────────────────────────────
@@ -800,8 +1017,8 @@ function buildSamples({ Blockly, toolbox, types, migrateWorkspaceState, fillAllS
   const shapeBlocks = SHAPES.filter(([type]) => !type.startsWith("procedures_call") && type !== "procedures_ifreturn")
     .flatMap(([type, states]) => states.map((extraState) => ({ type, extraState })));
   const defs = [
-    { type: "procedures_defnoreturn", fields: { NAME: "f" }, extraState: { params: [{ name: "x", id: "v-x" }] } },
-    { type: "procedures_defreturn", fields: { NAME: "g" }, extraState: { params: [{ name: "x", id: "v-x" }, { name: "y", id: "v-y" }] },
+    { type: "procedures_defnoreturn", fields: { NAME: "f" }, extraState: { params: [{ name: "x", id: "v-x", argId: "a-fx" }] } },
+    { type: "procedures_defreturn", fields: { NAME: "g" }, extraState: { params: [{ name: "x", id: "v-x", argId: "a-gx" }, { name: "y", id: "v-y", argId: "a-gy" }] },
       inputs: { STACK: { block: { type: "procedures_ifreturn", extraState: '<mutation value="1"></mutation>' } } } },
     { type: "procedures_callnoreturn", extraState: { name: "f", params: ["x"] }, inputs: { ARG0: { shadow: { type: "math_number", fields: { NUM: 3 } } } } },
     { type: "procedures_callreturn", extraState: { name: "g", params: ["x", "y"] } },
@@ -889,7 +1106,7 @@ const PROGRAM = {
 };
 
 const PROGRAM_FUNCTION = {
-  type: "procedures_defnoreturn", fields: { NAME: "blink" }, extraState: { params: [{ name: "x", id: "v-x" }] },
+  type: "procedures_defnoreturn", fields: { NAME: "blink" }, extraState: { params: [{ name: "x", id: "v-x", argId: "a-blink-x" }] },
   icons: { comment: { text: "Blinks x times", pinned: false, height: 80, width: 160 } },
   inputs: { STACK: { block: {
     type: "controls_for", fields: { VAR: { id: "v-i" } },

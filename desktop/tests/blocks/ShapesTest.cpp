@@ -51,7 +51,11 @@ Json describe(const Block& block)
             if (!field->name().empty())
                 items.push_back(Json{{"field", field->name()}});
             else if (field->kind() == FieldKind::Image)
-                items.push_back(Json{{"image", Json{{"width", jsonNumber(field->width())}, {"height", jsonNumber(field->height())}, {"alt", field->value()}}}});
+            {
+                const bool button = field->value() == "plus" || field->value() == "minus";
+                items.push_back(Json{{"image", Json{{"width", jsonNumber(field->width())}, {"height", jsonNumber(field->height())},
+                                                    {"alt", button ? "" : field->value()}, {"src", button ? field->value() : ""}}}});
+            }
             else
                 items.push_back(field->value());
         }
@@ -76,10 +80,30 @@ TEST_CASE("shapes: blocks with extra state look as in Blockly")
         workspace.variables().add({"x", "vx", ""});
         workspace.variables().add({"y", "vy", ""});
         Block& block = loadBlockState(workspace, Json{{"type", type}, {"id", "b"}, {"extraState", entry["extraState"]}}, nullptr, false);
-        CHECK(describe(block).dump() == entry["inputs"].dump());
+        // A parameter without argId gets a random one, there and here.
+        std::string mine = describe(block).dump();
+        std::string theirs = entry["inputs"].dump();
+        const Json savedMine = saveBlockState(block, false).value("extraState", Json());
+        Json savedTheirs = entry["saved"];
+        if (type.starts_with("procedures_def") && savedTheirs.is_object() && savedTheirs.contains("params"))
+            for (std::size_t i = 0; i < savedTheirs["params"].size(); ++i)
+            {
+                const std::string generated = savedTheirs["params"][i].value("argId", "");
+                const std::string own = savedMine["params"][i].value("argId", "");
+                if (generated == own)
+                    continue;
+                const auto replace = [](std::string& text, const std::string& from, const std::string& to) {
+                    for (std::size_t at; !from.empty() && (at = text.find(from)) != std::string::npos;)
+                        text.replace(at, from.size(), to);
+                };
+                const std::string placeholder = "arg" + std::to_string(i);
+                replace(mine, own, placeholder);
+                replace(theirs, generated, placeholder);
+                savedTheirs["params"][i]["argId"] = own;
+            }
+        CHECK(mine == theirs);
         const Json output = block.output() ? Json{{"check", block.output()->check() ? Json(*block.output()->check()) : Json()}} : Json();
         CHECK(output == entry["output"]);
-        const Json saved = saveBlockState(block, false);
-        CHECK(saved.value("extraState", Json()) == entry["saved"]);
+        CHECK(savedMine == savedTheirs);
     }
 }

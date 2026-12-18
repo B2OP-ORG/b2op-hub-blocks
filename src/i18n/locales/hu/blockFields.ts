@@ -39,4 +39,5 @@ export const blockFields = {
   pinNotOnBoard: "GPIO {{pin}} (nincs ezen az eszközön)",
   notBoardPin: "A GPIO {{pin}} nem tartozik az eszköz lábai közé.",
   notAnalogPin: "A GPIO {{pin}} nem tartozik az eszköz analóg lábai közé.",
+  procedureVariable: "változó:",
 } satisfies Section<"blockFields">;

@@ -3,6 +3,8 @@
 #include <imgui.h>
 
 #include <cstdint>
+#include <functional>
+#include <memory>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -29,12 +31,23 @@ struct PixelRect
 /// ImGui's triangles are mostly rectangles in disguise: backgrounds and glyphs. Those are
 /// recognised and filled or copied line by line, the rest is drawn as triangles. The picture
 /// is divided into tiles, and only tiles where something changed since the last frame are
-/// drawn again.
+/// drawn again, on several threads when there are many.
 class Rasterizer
 {
   public:
     /// Width and height of a tile in pixels.
     static constexpr int kTileSize = 64;
+
+    Rasterizer();
+    ~Rasterizer();
+    Rasterizer(const Rasterizer&) = delete;
+    Rasterizer& operator=(const Rasterizer&) = delete;
+
+    /// Threads that draw tiles, the caller's included. By default as many as the processor has
+    /// cores, at most kMaxThreads.
+    void setThreads(int count);
+    int threads() const;
+    static constexpr int kMaxThreads = 4;
 
     /// Draws a frame over an opaque background colour. Returns the changed areas, valid
     /// until the next call; pixels() has the picture.
@@ -97,16 +110,40 @@ class Rasterizer
         ImVec2 corners[3];
         std::uint32_t colours[3];
         ImVec2 uvs[3];
+        /// Of everything above that shows: tiles with the same primitives look the same.
+        std::uint64_t hash;
+    };
+
+    /// Part of a draw command, converted to primitives on its own (in parallel with others).
+    struct Piece
+    {
+        const ImDrawVert* vertices;
+        const ImDrawIdx* from;
+        const ImDrawIdx* to;
+        const Texture* texture;
+        PixelRect clip;
+        /// Its primitives are m_primitives[first … first + count).
+        std::uint32_t first;
+        std::uint32_t count;
     };
 
     void resize(int width, int height);
     void collect(const ImDrawData& data);
-    void collectCommand(const ImDrawList& list, const ImDrawCmd& command, const ImDrawData& data);
-    void addRectangle(const ImDrawVert& topLeft, const ImDrawVert& bottomRight, const Texture* texture,
-                      const PixelRect& clip);
-    void addTriangle(const ImDrawVert* (&corners)[3], const Texture* texture, const PixelRect& clip);
-    void addToTiles(const Primitive& primitive);
+    void addPieces(const ImDrawList& list, const ImDrawCmd& command);
+    void convertPiece(Piece& piece);
+    bool makeRectangle(const ImDrawVert& topLeft, const ImDrawVert& bottomRight, const Texture* texture,
+                       const PixelRect& clip, Primitive& p) const;
+    bool makeTriangle(const ImDrawVert* (&corners)[3], const Texture* texture, const PixelRect& clip,
+                      Primitive& p) const;
+    static std::uint64_t hashOf(const Primitive& p);
+    /// Below this many indices in a frame one thread is faster.
+    static constexpr std::size_t kIndicesForHelpers = 3 * 4096;
+    /// Puts the primitives into the tiles of rows [firstRow, lastRow).
+    void bin(int firstRow, int lastRow, std::uint32_t background);
+    /// Calls `part` for 0 … count − 1, on the helpers too when there are `enough` parts.
+    void parallel(int count, bool enough, const std::function<void(int)>& part);
     ImVec2 toPixels(const ImVec2& position) const;
+    PixelRect tileArea(int index) const;
 
     void drawTile(int index, const PixelRect& area, std::uint32_t background);
     void drawFill(const Primitive& p, const PixelRect& area);
@@ -128,9 +165,17 @@ class Rasterizer
     int m_columns = 0;
     int m_rows = 0;
     std::vector<Tile> m_tiles;
+    /// Tiles to draw in this frame.
+    std::vector<int> m_dirty;
+    class Workers;
+    std::unique_ptr<Workers> m_workers;
     bool m_valid = false;
 
+    /// Only grows: slots of pieces, some unused.
     std::vector<Primitive> m_primitives;
+    std::vector<Piece> m_pieces;
+    /// Indices of the frame, for choosing between one thread and several.
+    std::size_t m_indices = 0;
     std::vector<PixelRect> m_changed;
     Statistics m_statistics;
 

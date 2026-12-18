@@ -76,7 +76,7 @@ void CanvasView::begin(const char* id, ImVec2 contentSize, ImVec2 size)
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
     ImGui::BeginChild(id, size, ImGuiChildFlags_None,
                       ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
-                          ImGuiWindowFlags_NoMove);
+                          ImGuiWindowFlags_NoMove | m_windowFlags);
     ImGui::PopStyleVar();
     const ImGuiWindow& window = *ImGui::GetCurrentWindow();
     m_origin = window.InnerRect.Min;
@@ -113,11 +113,15 @@ void CanvasView::handleInput()
     if (m_panning || (m_hovered && space))
         ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
 
-    if (m_hovered && (io.MouseWheel != 0 || io.MouseWheelH != 0))
+    const bool excluded = std::ranges::any_of(m_wheelExcluded, [&](const ImRect& r) { return r.Contains(io.MousePos); });
+    if (m_hovered && !excluded && (io.MouseWheel != 0 || io.MouseWheelH != 0))
     {
+        const auto zoom = [&] {
+            m_transform.zoomAt(m_transform.zoom * std::exp(0.2f * std::clamp(io.MouseWheel, -1.0f, 1.0f)), mouse);
+        };
         if (io.KeyCtrl)
         {
-            m_transform.zoomAt(m_transform.zoom * std::exp(0.2f * std::clamp(io.MouseWheel, -1.0f, 1.0f)), mouse);
+            zoom();
         }
         else
         {
@@ -125,10 +129,24 @@ void CanvasView::handleInput()
             if (now - m_lastWheel > 0.2)
                 m_touchpad = io.MouseWheelH != 0 || std::abs(io.MouseWheel) < 0.4f;
             m_lastWheel = now;
+            // A mouse wheel: with Shift (or tilted) sideways.
+            const float steps = io.MouseWheel != 0 ? io.MouseWheel : io.MouseWheelH;
+            const bool sideways = io.KeyShift || io.MouseWheel == 0;
             if (m_touchpad)
             {
                 m_transform.scroll.x -= io.MouseWheelH * px(60);
                 m_transform.scroll.y -= io.MouseWheel * px(60);
+            }
+            else if (m_wheel == Wheel::Zooms && !sideways)
+            {
+                zoom();
+            }
+            else if (m_wheel != Wheel::Nothing)
+            {
+                if (sideways)
+                    m_transform.scroll.x -= steps * px(60);
+                else
+                    m_transform.scroll.y -= steps * px(60);
             }
         }
     }

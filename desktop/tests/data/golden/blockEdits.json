@@ -1,0 +1,4774 @@
+[
+  {
+    "name": "replace a shadow, unplug, undo and redo",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "hub_wait",
+            "id": "w1",
+            "inputs": {
+              "SECONDS": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "w1-s",
+                  "fields": {
+                    "NUM": 1
+                  }
+                }
+              }
+            },
+            "next": {
+              "block": {
+                "type": "hub_wait",
+                "id": "w2",
+                "inputs": {
+                  "SECONDS": {
+                    "shadow": {
+                      "type": "math_number",
+                      "id": "w2-s",
+                      "fields": {
+                        "NUM": 2
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "math_arithmetic",
+            "id": "m",
+            "inputs": {
+              "A": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "m-a",
+                  "fields": {
+                    "NUM": 1
+                  }
+                }
+              }
+            },
+            "x": 340,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "connect",
+        "child": "m",
+        "parent": "w1",
+        "input": "SECONDS"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      },
+      {
+        "op": "unplug",
+        "id": "m",
+        "heal": false
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  },
+                  "block": {
+                    "type": "math_arithmetic",
+                    "id": "m",
+                    "fields": {
+                      "OP": "ADD"
+                    },
+                    "inputs": {
+                      "A": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "m-a",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "math_arithmetic",
+              "id": "m",
+              "fields": {
+                "OP": "ADD"
+              },
+              "inputs": {
+                "A": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "m-a",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  },
+                  "block": {
+                    "type": "math_arithmetic",
+                    "id": "m",
+                    "fields": {
+                      "OP": "ADD"
+                    },
+                    "inputs": {
+                      "A": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "m-a",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "math_arithmetic",
+              "id": "m",
+              "fields": {
+                "OP": "ADD"
+              },
+              "inputs": {
+                "A": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "m-a",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  },
+                  "block": {
+                    "type": "math_arithmetic",
+                    "id": "m",
+                    "fields": {
+                      "OP": "ADD"
+                    },
+                    "inputs": {
+                      "A": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "m-a",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "math_arithmetic",
+              "id": "m",
+              "fields": {
+                "OP": "ADD"
+              },
+              "inputs": {
+                "A": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "m-a",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  },
+                  "block": {
+                    "type": "math_arithmetic",
+                    "id": "m",
+                    "fields": {
+                      "OP": "ADD"
+                    },
+                    "inputs": {
+                      "A": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "m-a",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "w2",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "w2-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "insert into a stack and heal",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "hub_wait",
+            "id": "a",
+            "inputs": {
+              "SECONDS": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "a-s",
+                  "fields": {
+                    "NUM": 1
+                  }
+                }
+              }
+            },
+            "next": {
+              "block": {
+                "type": "hub_wait",
+                "id": "b",
+                "inputs": {
+                  "SECONDS": {
+                    "shadow": {
+                      "type": "math_number",
+                      "id": "b-s",
+                      "fields": {
+                        "NUM": 2
+                      }
+                    }
+                  }
+                },
+                "next": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "c",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "c-s",
+                          "fields": {
+                            "NUM": 3
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "hub_wait",
+            "id": "d",
+            "inputs": {
+              "SECONDS": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "d-s",
+                  "fields": {
+                    "NUM": 4
+                  }
+                }
+              }
+            },
+            "x": 340,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "connect",
+        "child": "d",
+        "parent": "a",
+        "input": null
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      },
+      {
+        "op": "unplug",
+        "id": "b",
+        "heal": true
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "delete",
+        "id": "d",
+        "heal": true
+      },
+      {
+        "op": "delete",
+        "id": "c",
+        "heal": false
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "d",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "d-s",
+                        "fields": {
+                          "NUM": 4
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "b",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "b-s",
+                            "fields": {
+                              "NUM": 2
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "hub_wait",
+                          "id": "c",
+                          "inputs": {
+                            "SECONDS": {
+                              "shadow": {
+                                "type": "math_number",
+                                "id": "c-s",
+                                "fields": {
+                                  "NUM": 3
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "b",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "b-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "c",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "c-s",
+                            "fields": {
+                              "NUM": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "d",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "d-s",
+                    "fields": {
+                      "NUM": 4
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "d",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "d-s",
+                        "fields": {
+                          "NUM": 4
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "b",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "b-s",
+                            "fields": {
+                              "NUM": 2
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "hub_wait",
+                          "id": "c",
+                          "inputs": {
+                            "SECONDS": {
+                              "shadow": {
+                                "type": "math_number",
+                                "id": "c-s",
+                                "fields": {
+                                  "NUM": 3
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "d",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "d-s",
+                        "fields": {
+                          "NUM": 4
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "c",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "c-s",
+                            "fields": {
+                              "NUM": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "b",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "b-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "d",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "d-s",
+                        "fields": {
+                          "NUM": 4
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "b",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "b-s",
+                            "fields": {
+                              "NUM": 2
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "hub_wait",
+                          "id": "c",
+                          "inputs": {
+                            "SECONDS": {
+                              "shadow": {
+                                "type": "math_number",
+                                "id": "c-s",
+                                "fields": {
+                                  "NUM": 3
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "b",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "b-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "c",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "c-s",
+                            "fields": {
+                              "NUM": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "b",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "b-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "b",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "b-s",
+                        "fields": {
+                          "NUM": 2
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "c",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "c-s",
+                            "fields": {
+                              "NUM": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "a",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "a-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "hub_wait",
+                  "id": "d",
+                  "inputs": {
+                    "SECONDS": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "d-s",
+                        "fields": {
+                          "NUM": 4
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "hub_wait",
+                      "id": "b",
+                      "inputs": {
+                        "SECONDS": {
+                          "shadow": {
+                            "type": "math_number",
+                            "id": "b-s",
+                            "fields": {
+                              "NUM": 2
+                            }
+                          }
+                        }
+                      },
+                      "next": {
+                        "block": {
+                          "type": "hub_wait",
+                          "id": "c",
+                          "inputs": {
+                            "SECONDS": {
+                              "shadow": {
+                                "type": "math_number",
+                                "id": "c-s",
+                                "fields": {
+                                  "NUM": 3
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a value block in the way moves into the new one",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "controls_if",
+            "id": "if",
+            "inputs": {
+              "IF0": {
+                "block": {
+                  "type": "logic_negate",
+                  "id": "n1"
+                }
+              }
+            },
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "logic_negate",
+            "id": "n2",
+            "x": 340,
+            "y": 40
+          },
+          {
+            "type": "logic_boolean",
+            "id": "t",
+            "fields": {
+              "BOOL": "TRUE"
+            },
+            "x": 640,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "connect",
+        "child": "n2",
+        "parent": "if",
+        "input": "IF0"
+      },
+      {
+        "op": "connect",
+        "child": "t",
+        "parent": "if",
+        "input": "IF0"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      },
+      {
+        "op": "delete",
+        "id": "n2",
+        "heal": true
+      },
+      {
+        "op": "undo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n2",
+                    "inputs": {
+                      "BOOL": {
+                        "block": {
+                          "type": "logic_negate",
+                          "id": "n1"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "t",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "t",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_negate",
+              "id": "n2",
+              "inputs": {
+                "BOOL": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n1"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n2",
+                    "inputs": {
+                      "BOOL": {
+                        "block": {
+                          "type": "logic_negate",
+                          "id": "n1"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "t",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n1"
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "t",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "logic_negate",
+              "id": "n2"
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n2",
+                    "inputs": {
+                      "BOOL": {
+                        "block": {
+                          "type": "logic_negate",
+                          "id": "n1"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "t",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n1"
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "t",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "inputs": {
+                "IF0": {
+                  "block": {
+                    "type": "logic_negate",
+                    "id": "n2",
+                    "inputs": {
+                      "BOOL": {
+                        "block": {
+                          "type": "logic_negate",
+                          "id": "n1"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "t",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "if: else if and else with the buttons",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "controls_if",
+            "id": "if",
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "logic_boolean",
+            "id": "b1",
+            "fields": {
+              "BOOL": "TRUE"
+            },
+            "x": 340,
+            "y": 40
+          },
+          {
+            "type": "logic_boolean",
+            "id": "b2",
+            "fields": {
+              "BOOL": "TRUE"
+            },
+            "x": 640,
+            "y": 40
+          },
+          {
+            "type": "hub_wait",
+            "id": "w1",
+            "inputs": {
+              "SECONDS": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "w1-s",
+                  "fields": {
+                    "NUM": 1
+                  }
+                }
+              }
+            },
+            "x": 940,
+            "y": 40
+          },
+          {
+            "type": "hub_wait",
+            "id": "w2",
+            "inputs": {
+              "SECONDS": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "w2-s",
+                  "fields": {
+                    "NUM": 2
+                  }
+                }
+              }
+            },
+            "x": 1240,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "click",
+        "id": "if",
+        "field": "PLUS"
+      },
+      {
+        "op": "click",
+        "id": "if",
+        "field": "PLUS"
+      },
+      {
+        "op": "connect",
+        "child": "b1",
+        "parent": "if",
+        "input": "IF1"
+      },
+      {
+        "op": "connect",
+        "child": "b2",
+        "parent": "if",
+        "input": "IF2"
+      },
+      {
+        "op": "connect",
+        "child": "w1",
+        "parent": "if",
+        "input": "DO2"
+      },
+      {
+        "op": "click",
+        "id": "if",
+        "field": "MINUS1"
+      },
+      {
+        "op": "click",
+        "id": "if",
+        "field": "PLUS_ELSE"
+      },
+      {
+        "op": "connect",
+        "child": "w2",
+        "parent": "if",
+        "input": "ELSE"
+      },
+      {
+        "op": "click",
+        "id": "if",
+        "field": "MINUS_ELSE"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      },
+      {
+        "op": "redo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b2",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 2
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b2",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 2
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b1",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b2",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 2
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b1",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "IF2": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 2
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b1",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "IF2": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO2": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1,
+                "hasElse": true
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1,
+                "hasElse": true
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "ELSE": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w2",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w2-s",
+                          "fields": {
+                            "NUM": 2
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1,
+                "hasElse": true
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "ELSE": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w2",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w2-s",
+                          "fields": {
+                            "NUM": 2
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1,
+                "hasElse": true
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 2
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b1",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w1",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w1-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b2",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "controls_if",
+              "id": "if",
+              "extraState": {
+                "elseIfCount": 1,
+                "hasElse": true
+              },
+              "inputs": {
+                "IF1": {
+                  "block": {
+                    "type": "logic_boolean",
+                    "id": "b2",
+                    "fields": {
+                      "BOOL": "TRUE"
+                    }
+                  }
+                },
+                "DO1": {
+                  "block": {
+                    "type": "hub_wait",
+                    "id": "w1",
+                    "inputs": {
+                      "SECONDS": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "w1-s",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w2",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w2-s",
+                    "fields": {
+                      "NUM": 2
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "logic_boolean",
+              "id": "b1",
+              "fields": {
+                "BOOL": "TRUE"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "text join and list items",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "text_join",
+            "id": "j",
+            "extraState": {
+              "itemCount": 2
+            },
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "lists_create_with",
+            "id": "l",
+            "extraState": {
+              "itemCount": 0
+            },
+            "x": 340,
+            "y": 40
+          },
+          {
+            "type": "text",
+            "id": "t1",
+            "fields": {
+              "TEXT": "a"
+            },
+            "x": 640,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "click",
+        "id": "j",
+        "field": "PLUS"
+      },
+      {
+        "op": "connect",
+        "child": "t1",
+        "parent": "j",
+        "input": "ADD2"
+      },
+      {
+        "op": "click",
+        "id": "j",
+        "field": "MINUS"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "click",
+        "id": "l",
+        "field": "PLUS"
+      },
+      {
+        "op": "click",
+        "id": "l",
+        "field": "PLUS"
+      },
+      {
+        "op": "click",
+        "id": "l",
+        "field": "MINUS"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 0
+              }
+            },
+            {
+              "type": "text",
+              "id": "t1",
+              "fields": {
+                "TEXT": "a"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 0
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 2
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 0
+              }
+            },
+            {
+              "type": "text",
+              "id": "t1",
+              "fields": {
+                "TEXT": "a"
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 0
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 1
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 2
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 1
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 2
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "text_join",
+              "id": "j",
+              "extraState": {
+                "itemCount": 3
+              },
+              "inputs": {
+                "ADD2": {
+                  "block": {
+                    "type": "text",
+                    "id": "t1",
+                    "fields": {
+                      "TEXT": "a"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_create_with",
+              "id": "l",
+              "extraState": {
+                "itemCount": 1
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "function parameters",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "procedures_defnoreturn",
+            "id": "f",
+            "fields": {
+              "NAME": "blink"
+            },
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "procedures_callnoreturn",
+            "id": "c",
+            "extraState": {
+              "name": "blink"
+            },
+            "x": 340,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "click",
+        "id": "f",
+        "field": "PLUS"
+      },
+      {
+        "op": "click",
+        "id": "f",
+        "field": "PLUS"
+      },
+      {
+        "op": "renameArg",
+        "id": "f",
+        "index": 0,
+        "value": "times"
+      },
+      {
+        "op": "minusArg",
+        "id": "f",
+        "index": 1
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "x",
+                    "id": "jSy+4j=CnjTZc*Rf5mG?",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "x"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "x"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "x",
+                    "id": "jSy+4j=CnjTZc*Rf5mG?",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  },
+                  {
+                    "name": "y",
+                    "id": "JQrV*V$kE#Z1,%%IO_D-",
+                    "argId": "LSo#%xz0eCbeY?$xD0{9"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "x",
+                "LSo#%xz0eCbeY?$xD0{9": "y"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          },
+          {
+            "name": "y",
+            "id": "JQrV*V$kE#Z1,%%IO_D-"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "times",
+                    "id": "+{0oVy/Kj`y){e@#ZW=U",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  },
+                  {
+                    "name": "y",
+                    "id": "JQrV*V$kE#Z1,%%IO_D-",
+                    "argId": "LSo#%xz0eCbeY?$xD0{9"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "times",
+                "LSo#%xz0eCbeY?$xD0{9": "y"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "times",
+                  "y"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          },
+          {
+            "name": "y",
+            "id": "JQrV*V$kE#Z1,%%IO_D-"
+          },
+          {
+            "name": "times",
+            "id": "+{0oVy/Kj`y){e@#ZW=U"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "times",
+                    "id": "+{0oVy/Kj`y){e@#ZW=U",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "times"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "times"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          },
+          {
+            "name": "y",
+            "id": "JQrV*V$kE#Z1,%%IO_D-"
+          },
+          {
+            "name": "times",
+            "id": "+{0oVy/Kj`y){e@#ZW=U"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "times",
+                    "id": "+{0oVy/Kj`y){e@#ZW=U",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  },
+                  {
+                    "name": "y",
+                    "id": "JQrV*V$kE#Z1,%%IO_D-",
+                    "argId": "LSo#%xz0eCbeY?$xD0{9"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "times",
+                "LSo#%xz0eCbeY?$xD0{9": "y"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "times",
+                  "y"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          },
+          {
+            "name": "y",
+            "id": "JQrV*V$kE#Z1,%%IO_D-"
+          },
+          {
+            "name": "times",
+            "id": "+{0oVy/Kj`y){e@#ZW=U"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "x",
+                    "id": "jSy+4j=CnjTZc*Rf5mG?",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  },
+                  {
+                    "name": "y",
+                    "id": "JQrV*V$kE#Z1,%%IO_D-",
+                    "argId": "LSo#%xz0eCbeY?$xD0{9"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "x",
+                "LSo#%xz0eCbeY?$xD0{9": "y"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          },
+          {
+            "name": "y",
+            "id": "JQrV*V$kE#Z1,%%IO_D-"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "times",
+                    "id": "+{0oVy/Kj`y){e@#ZW=U",
+                    "argId": "yr-Gh-mUYPtn@Qo:@1vR"
+                  },
+                  {
+                    "name": "y",
+                    "id": "JQrV*V$kE#Z1,%%IO_D-",
+                    "argId": "LSo#%xz0eCbeY?$xD0{9"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "yr-Gh-mUYPtn@Qo:@1vR": "times",
+                "LSo#%xz0eCbeY?$xD0{9": "y"
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "times",
+                  "y"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "x",
+            "id": "jSy+4j=CnjTZc*Rf5mG?"
+          },
+          {
+            "name": "y",
+            "id": "JQrV*V$kE#Z1,%%IO_D-"
+          },
+          {
+            "name": "times",
+            "id": "+{0oVy/Kj`y){e@#ZW=U"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "fields that change the shape",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "lists_getIndex",
+            "id": "g",
+            "fields": {
+              "MODE": "GET",
+              "WHERE": "FROM_START"
+            },
+            "inputs": {
+              "AT": {
+                "block": {
+                  "type": "math_number",
+                  "id": "num",
+                  "fields": {
+                    "NUM": 3
+                  }
+                }
+              }
+            },
+            "x": 40,
+            "y": 40
+          },
+          {
+            "type": "hub_wait",
+            "id": "w",
+            "inputs": {
+              "SECONDS": {
+                "shadow": {
+                  "type": "math_number",
+                  "id": "w-s",
+                  "fields": {
+                    "NUM": 1
+                  }
+                }
+              }
+            },
+            "x": 340,
+            "y": 40
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "field",
+        "id": "g",
+        "name": "WHERE",
+        "value": "FIRST"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "field",
+        "id": "g",
+        "name": "MODE",
+        "value": "REMOVE"
+      },
+      {
+        "op": "connect",
+        "child": "g",
+        "parent": "w",
+        "input": null
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "redo"
+      },
+      {
+        "op": "field",
+        "id": "w-s",
+        "name": "NUM",
+        "value": "2,5"
+      },
+      {
+        "op": "undo"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "fields": {
+                "MODE": "GET",
+                "WHERE": "FIRST"
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "math_number",
+              "id": "num",
+              "fields": {
+                "NUM": 3
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "fields": {
+                "MODE": "GET",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "extraState": {
+                "isStatement": true
+              },
+              "fields": {
+                "MODE": "REMOVE",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              },
+              "next": {
+                "block": {
+                  "type": "lists_getIndex",
+                  "id": "g",
+                  "extraState": {
+                    "isStatement": true
+                  },
+                  "fields": {
+                    "MODE": "REMOVE",
+                    "WHERE": "FROM_START"
+                  },
+                  "inputs": {
+                    "AT": {
+                      "block": {
+                        "type": "math_number",
+                        "id": "num",
+                        "fields": {
+                          "NUM": 3
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "extraState": {
+                "isStatement": true
+              },
+              "fields": {
+                "MODE": "REMOVE",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "fields": {
+                "MODE": "GET",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "extraState": {
+                "isStatement": true
+              },
+              "fields": {
+                "MODE": "REMOVE",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 25
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "extraState": {
+                "isStatement": true
+              },
+              "fields": {
+                "MODE": "REMOVE",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "hub_wait",
+              "id": "w",
+              "inputs": {
+                "SECONDS": {
+                  "shadow": {
+                    "type": "math_number",
+                    "id": "w-s",
+                    "fields": {
+                      "NUM": 1
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "lists_getIndex",
+              "id": "g",
+              "extraState": {
+                "isStatement": true
+              },
+              "fields": {
+                "MODE": "REMOVE",
+                "WHERE": "FROM_START"
+              },
+              "inputs": {
+                "AT": {
+                  "block": {
+                    "type": "math_number",
+                    "id": "num",
+                    "fields": {
+                      "NUM": 3
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "rename and delete variables",
+    "start": {
+      "blocks": {
+        "languageVersion": 0,
+        "blocks": [
+          {
+            "type": "procedures_defnoreturn",
+            "id": "f",
+            "x": 40,
+            "y": 40,
+            "extraState": {
+              "params": [
+                {
+                  "name": "x",
+                  "id": "v-x",
+                  "argId": "a-x"
+                }
+              ]
+            },
+            "fields": {
+              "NAME": "blink",
+              "a-x": "x"
+            },
+            "inputs": {
+              "STACK": {
+                "block": {
+                  "type": "math_change",
+                  "id": "ch",
+                  "fields": {
+                    "VAR": {
+                      "id": "v-count"
+                    }
+                  },
+                  "inputs": {
+                    "DELTA": {
+                      "shadow": {
+                        "type": "math_number",
+                        "id": "ch-d",
+                        "fields": {
+                          "NUM": 1
+                        }
+                      }
+                    }
+                  },
+                  "next": {
+                    "block": {
+                      "type": "variables_set",
+                      "id": "set",
+                      "fields": {
+                        "VAR": {
+                          "id": "v-x"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "procedures_callnoreturn",
+            "id": "c",
+            "x": 340,
+            "y": 40,
+            "extraState": {
+              "name": "blink",
+              "params": [
+                "x"
+              ]
+            }
+          },
+          {
+            "type": "variables_get",
+            "id": "g",
+            "x": 640,
+            "y": 40,
+            "fields": {
+              "VAR": {
+                "id": "v-count"
+              }
+            }
+          }
+        ]
+      },
+      "variables": [
+        {
+          "name": "count",
+          "id": "v-count"
+        },
+        {
+          "name": "x",
+          "id": "v-x"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "op": "renameVariable",
+        "name": "x",
+        "value": "speed"
+      },
+      {
+        "op": "renameVariable",
+        "name": "count",
+        "value": "Count"
+      },
+      {
+        "op": "deleteVariable",
+        "name": "count"
+      },
+      {
+        "op": "undo"
+      },
+      {
+        "op": "deleteVariable",
+        "name": "speed"
+      }
+    ],
+    "states": [
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "speed",
+                    "id": "v-x",
+                    "argId": "a-x"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "a-x": "speed"
+              },
+              "inputs": {
+                "STACK": {
+                  "block": {
+                    "type": "math_change",
+                    "id": "ch",
+                    "fields": {
+                      "VAR": {
+                        "id": "v-count"
+                      }
+                    },
+                    "inputs": {
+                      "DELTA": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "ch-d",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "variables_set",
+                        "id": "set",
+                        "fields": {
+                          "VAR": {
+                            "id": "v-x"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "speed"
+                ]
+              }
+            },
+            {
+              "type": "variables_get",
+              "id": "g",
+              "fields": {
+                "VAR": {
+                  "id": "v-count"
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "count",
+            "id": "v-count"
+          },
+          {
+            "name": "speed",
+            "id": "v-x"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "speed",
+                    "id": "v-x",
+                    "argId": "a-x"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "a-x": "speed"
+              },
+              "inputs": {
+                "STACK": {
+                  "block": {
+                    "type": "math_change",
+                    "id": "ch",
+                    "fields": {
+                      "VAR": {
+                        "id": "v-count"
+                      }
+                    },
+                    "inputs": {
+                      "DELTA": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "ch-d",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "variables_set",
+                        "id": "set",
+                        "fields": {
+                          "VAR": {
+                            "id": "v-x"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "speed"
+                ]
+              }
+            },
+            {
+              "type": "variables_get",
+              "id": "g",
+              "fields": {
+                "VAR": {
+                  "id": "v-count"
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "Count",
+            "id": "v-count"
+          },
+          {
+            "name": "speed",
+            "id": "v-x"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "speed",
+                    "id": "v-x",
+                    "argId": "a-x"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "a-x": "speed"
+              },
+              "inputs": {
+                "STACK": {
+                  "block": {
+                    "type": "variables_set",
+                    "id": "set",
+                    "fields": {
+                      "VAR": {
+                        "id": "v-x"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "speed"
+                ]
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "speed",
+            "id": "v-x"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "speed",
+                    "id": "v-x",
+                    "argId": "a-x"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "a-x": "speed"
+              },
+              "inputs": {
+                "STACK": {
+                  "block": {
+                    "type": "math_change",
+                    "id": "ch",
+                    "fields": {
+                      "VAR": {
+                        "id": "v-count"
+                      }
+                    },
+                    "inputs": {
+                      "DELTA": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "ch-d",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "variables_set",
+                        "id": "set",
+                        "fields": {
+                          "VAR": {
+                            "id": "v-x"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "speed"
+                ]
+              }
+            },
+            {
+              "type": "variables_get",
+              "id": "g",
+              "fields": {
+                "VAR": {
+                  "id": "v-count"
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "speed",
+            "id": "v-x"
+          },
+          {
+            "name": "Count",
+            "id": "v-count"
+          }
+        ]
+      },
+      {
+        "blocks": {
+          "languageVersion": 0,
+          "blocks": [
+            {
+              "type": "procedures_defnoreturn",
+              "id": "f",
+              "extraState": {
+                "params": [
+                  {
+                    "name": "speed",
+                    "id": "v-x",
+                    "argId": "a-x"
+                  }
+                ]
+              },
+              "fields": {
+                "NAME": "blink",
+                "a-x": "speed"
+              },
+              "inputs": {
+                "STACK": {
+                  "block": {
+                    "type": "math_change",
+                    "id": "ch",
+                    "fields": {
+                      "VAR": {
+                        "id": "v-count"
+                      }
+                    },
+                    "inputs": {
+                      "DELTA": {
+                        "shadow": {
+                          "type": "math_number",
+                          "id": "ch-d",
+                          "fields": {
+                            "NUM": 1
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "block": {
+                        "type": "variables_set",
+                        "id": "set",
+                        "fields": {
+                          "VAR": {
+                            "id": "v-x"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "procedures_callnoreturn",
+              "id": "c",
+              "extraState": {
+                "name": "blink",
+                "params": [
+                  "speed"
+                ]
+              }
+            },
+            {
+              "type": "variables_get",
+              "id": "g",
+              "fields": {
+                "VAR": {
+                  "id": "v-count"
+                }
+              }
+            }
+          ]
+        },
+        "variables": [
+          {
+            "name": "speed",
+            "id": "v-x"
+          },
+          {
+            "name": "Count",
+            "id": "v-count"
+          }
+        ]
+      }
+    ]
+  }
+]

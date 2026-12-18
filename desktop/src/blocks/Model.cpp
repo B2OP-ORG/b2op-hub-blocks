@@ -1,6 +1,7 @@
 #include "blocks/Model.h"
 
 #include "Behaviours.h"
+#include "blocks/Events.h"
 #include "blocks/JsValue.h"
 #include "blocks/Serialize.h"
 
@@ -48,12 +49,19 @@ std::unique_ptr<Field> Field::label(std::string name, std::string text)
     return field;
 }
 
-std::unique_ptr<Field> Field::image(std::string alt, float width, float height)
+std::unique_ptr<Field> Field::image(std::string value, float width, float height, std::string name)
 {
-    auto field = std::make_unique<Field>(std::string(), FieldKind::Image, nullptr);
-    field->m_value = std::move(alt);
+    auto field = std::make_unique<Field>(std::move(name), FieldKind::Image, nullptr);
+    field->m_value = std::move(value);
     field->m_width = width;
     field->m_height = height;
+    return field;
+}
+
+std::unique_ptr<Field> Field::text(std::string name, std::string value)
+{
+    auto field = std::make_unique<Field>(std::move(name), FieldKind::Text, nullptr);
+    field->m_value = std::move(value);
     return field;
 }
 
@@ -63,7 +71,14 @@ Input& Input::setCheck(Check check)
 {
     if (m_connection)
         m_connection->setCheck(std::move(check));
+    touch();
     return *this;
+}
+
+void Input::touch()
+{
+    if (m_owner)
+        m_owner->touch();
 }
 
 Input& Input::appendLabel(std::string text)
@@ -71,18 +86,29 @@ Input& Input::appendLabel(std::string text)
     if (text.empty())
         return *this;
     m_fields.push_back(Field::label(std::string(), std::move(text)));
+    touch();
     return *this;
 }
 
 Field& Input::appendField(std::unique_ptr<Field> field)
 {
     m_fields.push_back(std::move(field));
+    touch();
     return *m_fields.back();
+}
+
+Field& Input::insertField(std::size_t index, std::unique_ptr<Field> field)
+{
+    index = std::min(index, m_fields.size());
+    m_fields.insert(m_fields.begin() + static_cast<std::ptrdiff_t>(index), std::move(field));
+    touch();
+    return *m_fields[index];
 }
 
 void Input::removeField(std::string_view name)
 {
     std::erase_if(m_fields, [&](const auto& f) { return f->name() == name; });
+    touch();
 }
 
 // ── Block ────────────────────────────────────────────────────────────────────────────────────
@@ -180,7 +206,9 @@ Input& Block::appendInput(InputType type, std::string name)
         input->m_connection = std::make_unique<Connection>(ConnectionType::Value, *this, std::nullopt);
     else if (type == InputType::Statement)
         input->m_connection = std::make_unique<Connection>(ConnectionType::Statement, *this, std::nullopt);
+    input->m_owner = this;
     m_inputs.push_back(std::move(input));
+    touch();
     return *m_inputs.back();
 }
 
@@ -203,6 +231,7 @@ bool Block::removeInput(std::string_view name, bool quiet)
             m_workspace->deleteBlock(*connection->target());
     }
     m_inputs.erase(it);
+    touch();
     return true;
 }
 
@@ -216,10 +245,12 @@ void Block::moveInputBefore(std::string_view name, std::optional<std::string_vie
     if (!before)
     {
         m_inputs.push_back(std::move(moving));
+        touch();
         return;
     }
     const auto to = std::ranges::find_if(m_inputs, [&](const auto& i) { return i->name() == *before; });
     m_inputs.insert(to, std::move(moving));
+    touch();
 }
 
 namespace
@@ -249,18 +280,44 @@ void setConnection(std::unique_ptr<Connection>& slot, ConnectionType type, Block
 
 } // namespace
 
+void Block::touch()
+{
+    m_workspace->changed(this);
+}
+
+void Block::setCollapsed(bool collapsed)
+{
+    m_collapsed = collapsed;
+    touch();
+}
+
+void Block::setInputsInline(bool inline_)
+{
+    m_inputsInline = inline_;
+    touch();
+}
+
+void Block::setComment(std::optional<BlockComment> comment)
+{
+    m_comment = std::move(comment);
+    touch();
+}
+
 void Block::setOutput(bool on, Check check)
 {
+    touch();
     setConnection(m_output, ConnectionType::Output, *this, on, std::move(check), *m_workspace);
 }
 
 void Block::setPrevious(bool on, Check check)
 {
+    touch();
     setConnection(m_previous, ConnectionType::Previous, *this, on, std::move(check), *m_workspace);
 }
 
 void Block::setNext(bool on, Check check)
 {
+    touch();
     setConnection(m_next, ConnectionType::Next, *this, on, std::move(check), *m_workspace);
 }
 
@@ -486,6 +543,7 @@ bool Block::setFieldValue(std::string_view name, const Json& value)
     }
     else
         f->m_value = jsString(*local);
+    touch();
     return true;
 }
 
@@ -496,6 +554,7 @@ void Block::setFieldText(std::string_view name, std::string text)
         if (f->kind() == FieldKind::Number)
             f->m_number = jsStringToNumber(text).value_or(0);
         f->m_value = std::move(text);
+        touch();
     }
 }
 
@@ -532,6 +591,22 @@ const Variable* VariableMap::byId(std::string_view id) const
     return nullptr;
 }
 
+Variable* VariableMap::find(std::string_view id)
+{
+    for (auto& [type, list] : m_types)
+        for (Variable& v : list)
+            if (v.id == id)
+                return &v;
+    return nullptr;
+}
+
+void VariableMap::remove(std::string_view id)
+{
+    for (auto& [type, list] : m_types)
+        std::erase_if(list, [&](const Variable& v) { return v.id == id; });
+    std::erase_if(m_types, [](const auto& t) { return t.second.empty(); });
+}
+
 const Variable* VariableMap::byName(std::string_view name, std::string_view type) const
 {
     for (const auto& [t, list] : m_types)
@@ -549,6 +624,27 @@ std::vector<const Variable*> VariableMap::all() const
         for (const Variable& v : list)
             out.push_back(&v);
     return out;
+}
+
+std::optional<std::pair<std::size_t, std::size_t>> VariableMap::placeOf(std::string_view id) const
+{
+    for (std::size_t t = 0; t < m_types.size(); ++t)
+        for (std::size_t i = 0; i < m_types[t].second.size(); ++i)
+            if (m_types[t].second[i].id == id)
+                return std::pair{t, i};
+    return std::nullopt;
+}
+
+const Variable& VariableMap::add(Variable variable, std::pair<std::size_t, std::size_t> place)
+{
+    auto it = std::ranges::find_if(m_types, [&](const auto& t) { return t.first == variable.type; });
+    if (it == m_types.end())
+        it = m_types.emplace(m_types.begin() + static_cast<std::ptrdiff_t>(std::min(place.first, m_types.size())), variable.type,
+                             std::vector<Variable>());
+    if (it->second.capacity() == 0)
+        it->second.reserve(256);
+    const std::size_t index = std::min(place.second, it->second.size());
+    return *it->second.insert(it->second.begin() + static_cast<std::ptrdiff_t>(index), std::move(variable));
 }
 
 const Variable& VariableMap::add(Variable variable)
@@ -618,6 +714,10 @@ void Workspace::deleteBlock(Block& block)
     // Children first, then the block itself.
     for (Block* child : block.children())
         deleteBlock(*child);
+    if (Block* parent = block.parent())
+        parent->touch();
+    if (m_removed)
+        m_removed(block);
     if (Connection* up = block.parentConnection())
         up->m_target = nullptr;
     if (block.m_output)
@@ -673,17 +773,34 @@ bool Workspace::connect(Connection& connection, Block& child)
         }
         else
         {
+            Event move{Event::Type::Move, old->id()};
+            move.from = placeOf(*old);
+            move.to.position = currentPosition(*old);
             connection.m_target = nullptr;
             if (old->m_output)
                 old->m_output->m_target = nullptr;
             if (old->m_previous)
                 old->m_previous->m_target = nullptr;
             addTop(*old);
+            old->setPosition(move.to.position);
+            if (recording())
+                record(std::move(move));
         }
     }
+    // Shadows come and go with their connections: their moves are not events.
+    const bool recordMove = recording() && !child.isShadow();
+    Event move{Event::Type::Move, child.id()};
+    if (recordMove)
+        move.from = placeOf(child);
     connection.m_target = &child;
     childConnection->m_target = &connection.owner();
     removeTop(child);
+    connection.owner().touch();
+    if (recordMove)
+    {
+        move.to = placeOf(child);
+        record(std::move(move));
+    }
     if (old)
     {
         // A statement goes below the end of the new stack; anything else stays apart.
@@ -701,6 +818,13 @@ void Workspace::disconnect(Block& child)
     Connection* up = child.parentConnection();
     if (!up)
         return;
+    Event move{Event::Type::Move, child.id()};
+    move.from = placeOf(child);
+    move.to.position = currentPosition(child);
+    child.setPosition(move.to.position);
+    if (recording() && !child.isShadow())
+        record(std::move(move));
+    up->owner().touch();
     up->m_target = nullptr;
     if (child.m_output)
         child.m_output->m_target = nullptr;
@@ -741,6 +865,40 @@ Block& Workspace::createShadow(Connection& connection)
     return loadBlockState(*this, connection.m_shadowState, &connection, true);
 }
 
+void Workspace::renameVariable(std::string_view id, std::string name)
+{
+    if (Variable* v = m_variables.find(id))
+    {
+        if (recording() && v->name != name)
+            record({Event::Type::VariableRename, v->id, {}, v->name, name});
+        v->name = std::move(name);
+        // Blockly's VariableMap.renameVariable() tells every block.
+        const std::string variableId = v->id;
+        std::vector<Block*> blocks;
+        for (Block* top : topBlocks())
+            top->forEachDescendant([&](Block& b) { blocks.push_back(&b); });
+        for (Block* b : blocks)
+            behaviour::updateVarName(*b, variableId);
+        changed(nullptr);
+    }
+}
+
+void Workspace::record(Event event)
+{
+    if (recording())
+        m_history->record(std::move(event));
+}
+
+bool Workspace::recording() const
+{
+    return m_history && m_quiet == 0 && m_history->inGroup();
+}
+
+Point Workspace::currentPosition(const Block& block) const
+{
+    return m_positionOf ? m_positionOf(block) : block.position();
+}
+
 const Variable& Workspace::getOrCreateVariable(std::string_view id, std::optional<std::string_view> name, std::string_view type)
 {
     if (!id.empty())
@@ -774,7 +932,10 @@ const Variable& Workspace::getOrCreateVariable(std::string_view id, std::optiona
                 }
             }
     }
-    return m_variables.add(std::move(variable));
+    const Variable& added = m_variables.add(std::move(variable));
+    if (recording())
+        record({Event::Type::VariableCreate, added.id, {}, nullptr, Json{{"name", added.name}, {"type", added.type}}});
+    return added;
 }
 
 bool Workspace::isProcedureNameUsed(std::string_view name, const Block* exclude) const

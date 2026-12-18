@@ -94,6 +94,22 @@ TEST_CASE("Mouse and keys")
         ui.frames(3);
         CHECK(view.toContent({0, 0}).y == doctest::Approx(45));
     }
+    SUBCASE("The plain wheel scrolls or zooms when asked to")
+    {
+        view.setWheel(CanvasView::Wheel::Scrolls);
+        ui.wheel(-1);
+        ui.frames(2);
+        CHECK(view.toContent({0, 0}).y == doctest::Approx(60));
+        CHECK(view.zoom() == doctest::Approx(1));
+        view.setWheel(CanvasView::Wheel::Zooms);
+        const ImVec2 point = view.toContent({400, 300});
+        ui.frames(30);
+        ui.wheel(1);
+        ui.frames(2);
+        CHECK(view.zoom() == doctest::Approx(1.221f).epsilon(0.01));
+        CHECK(view.toContent({400, 300}).x == doctest::Approx(point.x).epsilon(0.01));
+        CHECK(view.toContent({400, 300}).y == doctest::Approx(point.y).epsilon(0.01));
+    }
     SUBCASE("The middle button and Space move the canvas")
     {
         ui.press(ImGuiMouseButton_Middle);

@@ -3,6 +3,7 @@
 b2op_add_module(ui
     SOURCES
         blocks/BlockCanvas.cpp
+        blocks/BlockCanvasActions.cpp
         blocks/BlockPainter.cpp
         CanvasView.cpp
         CommandPalette.cpp

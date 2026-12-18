@@ -685,7 +685,8 @@ class Info
         populateTopRow(top);
         m_rows.push_back(std::move(top));
         Row active = newRow(RowKind::Input);
-        // Icons by Blockly's weight: mutator, warning, comment.
+        // Icons by Blockly's weight: warning, comment. (Plus and minus buttons replace the
+        // mutator icon: they are fields.)
         const auto addIcon = [&](IconBox::Kind kind) {
             Elem icon;
             icon.kind = kIcon;
@@ -694,8 +695,8 @@ class Info
             icon.notchOffset = m_c.notchOffsetLeft;
             active.elements.push_back(icon);
         };
-        if (hasMutatorIcon(m_block))
-            addIcon(IconBox::Kind::Mutator);
+        if (!m_block.warning().empty())
+            addIcon(IconBox::Kind::Warning);
         if (m_block.comment())
             addIcon(IconBox::Kind::Comment);
         const Input* previous = nullptr;
@@ -1466,8 +1467,11 @@ const BlockLayout& LayoutCache::layout(Block& block)
 
 BlockLayout LayoutCache::compute(Block& block)
 {
+    static std::uint64_t generation = 0;
     Info info(block, m_constants, *m_text, *this);
-    return info.measureAndDraw();
+    BlockLayout layout = info.measureAndDraw();
+    layout.generation = ++generation;
+    return layout;
 }
 
 Point LayoutCache::stackSize(Block& block)
@@ -1487,6 +1491,11 @@ void LayoutCache::invalidate(const Block& block)
 {
     for (const Block* b = &block; b; b = b->parent())
         m_layouts.erase(b);
+}
+
+void LayoutCache::forget(const Block& block)
+{
+    m_layouts.erase(&block);
 }
 
 void LayoutCache::clear()
@@ -1512,14 +1521,6 @@ void LayoutCache::positions(Block& top, std::unordered_map<const Block*, Point>&
         out[child] = position;
         positions(*child, out);
     }
-}
-
-bool hasMutatorIcon(const Block& block)
-{
-    // Types with a mutator dialog (compose/decompose) in Blockly.
-    const std::string& type = block.type();
-    return !block.isShadow() && (type == "controls_if" || type == "text_join" || type == "lists_create_with" ||
-                                 type == "procedures_defnoreturn" || type == "procedures_defreturn");
 }
 
 std::string blockToString(const Block& block, std::size_t maxLength)

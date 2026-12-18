@@ -711,11 +711,14 @@
           "y": 1120
         },
         {
-          "type": "pin_write",
+          "type": "neopixel_init",
           "inputs": {
-            "PIN": {
+            "NUM": {
               "shadow": {
-                "type": "pin_number",
+                "type": "math_number",
+                "fields": {
+                  "NUM": 8
+                },
                 "id": "b92"
               }
             }
@@ -725,7 +728,7 @@
           "y": 1120
         },
         {
-          "type": "pin_write_value",
+          "type": "neopixel_init_pin",
           "inputs": {
             "PIN": {
               "shadow": {
@@ -733,11 +736,11 @@
                 "id": "b94"
               }
             },
-            "VALUE": {
+            "NUM": {
               "shadow": {
-                "type": "logic_boolean",
+                "type": "math_number",
                 "fields": {
-                  "BOOL": "TRUE"
+                  "NUM": 8
                 },
                 "id": "b95"
               }
@@ -748,12 +751,42 @@
           "y": 1280
         },
         {
-          "type": "pin_toggle",
+          "type": "neopixel_set_rgb",
           "inputs": {
-            "PIN": {
+            "INDEX": {
               "shadow": {
-                "type": "pin_number",
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
                 "id": "b97"
+              }
+            },
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b98"
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b99"
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b100"
               }
             }
           },
@@ -762,18 +795,210 @@
           "y": 1280
         },
         {
+          "type": "neopixel_set_hsv",
+          "inputs": {
+            "INDEX": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b102"
+              }
+            },
+            "H": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b103"
+              }
+            },
+            "S": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b104"
+              }
+            },
+            "V": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b105"
+              }
+            }
+          },
+          "id": "b101",
+          "x": 640,
+          "y": 1280
+        },
+        {
+          "type": "neopixel_fill",
+          "inputs": {
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b107"
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b108"
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                },
+                "id": "b109"
+              }
+            }
+          },
+          "id": "b106",
+          "x": 960,
+          "y": 1280
+        },
+        {
+          "type": "neopixel_clear",
+          "id": "b110",
+          "x": 1280,
+          "y": 1280
+        },
+        {
+          "type": "neopixel_rainbow",
+          "inputs": {
+            "START": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                },
+                "id": "b112"
+              }
+            },
+            "STEP": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0.125
+                },
+                "id": "b113"
+              }
+            },
+            "SAT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b114"
+              }
+            },
+            "VAL": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                },
+                "id": "b115"
+              }
+            }
+          },
+          "id": "b111",
+          "x": 1600,
+          "y": 1280
+        },
+        {
+          "type": "neopixel_write",
+          "id": "b116",
+          "x": 0,
+          "y": 1440
+        },
+        {
+          "type": "neopixel_length",
+          "id": "b117",
+          "x": 320,
+          "y": 1440
+        },
+        {
+          "type": "pin_write",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b119"
+              }
+            }
+          },
+          "id": "b118",
+          "x": 640,
+          "y": 1440
+        },
+        {
+          "type": "pin_write_value",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b121"
+              }
+            },
+            "VALUE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b122"
+              }
+            }
+          },
+          "id": "b120",
+          "x": 960,
+          "y": 1440
+        },
+        {
+          "type": "pin_toggle",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b124"
+              }
+            }
+          },
+          "id": "b123",
+          "x": 1280,
+          "y": 1440
+        },
+        {
           "type": "pin_input_mode",
           "inputs": {
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b99"
+                "id": "b126"
               }
             }
           },
-          "id": "b98",
-          "x": 640,
-          "y": 1280
+          "id": "b125",
+          "x": 1600,
+          "y": 1440
         },
         {
           "type": "pin_read",
@@ -781,13 +1006,13 @@
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b101"
+                "id": "b128"
               }
             }
           },
-          "id": "b100",
-          "x": 960,
-          "y": 1280
+          "id": "b127",
+          "x": 0,
+          "y": 1600
         },
         {
           "type": "pin_analog_read",
@@ -795,13 +1020,13 @@
             "PIN": {
               "shadow": {
                 "type": "pin_number_adc",
-                "id": "b103"
+                "id": "b130"
               }
             }
           },
-          "id": "b102",
-          "x": 1280,
-          "y": 1280
+          "id": "b129",
+          "x": 320,
+          "y": 1600
         },
         {
           "type": "pin_pwm",
@@ -809,7 +1034,7 @@
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b105"
+                "id": "b132"
               }
             },
             "FREQ": {
@@ -818,7 +1043,7 @@
                 "fields": {
                   "NUM": 1000
                 },
-                "id": "b106"
+                "id": "b133"
               }
             },
             "DUTY": {
@@ -827,13 +1052,13 @@
                 "fields": {
                   "NUM": 50
                 },
-                "id": "b107"
+                "id": "b134"
               }
             }
           },
-          "id": "b104",
-          "x": 1600,
-          "y": 1280
+          "id": "b131",
+          "x": 640,
+          "y": 1600
         },
         {
           "type": "pin_pwm_off",
@@ -841,19 +1066,19 @@
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b109"
+                "id": "b136"
               }
             }
           },
-          "id": "b108",
-          "x": 0,
-          "y": 1440
+          "id": "b135",
+          "x": 960,
+          "y": 1600
         },
         {
           "type": "net_send",
-          "id": "b110",
-          "x": 320,
-          "y": 1440
+          "id": "b137",
+          "x": 1280,
+          "y": 1600
         },
         {
           "type": "net_send_value",
@@ -864,49 +1089,49 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b112"
+                "id": "b139"
               }
             }
           },
-          "id": "b111",
-          "x": 640,
-          "y": 1440
+          "id": "b138",
+          "x": 1600,
+          "y": 1600
         },
         {
           "type": "net_on_message",
-          "id": "b113",
-          "x": 960,
-          "y": 1440
+          "id": "b140",
+          "x": 0,
+          "y": 1760
         },
         {
           "type": "net_message_value",
-          "id": "b114",
-          "x": 1280,
-          "y": 1440
+          "id": "b141",
+          "x": 320,
+          "y": 1760
         },
         {
           "type": "net_message_sender",
-          "id": "b115",
-          "x": 1600,
-          "y": 1440
+          "id": "b142",
+          "x": 640,
+          "y": 1760
         },
         {
           "type": "net_received",
-          "id": "b116",
-          "x": 0,
-          "y": 1600
+          "id": "b143",
+          "x": 960,
+          "y": 1760
         },
         {
           "type": "net_last_value",
-          "id": "b117",
-          "x": 320,
-          "y": 1600
+          "id": "b144",
+          "x": 1280,
+          "y": 1760
         },
         {
           "type": "net_wait",
-          "id": "b118",
-          "x": 640,
-          "y": 1600
+          "id": "b145",
+          "x": 1600,
+          "y": 1760
         },
         {
           "type": "net_wait_timeout",
@@ -917,31 +1142,31 @@
                 "fields": {
                   "NUM": 1000
                 },
-                "id": "b120"
+                "id": "b147"
               }
             }
           },
-          "id": "b119",
-          "x": 960,
-          "y": 1600
+          "id": "b146",
+          "x": 0,
+          "y": 1920
         },
         {
           "type": "net_hub_name",
-          "id": "b121",
-          "x": 1280,
-          "y": 1600
+          "id": "b148",
+          "x": 320,
+          "y": 1920
         },
         {
           "type": "when_program_starts",
-          "id": "b122",
-          "x": 1600,
-          "y": 1600
+          "id": "b149",
+          "x": 640,
+          "y": 1920
         },
         {
           "type": "program_forever",
-          "id": "b123",
-          "x": 0,
-          "y": 1760
+          "id": "b150",
+          "x": 960,
+          "y": 1920
         },
         {
           "type": "hub_wait",
@@ -952,19 +1177,19 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b125"
+                "id": "b152"
               }
             }
           },
-          "id": "b124",
-          "x": 320,
-          "y": 1760
+          "id": "b151",
+          "x": 1280,
+          "y": 1920
         },
         {
           "type": "hub_quit",
-          "id": "b126",
-          "x": 640,
-          "y": 1760
+          "id": "b153",
+          "x": 1600,
+          "y": 1920
         },
         {
           "type": "controls_repeat_ext",
@@ -975,13 +1200,13 @@
                 "fields": {
                   "NUM": 10
                 },
-                "id": "b128"
+                "id": "b155"
               }
             }
           },
-          "id": "b127",
-          "x": 960,
-          "y": 1760
+          "id": "b154",
+          "x": 0,
+          "y": 2080
         },
         {
           "type": "controls_whileUntil",
@@ -992,13 +1217,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b130"
+                "id": "b157"
               }
             }
           },
-          "id": "b129",
-          "x": 1280,
-          "y": 1760
+          "id": "b156",
+          "x": 320,
+          "y": 2080
         },
         {
           "type": "controls_for",
@@ -1009,7 +1234,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b132"
+                "id": "b159"
               }
             },
             "TO": {
@@ -1018,7 +1243,7 @@
                 "fields": {
                   "NUM": 10
                 },
-                "id": "b133"
+                "id": "b160"
               }
             },
             "BY": {
@@ -1027,13 +1252,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b134"
+                "id": "b161"
               }
             }
           },
-          "id": "b131",
-          "x": 1600,
-          "y": 1760
+          "id": "b158",
+          "x": 640,
+          "y": 2080
         },
         {
           "type": "controls_if",
@@ -1044,13 +1269,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b136"
+                "id": "b163"
               }
             }
           },
-          "id": "b135",
-          "x": 0,
-          "y": 1920
+          "id": "b162",
+          "x": 960,
+          "y": 2080
         },
         {
           "type": "logic_compare",
@@ -1061,7 +1286,7 @@
                 "fields": {
                   "NUM": 0
                 },
-                "id": "b138"
+                "id": "b165"
               }
             },
             "B": {
@@ -1070,13 +1295,13 @@
                 "fields": {
                   "NUM": 0
                 },
-                "id": "b139"
+                "id": "b166"
               }
             }
           },
-          "id": "b137",
-          "x": 320,
-          "y": 1920
+          "id": "b164",
+          "x": 1280,
+          "y": 2080
         },
         {
           "type": "logic_operation",
@@ -1087,7 +1312,7 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b141"
+                "id": "b168"
               }
             },
             "B": {
@@ -1096,13 +1321,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b142"
+                "id": "b169"
               }
             }
           },
-          "id": "b140",
-          "x": 640,
-          "y": 1920
+          "id": "b167",
+          "x": 1600,
+          "y": 2080
         },
         {
           "type": "logic_negate",
@@ -1113,13 +1338,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b144"
+                "id": "b171"
               }
             }
           },
-          "id": "b143",
-          "x": 960,
-          "y": 1920
+          "id": "b170",
+          "x": 0,
+          "y": 2240
         },
         {
           "type": "math_arithmetic",
@@ -1130,7 +1355,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b146"
+                "id": "b173"
               }
             },
             "B": {
@@ -1139,13 +1364,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b147"
+                "id": "b174"
               }
             }
           },
-          "id": "b145",
-          "x": 1280,
-          "y": 1920
+          "id": "b172",
+          "x": 320,
+          "y": 2240
         },
         {
           "type": "math_single",
@@ -1156,13 +1381,13 @@
                 "fields": {
                   "NUM": 9
                 },
-                "id": "b149"
+                "id": "b176"
               }
             }
           },
-          "id": "b148",
-          "x": 1600,
-          "y": 1920
+          "id": "b175",
+          "x": 640,
+          "y": 2240
         },
         {
           "type": "math_modulo",
@@ -1173,7 +1398,7 @@
                 "fields": {
                   "NUM": 64
                 },
-                "id": "b151"
+                "id": "b178"
               }
             },
             "DIVISOR": {
@@ -1182,13 +1407,13 @@
                 "fields": {
                   "NUM": 10
                 },
-                "id": "b152"
+                "id": "b179"
               }
             }
           },
-          "id": "b150",
-          "x": 0,
-          "y": 2080
+          "id": "b177",
+          "x": 960,
+          "y": 2240
         },
         {
           "type": "math_random_int",
@@ -1199,7 +1424,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b154"
+                "id": "b181"
               }
             },
             "TO": {
@@ -1208,13 +1433,13 @@
                 "fields": {
                   "NUM": 100
                 },
-                "id": "b155"
+                "id": "b182"
               }
             }
           },
-          "id": "b153",
-          "x": 320,
-          "y": 2080
+          "id": "b180",
+          "x": 1280,
+          "y": 2240
         },
         {
           "type": "text_print",
@@ -1225,13 +1450,13 @@
                 "fields": {
                   "TEXT": "hello"
                 },
-                "id": "b157"
+                "id": "b184"
               }
             }
           },
-          "id": "b156",
-          "x": 640,
-          "y": 2080
+          "id": "b183",
+          "x": 1600,
+          "y": 2240
         },
         {
           "type": "text_join",
@@ -1242,7 +1467,7 @@
                 "fields": {
                   "TEXT": "hello "
                 },
-                "id": "b159"
+                "id": "b186"
               }
             },
             "ADD1": {
@@ -1251,13 +1476,13 @@
                 "fields": {
                   "TEXT": "world"
                 },
-                "id": "b160"
+                "id": "b187"
               }
             }
           },
-          "id": "b158",
-          "x": 960,
-          "y": 2080
+          "id": "b185",
+          "x": 0,
+          "y": 2400
         },
         {
           "type": "text_append",
@@ -1268,13 +1493,13 @@
                 "fields": {
                   "TEXT": "text"
                 },
-                "id": "b162"
+                "id": "b189"
               }
             }
           },
-          "id": "b161",
-          "x": 1280,
-          "y": 2080
+          "id": "b188",
+          "x": 320,
+          "y": 2400
         },
         {
           "type": "text_length",
@@ -1285,13 +1510,13 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b164"
+                "id": "b191"
               }
             }
           },
-          "id": "b163",
-          "x": 1600,
-          "y": 2080
+          "id": "b190",
+          "x": 640,
+          "y": 2400
         },
         {
           "type": "text_isEmpty",
@@ -1302,13 +1527,13 @@
                 "fields": {
                   "TEXT": ""
                 },
-                "id": "b166"
+                "id": "b193"
               }
             }
           },
-          "id": "b165",
-          "x": 0,
-          "y": 2240
+          "id": "b192",
+          "x": 960,
+          "y": 2400
         },
         {
           "type": "text_indexOf",
@@ -1319,7 +1544,7 @@
                 "fields": {
                   "TEXT": "hello"
                 },
-                "id": "b168"
+                "id": "b195"
               }
             },
             "FIND": {
@@ -1328,13 +1553,13 @@
                 "fields": {
                   "TEXT": "l"
                 },
-                "id": "b169"
+                "id": "b196"
               }
             }
           },
-          "id": "b167",
-          "x": 320,
-          "y": 2240
+          "id": "b194",
+          "x": 1280,
+          "y": 2400
         },
         {
           "type": "text_charAt",
@@ -1345,7 +1570,7 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b171"
+                "id": "b198"
               }
             },
             "AT": {
@@ -1354,13 +1579,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b172"
+                "id": "b199"
               }
             }
           },
-          "id": "b170",
-          "x": 640,
-          "y": 2240
+          "id": "b197",
+          "x": 1600,
+          "y": 2400
         },
         {
           "type": "text_getSubstring",
@@ -1371,7 +1596,7 @@
                 "fields": {
                   "TEXT": "hello world"
                 },
-                "id": "b174"
+                "id": "b201"
               }
             },
             "AT1": {
@@ -1380,7 +1605,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b175"
+                "id": "b202"
               }
             },
             "AT2": {
@@ -1389,13 +1614,13 @@
                 "fields": {
                   "NUM": 5
                 },
-                "id": "b176"
+                "id": "b203"
               }
             }
           },
-          "id": "b173",
-          "x": 960,
-          "y": 2240
+          "id": "b200",
+          "x": 0,
+          "y": 2560
         },
         {
           "type": "text_changeCase",
@@ -1406,13 +1631,13 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b178"
+                "id": "b205"
               }
             }
           },
-          "id": "b177",
-          "x": 1280,
-          "y": 2240
+          "id": "b204",
+          "x": 320,
+          "y": 2560
         },
         {
           "type": "text_trim",
@@ -1423,13 +1648,13 @@
                 "fields": {
                   "TEXT": "  abc  "
                 },
-                "id": "b180"
+                "id": "b207"
               }
             }
           },
-          "id": "b179",
-          "x": 1600,
-          "y": 2240
+          "id": "b206",
+          "x": 640,
+          "y": 2560
         },
         {
           "type": "text_count",
@@ -1440,7 +1665,7 @@
                 "fields": {
                   "TEXT": "banana"
                 },
-                "id": "b182"
+                "id": "b209"
               }
             },
             "SUB": {
@@ -1449,13 +1674,13 @@
                 "fields": {
                   "TEXT": "a"
                 },
-                "id": "b183"
+                "id": "b210"
               }
             }
           },
-          "id": "b181",
-          "x": 0,
-          "y": 2400
+          "id": "b208",
+          "x": 960,
+          "y": 2560
         },
         {
           "type": "text_replace",
@@ -1466,7 +1691,7 @@
                 "fields": {
                   "TEXT": "banana"
                 },
-                "id": "b185"
+                "id": "b212"
               }
             },
             "FROM": {
@@ -1475,7 +1700,7 @@
                 "fields": {
                   "TEXT": "a"
                 },
-                "id": "b186"
+                "id": "b213"
               }
             },
             "TO": {
@@ -1484,13 +1709,13 @@
                 "fields": {
                   "TEXT": "o"
                 },
-                "id": "b187"
+                "id": "b214"
               }
             }
           },
-          "id": "b184",
-          "x": 320,
-          "y": 2400
+          "id": "b211",
+          "x": 1280,
+          "y": 2560
         },
         {
           "type": "text_reverse",
@@ -1501,13 +1726,13 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b189"
+                "id": "b216"
               }
             }
           },
-          "id": "b188",
-          "x": 640,
-          "y": 2400
+          "id": "b215",
+          "x": 1600,
+          "y": 2560
         },
         {
           "type": "lists_create_with",
@@ -1518,7 +1743,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b191"
+                "id": "b218"
               }
             },
             "ADD1": {
@@ -1527,7 +1752,7 @@
                 "fields": {
                   "NUM": 2
                 },
-                "id": "b192"
+                "id": "b219"
               }
             },
             "ADD2": {
@@ -1536,19 +1761,19 @@
                 "fields": {
                   "NUM": 3
                 },
-                "id": "b193"
+                "id": "b220"
               }
             }
           },
-          "id": "b190",
-          "x": 960,
-          "y": 2400
+          "id": "b217",
+          "x": 0,
+          "y": 2720
         },
         {
           "type": "lists_length",
-          "id": "b194",
-          "x": 1280,
-          "y": 2400
+          "id": "b221",
+          "x": 320,
+          "y": 2720
         },
         {
           "type": "lists_getIndex",
@@ -1559,13 +1784,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b196"
+                "id": "b223"
               }
             }
           },
-          "id": "b195",
-          "x": 1600,
-          "y": 2400
+          "id": "b222",
+          "x": 640,
+          "y": 2720
         }
       ]
     },
@@ -2413,30 +2638,39 @@
           }
         },
         {
-          "type": "pin_write",
+          "type": "neopixel_init",
           "id": "b91",
           "x": 1600,
           "y": 1120,
           "fields": {
-            "LEVEL": "1"
+            "STRIP": {
+              "id": "v-strip"
+            },
+            "PORT": "A",
+            "PIN": "1"
           },
           "inputs": {
-            "PIN": {
+            "NUM": {
               "shadow": {
-                "type": "pin_number",
+                "type": "math_number",
                 "id": "b92",
                 "fields": {
-                  "PIN": "0"
+                  "NUM": 8
                 }
               }
             }
           }
         },
         {
-          "type": "pin_write_value",
+          "type": "neopixel_init_pin",
           "id": "b93",
           "x": 0,
           "y": 1280,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          },
           "inputs": {
             "PIN": {
               "shadow": {
@@ -2447,10 +2681,276 @@
                 }
               }
             },
+            "NUM": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b95",
+                "fields": {
+                  "NUM": 8
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_set_rgb",
+          "id": "b96",
+          "x": 320,
+          "y": 1280,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          },
+          "inputs": {
+            "INDEX": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b97",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b98",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b99",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b100",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_set_hsv",
+          "id": "b101",
+          "x": 640,
+          "y": 1280,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          },
+          "inputs": {
+            "INDEX": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b102",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "H": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b103",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "S": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b104",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "V": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b105",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_fill",
+          "id": "b106",
+          "x": 960,
+          "y": 1280,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          },
+          "inputs": {
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b107",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b108",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b109",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_clear",
+          "id": "b110",
+          "x": 1280,
+          "y": 1280,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          }
+        },
+        {
+          "type": "neopixel_rainbow",
+          "id": "b111",
+          "x": 1600,
+          "y": 1280,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          },
+          "inputs": {
+            "START": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b112",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "STEP": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b113",
+                "fields": {
+                  "NUM": 0.125
+                }
+              }
+            },
+            "SAT": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b114",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "VAL": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b115",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_write",
+          "id": "b116",
+          "x": 0,
+          "y": 1440,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          }
+        },
+        {
+          "type": "neopixel_length",
+          "id": "b117",
+          "x": 320,
+          "y": 1440,
+          "fields": {
+            "STRIP": {
+              "id": "v-strip"
+            }
+          }
+        },
+        {
+          "type": "pin_write",
+          "id": "b118",
+          "x": 640,
+          "y": 1440,
+          "fields": {
+            "LEVEL": "1"
+          },
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b119",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "pin_write_value",
+          "id": "b120",
+          "x": 960,
+          "y": 1440,
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number",
+                "id": "b121",
+                "fields": {
+                  "PIN": "0"
+                }
+              }
+            },
             "VALUE": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b95",
+                "id": "b122",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -2460,14 +2960,14 @@
         },
         {
           "type": "pin_toggle",
-          "id": "b96",
-          "x": 320,
-          "y": 1280,
+          "id": "b123",
+          "x": 1280,
+          "y": 1440,
           "inputs": {
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b97",
+                "id": "b124",
                 "fields": {
                   "PIN": "0"
                 }
@@ -2477,9 +2977,9 @@
         },
         {
           "type": "pin_input_mode",
-          "id": "b98",
-          "x": 640,
-          "y": 1280,
+          "id": "b125",
+          "x": 1600,
+          "y": 1440,
           "fields": {
             "PULL": "PULL_UP"
           },
@@ -2487,7 +2987,7 @@
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b99",
+                "id": "b126",
                 "fields": {
                   "PIN": "0"
                 }
@@ -2497,14 +2997,14 @@
         },
         {
           "type": "pin_read",
-          "id": "b100",
-          "x": 960,
-          "y": 1280,
+          "id": "b127",
+          "x": 0,
+          "y": 1600,
           "inputs": {
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b101",
+                "id": "b128",
                 "fields": {
                   "PIN": "0"
                 }
@@ -2514,9 +3014,9 @@
         },
         {
           "type": "pin_analog_read",
-          "id": "b102",
-          "x": 1280,
-          "y": 1280,
+          "id": "b129",
+          "x": 320,
+          "y": 1600,
           "fields": {
             "UNIT": "raw"
           },
@@ -2524,7 +3024,7 @@
             "PIN": {
               "shadow": {
                 "type": "pin_number_adc",
-                "id": "b103",
+                "id": "b130",
                 "fields": {
                   "PIN": "1"
                 }
@@ -2534,14 +3034,14 @@
         },
         {
           "type": "pin_pwm",
-          "id": "b104",
-          "x": 1600,
-          "y": 1280,
+          "id": "b131",
+          "x": 640,
+          "y": 1600,
           "inputs": {
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b105",
+                "id": "b132",
                 "fields": {
                   "PIN": "0"
                 }
@@ -2550,7 +3050,7 @@
             "FREQ": {
               "shadow": {
                 "type": "math_number",
-                "id": "b106",
+                "id": "b133",
                 "fields": {
                   "NUM": 1000
                 }
@@ -2559,7 +3059,7 @@
             "DUTY": {
               "shadow": {
                 "type": "math_number",
-                "id": "b107",
+                "id": "b134",
                 "fields": {
                   "NUM": 50
                 }
@@ -2569,14 +3069,14 @@
         },
         {
           "type": "pin_pwm_off",
-          "id": "b108",
-          "x": 0,
-          "y": 1440,
+          "id": "b135",
+          "x": 960,
+          "y": 1600,
           "inputs": {
             "PIN": {
               "shadow": {
                 "type": "pin_number",
-                "id": "b109",
+                "id": "b136",
                 "fields": {
                   "PIN": "0"
                 }
@@ -2586,9 +3086,9 @@
         },
         {
           "type": "net_send",
-          "id": "b110",
-          "x": 320,
-          "y": 1440,
+          "id": "b137",
+          "x": 1280,
+          "y": 1600,
           "fields": {
             "NAME": "go",
             "TO": ""
@@ -2596,9 +3096,9 @@
         },
         {
           "type": "net_send_value",
-          "id": "b111",
-          "x": 640,
-          "y": 1440,
+          "id": "b138",
+          "x": 1600,
+          "y": 1600,
           "fields": {
             "NAME": "go",
             "TO": ""
@@ -2607,7 +3107,7 @@
             "VALUE": {
               "shadow": {
                 "type": "math_number",
-                "id": "b112",
+                "id": "b139",
                 "fields": {
                   "NUM": 1
                 }
@@ -2617,57 +3117,57 @@
         },
         {
           "type": "net_on_message",
-          "id": "b113",
-          "x": 960,
-          "y": 1440,
+          "id": "b140",
+          "x": 0,
+          "y": 1760,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_message_value",
-          "id": "b114",
-          "x": 1280,
-          "y": 1440
+          "id": "b141",
+          "x": 320,
+          "y": 1760
         },
         {
           "type": "net_message_sender",
-          "id": "b115",
-          "x": 1600,
-          "y": 1440
+          "id": "b142",
+          "x": 640,
+          "y": 1760
         },
         {
           "type": "net_received",
-          "id": "b116",
-          "x": 0,
-          "y": 1600,
+          "id": "b143",
+          "x": 960,
+          "y": 1760,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_last_value",
-          "id": "b117",
-          "x": 320,
-          "y": 1600,
+          "id": "b144",
+          "x": 1280,
+          "y": 1760,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_wait",
-          "id": "b118",
-          "x": 640,
-          "y": 1600,
+          "id": "b145",
+          "x": 1600,
+          "y": 1760,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_wait_timeout",
-          "id": "b119",
-          "x": 960,
-          "y": 1600,
+          "id": "b146",
+          "x": 0,
+          "y": 1920,
           "fields": {
             "NAME": "go"
           },
@@ -2675,7 +3175,7 @@
             "MS": {
               "shadow": {
                 "type": "math_number",
-                "id": "b120",
+                "id": "b147",
                 "fields": {
                   "NUM": 1000
                 }
@@ -2685,32 +3185,32 @@
         },
         {
           "type": "net_hub_name",
-          "id": "b121",
-          "x": 1280,
-          "y": 1600
+          "id": "b148",
+          "x": 320,
+          "y": 1920
         },
         {
           "type": "when_program_starts",
-          "id": "b122",
-          "x": 1600,
-          "y": 1600
+          "id": "b149",
+          "x": 640,
+          "y": 1920
         },
         {
           "type": "program_forever",
-          "id": "b123",
-          "x": 0,
-          "y": 1760
+          "id": "b150",
+          "x": 960,
+          "y": 1920
         },
         {
           "type": "hub_wait",
-          "id": "b124",
-          "x": 320,
-          "y": 1760,
+          "id": "b151",
+          "x": 1280,
+          "y": 1920,
           "inputs": {
             "SECONDS": {
               "shadow": {
                 "type": "math_number",
-                "id": "b125",
+                "id": "b152",
                 "fields": {
                   "NUM": 1
                 }
@@ -2720,20 +3220,20 @@
         },
         {
           "type": "hub_quit",
-          "id": "b126",
-          "x": 640,
-          "y": 1760
+          "id": "b153",
+          "x": 1600,
+          "y": 1920
         },
         {
           "type": "controls_repeat_ext",
-          "id": "b127",
-          "x": 960,
-          "y": 1760,
+          "id": "b154",
+          "x": 0,
+          "y": 2080,
           "inputs": {
             "TIMES": {
               "shadow": {
                 "type": "math_number",
-                "id": "b128",
+                "id": "b155",
                 "fields": {
                   "NUM": 10
                 }
@@ -2743,9 +3243,9 @@
         },
         {
           "type": "controls_whileUntil",
-          "id": "b129",
-          "x": 1280,
-          "y": 1760,
+          "id": "b156",
+          "x": 320,
+          "y": 2080,
           "fields": {
             "MODE": "WHILE"
           },
@@ -2753,7 +3253,7 @@
             "BOOL": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b130",
+                "id": "b157",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -2763,19 +3263,19 @@
         },
         {
           "type": "controls_for",
-          "id": "b131",
-          "x": 1600,
-          "y": 1760,
+          "id": "b158",
+          "x": 640,
+          "y": 2080,
           "fields": {
             "VAR": {
-              "id": "S7wqowq;xC]K{BkH2q]U"
+              "id": "ljArYK#FV8*+Bc$;,c?."
             }
           },
           "inputs": {
             "FROM": {
               "shadow": {
                 "type": "math_number",
-                "id": "b132",
+                "id": "b159",
                 "fields": {
                   "NUM": 1
                 }
@@ -2784,7 +3284,7 @@
             "TO": {
               "shadow": {
                 "type": "math_number",
-                "id": "b133",
+                "id": "b160",
                 "fields": {
                   "NUM": 10
                 }
@@ -2793,7 +3293,7 @@
             "BY": {
               "shadow": {
                 "type": "math_number",
-                "id": "b134",
+                "id": "b161",
                 "fields": {
                   "NUM": 1
                 }
@@ -2803,14 +3303,14 @@
         },
         {
           "type": "controls_if",
-          "id": "b135",
-          "x": 0,
-          "y": 1920,
+          "id": "b162",
+          "x": 960,
+          "y": 2080,
           "inputs": {
             "IF0": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b136",
+                "id": "b163",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -2820,9 +3320,9 @@
         },
         {
           "type": "logic_compare",
-          "id": "b137",
-          "x": 320,
-          "y": 1920,
+          "id": "b164",
+          "x": 1280,
+          "y": 2080,
           "fields": {
             "OP": "EQ"
           },
@@ -2830,7 +3330,7 @@
             "A": {
               "shadow": {
                 "type": "math_number",
-                "id": "b138",
+                "id": "b165",
                 "fields": {
                   "NUM": 0
                 }
@@ -2839,7 +3339,7 @@
             "B": {
               "shadow": {
                 "type": "math_number",
-                "id": "b139",
+                "id": "b166",
                 "fields": {
                   "NUM": 0
                 }
@@ -2849,9 +3349,9 @@
         },
         {
           "type": "logic_operation",
-          "id": "b140",
-          "x": 640,
-          "y": 1920,
+          "id": "b167",
+          "x": 1600,
+          "y": 2080,
           "fields": {
             "OP": "AND"
           },
@@ -2859,7 +3359,7 @@
             "A": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b141",
+                "id": "b168",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -2868,7 +3368,7 @@
             "B": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b142",
+                "id": "b169",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -2878,14 +3378,14 @@
         },
         {
           "type": "logic_negate",
-          "id": "b143",
-          "x": 960,
-          "y": 1920,
+          "id": "b170",
+          "x": 0,
+          "y": 2240,
           "inputs": {
             "BOOL": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b144",
+                "id": "b171",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -2895,9 +3395,9 @@
         },
         {
           "type": "math_arithmetic",
-          "id": "b145",
-          "x": 1280,
-          "y": 1920,
+          "id": "b172",
+          "x": 320,
+          "y": 2240,
           "fields": {
             "OP": "ADD"
           },
@@ -2905,7 +3405,7 @@
             "A": {
               "shadow": {
                 "type": "math_number",
-                "id": "b146",
+                "id": "b173",
                 "fields": {
                   "NUM": 1
                 }
@@ -2914,7 +3414,7 @@
             "B": {
               "shadow": {
                 "type": "math_number",
-                "id": "b147",
+                "id": "b174",
                 "fields": {
                   "NUM": 1
                 }
@@ -2924,9 +3424,9 @@
         },
         {
           "type": "math_single",
-          "id": "b148",
-          "x": 1600,
-          "y": 1920,
+          "id": "b175",
+          "x": 640,
+          "y": 2240,
           "fields": {
             "OP": "ROOT"
           },
@@ -2934,7 +3434,7 @@
             "NUM": {
               "shadow": {
                 "type": "math_number",
-                "id": "b149",
+                "id": "b176",
                 "fields": {
                   "NUM": 9
                 }
@@ -2944,14 +3444,14 @@
         },
         {
           "type": "math_modulo",
-          "id": "b150",
-          "x": 0,
-          "y": 2080,
+          "id": "b177",
+          "x": 960,
+          "y": 2240,
           "inputs": {
             "DIVIDEND": {
               "shadow": {
                 "type": "math_number",
-                "id": "b151",
+                "id": "b178",
                 "fields": {
                   "NUM": 64
                 }
@@ -2960,7 +3460,7 @@
             "DIVISOR": {
               "shadow": {
                 "type": "math_number",
-                "id": "b152",
+                "id": "b179",
                 "fields": {
                   "NUM": 10
                 }
@@ -2970,14 +3470,14 @@
         },
         {
           "type": "math_random_int",
-          "id": "b153",
-          "x": 320,
-          "y": 2080,
+          "id": "b180",
+          "x": 1280,
+          "y": 2240,
           "inputs": {
             "FROM": {
               "shadow": {
                 "type": "math_number",
-                "id": "b154",
+                "id": "b181",
                 "fields": {
                   "NUM": 1
                 }
@@ -2986,7 +3486,7 @@
             "TO": {
               "shadow": {
                 "type": "math_number",
-                "id": "b155",
+                "id": "b182",
                 "fields": {
                   "NUM": 100
                 }
@@ -2996,14 +3496,14 @@
         },
         {
           "type": "text_print",
-          "id": "b156",
-          "x": 640,
-          "y": 2080,
+          "id": "b183",
+          "x": 1600,
+          "y": 2240,
           "inputs": {
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b157",
+                "id": "b184",
                 "fields": {
                   "TEXT": "hello"
                 }
@@ -3013,9 +3513,9 @@
         },
         {
           "type": "text_join",
-          "id": "b158",
-          "x": 960,
-          "y": 2080,
+          "id": "b185",
+          "x": 0,
+          "y": 2400,
           "extraState": {
             "itemCount": 2
           },
@@ -3023,7 +3523,7 @@
             "ADD0": {
               "shadow": {
                 "type": "text",
-                "id": "b159",
+                "id": "b186",
                 "fields": {
                   "TEXT": "hello "
                 }
@@ -3032,7 +3532,7 @@
             "ADD1": {
               "shadow": {
                 "type": "text",
-                "id": "b160",
+                "id": "b187",
                 "fields": {
                   "TEXT": "world"
                 }
@@ -3042,9 +3542,9 @@
         },
         {
           "type": "text_append",
-          "id": "b161",
-          "x": 1280,
-          "y": 2080,
+          "id": "b188",
+          "x": 320,
+          "y": 2400,
           "fields": {
             "VAR": {
               "id": "v-item"
@@ -3054,7 +3554,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b162",
+                "id": "b189",
                 "fields": {
                   "TEXT": "text"
                 }
@@ -3064,14 +3564,14 @@
         },
         {
           "type": "text_length",
-          "id": "b163",
-          "x": 1600,
-          "y": 2080,
+          "id": "b190",
+          "x": 640,
+          "y": 2400,
           "inputs": {
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b164",
+                "id": "b191",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3081,14 +3581,14 @@
         },
         {
           "type": "text_isEmpty",
-          "id": "b165",
-          "x": 0,
-          "y": 2240,
+          "id": "b192",
+          "x": 960,
+          "y": 2400,
           "inputs": {
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b166",
+                "id": "b193",
                 "fields": {
                   "TEXT": ""
                 }
@@ -3098,9 +3598,9 @@
         },
         {
           "type": "text_indexOf",
-          "id": "b167",
-          "x": 320,
-          "y": 2240,
+          "id": "b194",
+          "x": 1280,
+          "y": 2400,
           "fields": {
             "END": "FIRST"
           },
@@ -3108,7 +3608,7 @@
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b168",
+                "id": "b195",
                 "fields": {
                   "TEXT": "hello"
                 }
@@ -3117,7 +3617,7 @@
             "FIND": {
               "shadow": {
                 "type": "text",
-                "id": "b169",
+                "id": "b196",
                 "fields": {
                   "TEXT": "l"
                 }
@@ -3127,9 +3627,9 @@
         },
         {
           "type": "text_charAt",
-          "id": "b170",
-          "x": 640,
-          "y": 2240,
+          "id": "b197",
+          "x": 1600,
+          "y": 2400,
           "extraState": "<mutation at=\"true\"></mutation>",
           "fields": {
             "WHERE": "FROM_START"
@@ -3138,7 +3638,7 @@
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b171",
+                "id": "b198",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3147,7 +3647,7 @@
             "AT": {
               "shadow": {
                 "type": "math_number",
-                "id": "b172",
+                "id": "b199",
                 "fields": {
                   "NUM": 1
                 }
@@ -3157,9 +3657,9 @@
         },
         {
           "type": "text_getSubstring",
-          "id": "b173",
-          "x": 960,
-          "y": 2240,
+          "id": "b200",
+          "x": 0,
+          "y": 2560,
           "extraState": "<mutation at1=\"true\" at2=\"true\"></mutation>",
           "fields": {
             "WHERE1": "FROM_START",
@@ -3169,7 +3669,7 @@
             "STRING": {
               "shadow": {
                 "type": "text",
-                "id": "b174",
+                "id": "b201",
                 "fields": {
                   "TEXT": "hello world"
                 }
@@ -3178,7 +3678,7 @@
             "AT1": {
               "shadow": {
                 "type": "math_number",
-                "id": "b175",
+                "id": "b202",
                 "fields": {
                   "NUM": 1
                 }
@@ -3187,7 +3687,7 @@
             "AT2": {
               "shadow": {
                 "type": "math_number",
-                "id": "b176",
+                "id": "b203",
                 "fields": {
                   "NUM": 5
                 }
@@ -3197,9 +3697,9 @@
         },
         {
           "type": "text_changeCase",
-          "id": "b177",
-          "x": 1280,
-          "y": 2240,
+          "id": "b204",
+          "x": 320,
+          "y": 2560,
           "fields": {
             "CASE": "UPPERCASE"
           },
@@ -3207,7 +3707,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b178",
+                "id": "b205",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3217,9 +3717,9 @@
         },
         {
           "type": "text_trim",
-          "id": "b179",
-          "x": 1600,
-          "y": 2240,
+          "id": "b206",
+          "x": 640,
+          "y": 2560,
           "fields": {
             "MODE": "BOTH"
           },
@@ -3227,7 +3727,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b180",
+                "id": "b207",
                 "fields": {
                   "TEXT": "  abc  "
                 }
@@ -3237,14 +3737,14 @@
         },
         {
           "type": "text_count",
-          "id": "b181",
-          "x": 0,
-          "y": 2400,
+          "id": "b208",
+          "x": 960,
+          "y": 2560,
           "inputs": {
             "SUB": {
               "shadow": {
                 "type": "text",
-                "id": "b183",
+                "id": "b210",
                 "fields": {
                   "TEXT": "a"
                 }
@@ -3253,7 +3753,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b182",
+                "id": "b209",
                 "fields": {
                   "TEXT": "banana"
                 }
@@ -3263,14 +3763,14 @@
         },
         {
           "type": "text_replace",
-          "id": "b184",
-          "x": 320,
-          "y": 2400,
+          "id": "b211",
+          "x": 1280,
+          "y": 2560,
           "inputs": {
             "FROM": {
               "shadow": {
                 "type": "text",
-                "id": "b186",
+                "id": "b213",
                 "fields": {
                   "TEXT": "a"
                 }
@@ -3279,7 +3779,7 @@
             "TO": {
               "shadow": {
                 "type": "text",
-                "id": "b187",
+                "id": "b214",
                 "fields": {
                   "TEXT": "o"
                 }
@@ -3288,7 +3788,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b185",
+                "id": "b212",
                 "fields": {
                   "TEXT": "banana"
                 }
@@ -3298,14 +3798,14 @@
         },
         {
           "type": "text_reverse",
-          "id": "b188",
-          "x": 640,
-          "y": 2400,
+          "id": "b215",
+          "x": 1600,
+          "y": 2560,
           "inputs": {
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b189",
+                "id": "b216",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3315,9 +3815,9 @@
         },
         {
           "type": "lists_create_with",
-          "id": "b190",
-          "x": 960,
-          "y": 2400,
+          "id": "b217",
+          "x": 0,
+          "y": 2720,
           "extraState": {
             "itemCount": 3
           },
@@ -3325,7 +3825,7 @@
             "ADD0": {
               "shadow": {
                 "type": "math_number",
-                "id": "b191",
+                "id": "b218",
                 "fields": {
                   "NUM": 1
                 }
@@ -3334,7 +3834,7 @@
             "ADD1": {
               "shadow": {
                 "type": "math_number",
-                "id": "b192",
+                "id": "b219",
                 "fields": {
                   "NUM": 2
                 }
@@ -3343,7 +3843,7 @@
             "ADD2": {
               "shadow": {
                 "type": "math_number",
-                "id": "b193",
+                "id": "b220",
                 "fields": {
                   "NUM": 3
                 }
@@ -3353,15 +3853,15 @@
         },
         {
           "type": "lists_length",
-          "id": "b194",
-          "x": 1280,
-          "y": 2400
+          "id": "b221",
+          "x": 320,
+          "y": 2720
         },
         {
           "type": "lists_getIndex",
-          "id": "b195",
-          "x": 1600,
-          "y": 2400,
+          "id": "b222",
+          "x": 640,
+          "y": 2720,
           "fields": {
             "MODE": "GET",
             "WHERE": "FROM_START"
@@ -3370,7 +3870,7 @@
             "AT": {
               "shadow": {
                 "type": "math_number",
-                "id": "b196",
+                "id": "b223",
                 "fields": {
                   "NUM": 1
                 }
@@ -3407,7 +3907,7 @@
       },
       {
         "name": "k",
-        "id": "S7wqowq;xC]K{BkH2q]U"
+        "id": "ljArYK#FV8*+Bc$;,c?."
       },
       {
         "name": "strip",

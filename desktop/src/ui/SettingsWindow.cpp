@@ -507,6 +507,17 @@ void SettingsWindow::drawBlocks()
             s.set(kBlockArea, value);
         endRow();
     }
+
+    group(tr("desktop.settings.blockMouse"), {kBlockWheel.path});
+    if (beginRow(kBlockWheel.path, tr("desktop.settings.blockWheel"), tr("desktop.settings.blockWheelHelp")))
+    {
+        const std::vector<Option> options{{"zoom", tr("desktop.settings.blockWheelZoom")},
+                                          {"scroll", tr("desktop.settings.blockWheelScroll")}};
+        std::string value(s.get(kBlockWheel));
+        if (selectField("##value", value, options))
+            s.set(kBlockWheel, value);
+        endRow();
+    }
 }
 
 void SettingsWindow::drawVisual()

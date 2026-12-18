@@ -62,21 +62,26 @@ std::string firstDifference(const Json& a, const Json& b, const std::string& pat
     return a == b ? std::string() : path + ": " + a.dump() + " vs " + b.dump();
 }
 
-/// Ids that are not in `known` (made up while loading) become "new1", "new2", … in order.
+/// Ids that are not in `known` (made up while loading) become "new1", "new2", … in order:
+/// block and variable ids, and parameter ids (argId), also where they name fields.
 void renumberNewIds(Json& value, const std::set<std::string>& known, std::map<std::string, std::string>& names)
 {
     if (value.is_object())
     {
+        Json renamed = Json::object();
         for (auto& [key, member] : value.items())
         {
-            if (key == "id" && member.is_string() && !known.contains(member.get<std::string>()))
+            if ((key == "id" || key == "argId") && member.is_string() && !known.contains(member.get<std::string>()))
             {
                 auto [it, added] = names.try_emplace(member.get<std::string>(), "new" + std::to_string(names.size() + 1));
-                member = it->second;
+                renamed[key] = it->second;
+                continue;
             }
-            else
-                renumberNewIds(member, known, names);
+            renumberNewIds(member, known, names);
+            const auto it = names.find(key);
+            renamed[it != names.end() ? it->second : key] = member;
         }
+        value = renamed;
     }
     else if (value.is_array())
         for (Json& item : value)
@@ -88,7 +93,7 @@ void collectIds(const Json& value, std::set<std::string>& ids)
     if (value.is_object())
         for (const auto& [key, member] : value.items())
         {
-            if (key == "id" && member.is_string())
+            if ((key == "id" || key == "argId") && member.is_string())
                 ids.insert(member.get<std::string>());
             collectIds(member, ids);
         }
@@ -136,11 +141,14 @@ TEST_CASE("serialize: the web app's samples load and save as in Blockly")
 
 TEST_CASE("serialize: saving again changes nothing")
 {
+    // Loading Blockly's output may still change it as Blockly would: an empty procedure name
+    // becomes "unnamed", and the next time calls with an empty name follow. Then nothing changes.
     for (const std::string name : {"toolbox", "allTypes", "mutations", "program", "comments"})
     {
         CAPTURE(name);
-        const Json once = test::readSample(name)["saved"];
-        CHECK(roundTrip(once).dump() == once.dump());
+        const Json once = roundTrip(roundTrip(test::readSample(name)["saved"]));
+        const Json again = roundTrip(once);
+        CHECK_MESSAGE(again.dump() == once.dump(), firstDifference(again, once));
         // In Hungarian, Blockly saves fields in the order of the Hungarian text; the content
         // is the same.
         const Json hu = roundTrip(once, "hu");

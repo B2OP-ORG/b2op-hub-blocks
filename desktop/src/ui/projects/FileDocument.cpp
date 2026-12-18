@@ -1,4 +1,5 @@
 #include "FileDocument.h"
+#include "ProjectPanels.h"
 #include "blocks/BlockCanvas.h"
 
 #include "editor/Assist.h"
@@ -9,6 +10,9 @@
 #include "project/Folder.h"
 #include "project/Paths.h"
 #include "settings/Schema.h"
+#include "device/Board.h"
+#include "device/DeviceManager.h"
+#include "device/Session.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
 #include "ui/RichText.h"
@@ -122,12 +126,92 @@ void FileDocument::draw()
 
 // ── Blocks ───────────────────────────────────────────────────────────────────────────────
 
+BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open) const
+{
+    BlockCanvas::Environment env;
+    env.showAdvanced = m_ui.settings().get(settings::kShowAdvancedBlocks);
+    env.toolboxScale = static_cast<float>(m_ui.settings().get(settings::kToolboxBlockScale));
+
+    // src/device/projectBoard.ts effectiveBoard(): the file's own board, the project's, the
+    // type of the connected hubs when there is only one, else the B2OP hub.
+    std::vector<const device::BoardProfile*> connected;
+    for (const auto& session : m_ui.devices().sessions())
+        if (session->has(device::Part::Program))
+            connected.push_back(&session->profile());
+    const auto fileBoards = open.project().fileBoards();
+    std::string model;
+    std::string source;
+    if (const auto own = fileBoards.find(m_path); own != fileBoards.end() && !own->second.empty())
+    {
+        model = own->second;
+        source = "file";
+    }
+    else if (!open.project().board().empty())
+    {
+        model = open.project().board();
+        source = "project";
+    }
+    else
+    {
+        std::vector<std::string> models;
+        for (const device::BoardProfile* p : connected)
+            if (std::ranges::find(models, p->model) == models.end())
+                models.push_back(p->model);
+        model = models.size() == 1 ? models[0] : std::string(device::kB2opHubModel);
+        source = models.size() == 1 ? "connected" : "default";
+    }
+    // The freshest data of the model: a connected hub's, else what this program knows.
+    const device::BoardProfile* profile = nullptr;
+    for (const device::BoardProfile* p : connected)
+        if (p->model == model)
+            profile = p;
+    if (!profile)
+        for (const device::BoardProfile& p : device::builtInBoards())
+            if (p.model == model)
+                profile = &p;
+    env.boardLabel = model;
+    env.boardKnown = profile != nullptr;
+    if (profile)
+    {
+        env.board = blocks::ToolboxBoard{model, profile->features, !profile->pins.empty()};
+        for (const device::BoardPin& pin : profile->pins)
+        {
+            env.pins.emplace_back(pin.gpio, pin.label);
+            if (pin.adc)
+                env.analogPins.emplace_back(pin.gpio, pin.label);
+        }
+    }
+    env.boardTag = source == "file" ? tr("board.fileTag") : source == "connected" || source == "default" ? std::string("auto") : std::string();
+    const std::string sourceKey = source == "file" ? "board.sourceFile" : source == "project" ? "board.sourceProject"
+                                  : source == "connected"                ? "board.sourceConnected"
+                                                                         : "board.sourceDefault";
+    env.boardTooltip = tr(sourceKey);
+    if (!profile)
+        env.boardTooltip += " " + tr("desktop.blocks.boardUnknown");
+    env.boardTooltip += " " + tr("board.clickToChoose");
+    const int project = m_project;
+    ProjectUi& ui = m_ui;
+    env.chooseBoard = [&ui, project] { showHubsDialog(ui, project); };
+
+    // src/run/hubNames.ts: the project's hubs and the connected ones.
+    for (const project::HubBinding& hub : open.project().hubs)
+        if (!hub.name.empty())
+            env.hubNames.push_back(hub.name);
+    for (const auto& session : m_ui.devices().sessions())
+        if (!session->name().empty())
+            env.hubNames.push_back(session->name());
+    std::ranges::sort(env.hubNames);
+    env.hubNames.erase(std::unique(env.hubNames.begin(), env.hubNames.end()), env.hubNames.end());
+    return env;
+}
+
 void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, std::string_view workspaceJson)
 {
     if (!m_blocks)
         m_blocks = std::make_unique<BlockCanvas>();
     // Loads again only when the file or the language changed.
     m_blocks->show(workspaceJson);
+    m_blocks->setEnvironment(blockEnvironment(open));
 
     beginToolbar("blocksbar");
     if (iconButton("blocks", icons::kBlocks, tr("desktop.blocks.showBlocks"), {.active = !m_showPython}))
@@ -172,6 +256,7 @@ void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, 
         warningBox(tr("desktop.blocks.unknownTypes", {{"types", list}}));
     }
     const std::string area(m_ui.settings().get(settings::kBlockArea));
+    m_blocks->setWheelZooms(m_ui.settings().get(settings::kBlockWheel) == "zoom");
     m_blocks->draw(area == "auto" ? isDark() : area == "dark");
 }
 

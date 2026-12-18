@@ -563,7 +563,189 @@
       "id": "neopixel",
       "name": "toolbox.categories.neopixel",
       "colour": "#5ba55b",
-      "custom": "NEOPIXEL"
+      "custom": "NEOPIXEL",
+      "contents": [
+        {
+          "type": "neopixel_init",
+          "inputs": {
+            "NUM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 8
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_init_pin",
+          "inputs": {
+            "PIN": {
+              "shadow": {
+                "type": "pin_number"
+              }
+            },
+            "NUM": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 8
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_set_rgb",
+          "inputs": {
+            "INDEX": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_set_hsv",
+          "inputs": {
+            "INDEX": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "H": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "S": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "V": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_fill",
+          "inputs": {
+            "R": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "G": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            },
+            "B": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 255
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_clear"
+        },
+        {
+          "type": "neopixel_rainbow",
+          "inputs": {
+            "START": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0
+                }
+              }
+            },
+            "STEP": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 0.125
+                }
+              }
+            },
+            "SAT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            },
+            "VAL": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "neopixel_write"
+        },
+        {
+          "type": "neopixel_length"
+        }
+      ]
     },
     {
       "kind": "category",

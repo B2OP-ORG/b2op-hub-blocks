@@ -305,3 +305,52 @@ TEST_CASE("The measured scenes")
     ui.picture();
     CHECK(ui.draw().drawnTiles == 0);
 }
+
+TEST_CASE("Several threads draw the same picture as one")
+{
+    UiHarness ui({1280, 720});
+    ui.content = [] {
+        benchmark::blockShapes(1);
+        fills();
+        text();
+    };
+    ui.rasterizer().setThreads(1);
+    CHECK(ui.rasterizer().threads() == 1);
+    const Picture one = ui.picture();
+    const int primitives = ui.rasterizer().statistics().primitives;
+
+    ui.rasterizer().setThreads(ui::Rasterizer::kMaxThreads);
+    CHECK(ui.rasterizer().threads() == ui::Rasterizer::kMaxThreads);
+    // The same primitives: no tile changed.
+    CHECK(ui.draw().drawnTiles == 0);
+    CHECK(ui.rasterizer().statistics().primitives == primitives);
+    ui.rasterizer().invalidate();
+    const Picture several = ui.picture();
+    CHECK(ui.rasterizer().statistics().drawnTiles == ui.rasterizer().statistics().tiles);
+    CHECK(test::compare(one, several, 0).count == 0);
+}
+
+TEST_CASE("Long draw commands are read in pieces without splitting rectangles")
+{
+    UiHarness ui({640, 640});
+    constexpr int kRectangles = 5000;
+    ui.content = [] {
+        ImDrawList& d = canvas();
+        d.Flags &= ~ImDrawListFlags_AntiAliasedFill;
+        // One triangle first, so that the pieces' boundaries fall anywhere.
+        d.AddTriangleFilled({1, 1}, {5, 1}, {1, 5}, kRed);
+        for (int i = 0; i < kRectangles; ++i)
+        {
+            const float x = static_cast<float>(i % 100) * 6, y = 10 + static_cast<float>(i / 100) * 6;
+            d.AddRectFilled({x, y}, {x + 4, y + 4}, i % 2 ? kRed : kHalfBlue);
+        }
+    };
+    for (const int threads : {1, ui::Rasterizer::kMaxThreads})
+    {
+        ui.rasterizer().setThreads(threads);
+        const Picture picture = ui.picture();
+        CHECK(ui.rasterizer().statistics().primitives == kRectangles + 1);
+        CHECK(picture.at(2, 2) == 0xFFDC2828);
+        CHECK(picture.at(6 * 99 + 2, 10 + 6 * 49 + 2) == 0xFFDC2828);
+    }
+}

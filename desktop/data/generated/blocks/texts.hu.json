@@ -433,6 +433,9 @@
           "type": "value",
           "name": "IF0",
           "items": [
+            {
+              "field": "PLUS"
+            },
             "ha"
           ]
         },
@@ -440,6 +443,16 @@
           "type": "statement",
           "name": "DO0",
           "items": []
+        },
+        {
+          "type": "dummy",
+          "name": "ELSE_ADD",
+          "items": [
+            {
+              "field": "PLUS_ELSE"
+            },
+            "különben"
+          ]
         }
       ],
       "tooltip": "Ha a kifejezés igaz, akkor végrehajtja az utasításokat.",
@@ -972,21 +985,24 @@
         {
           "type": "value",
           "name": "ADD0",
-          "align": "right",
           "items": [
+            {
+              "field": "PLUS"
+            },
+            {
+              "field": "MINUS"
+            },
             "Lista készítés, elemek:"
           ]
         },
         {
           "type": "value",
           "name": "ADD1",
-          "align": "right",
           "items": []
         },
         {
           "type": "value",
           "name": "ADD2",
-          "align": "right",
           "items": []
         }
       ],
@@ -3642,13 +3658,14 @@
       "rows": [
         {
           "type": "dummy",
+          "name": "TOP",
           "items": [
+            {
+              "field": "PLUS"
+            },
             "Eljárás",
             {
               "field": "NAME"
-            },
-            {
-              "field": "PARAMS"
             }
           ]
         },
@@ -3658,9 +3675,6 @@
           "items": []
         }
       ],
-      "values": {
-        "PARAMS": ""
-      },
       "tooltip": "Eljárás (nem ad vissza eredményt).",
       "helpUrl": "https://en.wikipedia.org/wiki/Subroutine"
     },
@@ -3668,13 +3682,14 @@
       "rows": [
         {
           "type": "dummy",
+          "name": "TOP",
           "items": [
+            {
+              "field": "PLUS"
+            },
             "Eljárás",
             {
               "field": "NAME"
-            },
-            {
-              "field": "PARAMS"
             }
           ]
         },
@@ -3692,9 +3707,6 @@
           ]
         }
       ],
-      "values": {
-        "PARAMS": ""
-      },
       "tooltip": "Függvény eredménnyel.",
       "helpUrl": "https://en.wikipedia.org/wiki/Subroutine"
     },
@@ -4476,15 +4488,19 @@
         {
           "type": "value",
           "name": "ADD0",
-          "align": "right",
           "items": [
+            {
+              "field": "PLUS"
+            },
+            {
+              "field": "MINUS"
+            },
             "fűzd össze"
           ]
         },
         {
           "type": "value",
           "name": "ADD1",
-          "align": "right",
           "items": []
         }
       ],
@@ -4534,7 +4550,8 @@
               "image": {
                 "width": 12,
                 "height": 13,
-                "alt": "“"
+                "alt": "“",
+                "src": ""
               }
             },
             {
@@ -4544,7 +4561,8 @@
               "image": {
                 "width": 12,
                 "height": 13,
-                "alt": "”"
+                "alt": "”",
+                "src": ""
               }
             }
           ]
@@ -5118,6 +5136,7 @@
     "PROCEDURES_MUTATORARG_TOOLTIP": "Bemenet hozzáadása a függvényhez.",
     "PROCEDURES_MUTATORCONTAINER_TITLE": "paraméterek",
     "PROCEDURES_MUTATORCONTAINER_TOOLTIP": "Bemenetek hozzáadása, eltávolítása vagy átrendezése ehhez a függvényhez.",
+    "PROCEDURE_VARIABLE": "variable:",
     "REDO": "Újra",
     "REMOVE_COMMENT": "Megjegyzés eltávolítása",
     "RENAME_VARIABLE": "Változó átnevezése…",

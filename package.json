@@ -1,7 +1,7 @@
 {
   "name": "b2op-hub-blocks",
   "private": true,
-  "version": "2.30.0",
+  "version": "2.36.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "version": "node scripts/export-desktop.mjs"
   },
   "dependencies": {
+    "@blockly/block-plus-minus": "9.0.10",
     "@monaco-editor/react": "^4.7.0",
     "@shikijs/engine-javascript": "^4.6.0",
     "@shikijs/langs": "^4.6.0",

@@ -18,6 +18,8 @@ namespace b2op::blocks
 
 class Block;
 class Workspace;
+class History;
+struct Event;
 
 struct Point
 {
@@ -76,8 +78,11 @@ class Field
     Field(std::string name, FieldKind kind, const FieldSpec* spec) : m_name(std::move(name)), m_kind(kind), m_spec(spec) {}
     /// A label; with a name, a block type can change its text later.
     static std::unique_ptr<Field> label(std::string name, std::string text);
-    /// A picture, such as a quote mark; `alt` stands in for it.
-    static std::unique_ptr<Field> image(std::string alt, float width, float height);
+    /// A picture: "plus" or "minus" for those buttons, else a quote mark or the like that
+    /// `value` stands in for. With a name, the block's shape changes when it is clicked.
+    static std::unique_ptr<Field> image(std::string value, float width, float height, std::string name = {});
+    /// A text field a block type makes itself (the plugin's parameter names).
+    static std::unique_ptr<Field> text(std::string name, std::string value);
 
     /// Empty for plain labels and pictures.
     const std::string& name() const { return m_name; }
@@ -130,10 +135,13 @@ class Input
     /// Adds plain text (nothing for an empty text, as Blockly).
     Input& appendLabel(std::string text);
     Field& appendField(std::unique_ptr<Field> field);
+    Field& insertField(std::size_t index, std::unique_ptr<Field> field);
     void removeField(std::string_view name);
 
   private:
     friend class Block;
+    void touch();
+    Block* m_owner = nullptr;
     InputType m_type;
     std::string m_name;
     Align m_align = Align::Left;
@@ -203,7 +211,7 @@ class Block
     // ── State ──
     bool isShadow() const { return m_shadow; }
     bool isCollapsed() const { return m_collapsed; }
-    void setCollapsed(bool collapsed) { m_collapsed = collapsed; }
+    void setCollapsed(bool collapsed);
     bool isEnabled() const { return m_disabledReasons.empty(); }
     const std::vector<std::string>& disabledReasons() const { return m_disabledReasons; }
     void setDisabledReason(bool disabled, const std::string& reason);
@@ -217,11 +225,26 @@ class Block
     /// Inputs side by side; Blockly's default for blocks that don't say.
     bool inputsInline() const;
     std::optional<bool> inputsInlineSetting() const { return m_inputsInline; }
-    void setInputsInline(bool inline_) { m_inputsInline = inline_; }
+    void setInputsInline(bool inline_);
     const std::optional<std::string>& data() const { return m_data; }
     void setData(std::optional<std::string> data) { m_data = std::move(data); }
     const std::optional<BlockComment>& comment() const { return m_comment; }
-    void setComment(std::optional<BlockComment> comment) { m_comment = std::move(comment); }
+    void setComment(std::optional<BlockComment> comment);
+    /// What is wrong with the block, shown by a warning icon; empty for nothing.
+    const std::string& warning() const { return m_warning; }
+    void setWarning(std::string warning)
+    {
+        if (warning == m_warning)
+            return;
+        m_warning = std::move(warning);
+        touch();
+    }
+    /// A stand-in drawn while dragging where the block would go (Blockly's insertion marker).
+    /// Never saved.
+    bool isInsertionMarker() const { return m_insertionMarker; }
+    void setInsertionMarker(bool marker) { m_insertionMarker = marker; }
+    /// Tells the workspace that the block's own shape or text changed.
+    void touch();
     /// Position of a stack's first block in workspace units.
     Point position() const { return m_position; }
     void setPosition(Point position) { m_position = position; }
@@ -278,6 +301,8 @@ class Block
     std::unique_ptr<Connection> m_previous;
     std::unique_ptr<Connection> m_next;
     bool m_shadow = false;
+    bool m_insertionMarker = false;
+    std::string m_warning;
     bool m_collapsed = false;
     bool m_deletable = true;
     bool m_movable = true;
@@ -309,6 +334,12 @@ class VariableMap
     /// Every variable, type by type.
     std::vector<const Variable*> all() const;
     const Variable& add(Variable variable);
+    /// Where a variable is: its type's place and its place among that type's (for undo).
+    std::optional<std::pair<std::size_t, std::size_t>> placeOf(std::string_view id) const;
+    /// Adds a variable at a place it had (as far as the list allows).
+    const Variable& add(Variable variable, std::pair<std::size_t, std::size_t> place);
+    Variable* find(std::string_view id);
+    void remove(std::string_view id);
     void clear() { m_types.clear(); }
     bool empty() const { return m_types.empty(); }
 
@@ -330,10 +361,25 @@ struct WorkspaceComment
 };
 
 /// Board, scenes, remote names and hubs, for the fields that list them. All optional.
+/// The board a file is written for, as far as blocks care (src/blocks/boardFeatures.ts).
+struct ToolboxBoard
+{
+    /// Its name in warnings.
+    std::string label;
+    /// "lpf2", "lcd", … (HELLO features).
+    std::vector<std::string> features;
+    /// It has GPIOs a program may use.
+    bool hasPins = false;
+};
+
 struct FieldProviders
 {
     /// The board's GPIOs with their labels ("BOOT"), or nothing for an unknown board.
     std::function<std::vector<std::pair<int, std::string>>(bool adcOnly)> pins;
+    /// The board, for warnings on blocks it can't run; none: every block is fine.
+    std::optional<ToolboxBoard> board;
+    /// Names of the project's hubs (the "to hub" field of messages).
+    std::function<std::vector<std::string>()> hubNames;
 };
 
 class Workspace
@@ -369,6 +415,8 @@ class Workspace
 
     VariableMap& variables() { return m_variables; }
     const VariableMap& variables() const { return m_variables; }
+    /// Gives a variable another name (Blockly's renameVariableById, without the blocks' events).
+    void renameVariable(std::string_view id, std::string name);
     /// Blockly's Variables.getOrCreateVariablePackage().
     const Variable& getOrCreateVariable(std::string_view id, std::optional<std::string_view> name, std::string_view type);
 
@@ -378,6 +426,40 @@ class Workspace
     /// Top-level members of the workspace JSON this program does not know.
     Json& unknownMembers() { return m_unknown; }
     const Json& unknownMembers() const { return m_unknown; }
+
+    /// Where changes are recorded for undo (none: not recorded).
+    void setHistory(History* history) { m_history = history; }
+    History* history() const { return m_history; }
+    /// Records an event, unless recording is off.
+    void record(Event event);
+    bool recording() const;
+    /// Recording is off while one of these lives (undo, previews while dragging).
+    class Quiet
+    {
+      public:
+        explicit Quiet(Workspace& workspace) : m_workspace(workspace) { ++m_workspace.m_quiet; }
+        ~Quiet() { --m_workspace.m_quiet; }
+        Quiet(const Quiet&) = delete;
+        Quiet& operator=(const Quiet&) = delete;
+
+      private:
+        Workspace& m_workspace;
+    };
+    /// Called with a block whose shape or text changed (null: all of them), and with a block
+    /// that is about to go.
+    void setChangeListener(std::function<void(const Block*)> changed, std::function<void(const Block&)> removed)
+    {
+        m_changed = std::move(changed);
+        m_removed = std::move(removed);
+    }
+    void changed(const Block* block)
+    {
+        if (m_changed)
+            m_changed(block);
+    }
+    /// Where a block is drawn (from the layout), for blocks that become stacks of their own.
+    void setPositionProvider(std::function<Point(const Block&)> provider) { m_positionOf = std::move(provider); }
+    Point currentPosition(const Block& block) const;
 
     FieldProviders& providers() { return m_providers; }
     const FieldProviders& providers() const { return m_providers; }
@@ -403,6 +485,11 @@ class Workspace
     std::vector<WorkspaceComment> m_comments;
     Json m_unknown = Json::object();
     FieldProviders m_providers;
+    History* m_history = nullptr;
+    int m_quiet = 0;
+    std::function<Point(const Block&)> m_positionOf;
+    std::function<void(const Block*)> m_changed;
+    std::function<void(const Block&)> m_removed;
     std::uint64_t m_random = 0x9e3779b97f4a7c15ull;
 };
 

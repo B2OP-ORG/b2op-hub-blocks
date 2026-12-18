@@ -1,5 +1,7 @@
 #include "blocks/AutoShadow.h"
 
+#include "blocks/Events.h"
+
 #include "i18n/Translations.h"
 
 #include <algorithm>
@@ -68,8 +70,10 @@ void fillShadows(Block& block)
         if (connection.target() || !connection.shadowState().is_null())
             continue;
         const Json shadow = defaultShadow(block.workspace().library(), block.type(), name, connection.check());
-        if (!shadow.is_null())
-            block.workspace().setShadowState(connection, shadow);
+        if (shadow.is_null())
+            continue;
+        block.workspace().setShadowState(connection, shadow);
+        block.workspace().record({Event::Type::Shadow, block.id(), name, nullptr, connection.shadowState()});
     }
 }
 

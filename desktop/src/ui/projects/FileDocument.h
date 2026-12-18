@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ProjectUi.h"
+#include "blocks/BlockCanvas.h"
 #include "editor/TextSearch.h"
 #include "lsp/Text.h"
 #include "ui/EditorHost.h"
@@ -47,6 +48,8 @@ class FileDocument final : public Document
   private:
     void drawText(const project::OpenProject& open, const project::ProjectFile& file);
     void drawBlocks(const project::OpenProject& open, const project::ProjectFile& file, std::string_view workspaceJson);
+    /// The file's board, the project's hubs and the settings, for the block canvas.
+    BlockCanvas::Environment blockEnvironment(const project::OpenProject& open) const;
     void drawImage(const project::ProjectFile& file);
     void drawFindBar();
     void drawStatus();

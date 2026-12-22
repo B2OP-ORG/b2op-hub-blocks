@@ -204,6 +204,20 @@ when the code came out the same.
 3. The same generator in `src/blocks/CodegenProject.cpp` (Blockly's own blocks: `CodegenBlockly.cpp`),
    until `b2op_test_blocks` passes.
 
+**Python → blocks** (`blocks/ToBlocks*.cpp`, parser in `python/Parser.cpp`) ports
+`src/codegen/pythonToBlocks/` and `translate.ts`. Python is parsed (statements it can't read stay as
+written); statements and expressions are matched against templates that the generator itself writes for
+every block type with placeholders in its inputs, in the web app's registration order
+(`data/generated/blocks/generators.json`, which decides between equal matches). Hats, functions, control
+flow, literals and variables are built directly; what fits nothing stays in a raw Python block. The golden
+files `codegen/toBlocks*.json` hold the web app's workspace for every program above, the examples and the
+sources of its own tests. Templates take some 40 ms per set of scenes and remote names and are kept.
+
+Switching a file (explorer and tab menus, the document's toolbar, the command palette) works it out on a
+thread of its own (`ui/projects/ModeSwitch`). When blocks would not write the same program back, a dialog
+shows both Pythons side by side before anything changes. The switch is one step of the file's undo
+(`Workbench::switchMode()`): Ctrl+Z in an editor with nothing left to undo takes it back.
+
 Generators run in JavaScript's order: write each value that has side effects (`valueToCode`,
 `provideFunction`, names) into its own variable, in the order the TypeScript evaluates them. C++ leaves the
 order of the operands of `+` open.

@@ -29,6 +29,7 @@ export const desktop = {
     stopProgram: "Stop the program on the active hub",
     clearConsole: "Clear console",
     runFile: "Run the open file",
+    switchMode: "Switch the file between Python and blocks",
     reload: "Reload",
     restartLanguageServer: "Restart the language server",
     searchInProjects: "Search in projects",
@@ -458,10 +459,22 @@ export const desktop = {
   },
 
   explorer: {
-    treatAsBlocks: "Edit with blocks",
-    treatAsPython: "Edit as Python",
     runsFile: "runs {{file}}",
     runOnHubBody: "Choose the hub that runs {{file}}.",
+  },
+
+  modeSwitch: {
+    working: "Translating between Python and blocks…",
+    noDifferences: "The Python stays the same.",
+    differences_one: "{{count}} line differs:",
+    differences_other: "{{count}} lines differ:",
+    pythonNow: "Python now",
+    pythonBack: "Python of blocks made from it",
+    pythonOfBlocks: "Python of the new blocks",
+    pythonOfSaved: "Python of the saved blocks",
+    rawPieces: "Kept as raw Python blocks",
+    compareSaved: "Compare with the saved blocks",
+    compareNew: "Compare with new blocks",
   },
 
   run: {

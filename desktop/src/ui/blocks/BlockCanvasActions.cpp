@@ -584,9 +584,19 @@ void BlockCanvas::handleKeys()
 {
     const auto key = [](ImGuiKeyChord chord) { return ImGui::Shortcut(chord, ImGuiInputFlags_Repeat); };
     if (key(ImGuiMod_Ctrl | ImGuiKey_Z))
-        undo();
+    {
+        if (!m_history.canUndo() && m_undoFallback && !m_drag)
+            m_undoFallback();
+        else
+            undo();
+    }
     if (key(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z) || key(ImGuiMod_Ctrl | ImGuiKey_Y))
-        redo();
+    {
+        if (!m_history.canRedo() && m_redoFallback && !m_drag)
+            m_redoFallback();
+        else
+            redo();
+    }
     if (m_drag)
     {
         if (ImGui::Shortcut(ImGuiKey_Escape))

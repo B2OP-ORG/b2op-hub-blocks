@@ -18,9 +18,31 @@ export const NO_SCREEN_UPDATE = "#@b2op:no-screen-update";
 
 const isMarker = (l: string) => l.trim() === NO_SCREEN_UPDATE;
 
-/** Remove every marker line (markers outside a loop do nothing). */
+const indentOf = (l: string) => l.length - l.trimStart().length;
+
+/**
+ * Remove every marker line (markers outside a loop do nothing). A marker that
+ * is the only statement of its block (an `if` branch, a function) becomes
+ * `pass`, so the block stays valid Python.
+ */
 export function stripNoScreenUpdate(code: string): string {
-  return code.split("\n").filter((l) => !isMarker(l)).join("\n");
+  const lines = code.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!isMarker(line)) {
+      out.push(line);
+      continue;
+    }
+    const indent = indentOf(line);
+    // The line that opens the block (comments of the marker block come between).
+    const opener = [...out].reverse().find((l) => l.trim() !== "" && !l.trim().startsWith("#"));
+    const opens = !!opener && opener.trimEnd().endsWith(":") && indentOf(opener) < indent;
+    const passed = !!opener && opener.trim() === "pass" && indentOf(opener) === indent;
+    const next = lines.slice(i + 1).find((l) => l.trim() !== "" && !isMarker(l));
+    if (opens && !passed && (!next || indentOf(next) < indent)) out.push(line.slice(0, indent) + "pass");
+  }
+  return out.join("\n");
 }
 
 /**

@@ -581,6 +581,16 @@ void CodeEditor::setHighlights(const std::vector<lsp::Range>& ranges, std::optio
                               TextEditor::SquiggleStyle::background);
 }
 
+bool CodeEditor::canUndo() const
+{
+    return m_widget->CanUndo();
+}
+
+bool CodeEditor::canRedo() const
+{
+    return m_widget->CanRedo();
+}
+
 void CodeEditor::setLineMark(std::optional<std::pair<std::size_t, std::size_t>> lines)
 {
     m_widget->ClearSquiggles(kLineMarkSquiggles);

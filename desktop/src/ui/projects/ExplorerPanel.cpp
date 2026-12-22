@@ -1,4 +1,5 @@
 #include "ProjectPanels.h"
+#include "ModeSwitch.h"
 
 #include "base/Strings.h"
 #include "i18n/Translations.h"
@@ -306,17 +307,11 @@ void ExplorerPanel::drawFileMenu(int project, const std::string& path)
     const bool python = !file->binary && project::foldCase(path).ends_with(".py") && !project::isSceneFile(*file);
     if (menuItem(icons::kFileText, tr("common.open")))
         m_ui.openFile(project, path);
-    if (!file->binary && project::foldCase(path).ends_with(".py") && writable)
+    if (ModeSwitch::canSwitch(*file) && writable)
     {
         const bool blocks = open.project().mode(*file) == project::FileMode::Blocks;
-        // Only the chosen mode changes; the header line stays as it is.
-        if (menuItem(blocks ? icons::kFileCode : icons::kBlocks,
-                     tr(blocks ? "desktop.explorer.treatAsPython" : "desktop.explorer.treatAsBlocks"),
-                     blocks || !project::splitBlocksHeader(file->content).header.empty()))
-            bench.change(project, [&](project::Project& p) {
-                p.setMode(path, blocks ? project::FileMode::Python : project::FileMode::Blocks);
-                return project::Outcome{};
-            });
+        if (menuItem(blocks ? icons::kFileCode : icons::kBlocks, tr(blocks ? "modeSwitch.toPython" : "modeSwitch.toBlocks"), !m_ui.switchingMode()))
+            m_ui.switchFileMode(project, path);
     }
     ImGui::Separator();
     if (python && menuItem(icons::kPlay, tr("explorer.runFile"), canDevice))

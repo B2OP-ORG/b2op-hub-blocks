@@ -64,6 +64,20 @@ class OpenProject
     std::optional<std::chrono::steady_clock::time_point> m_saveDue;
     std::optional<base::Error> m_saveError;
     std::map<std::string, UndoHistory> m_histories;
+    /// Switches between Python and blocks, per file: what the file was before and after.
+    struct ModeSwitch
+    {
+        std::optional<FileMode> modeBefore;
+        std::optional<FileMode> modeAfter;
+        std::string before;
+        std::string after;
+    };
+    struct ModeSwitches
+    {
+        std::vector<ModeSwitch> steps;
+        std::size_t position = 0;
+    };
+    std::map<std::string, ModeSwitches> m_switches;
     std::vector<std::string> m_notes;
     /// Original images to write with the next save, by hash.
     std::map<std::string, std::string> m_originals;
@@ -157,6 +171,12 @@ class Workbench
 
     /// New text of a file, as typed. Recorded for undo.
     void setText(int id, const std::string& path, std::string content, bool typing = true);
+    /// Switches a file between Python and blocks with new content, as one step undoSwitch()
+    /// takes back.
+    void switchMode(int id, const std::string& path, FileMode mode, std::string content);
+    /// Takes the last switch of a file back (mode and content as before it); false if none.
+    bool undoSwitch(int id, const std::string& path);
+    bool redoSwitch(int id, const std::string& path);
     /// New content from an editor with an undo of its own (the block editor): not recorded.
     void setContent(int id, const std::string& path, std::string content);
     /// Undo or redo in a file. Returns where the cursor goes.

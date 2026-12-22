@@ -49,6 +49,11 @@ class ProjectUi
     ~ProjectUi();
 
     project::Workbench& bench() { return m_needs.bench; }
+    base::MainQueue& queue() { return m_needs.queue; }
+    /// Switches a file between Python and blocks (asks first when something would change).
+    void switchFileMode(int project, const std::string& path);
+    /// A switch is being worked out.
+    bool switchingMode() const;
     run::Runner& runner() { return m_needs.runner; }
     device::DeviceManager& devices() { return m_needs.devices; }
     Dialogs& dialogs() { return m_needs.dialogs; }
@@ -146,6 +151,7 @@ class ProjectUi
         std::optional<blocks::CodegenContext> generated;
     };
     std::map<int, Programs> m_programs;
+    std::unique_ptr<class ModeSwitch> m_modeSwitch;
 };
 
 /// Icon and colour of a kind of file, as in the web app's src/ui/sidebar/fileKind.ts.

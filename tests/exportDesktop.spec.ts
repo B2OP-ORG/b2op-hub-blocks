@@ -16,11 +16,16 @@ describe("export-desktop", () => {
     const first: Map<string, string> = await buildFiles();
     expect(JSON.parse(first.get("version.json")!)).toEqual({ version: pkg.version });
     expect([...(await buildFiles())]).toEqual([...first]);
-  }, 60_000); // the block data runs headless Blockly in two languages
+  }, 120_000); // the block data runs headless Blockly in two languages, the generator data once more
 
   it("has been run after the last change of its sources", async () => {
     expect(await findDifferences(await buildFiles())).toEqual([]);
-    expect(await findDifferences(await buildFiles(goldenExporters), GOLDEN_DEST)).toEqual([]);
+    // The code generator's golden files run the codegen tests in a vitest of their own and
+    // translate hundreds of programs: `npm run export-desktop -- --check` compares those.
+    type Exporter = { file: string };
+    const quick = (goldenExporters as Exporter[]).filter((e) => !e.file.startsWith("codegen/"));
+    const differences: string[] = await findDifferences(await buildFiles(quick), GOLDEN_DEST);
+    expect(differences.filter((d) => !d.includes("codegen/"))).toEqual([]);
   }, 60_000);
 
   it("reports changed, missing and left-over files, and repairs them", async () => {

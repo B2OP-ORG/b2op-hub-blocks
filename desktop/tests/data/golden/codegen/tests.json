@@ -249,6 +249,30 @@
       "reserved": []
     },
     {
+      "name": "forever: in a function it emits nothing",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"procedures_defnoreturn\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":400,\"y\":0,\"fields\":{\"NAME\":\"tick\"},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\ndef tick():\n    hub.imu.reset()\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: alone in a branch leaves a valid branch",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_if\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"extraState\":{\"hasElse\":true},\"inputs\":{\"IF0\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO0\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}},\"ELSE\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"wl8KwsFX`IJW=@`78rtk\"}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "if True:\n    pass\nelse:\n    pass\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: alone in a branch of a function, with a comment",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"procedures_defnoreturn\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"fields\":{\"NAME\":\"tick\"},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_if\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"IF0\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO0\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"icons\":{\"comment\":{\"text\":\"quiet\",\"pinned\":false,\"height\":80,\"width\":160}}}}},\"next\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\"}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\ndef tick():\n    if True:\n        # quiet\n        pass\n    hub.imu.reset()\n",
+      "reserved": []
+    },
+    {
       "name": "forever: alone in a loop leaves a valid body",
       "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}}}}]}}",
       "scenes": [],

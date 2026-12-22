@@ -171,7 +171,8 @@ export function workspaceToPython(workspace: Workspace): string {
   if (preamble) parts.push(preamble);
   if (body) parts.push(body);
   if (!parts.length) return "";
-  return postProcess(parts.join("\n\n")) + "\n";
+  // Markers left in functions (not directly in a loop) go too.
+  return postProcess(stripNoScreenUpdate(parts.join("\n\n"))) + "\n";
 }
 
 /** MicroPython has no `numbers` module: Blockly's `Number` checks become `(int, float)`. */

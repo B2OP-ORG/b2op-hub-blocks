@@ -152,6 +152,12 @@ void EditorHost::draw(unsigned node)
                                           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
                                               (document.isModified() ? ImGuiWindowFlags_UnsavedDocument : 0));
         ImGui::PopStyleVar();
+        // After Begin() the last item is the window's tab.
+        if (document.hasTabMenu() && ImGui::BeginPopupContextItem("##tabmenu"))
+        {
+            document.drawTabMenu();
+            ImGui::EndPopup();
+        }
         if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && active() != &document)
             editor.used = ++m_clock;
         if (visible)

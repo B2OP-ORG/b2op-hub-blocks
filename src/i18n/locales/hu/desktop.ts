@@ -29,6 +29,7 @@ export const desktop: Section<"desktop"> = {
     stopProgram: "Az aktív hub programjának leállítása",
     clearConsole: "Konzol törlése",
     runFile: "A megnyitott fájl futtatása",
+    switchMode: "A fájl váltása Python és blokkok között",
     reload: "Újratöltés",
     restartLanguageServer: "A nyelvi szerver újraindítása",
     searchInProjects: "Keresés a projektekben",
@@ -458,10 +459,22 @@ export const desktop: Section<"desktop"> = {
   },
 
   explorer: {
-    treatAsBlocks: "Szerkesztés blokkokkal",
-    treatAsPython: "Szerkesztés Pythonként",
     runsFile: "futtatja: {{file}}",
     runOnHubBody: "Válaszd ki a hubot, amely a(z) {{file}} fájlt futtatja.",
+  },
+
+  modeSwitch: {
+    working: "Fordítás Python és blokkok között…",
+    noDifferences: "A Python-kód nem változik.",
+    differences_one: "{{count}} sor eltér:",
+    differences_other: "{{count}} sor eltér:",
+    pythonNow: "A mostani Python-kód",
+    pythonBack: "A belőle készült blokkok Python-kódja",
+    pythonOfBlocks: "Az új blokkok Python-kódja",
+    pythonOfSaved: "A mentett blokkok Python-kódja",
+    rawPieces: "Nyers Python-blokkban marad",
+    compareSaved: "Összevetés a mentett blokkokkal",
+    compareNew: "Összevetés az új blokkokkal",
   },
 
   run: {

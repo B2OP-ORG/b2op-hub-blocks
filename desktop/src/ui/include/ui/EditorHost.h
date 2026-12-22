@@ -28,6 +28,9 @@ class Document
     /// Closing it would lose something. Documents that save themselves never ask.
     virtual bool asksBeforeClosing() const { return isModified(); }
     virtual void draw() = 0;
+    /// Items of the menu its tab opens on a right click; none: no menu.
+    virtual bool hasTabMenu() const { return false; }
+    virtual void drawTabMenu() {}
 };
 
 /// The open documents: one window for each, docked in the middle of the main window.

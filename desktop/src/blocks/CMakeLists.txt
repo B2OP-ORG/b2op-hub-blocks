@@ -20,5 +20,10 @@ b2op_add_module(blocks
         Model.cpp
         PyText.cpp
         Serialize.cpp
+        ToBlocksChecks.cpp
+        ToBlocksCore.h
+        ToBlocksMatch.cpp
+        ToBlocksTemplates.cpp
+        ToBlocksTranslate.cpp
         Toolbox.cpp
-    DEPENDS b2op_base b2op_i18n)
+    DEPENDS b2op_base b2op_i18n b2op_python)

@@ -104,6 +104,8 @@ class CodeEditor
     void applyEdits(std::vector<lsp::TextEdit> edits);
     void undo();
     void redo();
+    bool canUndo() const;
+    bool canRedo() const;
 
     // ── Marks ────────────────────────────────────────────────────────────────────────────
 

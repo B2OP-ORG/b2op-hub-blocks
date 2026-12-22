@@ -202,6 +202,46 @@ TEST_CASE_FIXTURE(Setup, "Blocks files get the Python of their blocks, and edits
     CHECK(document()->codegenError().empty());
 }
 
+TEST_CASE_FIXTURE(Setup, "Files switch between Python and blocks, and Ctrl+Z takes a switch back")
+{
+    const int id = open();
+    const auto file = [&](const std::string& path) { return bench().find(id)->project().file(path); };
+    const auto mode = [&](const std::string& path) { return bench().find(id)->project().mode(*file(path)); };
+
+    // Python that blocks write back the same way: no question.
+    projects().switchFileMode(id, "main.py");
+    REQUIRE(h.waitFor([&] { return !projects().switchingMode() && mode("main.py") == project::FileMode::Blocks; }));
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK(std::string(project::splitBlocksHeader(file("main.py")->content).body) == "print(1)\nprint(2)\n");
+    h.ui.frames(3);
+    REQUIRE(document()->path() == "main.py");
+    REQUIRE(document()->blockCanvas());
+    // The blocks have nothing to undo: Ctrl+Z takes the switch back.
+    const ImGuiWindow* editor = window("###doc:" + document()->id());
+    REQUIRE(editor);
+    h.ui.click({editor->Pos.x + editor->Size.x * 0.6f, editor->Pos.y + editor->Size.y * 0.6f});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(3);
+    CHECK(mode("main.py") == project::FileMode::Python);
+    CHECK(file("main.py")->content == "print(1)\r\nprint(2)\r\n");
+
+    // Code without blocks: the comparison asks first; Enter keeps the rest as raw Python.
+    REQUIRE_FALSE(bench().change(id, [](project::Project& p) -> project::Outcome {
+        p.files.push_back({"raw.py", "class A:\n    pass\nprint(1)\n"});
+        return std::nullopt;
+    }));
+    projects().switchFileMode(id, "raw.py");
+    REQUIRE(h.waitFor([&] { return !projects().switchingMode() && h.main.dialogs().isOpen(); }));
+    CHECK(mode("raw.py") == project::FileMode::Python);
+    h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK(mode("raw.py") == project::FileMode::Blocks);
+    CHECK(file("raw.py")->content.find("raw_python") != std::string::npos);
+}
+
 TEST_CASE_FIXTURE(Setup, "Blocks files follow the scenes they use, also when not open")
 {
     REQUIRE(base::writeFile(folder / "show.py",
@@ -413,6 +453,7 @@ TEST_CASE_FIXTURE(Setup, "Quitting saves first, and asks when that fails")
         return; // running as root
     CHECK_FALSE(h.hasQuit);
     h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
     h.ui.key(ImGuiKey_Enter); // try again: works now
     h.ui.frames(3);
     CHECK(h.hasQuit);

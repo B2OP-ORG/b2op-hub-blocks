@@ -212,6 +212,13 @@ class BlockCanvas
 
     void undo();
     void redo();
+    /// Called by Ctrl+Z / Ctrl+Y when the blocks have nothing to undo / redo (the switch from
+    /// Python that made them).
+    void setUndoFallbacks(std::function<void()> undo, std::function<void()> redo)
+    {
+        m_undoFallback = std::move(undo);
+        m_redoFallback = std::move(redo);
+    }
     /// Deletes the selected block (the blocks below it close the gap).
     void deleteSelected();
 
@@ -445,6 +452,8 @@ class BlockCanvas
     std::string m_json;
     std::string m_language;
     unsigned m_loads = 0;
+    std::function<void()> m_undoFallback;
+    std::function<void()> m_redoFallback;
     std::function<std::string(const std::string&)> m_remoteKind;
     std::shared_ptr<const blocks::Library> m_library;
     std::unique_ptr<blocks::Workspace> m_workspace;

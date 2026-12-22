@@ -2,6 +2,7 @@
 #include "programs/Programs.h"
 
 #include "FileDocument.h"
+#include "ModeSwitch.h"
 #include "base/BuildInfo.h"
 #include "base/Files.h"
 #include "base/Log.h"
@@ -1059,6 +1060,18 @@ void ProjectUi::update()
     std::erase_if(m_documents, [&](const auto& entry) { return !m_needs.editors.has(entry.second); });
     showTransfers();
     regeneratePrograms();
+}
+
+void ProjectUi::switchFileMode(int project, const std::string& path)
+{
+    if (!m_modeSwitch)
+        m_modeSwitch = std::make_unique<ModeSwitch>(*this);
+    m_modeSwitch->start(project, path);
+}
+
+bool ProjectUi::switchingMode() const
+{
+    return m_modeSwitch && m_modeSwitch->busy();
 }
 
 const blocks::CodegenContext& ProjectUi::codegenContext(int project)

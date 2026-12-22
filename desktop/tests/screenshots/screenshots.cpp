@@ -432,6 +432,21 @@ int main(int argc, char** argv)
         save(h, std::string("blocks-python-beside") + (light ? "-light" : ""));
     }
     {
+        // Switching Python with code no block has: the comparison before anything changes.
+        MainUiHarness h({1280, 800});
+        project::Workbench& bench = h.main.workbench();
+        const std::filesystem::path projectFolder = bench.createProject(bench.defaultWorkspace(), "Mixed", project::FileMode::Python).value();
+        (void)base::writeFile(projectFolder / "main.py", "import hub\n\n\nclass Robot:\n    speed = 50\n\n\ncount = 0\nwhile count < 10:\n"
+                                                         "    count += 1\n    print(\"count\", count)\nhub.led.setColor(0, 255, 0)\n");
+        int id = 0;
+        h.main.projects().openFolder(projectFolder, [&](int opened) { id = opened; });
+        h.waitFor([&] { return id != 0; });
+        h.main.projects().switchFileMode(id, "main.py");
+        h.waitFor([&] { return !h.main.projects().switchingMode() && h.main.dialogs().isOpen(); });
+        h.ui.frames(10);
+        save(h, "mode-switch");
+    }
+    {
         MainUiHarness h({1366, 768}, 2);
         save(h, "main-1366x768-200");
     }

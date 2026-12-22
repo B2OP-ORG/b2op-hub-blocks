@@ -254,6 +254,19 @@ void MainUi::addProjectCommands()
                                 runner.runFile(file->project(), file->path());
                         },
                     .enabled = [this] { return dynamic_cast<const FileDocument*>(m_editors.active()) != nullptr; }});
+    m_commands.add({.id = "file.switchMode",
+                    .title = text("desktop.commands.switchMode"),
+                    .icon = icons::kBlocks,
+                    .run =
+                        [this] {
+                            if (const auto* file = dynamic_cast<const FileDocument*>(m_editors.active()))
+                                m_projects->switchFileMode(file->project(), file->path());
+                        },
+                    .enabled =
+                        [this] {
+                            const auto* file = dynamic_cast<const FileDocument*>(m_editors.active());
+                            return file && file->hasTabMenu() && !m_projects->switchingMode();
+                        }});
     m_commands.add({.id = "run.reload",
                     .title = text("desktop.commands.reload"),
                     .icon = icons::kRotateCw,

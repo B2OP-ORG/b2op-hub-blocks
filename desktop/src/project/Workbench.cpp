@@ -352,6 +352,55 @@ void Workbench::setText(int id, const std::string& path, std::string content, bo
     markChanged(open);
 }
 
+void Workbench::switchMode(int id, const std::string& path, FileMode mode, std::string content)
+{
+    OpenProject& open = require(id);
+    ProjectFile* file = open.m_project.file(path);
+    if (!file || open.m_readOnly)
+        return;
+    OpenProject::ModeSwitches& history = open.m_switches[path];
+    history.steps.resize(history.position);
+    history.steps.push_back({open.m_project.explicitMode(path), mode, file->content, content});
+    history.position = history.steps.size();
+    open.m_project.setMode(path, mode);
+    file->content = std::move(content);
+    open.m_histories[path].clear();
+    markChanged(open);
+}
+
+bool Workbench::undoSwitch(int id, const std::string& path)
+{
+    OpenProject& open = require(id);
+    ProjectFile* file = open.m_project.file(path);
+    const auto history = open.m_switches.find(path);
+    if (!file || open.m_readOnly || history == open.m_switches.end() || history->second.position == 0)
+        return false;
+    OpenProject::ModeSwitch& step = history->second.steps[--history->second.position];
+    // What the file became meanwhile comes back with redo.
+    step.after = file->content;
+    open.m_project.setMode(path, step.modeBefore);
+    file->content = step.before;
+    open.m_histories[path].clear();
+    markChanged(open);
+    return true;
+}
+
+bool Workbench::redoSwitch(int id, const std::string& path)
+{
+    OpenProject& open = require(id);
+    ProjectFile* file = open.m_project.file(path);
+    const auto history = open.m_switches.find(path);
+    if (!file || open.m_readOnly || history == open.m_switches.end() || history->second.position >= history->second.steps.size())
+        return false;
+    OpenProject::ModeSwitch& step = history->second.steps[history->second.position++];
+    step.before = file->content;
+    open.m_project.setMode(path, step.modeAfter);
+    file->content = step.after;
+    open.m_histories[path].clear();
+    markChanged(open);
+    return true;
+}
+
 void Workbench::setContent(int id, const std::string& path, std::string content)
 {
     OpenProject& open = require(id);
@@ -411,6 +460,11 @@ Outcome Workbench::renameFile(int id, const std::string& from, const std::string
             history.key() = target;
             open.m_histories.insert(std::move(history));
         }
+        if (auto switches = open.m_switches.extract(from))
+        {
+            switches.key() = target;
+            open.m_switches.insert(std::move(switches));
+        }
     }
     return result;
 }
@@ -437,6 +491,7 @@ void Workbench::deleteFile(int id, const std::string& path)
         return Outcome{};
     });
     require(id).m_histories.erase(path);
+    require(id).m_switches.erase(path);
 }
 
 void Workbench::deleteFolder(int id, const std::string& path)
@@ -446,6 +501,7 @@ void Workbench::deleteFolder(int id, const std::string& path)
         return Outcome{};
     });
     std::erase_if(require(id).m_histories, [&](const auto& entry) { return isWithin(entry.first, path); });
+    std::erase_if(require(id).m_switches, [&](const auto& entry) { return isWithin(entry.first, path); });
 }
 
 // ── Whole projects ───────────────────────────────────────────────────────────────────────

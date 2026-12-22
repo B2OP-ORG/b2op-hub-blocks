@@ -150,7 +150,10 @@ void Dialogs::drawLevel(std::size_t level)
     }
     else
     {
-        value = dialog.cancelValue;
+        // ImGui closed it because a window took the focus (an editor that just opened): a
+        // question is answered only by the user.
+        dialog.opened = false;
+        return;
     }
     if (!value)
         return;

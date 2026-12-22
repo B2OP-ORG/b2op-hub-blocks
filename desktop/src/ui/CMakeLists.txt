@@ -57,6 +57,8 @@ b2op_add_module(ui
         projects/FileDocument.h
         projects/HubsDialog.cpp
         projects/ProjectPanels.h
+        projects/ModeSwitch.cpp
+        projects/ModeSwitch.h
         projects/ProjectUi.cpp
         projects/ProjectUi.h
         projects/ProjectsPanel.cpp

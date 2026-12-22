@@ -25,6 +25,42 @@ const state = globalThis as unknown as { __b2opRecorded: Recorded[]; __b2opTest:
 state.__b2opRecorded = [];
 state.__b2opTest = "";
 
+vi.mock("../src/codegen/pythonToBlocks", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../src/codegen/pythonToBlocks")>();
+  if ((process.env.B2OP_CODEGEN_RECORD_KIND ?? "codegen") !== "toBlocks") return original;
+  const scenes = await import("../src/scene/registry");
+  const remotes = await import("../src/remote/registry");
+  const { DEVICE_VAR_NAMES } = await import("../src/blocks/setup");
+  const { NET_HANDLER_PARAMS } = await import("../src/blocks/defs/net");
+  const { pythonGenerator: gen } = await import("blockly/python");
+  const base = new Set([...(globalThis as unknown as { __b2opPristine: Set<string> }).__b2opPristine, ...DEVICE_VAR_NAMES, ...NET_HANDLER_PARAMS]);
+  const record = (python: string, workspace: unknown) => {
+    const g = globalThis as unknown as { __b2opRecorded: Recorded[]; __b2opTest: string };
+    const counts = g.__b2opRecorded.filter((r) => r.name.startsWith(g.__b2opTest)).length;
+    g.__b2opRecorded.push({
+      name: counts ? `${g.__b2opTest} #${counts + 1}` : g.__b2opTest,
+      workspace: JSON.stringify(workspace),
+      scenes: scenes.sceneList().map((s) => ({ module: s.module, widgets: s.widgets.map((w) => ({ name: w.name, kind: w.kind })) })),
+      remotes: remotes.remoteSymbols().map((s) => ({ name: s.name, id: s.id, type: s.type, role: s.role })),
+      python,
+      reserved: [...((gen as unknown as { nameDB_?: { reservedWords: Set<string> } }).nameDB_?.reservedWords ?? [])].filter((w) => !base.has(w)).sort(),
+    });
+  };
+  return {
+    ...original,
+    pythonToBlocks: (source: string) => {
+      const t = original.pythonToBlocks(source);
+      record(source, original.translationToWorkspace(t));
+      return t;
+    },
+    workspaceFromPython: (source: string) => {
+      const out = original.workspaceFromPython(source);
+      record(source, out.workspace);
+      return out;
+    },
+  };
+});
+
 vi.mock("../src/codegen/pythonGen", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/codegen/pythonGen")>();
   const Blockly = await import("blockly/core");
@@ -34,6 +70,7 @@ vi.mock("../src/codegen/pythonGen", async (importOriginal) => {
   const { NET_HANDLER_PARAMS } = await import("../src/blocks/defs/net");
   const { pythonGenerator: gen } = await import("blockly/python");
   const base = new Set([...(globalThis as unknown as { __b2opPristine: Set<string> }).__b2opPristine, ...DEVICE_VAR_NAMES, ...NET_HANDLER_PARAMS]);
+  if ((process.env.B2OP_CODEGEN_RECORD_KIND ?? "codegen") !== "codegen") return original;
   return {
     ...original,
     workspaceToPython: (ws: import("blockly").Workspace) => {

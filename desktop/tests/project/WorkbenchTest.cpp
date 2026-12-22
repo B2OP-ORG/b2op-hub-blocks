@@ -123,6 +123,26 @@ TEST_CASE_FIXTURE(Setup, "A new project in the default workspace opens, and edit
         CHECK(bench->redo(open.id(), "main.py").has_value());
         CHECK(open.project().file("main.py")->content == "print(1)\n");
     }
+    SUBCASE("a switch between Python and blocks is one step to undo, also after a rename")
+    {
+        const std::string blocksContent = std::string(project::kBlocksHeaderPrefix) + "{}\nprint(1)\n";
+        const std::optional<FileMode> modeBefore = open.project().explicitMode("main.py");
+        bench->switchMode(open.id(), "main.py", FileMode::Blocks, blocksContent);
+        CHECK(open.project().mode(*open.project().file("main.py")) == FileMode::Blocks);
+        CHECK(open.project().file("main.py")->content == blocksContent);
+        // What the block editor writes after the switch is kept for redo.
+        bench->setContent(open.id(), "main.py", blocksContent + "# more\n");
+        REQUIRE_FALSE(bench->renameFile(open.id(), "main.py", "robot.py"));
+        CHECK(bench->undoSwitch(open.id(), "robot.py"));
+        CHECK(open.project().file("robot.py")->content == "print(1)\n");
+        CHECK(open.project().mode(*open.project().file("robot.py")) == FileMode::Python);
+        CHECK(open.project().explicitMode("robot.py") == modeBefore);
+        CHECK_FALSE(bench->undoSwitch(open.id(), "robot.py"));
+        CHECK(bench->redoSwitch(open.id(), "robot.py"));
+        CHECK(open.project().file("robot.py")->content == blocksContent + "# more\n");
+        CHECK(open.project().explicitMode("robot.py") == FileMode::Blocks);
+        CHECK_FALSE(bench->redoSwitch(open.id(), "robot.py"));
+    }
     SUBCASE("a renamed file keeps its history, and its binding")
     {
         REQUIRE_FALSE(bench->change(open.id(), [](Project& p) {

@@ -157,9 +157,6 @@ TEST_CASE("generated programs compile with CPython")
     }
     // Every golden program as the C++ generator writes it. Blocks put where Python doesn't
     // allow them (a "break" outside a loop: the block editor marks those) are the only errors.
-    // Known in the web app as well: a "don't update screen" block outside a loop stays in
-    // functions as a comment, and alone in a branch it leaves the branch empty; such programs
-    // are left out until the web app changes.
     Json programs = Json::array();
     for (const char* file : {"blocks", "random", "tests"})
     {
@@ -171,8 +168,8 @@ TEST_CASE("generated programs compile with CPython")
             loadWorkspace(ws, base::parseJson(c["workspace"].get<std::string>()).value());
             const auto python = workspaceToPython(ws, golden.contains("context") ? shared : contextOf(c));
             REQUIRE(python.has_value());
-            if (python->code.find("#@b2op:no-screen-update") == std::string::npos && c["python"].get<std::string>().find("#@b2op:no-screen-update") == std::string::npos)
-                programs.push_back({c.value("name", ""), python->code});
+            CHECK(python->code.find("#@b2op:no-screen-update") == std::string::npos);
+            programs.push_back({c.value("name", ""), python->code});
         }
     }
     const char* script = R"(

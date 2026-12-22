@@ -124,9 +124,38 @@ bool isMarker(std::string_view line)
 
 std::string stripNoScreenUpdate(std::string_view code)
 {
-    std::vector<std::string> lines = splitLines(code);
-    std::erase_if(lines, [](const std::string& l) { return isMarker(l); });
-    return joinLines(lines);
+    // A marker that is the only statement of its block becomes `pass`.
+    const auto indentOf = [](std::string_view l) {
+        std::size_t i = 0;
+        while (i < l.size() && std::isspace(static_cast<unsigned char>(l[i])))
+            ++i;
+        return i;
+    };
+    const std::vector<std::string> lines = splitLines(code);
+    std::vector<std::string> out;
+    for (std::size_t i = 0; i < lines.size(); ++i)
+    {
+        const std::string& line = lines[i];
+        if (!isMarker(line))
+        {
+            out.push_back(line);
+            continue;
+        }
+        const std::size_t indent = indentOf(line);
+        const std::string* opener = nullptr;
+        for (auto it = out.rbegin(); it != out.rend() && !opener; ++it)
+            if (!py::trim(*it).empty() && !py::trim(*it).starts_with('#'))
+                opener = &*it;
+        const bool opens = opener && py::trimEnd(*opener).ends_with(':') && indentOf(*opener) < indent;
+        const bool passed = opener && py::trim(*opener) == "pass" && indentOf(*opener) == indent;
+        const std::string* next = nullptr;
+        for (std::size_t j = i + 1; j < lines.size() && !next; ++j)
+            if (!py::trim(lines[j]).empty() && !isMarker(lines[j]))
+                next = &lines[j];
+        if (opens && !passed && (!next || indentOf(*next) < indent))
+            out.push_back(line.substr(0, indent) + "pass");
+    }
+    return joinLines(out);
 }
 
 std::vector<std::string> finishLoopBody(std::vector<std::string> body, const std::string& indent, Generator& gen)
@@ -1209,6 +1238,9 @@ void registerProject(std::unordered_map<std::string, BlockFunction>& table)
     scene(table);
     pins(table);
     net(table);
+    // Placeholders of Python → blocks' templates (src/codegen/pythonToBlocks/templates.ts).
+    table["tpl_value"] = [](const Block& b, Generator&) { return value("__tplv_" + b.data().value_or("") + "__", order::atomic); };
+    table["tpl_stmt"] = [](const Block& b, Generator&) { return statement("__tpls_" + b.data().value_or("") + "__\n"); };
     loopOverrides(table);
     textOverrides(table);
     variableOverrides(table);

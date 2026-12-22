@@ -1,4 +1,5 @@
 #include "FileDocument.h"
+#include "ModeSwitch.h"
 #include "ProjectPanels.h"
 #include "blocks/BlockCanvas.h"
 
@@ -126,6 +127,25 @@ void FileDocument::draw()
         drawText(*open, *file);
 }
 
+bool FileDocument::hasTabMenu() const
+{
+    const OpenProject* open = m_ui.bench().find(m_project);
+    const ProjectFile* file = open ? open->project().file(m_path) : nullptr;
+    return file && ModeSwitch::canSwitch(*file) && !open->isReadOnly();
+}
+
+void FileDocument::drawTabMenu()
+{
+    const OpenProject* open = m_ui.bench().find(m_project);
+    const ProjectFile* file = open ? open->project().file(m_path) : nullptr;
+    if (!file)
+        return;
+    const bool blocks = open->project().mode(*file) == project::FileMode::Blocks;
+    const std::string label = std::string(blocks ? icons::kFileCode : icons::kBlocks) + "  " + tr(blocks ? "modeSwitch.toPython" : "modeSwitch.toBlocks");
+    if (ImGui::MenuItem(label.c_str(), nullptr, false, !m_ui.switchingMode()))
+        m_ui.switchFileMode(m_project, m_path);
+}
+
 // ── Blocks ───────────────────────────────────────────────────────────────────────────────
 
 BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open) const
@@ -210,7 +230,11 @@ BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open)
 void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, std::string_view workspaceJson)
 {
     if (!m_blocks)
+    {
         m_blocks = std::make_unique<BlockCanvas>();
+        // Ctrl+Z with nothing left to undo takes back the switch that made the blocks.
+        m_blocks->setUndoFallbacks([this] { m_ui.bench().undoSwitch(m_project, m_path); }, [this] { m_ui.bench().redoSwitch(m_project, m_path); });
+    }
     m_blocks->setEnvironment(blockEnvironment(open));
     // Loads again only when the file or the language changed.
     const blocks::CodegenContext& context = m_ui.codegenContext(m_project);
@@ -233,6 +257,9 @@ void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, 
         ImGui::SameLine();
         if (iconButton("beside", icons::kPanelRight, tr("desktop.blocks.pythonBeside"), {.active = m_pythonBeside}))
             m_pythonBeside = !m_pythonBeside;
+        ImGui::SameLine();
+        if (iconButton("toPython", icons::kFileCode, tr("modeSwitch.toPython"), {.enabled = !open.isReadOnly() && !m_ui.switchingMode()}))
+            m_ui.switchFileMode(m_project, m_path);
         toolbarRight(BlockCanvas::zoomControlsWidth());
         m_blocks->drawZoomControls();
     }
@@ -439,9 +466,12 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     if (!(options == m_editor->options()))
         m_editor->setOptions(options);
 
-    if (open.revision() != m_revision || m_shownPath != m_path)
+    if (open.revision() != m_revision || m_shownPath != m_path || m_textMode != p.mode(file))
     {
-        const bool first = m_shownPath.empty();
+        // After a switch between Python and blocks the text starts again: undoing in the
+        // editor would otherwise take the header line apart.
+        const bool first = m_shownPath.empty() || (m_textMode && *m_textMode != p.mode(file));
+        m_textMode = p.mode(file);
         if (m_shownPath != m_path)
         {
             language.addEditor(diskPath(), m_editor.get());
@@ -468,6 +498,13 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     if (m_assist)
         m_assist->setParameterHints(m_ui.settings().get(settings::kParameterHints));
 
+    if (!noteKey && !m_besideBlocks && ModeSwitch::canSwitch(file) && p.mode(file) == project::FileMode::Python && !open.isReadOnly())
+    {
+        beginToolbar("pythonbar");
+        if (iconButton("toBlocks", icons::kBlocks, tr("modeSwitch.toBlocks"), {.enabled = !m_ui.switchingMode()}))
+            m_ui.switchFileMode(m_project, m_path);
+        endToolbar();
+    }
     if ((noteKey || open.isReadOnly()) && !m_besideBlocks)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(10), px(6)});
@@ -491,6 +528,14 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     }
     if (m_assist)
         m_assist->beforeDraw();
+    // Ctrl+Z with nothing left to undo takes back the switch that made this Python.
+    if (m_editor->isFocused() && !m_besideBlocks && !readOnly)
+    {
+        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z) && !m_editor->canUndo())
+            m_ui.bench().undoSwitch(m_project, m_path);
+        else if ((ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y) || ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) && !m_editor->canRedo())
+            m_ui.bench().redoSwitch(m_project, m_path);
+    }
     const float status = ImGui::GetFrameHeight();
     m_editor->draw("##code", {0, std::max(px(40), ImGui::GetContentRegionAvail().y - status)});
     if (m_editor->isFocused())

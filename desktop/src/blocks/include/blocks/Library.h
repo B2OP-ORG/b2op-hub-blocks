@@ -237,6 +237,17 @@ struct Features
     std::map<std::string, FeatureRule> categories;
 };
 
+/// What Python → blocks needs from the web app's generators (generators.json).
+struct GeneratorInfo
+{
+    /// Block types in the order the web app registered their generators.
+    std::vector<std::string> order;
+    /// Widget kinds each kind of scene field lists; nothing for every kind.
+    std::map<std::string, std::optional<std::vector<std::string>>, std::less<>> sceneFieldKinds;
+    /// Types the toolbox offers (preferred when two blocks write the same code).
+    std::vector<std::string> toolboxTypes;
+};
+
 /// Everything about blocks for one language.
 class Library
 {
@@ -254,6 +265,15 @@ class Library
     const Theme& theme() const { return m_theme; }
     const Toolbox& toolbox() const { return m_toolbox; }
     const Features& features() const { return m_features; }
+    const GeneratorInfo& generators() const { return m_generators; }
+    /// A copy with more block types (the placeholders of Python → blocks).
+    std::shared_ptr<const Library> withTypes(std::vector<BlockType> types) const
+    {
+        auto copy = std::make_shared<Library>(*this);
+        for (BlockType& t : types)
+            copy->m_types[t.name] = std::move(t);
+        return copy;
+    }
     const std::string& language() const { return m_language; }
     const std::string& blocklyVersion() const { return m_blocklyVersion; }
 
@@ -263,6 +283,7 @@ class Library
     Theme m_theme;
     Toolbox m_toolbox;
     Features m_features;
+    GeneratorInfo m_generators;
     std::string m_language;
     std::string m_blocklyVersion;
 };

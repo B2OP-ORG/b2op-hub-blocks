@@ -39,6 +39,8 @@ class FileDocument final : public Document
     bool isModified() const override;
     bool asksBeforeClosing() const override { return false; }
     void draw() override;
+    bool hasTabMenu() const override;
+    void drawTabMenu() override;
 
     int project() const { return m_project; }
     const std::string& path() const { return m_path; }
@@ -112,6 +114,8 @@ class FileDocument final : public Document
     bool m_pythonBeside = false;
     /// drawText() draws into the side of the blocks: no note above it.
     bool m_besideBlocks = false;
+    /// The mode the editor's text was taken in: after a switch it starts again (no undo of it).
+    std::optional<project::FileMode> m_textMode;
 
     // Find and replace in the file.
     bool m_findOpen = false;

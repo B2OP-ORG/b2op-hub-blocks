@@ -423,6 +423,15 @@ base::Result<std::shared_ptr<const Library>> Library::load(const std::filesystem
         if (!features)
             return fail(features.error());
         library->m_features = *readFeatures(*features);
+
+        Result<Json> generators = read("generators.json");
+        if (!generators)
+            return fail(generators.error());
+        GeneratorInfo& g = library->m_generators;
+        g.order = generators->at("order").get<std::vector<std::string>>();
+        g.toolboxTypes = generators->at("toolboxTypes").get<std::vector<std::string>>();
+        for (const auto& [name, kinds] : generators->at("sceneFieldKinds").items())
+            g.sceneFieldKinds[name] = kinds.is_null() ? std::nullopt : std::optional(kinds.get<std::vector<std::string>>());
     }
     catch (const Json::exception& e)
     {

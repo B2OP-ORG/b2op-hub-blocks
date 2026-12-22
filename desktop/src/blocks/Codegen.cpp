@@ -1,4 +1,5 @@
 #include "CodegenCore.h"
+#include "ToBlocksCore.h"
 
 #include "blocks/JsValue.h"
 #include "blocks/PyText.h"
@@ -749,6 +750,8 @@ std::string foreverLoop(Generator& gen, const std::vector<const Block*>& childre
     return "while True:\n" + joinLines(body) + "\n";
 }
 
+} // namespace
+
 /// MicroPython has no `numbers` module: Blockly's `Number` checks become `(int, float)`.
 std::string postProcess(std::string_view code)
 {
@@ -794,6 +797,9 @@ std::string postProcess(std::string_view code)
     }
     return out;
 }
+
+namespace
+{
 
 /// Blockly's getTopBlocks(true): top to bottom, with a slight bias for left (SCAN_ANGLE 3°).
 std::vector<const Block*> sortedTopBlocks(const Workspace& workspace)
@@ -956,7 +962,8 @@ GeneratedPython generate(const Workspace& workspace, const CodegenContext& conte
     GeneratedPython out;
     if (parts.empty())
         return out;
-    out.code = postProcess(joinLines(parts, "\n\n")) + "\n";
+    // Markers left in functions (not directly in a loop) go too.
+    out.code = postProcess(stripNoScreenUpdate(joinLines(parts, "\n\n"))) + "\n";
     if (marks)
     {
         // Lines of each marked block; the markers themselves go.
@@ -993,6 +1000,14 @@ GeneratedPython generate(const Workspace& workspace, const CodegenContext& conte
 } // namespace
 
 } // namespace codegen
+
+namespace tob
+{
+std::string postProcessPython(std::string_view code)
+{
+    return codegen::postProcess(code);
+}
+} // namespace tob
 
 base::Result<GeneratedPython> workspaceToPython(const Workspace& workspace, const CodegenContext& context, bool withLines)
 {

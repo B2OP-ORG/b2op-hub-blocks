@@ -8,6 +8,11 @@
 //   random.json   random valid programs from a fixed seed
 //   tests.json    every workspace the web app's codegen tests generate Python for (recorded by
 //                 running them, see desktop-codegen-record.ts)
+//   toBlocks.json        Python → blocks (src/codegen/pythonToBlocks): the Python of every case
+//                        above and the examples, with the workspace the web app makes of it, whether
+//                        raw blocks remain, the Python of that workspace and whether it is the same
+//                        program (src/codegen/translate.ts)
+//   toBlocksTests.json   the same for the sources the web app's Python → blocks tests translate
 //
 // Each case: { name, workspace (Blockly's saved JSON as text), python }. The scenes and remote
 // names the generator saw, and the scene modules its name database reserves (Blockly creates
@@ -60,11 +65,45 @@ const CONTEXT_REMOTES = [
 
 const collections = new WeakMap();
 
+/** Exporters for desktop/data/generated/ (see export-desktop.mjs). */
+export const codegenExporters = [
+  {
+    // What Python → blocks needs besides the block definitions: the order the web app's
+    // generators were registered in (templates are tried in that order) and the widget kinds
+    // each kind of scene field lists.
+    file: "blocks/generators.json",
+    data: async () => withOwnServer(async (load) => {
+      const Blockly = require("blockly/core");
+      restoreGenerator();
+      const blocks = await load("/src/blocks/index.ts");
+      registerAgain(Blockly, () => blocks.registerAllBlocks());
+      const { SCENE_FIELD_KINDS, SCENE_BLOCKS } = await load("/src/blocks/defs/scene.ts");
+      const { REMOTE_BLOCKS } = await load("/src/blocks/defs/remote.ts");
+      const { NEOPIXEL_BLOCKS } = await load("/src/blocks/defs/neopixel.ts");
+      const { buildToolbox } = await load("/src/blocks/toolbox.ts");
+      // As toolboxTypes() in src/codegen/pythonToBlocks/templates.ts.
+      const toolbox = new Set();
+      const visit = (n) => {
+        if (Array.isArray(n)) n.forEach(visit);
+        else if (n && typeof n === "object") {
+          if (n.kind === "block" && typeof n.type === "string") toolbox.add(n.type);
+          if (n.contents) visit(n.contents);
+        }
+      };
+      visit(buildToolbox(true));
+      for (const d of [...SCENE_BLOCKS, ...REMOTE_BLOCKS, ...NEOPIXEL_BLOCKS]) toolbox.add(d.type);
+      return { order: Object.keys(python.pythonGenerator.forBlock), sceneFieldKinds: SCENE_FIELD_KINDS, toolboxTypes: [...toolbox].sort() };
+    }),
+  },
+];
+
 /** Exporters for desktop/tests/data/golden/ (see export-desktop.mjs). */
 export const codegenGoldenExporters = [
   { file: "codegen/blocks.json", data: async (load) => (await collect(load)).blocks },
   { file: "codegen/random.json", data: async (load) => (await collect(load)).random },
   { file: "codegen/tests.json", data: async () => recordTests() },
+  { file: "codegen/toBlocks.json", data: async (load) => collectToBlocks(load) },
+  { file: "codegen/toBlocksTests.json", data: async () => recordToBlocksTests() },
 ];
 
 function collect(load) {
@@ -556,13 +595,27 @@ const RECORDED_SPECS = ["codegen", "forever", "lvgl", "neopixel", "pins", "netBl
   .map((name) => `tests/${name}.spec.ts`);
 
 /** Runs the specs with desktop-codegen-record.ts, which writes what workspaceToPython() saw. */
-async function recordTests() {
+let testsRecorded = null;
+function recordTests() {
+  testsRecorded ??= recordSpecs(RECORDED_SPECS, "codegen");
+  return testsRecorded;
+}
+
+/** Spec files whose Python → blocks translations become golden cases. */
+const TO_BLOCKS_SPECS = ["pythonToBlocks", "forever", "netBlocks", "remote", "projects"].map((name) => `tests/${name}.spec.ts`);
+
+function recordToBlocksTests() {
+  return recordSpecs(TO_BLOCKS_SPECS, "toBlocks");
+}
+
+async function recordSpecs(specs, kind) {
   const { startVitest } = await import("vitest/node");
   const outDir = await fs.mkdtemp(path.join(os.tmpdir(), "b2op-codegen-"));
   process.env.B2OP_CODEGEN_RECORD = outDir;
+  process.env.B2OP_CODEGEN_RECORD_KIND = kind;
   const log = console.log;
   try {
-    const vitest = await startVitest("test", RECORDED_SPECS, {
+    const vitest = await startVitest("test", specs, {
       root: REPO_ROOT,
       watch: false,
       reporters: [{}],
@@ -574,11 +627,11 @@ async function recordTests() {
     if (failed) throw new Error(`${failed} recorded tests failed`);
     const cases = [];
     const seen = new Set();
-    for (const spec of RECORDED_SPECS) {
+    for (const spec of specs) {
       const file = path.join(outDir, path.basename(spec) + ".json");
       const recorded = JSON.parse(await fs.readFile(file, "utf8"));
       for (const c of recorded) {
-        const key = JSON.stringify([c.workspace, c.scenes, c.remotes]);
+        const key = JSON.stringify([c.workspace, c.python, c.scenes, c.remotes]);
         if (seen.has(key)) continue;
         seen.add(key);
         cases.push(c);
@@ -588,6 +641,76 @@ async function recordTests() {
   } finally {
     console.log = log;
     delete process.env.B2OP_CODEGEN_RECORD;
+    delete process.env.B2OP_CODEGEN_RECORD_KIND;
     await fs.rm(outDir, { recursive: true, force: true });
   }
+}
+
+// ── Python → blocks ──────────────────────────────────────────────────────────────────────────
+
+/** The Python of every golden case and the examples, translated back by the web app. */
+async function collectToBlocks(load) {
+  const generated = await collect(load);
+  const tests = await recordTests();
+  const examples = [];
+  const dir = path.join(REPO_ROOT, "public/examples");
+  for (const name of (await fs.readdir(dir, { recursive: true })).sort()) {
+    if (name.endsWith(".py")) examples.push({ name: `example ${name}`, python: await fs.readFile(path.join(dir, name), "utf8") });
+  }
+  const sources = [
+    ...examples.map((e) => ({ ...e, context: { scenes: [], remotes: [] } })),
+    ...generated.blocks.cases.map((c) => ({ name: c.name, python: c.python, context: generated.blocks.context })),
+    ...generated.random.cases.map((c) => ({ name: c.name, python: c.python, context: generated.random.context })),
+    ...tests.cases.map((c) => ({ name: c.name, python: c.python, context: { scenes: c.scenes, remotes: c.remotes } })),
+  ];
+  return withOwnServer((serverLoad) => withFixedRandom(async () => {
+    const Blockly = require("blockly/core");
+    const i18next = (await import("i18next")).default;
+    await serverLoad("/src/i18n/index.ts");
+    await i18next.changeLanguage("en");
+    restoreGenerator();
+    const blocks = await serverLoad("/src/blocks/index.ts");
+    registerAgain(Blockly, () => blocks.registerAllBlocks());
+    const toBlocks = await serverLoad("/src/codegen/pythonToBlocks/index.ts");
+    const { sameProgram } = await serverLoad("/src/codegen/translate.ts");
+    const { setScenes } = await serverLoad("/src/scene/registry.ts");
+    const { setRemoteSymbols } = await serverLoad("/src/remote/registry.ts");
+    const { DEVICE_VAR_NAMES } = await serverLoad("/src/blocks/setup.ts");
+    const { NET_HANDLER_PARAMS } = await serverLoad("/src/blocks/defs/net.ts");
+    const base = new Set([...PRISTINE.reserved.split(","), ...DEVICE_VAR_NAMES, ...NET_HANDLER_PARAMS]);
+    const cases = [];
+    const skipped = [];
+    for (const src of sources) {
+      setScenes(src.context.scenes.map((s) => ({ ...s, fileId: `${s.module}.py`, path: `${s.module.replace(/\./g, "/")}.py` })));
+      setRemoteSymbols(src.context.remotes.map((r) => ({ ...r, kind: "slider", file: "controller.remote", uid: r.name })));
+      let t;
+      try {
+        t = toBlocks.pythonToBlocks(src.python);
+      } catch (e) {
+        skipped.push(`${src.name}: ${e.message}`);
+        continue;
+      }
+      const workspace = toBlocks.translationToWorkspace(t);
+      const c = {
+        name: src.name,
+        python: src.python,
+        scenes: src.context.scenes,
+        remotes: src.context.remotes,
+        reserved: [...python.pythonGenerator.nameDB_.reservedWords].filter((w) => !base.has(w)).sort(),
+        workspace: JSON.stringify(workspace),
+        hasRaw: toBlocks.translationHasRaw(t),
+      };
+      try {
+        c.regen = toBlocks.generate(workspace);
+        c.roundTripOk = sameProgram(c.regen, src.python, toBlocks.isBoilerplate);
+      } catch (e) {
+        // Blockly refuses the workspace (a block below one without a next connection, a value
+        // of the wrong type): a fault of the web app's translator, kept to compare with.
+        c.loadError = e.message.split("(id=")[0].trim();
+      }
+      cases.push(c);
+    }
+    if (skipped.length) console.warn(`toBlocks goldens: skipped ${skipped.length} cases:\n  ${skipped.join("\n  ")}`);
+    return { cases };
+  }));
 }

@@ -129,11 +129,9 @@ TEST_CASE("the preview looks as the hub's screen")
                 differ += hub != f.argb(x, y);
             }
         stbi_image_free(pixels);
-        // Allowed differences: a spinner turns while the hub takes the picture; and the hub
-        // fills no closed lines (_fill_tris() draws nothing there; to be found in the firmware).
+        // A spinner turns while the hub takes the picture; everything else is the same.
         const bool spins = name == "kind-spinner" || name == "every-kind";
-        const bool fills = name.starts_with("containers-");
-        CHECK(differ <= (spins ? 120 : 0) + (fills ? 700 : 0));
+        CHECK(differ <= (spins ? 120 : 0));
         ++count;
     }
     CHECK(count > 25);

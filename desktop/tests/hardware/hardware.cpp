@@ -10,6 +10,8 @@
 //   b2op_hardware_check <address> again <times>      connect and disconnect
 //   b2op_hardware_check <address> return <seconds>   switch the hub off and on meanwhile; with
 //                                                    0 seconds it restarts by itself
+//   b2op_hardware_check <address> exec <file.py>     runs Python as in an interactive session and
+//                                                    prints what it prints
 //   b2op_hardware_check <address> scenes [<folder>]  pictures of scenes as the hub shows them, for
 //                                                    the preview's test (tests/preview): every
 //                                                    scene of tests/data/golden/scenes.json that
@@ -28,6 +30,7 @@
 // They write to the folder "b2op-test" on the hub and delete it at the end.
 
 #include "base/Files.h"
+#include "base/JsValue.h"
 #include "base/Log.h"
 #include "base/Paths.h"
 #include "base/Strings.h"
@@ -757,6 +760,30 @@ std::string pngOf(const Bytes& snapshot, int width, int height, int stride)
     return png;
 }
 
+/// Runs a file of Python on the hub, as typed into its REPL.
+int executeFile(std::unique_ptr<Transport> link, const std::filesystem::path& file)
+{
+    const base::Result<std::string> code = base::readFile(file);
+    if (!check("read the file", code, Clock::now()))
+        return 1;
+    ProgramListener listener;
+    HubClient client(std::move(link), listener);
+    const auto start = Clock::now();
+    if (!check("connect", client.connect(), start))
+        return 1;
+    client.setTimeout(10s);
+    // One statement, as at the prompt: the whole file goes through exec().
+    const base::Result<> done = client.execute("exec(" + base::jsonQuote(*code) + ")");
+    std::this_thread::sleep_for(200ms); // the last output
+    {
+        const std::lock_guard lock(listener.mutex);
+        std::fputs(listener.output.c_str(), stdout);
+    }
+    check("exec", done, start);
+    client.close();
+    return failures != 0;
+}
+
 /// Pictures of scenes, taken by the hub's LVGL.
 int captureScenes(std::unique_ptr<Transport> link, const std::filesystem::path& out)
 {
@@ -952,6 +979,8 @@ int main(int argc, char** argv)
     };
     if (argc > 3 && std::string_view(argv[2]) == "live")
         return watchLive(link(), std::atoi(argv[3]));
+    if (argc > 3 && std::string_view(argv[2]) == "exec")
+        return executeFile(link(), argv[3]);
     if (argc > 2 && std::string_view(argv[2]) == "scenes")
         return captureScenes(link(), argc > 3 ? std::filesystem::path(argv[3])
                                               : std::filesystem::path(B2OP_TEST_DATA) / "pictures" / "scenes");

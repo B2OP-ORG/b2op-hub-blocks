@@ -692,10 +692,10 @@ std::string sceneToPython(const SceneDoc& doc, std::string_view moduleName)
         parts.push_back(join({"def _fill_tris(e, tris, color):",
                               kI + "\"\"\"Fill a closed line: draw its triangles (x1, y1, x2, y2, x3, y3, …) inside the object.\"\"\"",
                               kI + "a = lv.area_t()", kI + "e.get_target_obj().get_coords(a)", kI + "d = lv.draw_triangle_dsc_t()", kI + "d.init()",
-                              kI + "d.color = color", kI + "d.opa = lv.OPA.COVER", kI + "layer = e.get_layer()", kI + "for i in range(0, len(tris), 6):",
-                              kI + kI + "d.p[0] = {\"x\": a.x1 + tris[i], \"y\": a.y1 + tris[i + 1]}",
-                              kI + kI + "d.p[1] = {\"x\": a.x1 + tris[i + 2], \"y\": a.y1 + tris[i + 3]}",
-                              kI + kI + "d.p[2] = {\"x\": a.x1 + tris[i + 4], \"y\": a.y1 + tris[i + 5]}", kI + kI + "lv.draw_triangle(layer, d)"},
+                              kI + "d.color = color", kI + "d.opa = lv.OPA.COVER", kI + "layer = e.get_layer()", kI + "x, y = a.x1, a.y1", kI + "for i in range(0, len(tris), 6):",
+                              // d.p[0] = … would change a copy: the binding hands out the C array as a new list.
+                              kI + kI + "d.p = [{\"x\": x + tris[i], \"y\": y + tris[i + 1]}, {\"x\": x + tris[i + 2], \"y\": y + tris[i + 3]},",
+                              kI + kI + "       {\"x\": x + tris[i + 4], \"y\": y + tris[i + 5]}]", kI + kI + "lv.draw_triangle(layer, d)"},
                              "\n"));
 
     if (hasQr)

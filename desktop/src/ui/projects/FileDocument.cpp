@@ -13,6 +13,7 @@
 #include "programs/Programs.h"
 #include "project/Folder.h"
 #include "project/Paths.h"
+#include "scene/Codegen.h"
 #include "scene/Model.h"
 #include "settings/Schema.h"
 #include "device/Board.h"
@@ -942,11 +943,24 @@ void FileDocument::drawScene(const OpenProject& open, const ProjectFile& file)
         m_sceneImagesRevision = open.revision();
         m_sceneImagesKey.clear();
         if (const base::Result<scene::SceneDoc> doc = scene::parseScene(header))
+        {
             for (const scene::SceneWidget& w : doc->widgets)
                 if (w.kind() == "image")
                     if (const auto path = scene::resolveSceneSrc(m_path, w.text("src")))
                         if (const ProjectFile* image = p.file(*path))
                             m_sceneImagesKey += *path + "=" + project::contentHash(image->content) + "\n";
+            // The Python in step with this version's generator (and the file's name), as the
+            // web app keeps it: a file from an older version gets fixed Python.
+            if (!open.isReadOnly())
+            {
+                std::string want = scene::withSceneHeader(*doc, scene::sceneToPython(*doc, scene::moduleOfPath(m_path)));
+                if (want != file.content)
+                {
+                    m_ui.bench().setContent(m_project, m_path, std::move(want));
+                    return;
+                }
+            }
+        }
     }
     m_scene->show(header, m_sceneImagesKey, [&p, this](const std::string& src) -> std::optional<std::vector<std::uint8_t>> {
         const auto path = scene::resolveSceneSrc(m_path, src);

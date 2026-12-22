@@ -404,10 +404,11 @@ export function sceneToPython(doc: SceneDoc, moduleName: string): string {
       `${I}d.color = color`,
       `${I}d.opa = lv.OPA.COVER`,
       `${I}layer = e.get_layer()`,
+      `${I}x, y = a.x1, a.y1`,
       `${I}for i in range(0, len(tris), 6):`,
-      `${I}${I}d.p[0] = {"x": a.x1 + tris[i], "y": a.y1 + tris[i + 1]}`,
-      `${I}${I}d.p[1] = {"x": a.x1 + tris[i + 2], "y": a.y1 + tris[i + 3]}`,
-      `${I}${I}d.p[2] = {"x": a.x1 + tris[i + 4], "y": a.y1 + tris[i + 5]}`,
+      // d.p[0] = … would change a copy: the binding hands out the C array as a new list.
+      `${I}${I}d.p = [{"x": x + tris[i], "y": y + tris[i + 1]}, {"x": x + tris[i + 2], "y": y + tris[i + 3]},`,
+      `${I}${I}       {"x": x + tris[i + 4], "y": y + tris[i + 5]}]`,
       `${I}${I}lv.draw_triangle(layer, d)`,
     ].join("\n"));
   }

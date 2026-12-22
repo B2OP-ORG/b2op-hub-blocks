@@ -249,6 +249,7 @@ TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it, or i
     const std::string content = scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"));
     REQUIRE(base::writeFile(folder / "menu.py", content));
     REQUIRE(base::writeFile(folder / "broken.py", std::string(project::kSceneHeaderPrefix) + "{oops\nx = 1\n"));
+    REQUIRE(base::writeFile(folder / "old.py", scene::withSceneHeader(doc, "# old Python\n")));
     const int id = open();
     projects().openFile(id, "menu.py");
     h.ui.frames(3);
@@ -300,6 +301,12 @@ TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it, or i
     h.ui.frames(3);
     CHECK(window("/scene_"));
     CHECK(onDisk("menu.py") == content);
+
+    // Python of an older generator is made again, as in the web app.
+    projects().openFile(id, "old.py");
+    h.ui.frames(3);
+    settle();
+    CHECK(onDisk("old.py") == scene::withSceneHeader(doc, scene::sceneToPython(doc, "old")));
 
     // A broken header says so.
     projects().openFile(id, "broken.py");

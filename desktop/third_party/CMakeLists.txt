@@ -1,7 +1,7 @@
 # Pinned submodules, see .gitmodules. EXCLUDE_FROM_ALL builds only what we link, and SYSTEM
 # keeps their headers out of our warnings.
 foreach(_lib fmt/CMakeLists.txt json/CMakeLists.txt doctest/CMakeLists.txt imgui/imgui.h miniz/miniz.h
-             stb/stb_image.h)
+             stb/stb_image.h lvgl/lvgl.h)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_lib}")
         message(FATAL_ERROR
             "desktop/third_party/${_lib} is missing. Run: git submodule update --init --depth 1")
@@ -126,6 +126,26 @@ target_compile_definitions(b2op_imgui PUBLIC
     $<$<CONFIG:Release>:IMGUI_DISABLE_DEBUG_TOOLS>)
 target_link_libraries(b2op_imgui PUBLIC b2op_sdl PRIVATE b2op_freetype)
 
+# LVGL draws the scene preview: the release the firmware uses, with the firmware's lv_conf.h
+# changed only for the PC (lvgl_conf/lv_conf.h, checked by scripts/check-lvgl-conf.mjs). Its own
+# build files add demos, examples and a ThorVG build; all .c files are enough, those of options
+# that are off compile to nothing.
+file(GLOB_RECURSE _lvgl_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/lvgl/src/*.c")
+add_library(b2op_lvgl STATIC ${_lvgl_sources})
+add_library(b2op::lvgl ALIAS b2op_lvgl)
+target_include_directories(b2op_lvgl SYSTEM PUBLIC lvgl lvgl_conf)
+target_compile_definitions(b2op_lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
+set_target_properties(b2op_lvgl PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
+if(NOT MSVC)
+    target_compile_options(b2op_lvgl PRIVATE -w)
+endif()
+# LVGL relies on signed overflow wrapping (e.g. charts with empty points), as it does on the hub.
+# Memory errors are still found in it.
+if(B2OP_SANITIZE MATCHES "undefined")
+    target_compile_options(b2op_lvgl PRIVATE -fno-sanitize=undefined)
+endif()
+target_link_libraries(b2op_lvgl PUBLIC $<$<NOT:$<BOOL:${WIN32}>>:m>)
+
 # miniz for zip files. Its own build files generate one header and install things; the four
 # sources are all we need.
 add_library(b2op_miniz STATIC miniz/miniz.c miniz/miniz_tdef.c miniz/miniz_tinfl.c miniz/miniz_zip.c)
@@ -144,6 +164,14 @@ add_library(b2op_stb_image STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb/stb_image.c")
 add_library(b2op::stb_image ALIAS b2op_stb_image)
 target_include_directories(b2op_stb_image SYSTEM PUBLIC stb)
 target_compile_definitions(b2op_stb_image PUBLIC STBI_NO_STDIO)
+
+# stb_image_write: PNG files (pictures of the hub's screen).
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/stb/stb_image_write.c"
+    "#define STB_IMAGE_WRITE_IMPLEMENTATION\n#include <stb_image_write.h>\n")
+add_library(b2op_stb_image_write STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb/stb_image_write.c")
+add_library(b2op::stb_image_write ALIAS b2op_stb_image_write)
+target_include_directories(b2op_stb_image_write SYSTEM PUBLIC stb)
+target_compile_definitions(b2op_stb_image_write PUBLIC STBI_WRITE_NO_STDIO)
 
 # ImGuiColorTextEdit, the code editor widget. Its sources are copied into the build tree and
 # our changes, patches/ImGuiColorTextEdit/*.patch, applied there: the submodule stays as it is

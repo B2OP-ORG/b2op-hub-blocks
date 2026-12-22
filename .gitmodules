@@ -34,3 +34,7 @@
 	path = desktop/third_party/freetype
 	url = https://github.com/freetype/freetype.git
 	shallow = true
+[submodule "desktop/third_party/lvgl"]
+	path = desktop/third_party/lvgl
+	url = https://github.com/lvgl/lvgl.git
+	shallow = true

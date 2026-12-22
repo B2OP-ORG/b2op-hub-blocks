@@ -12,6 +12,7 @@ b2op_add_module(base
         CommandLine.h
         Environment.cpp
         Files.cpp
+        JsValue.cpp
         Json.cpp
         Log.cpp
         MainQueue.cpp

@@ -1,6 +1,7 @@
 #include "FileDocument.h"
 #include "ModeSwitch.h"
 #include "ProjectPanels.h"
+#include "SceneView.h"
 #include "blocks/BlockCanvas.h"
 
 #include "editor/Assist.h"
@@ -12,6 +13,7 @@
 #include "programs/Programs.h"
 #include "project/Folder.h"
 #include "project/Paths.h"
+#include "scene/Model.h"
 #include "settings/Schema.h"
 #include "device/Board.h"
 #include "device/DeviceManager.h"
@@ -115,6 +117,8 @@ void FileDocument::draw()
     }
     if (file->binary)
         drawImage(*file);
+    else if (project::isSceneFile(*file))
+        drawScene(*open, *file);
     else if (open->project().mode(*file) == project::FileMode::Blocks)
     {
         const project::SplitContent split = project::splitBlocksHeader(file->content);
@@ -903,6 +907,90 @@ void FileDocument::drawStatus()
 }
 
 // ── Images ───────────────────────────────────────────────────────────────────────────────
+
+// ── Scenes ───────────────────────────────────────────────────────────────────────────────
+
+void FileDocument::drawScene(const OpenProject& open, const ProjectFile& file)
+{
+    if (!m_scene)
+        m_scene = std::make_unique<SceneView>();
+    beginToolbar("scenebar");
+    if (iconButton("scene", icons::kMonitor, tr("desktop.scene.showScene"), {.active = !m_scenePython}))
+        m_scenePython = false;
+    ImGui::SameLine();
+    if (iconButton("python", icons::kCode, tr("desktop.scene.showPython"), {.active = m_scenePython}))
+        m_scenePython = true;
+    if (!m_scenePython && m_scene->doc())
+    {
+        ImGui::SameLine();
+        toolbarRight(SceneView::zoomControlsWidth());
+        m_scene->drawZoomControls();
+    }
+    endToolbar();
+    if (m_scenePython)
+    {
+        drawText(open, file);
+        return;
+    }
+
+    const project::Project& p = open.project();
+    const project::SplitContent split = project::splitSceneHeader(file.content);
+    const std::string_view header = split.header.substr(std::min(split.header.size(), project::kSceneHeaderPrefix.size()));
+    // The images it shows, by content: a changed picture builds the scene again.
+    if (open.revision() != m_sceneImagesRevision)
+    {
+        m_sceneImagesRevision = open.revision();
+        m_sceneImagesKey.clear();
+        if (const base::Result<scene::SceneDoc> doc = scene::parseScene(header))
+            for (const scene::SceneWidget& w : doc->widgets)
+                if (w.kind() == "image")
+                    if (const auto path = scene::resolveSceneSrc(m_path, w.text("src")))
+                        if (const ProjectFile* image = p.file(*path))
+                            m_sceneImagesKey += *path + "=" + project::contentHash(image->content) + "\n";
+    }
+    m_scene->show(header, m_sceneImagesKey, [&p, this](const std::string& src) -> std::optional<std::vector<std::uint8_t>> {
+        const auto path = scene::resolveSceneSrc(m_path, src);
+        const ProjectFile* image = path ? p.file(*path) : nullptr;
+        if (!image)
+            return std::nullopt;
+        return std::vector<std::uint8_t>(image->content.begin(), image->content.end());
+    });
+    if (!m_scene->error().empty())
+    {
+        emptyNote(m_scene->error(), icons::kTriangleAlert);
+        return;
+    }
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(10), px(6)});
+    ImGui::BeginChild("note", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PushStyleColor(ImGuiCol_Text, palette().dimText);
+    ImGui::TextUnformatted(icons::kLock);
+    ImGui::SameLine();
+    ImGui::PopStyleColor();
+    helpText(tr("desktop.scene.viewOnly"));
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+
+    std::vector<std::string> unknown;
+    for (const scene::SceneWidget& w : m_scene->doc()->widgets)
+        if (!scene::isKnownKind(w.kind()) && std::ranges::find(unknown, w.kind()) == unknown.end())
+            unknown.push_back(w.kind());
+    if (!unknown.empty())
+    {
+        std::string kinds;
+        for (const std::string& k : unknown)
+            kinds += (kinds.empty() ? "" : ", ") + k;
+        warningBox(tr("desktop.scene.unknownKinds", {{"kinds", kinds}}));
+    }
+    if (!m_scene->problems().empty())
+    {
+        std::string text = tr("desktop.scene.hubTrouble");
+        for (const base::Error& problem : m_scene->problems())
+            text += "\n• " + tr(problem);
+        warningBox(text);
+    }
+    m_scene->draw();
+}
 
 void FileDocument::drawImage(const ProjectFile& file)
 {

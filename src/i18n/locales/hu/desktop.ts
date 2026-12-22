@@ -510,6 +510,28 @@ export const desktop: Section<"desktop"> = {
     findBlockHint: "Írd be a blokk szavait: az Enter beteszi, az Escape bezárja.",
   },
 
+  scene: {
+    showScene: "Jelenet",
+    showPython: "A jelenet Python-kódja",
+    viewOnly: "Úgy látszik, ahogy a hub rajzolja. A jelenetek szerkesztése egy későbbi verzióban jön.",
+    fit: "Képernyő illesztése",
+    zoomLevel: "{{zoom}}×",
+    broken: "A jelenet nem olvasható: {{error}}",
+    unknownKind: "{{kind}} (újabb verzióból)",
+    unknownKinds: "Néhány elem a szerkesztő újabb verziójából származik, ezért dobozként látszik: {{kinds}}. Változatlanul megmaradnak.",
+    hubTrouble: "A hubon ez a jelenet hibába ütközik:",
+    problems: {
+      imageMissing: "Nincs \"{{src}}\" kép a projektben.",
+      font: "{{widget}}: a hubon nincs {{size}} méretű betűtípus.",
+      align: "{{widget}}: ismeretlen szövegigazítás: \"{{value}}\".",
+      longMode: "{{widget}}: ismeretlen hosszúszöveg-mód: \"{{value}}\".",
+      arcMode: "{{widget}}: ismeretlen ívmód: \"{{value}}\".",
+      symbol: "{{widget}}: ismeretlen ikon: \"{{value}}\".",
+      tab: "{{widget}}: a füle nem szám.",
+      tableRows: "{{widget}}: a táblázat egyik sora nem lista.",
+    },
+  },
+
   editor: {
     untitled: "Névtelen {{number}}",
     closeTitle: "Bezárod ezt: {{name}}?",
@@ -519,7 +541,7 @@ export const desktop: Section<"desktop"> = {
     quitBody_other: "{{count}} fájlnak vannak mentetlen módosításai. Ezek elvesznek.",
     discard: "Módosítások elvetése",
     blocksReadOnly: "Ez a fájl blokkokból készült. A Python-kódja belőlük készül, és csak olvasható.",
-    sceneReadOnly: "Ez a fájl egy képernyő-elrendezés. A Python-kódja csak olvasható, amíg meg nem érkezik a jelenetszerkesztő.",
+    sceneReadOnly: "Ez a fájl egy jelenet. A Python-kódja belőle készül, és csak olvasható.",
     projectReadOnly: "A projekt csak olvasásra van megnyitva.",
     noPreview: "Ehhez a képfajtához nincs előnézet. Változatlanul megmarad, és így kerül fel a hubra.",
     imageBroken: "A kép nem jeleníthető meg: {{error}}",

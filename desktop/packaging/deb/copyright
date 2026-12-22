@@ -7,7 +7,7 @@ Copyright: 2026 Rbel12b
 License: AGPL-3.0-or-later
  The full text is in /usr/share/b2op-hub-editor/licenses/b2op-hub-editor.txt.
 Comment:
- The program contains the libraries Dear ImGui, {fmt}, nlohmann/json, miniz and stb_image,
+ The program contains the libraries Dear ImGui, {fmt}, nlohmann/json, miniz, stb_image and LVGL,
  and SDL3 and FreeType unless the package depends on them, and code and data ported from
  Blockly (Apache-2.0). The fonts Noto Sans,
  JetBrains Mono and Lucide come with it.

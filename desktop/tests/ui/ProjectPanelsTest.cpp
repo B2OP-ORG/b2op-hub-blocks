@@ -1,4 +1,5 @@
 #include "MainUiHarness.h"
+#include "Picture.h"
 #include "base/Files.h"
 #include "base/Strings.h"
 #include "editor/CodeEditor.h"
@@ -7,6 +8,8 @@
 #include "i18n/Translations.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
+#include "projects/SceneView.h"
+#include "scene/Codegen.h"
 #include "settings/Schema.h"
 #include "ui/Textures.h"
 
@@ -17,6 +20,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
 
 using namespace b2op;
 using namespace std::chrono_literals;
@@ -234,6 +238,75 @@ TEST_CASE_FIXTURE(Setup, "Python beside the blocks keeps the whole height while 
     // blocks and Python cut off at the bottom).
     CHECK(editor->ScrollMax.y == 0);
     CHECK(editor->Scroll.y == 0);
+}
+
+TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it, or its Python")
+{
+    scene::SceneDoc doc = scene::emptyScene();
+    doc.widgets.push_back(scene::makeWidget("label", 4, 4, doc));
+    doc.widgets.push_back(scene::makeWidget("button", 10, 30, doc));
+    doc.widgets.push_back(scene::SceneWidget{base::Json::parse(R"({"uid":"f","kind":"hologram","name":"h","x":90,"y":60,"w":50,"h":40})")});
+    const std::string content = scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"));
+    REQUIRE(base::writeFile(folder / "menu.py", content));
+    REQUIRE(base::writeFile(folder / "broken.py", std::string(project::kSceneHeaderPrefix) + "{oops\nx = 1\n"));
+    const int id = open();
+    projects().openFile(id, "menu.py");
+    h.ui.frames(3);
+    auto* document = const_cast<ui::FileDocument*>(this->document());
+    REQUIRE(document);
+    REQUIRE(document->sceneView());
+    const ui::SceneView& view = *document->sceneView();
+    REQUIRE(view.doc());
+    CHECK(view.doc()->widgets.size() == 3);
+    CHECK(view.problems().empty());
+    CHECK(window("/scene_"));
+    // Fit: the largest whole zoom with room around it.
+    const ImGuiWindow* area = window("/scene_");
+    REQUIRE(area);
+    const int fit = view.zoom();
+    CHECK(fit >= 1);
+    CHECK(static_cast<float>(160 * fit) <= area->Size.x);
+    CHECK(static_cast<float>(160 * (fit + 1)) + 32 > std::min(area->Size.x, area->Size.y * 160 / 128));
+    // LVGL's picture, pixel for pixel: the black background, the button's blue.
+    {
+        const test::Picture shot = h.ui.picture();
+        const ImVec2 room = area->ContentRegionRect.GetSize();
+        const float left = std::floor(area->ContentRegionRect.Min.x + (room.x - static_cast<float>(160 * fit)) / 2);
+        const float top = std::floor(area->ContentRegionRect.Min.y + (room.y - static_cast<float>(128 * fit)) / 2);
+        const auto at = [&](int x, int y) {
+            return shot.at(static_cast<int>(left) + x * fit + fit / 2, static_cast<int>(top) + y * fit + fit / 2);
+        };
+        CHECK(at(2, 2) == 0xFF000000u);
+        CHECK(at(20, 40) == 0xFF2196F7u);
+    }
+
+    // Ctrl and the wheel zoom in whole steps.
+    h.ui.moveMouse({area->Pos.x + area->Size.x / 2, area->Pos.y + area->Size.y / 2});
+    h.ui.frames(1);
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+    ImGui::GetIO().AddMouseWheelEvent(0, -1);
+    h.ui.frames(2);
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+    h.ui.frames(1);
+    CHECK(view.zoom() == std::max(1, fit - 1));
+
+    // Its Python, read-only; the file stays as it is.
+    document->showScenePython(true);
+    h.ui.frames(3);
+    REQUIRE(document->editor());
+    CHECK(document->editor()->text() == scene::sceneToPython(doc, "menu"));
+    CHECK_FALSE(window("/scene_"));
+    document->showScenePython(false);
+    h.ui.frames(3);
+    CHECK(window("/scene_"));
+    CHECK(onDisk("menu.py") == content);
+
+    // A broken header says so.
+    projects().openFile(id, "broken.py");
+    h.ui.frames(3);
+    REQUIRE(this->document()->sceneView());
+    CHECK_FALSE(this->document()->sceneView()->error().empty());
+    CHECK_FALSE(window("/scene_"));
 }
 
 TEST_CASE_FIXTURE(Setup, "Files switch between Python and blocks, and Ctrl+Z takes a switch back")

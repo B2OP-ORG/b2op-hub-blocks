@@ -102,6 +102,8 @@ src/settings/   settings file and all settings (Schema.h)
 src/project/    projects: the format shared with the web app, folders, workspaces, zip, saving; see below
 src/blocks/     blocks without a window: definitions, workspace, Blockly's JSON, layout, Python from blocks; see below
 src/programs/   blocks programs in projects: scenes and remote names they use, files made again
+src/scene/      scenes without a window: the model shared with the web app, geometry, Python; see below
+src/preview/    the scene preview, drawn by LVGL as on the hub (LvglStage)
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
 src/hwtest/     tests of a connected hub, for the app and the command line
@@ -116,7 +118,8 @@ data/generated/ exported from the web app, never edited by hand (also tests/data
 data/fonts/     Noto Sans, JetBrains Mono, Lucide icons (names: tools/generate-icon-names.mjs)
 data/icons/     rendered by tools/generate-icons.sh
 packaging/      everything about packages
-third_party/    pinned submodules and their licences; patches/ holds our changes to ImGuiColorTextEdit
+third_party/    pinned submodules and their licences; patches/ holds our changes to ImGuiColorTextEdit,
+                lvgl_conf/ the firmware's lv_conf.h for the PC
 ```
 
 Every folder in `src/` with a `CMakeLists.txt` is a static library made by `b2op_add_module()`
@@ -221,6 +224,28 @@ shows both Pythons side by side before anything changes. The switch is one step 
 Generators run in JavaScript's order: write each value that has side effects (`valueToCode`,
 `provideFunction`, names) into its own variable, in the order the TypeScript evaluates them. C++ leaves the
 order of the operands of `+` open.
+
+## Scenes
+
+A scene file is `# __scene__: <scene JSON>`, a line break and the LVGL Python made from it. `scene/`
+ports the web app's `src/scene/model.ts`, `geometry.ts` and `codegen.ts`; `sceneToPython()` must write the
+web app's Python byte for byte. `tests/data/golden/scenes.json` (`scripts/desktop-scenes.mjs`) holds every
+kind with its defaults and with every property, containers, tabs, rotation, cropped arcs, broken files and
+random scenes. Widgets of kinds this version doesn't know stay in the file and make no Python.
+
+The preview is LVGL itself: `third_party/lvgl` is the release the firmware uses (9.3.0), compiled with the
+firmware's `lv_conf.h`, changed only for the PC (`third_party/lvgl_conf/lv_conf.h`, every change marked;
+`node scripts/check-lvgl-conf.mjs` compares version and options with `../b2op-hub-micropython`). Update
+both together with the firmware. `preview::LvglStage` owns one LVGL display per open scene and builds the
+scene with the calls of the generated Python, in the same order (`preview/SceneBuilder.cpp`). Keep the
+two in step. Values that would make LVGL crash or hang never reach it; where the hub would fail (a font
+it lacks, an unknown icon) the call is left out and reported. LVGL's clock is ours: nothing runs while
+nothing moves.
+
+`tests/data/pictures/scenes/*.png` are pictures of the same scenes taken by a hub
+(`b2op_hardware_check <port> scenes`, which works in a folder of its own and checks that nothing else on
+the hub changed). `b2op_test_preview` compares the preview with them pixel by pixel; only a spinner's
+position and the fill of closed lines differ (the hub draws none, see the firmware).
 
 ## Python editor
 

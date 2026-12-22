@@ -19,5 +19,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "scripts/*.ts"]
+  "include": ["vite.config.ts", "scripts/*.ts"],
+  // A vitest setup file: it imports the app's sources, which tsconfig.app.json checks.
+  "exclude": ["scripts/desktop-codegen-record.ts"]
 }

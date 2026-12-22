@@ -3,6 +3,7 @@
 #include "base/Paths.h"
 #include "i18n/Translations.h"
 #include "ui/Look.h"
+#include "ui/Textures.h"
 
 #include <stdexcept>
 #include <string>
@@ -35,6 +36,8 @@ UiHarness::UiHarness(ImVec2 size, float scale, bool dark)
 UiHarness::~UiHarness()
 {
     m_rasterizer.releaseTextures();
+    // Pictures that waited for the renderer to let them go.
+    ui::collectTextures();
     ImGui::DestroyContext();
 }
 

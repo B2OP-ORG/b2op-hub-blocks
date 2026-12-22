@@ -38,6 +38,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run export-desktop -- --check
+      # Compares desktop/third_party/lvgl_conf with the firmware when its sources are there.
+      - run: node scripts/check-lvgl-conf.mjs
 
   linux:
     name: Linux (${{ matrix.preset }})

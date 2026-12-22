@@ -510,6 +510,28 @@ export const desktop = {
     findBlockHint: "Type a block's words: Enter puts it in, Escape closes.",
   },
 
+  scene: {
+    showScene: "Scene",
+    showPython: "Python of the scene",
+    viewOnly: "Shown as the hub draws it. Editing scenes comes in a later version.",
+    fit: "Fit the screen",
+    zoomLevel: "{{zoom}}×",
+    broken: "The scene cannot be read: {{error}}",
+    unknownKind: "{{kind}} (from a newer version)",
+    unknownKinds: "Some widgets come from a newer version of the editor and are shown as boxes: {{kinds}}. They are kept as they are.",
+    hubTrouble: "On the hub this scene runs into trouble:",
+    problems: {
+      imageMissing: "No image \"{{src}}\" in the project.",
+      font: "{{widget}}: the hub has no font of size {{size}}.",
+      align: "{{widget}}: unknown text alignment \"{{value}}\".",
+      longMode: "{{widget}}: unknown long text mode \"{{value}}\".",
+      arcMode: "{{widget}}: unknown arc mode \"{{value}}\".",
+      symbol: "{{widget}}: unknown icon \"{{value}}\".",
+      tab: "{{widget}}: its tab is not a number.",
+      tableRows: "{{widget}}: a row of the table is not a list.",
+    },
+  },
+
   editor: {
     untitled: "Untitled {{number}}",
     closeTitle: "Close {{name}}?",
@@ -519,7 +541,7 @@ export const desktop = {
     quitBody_other: "{{count}} files have unsaved changes. They are lost.",
     discard: "Discard changes",
     blocksReadOnly: "This file is made with blocks. Its Python comes from them and is shown read-only.",
-    sceneReadOnly: "This file is a screen layout. Its Python is shown read-only until the scene editor comes.",
+    sceneReadOnly: "This file is a scene. Its Python comes from it and is shown read-only.",
     projectReadOnly: "The project is open read-only.",
     noPreview: "No preview for this kind of image. It is kept and uploaded as it is.",
     imageBroken: "The image cannot be shown: {{error}}",

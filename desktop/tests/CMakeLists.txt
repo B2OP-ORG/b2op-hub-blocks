@@ -10,9 +10,15 @@ add_dependencies(b2op_test_support_lib b2op_test_helper)
 add_library(b2op_test_support STATIC support/main.cpp)
 target_link_libraries(b2op_test_support PUBLIC doctest::doctest b2op_test_support_lib)
 
+# Pictures compared with stored ones.
+add_library(b2op_picture_test_support STATIC support/Picture.cpp)
+target_link_libraries(b2op_picture_test_support PUBLIC b2op_base b2op_test_support_lib PRIVATE b2op_warnings fmt::fmt)
+target_include_directories(b2op_picture_test_support PUBLIC support)
+target_compile_definitions(b2op_picture_test_support PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
 # ImGui without a window, and pictures of it.
-add_library(b2op_ui_test_support STATIC support/Picture.cpp support/UiHarness.cpp)
-target_link_libraries(b2op_ui_test_support PUBLIC b2op_ui b2op_test_support_lib PRIVATE b2op_warnings)
+add_library(b2op_ui_test_support STATIC support/UiHarness.cpp)
+target_link_libraries(b2op_ui_test_support PUBLIC b2op_ui b2op_picture_test_support b2op_test_support_lib PRIVATE b2op_warnings)
 target_include_directories(b2op_ui_test_support PUBLIC support)
 target_compile_definitions(b2op_ui_test_support PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 add_dependencies(b2op_ui_test_support b2op_stage_resources)
@@ -52,6 +58,16 @@ b2op_add_test(python
     SOURCES python/ParserTest.cpp python/TokenizerTest.cpp
     DEPENDS b2op_python)
 target_compile_definitions(b2op_test_python PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+b2op_add_test(scene
+    SOURCES scene/SceneTest.cpp
+    DEPENDS b2op_scene)
+target_compile_definitions(b2op_test_scene PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+b2op_add_test(preview
+    SOURCES preview/PreviewTest.cpp
+    DEPENDS b2op_preview b2op_picture_test_support b2op::stb_image)
+target_compile_definitions(b2op_test_preview PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 b2op_add_test(settings
     SOURCES settings/SettingsTest.cpp

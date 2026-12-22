@@ -1,11 +1,11 @@
-#include "blocks/JsValue.h"
+#include "base/JsValue.h"
 
 #include <array>
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
 
-namespace b2op::blocks
+namespace b2op::base
 {
 
 std::string jsNumberToString(double value)
@@ -118,7 +118,7 @@ std::string jsString(const base::Json& value)
     return "[object Object]";
 }
 
-base::Json jsonNumber(double value)
+Json jsonNumber(double value)
 {
     if (!std::isfinite(value))
         return nullptr; // what JSON.stringify writes
@@ -127,4 +127,34 @@ base::Json jsonNumber(double value)
     return value;
 }
 
-} // namespace b2op::blocks
+std::string jsonQuote(std::string_view text)
+{
+    std::string out = "\"";
+    for (char ch : text)
+    {
+        const auto c = static_cast<unsigned char>(ch);
+        switch (c)
+        {
+        case '"': out += "\\\""; break;
+        case '\\': out += "\\\\"; break;
+        case '\n': out += "\\n"; break;
+        case '\r': out += "\\r"; break;
+        case '\t': out += "\\t"; break;
+        case '\b': out += "\\b"; break;
+        case '\f': out += "\\f"; break;
+        default:
+            if (c < 0x20)
+            {
+                static constexpr char hex[] = "0123456789abcdef";
+                out += "\\u00";
+                out += hex[c >> 4];
+                out += hex[c & 15];
+            }
+            else
+                out += ch;
+        }
+    }
+    return out + "\"";
+}
+
+} // namespace b2op::base

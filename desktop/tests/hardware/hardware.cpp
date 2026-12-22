@@ -10,6 +10,14 @@
 //   b2op_hardware_check <address> again <times>      connect and disconnect
 //   b2op_hardware_check <address> return <seconds>   switch the hub off and on meanwhile; with
 //                                                    0 seconds it restarts by itself
+//   b2op_hardware_check <address> scenes [<folder>]  pictures of scenes as the hub shows them, for
+//                                                    the preview's test (tests/preview): every
+//                                                    scene of tests/data/golden/scenes.json that
+//                                                    the preview has pictures of, as PNG files in
+//                                                    <folder> (tests/data/pictures/scenes). In a
+//                                                    folder of its own on the hub, which must not
+//                                                    be there yet; checks that nothing else on the
+//                                                    hub has changed.
 //   b2op_hardware_check <address> project [<address>…]   what the app does with a project:
 //                                                    upload, run, reload, open from hub, on one or
 //                                                    several hubs at once. In a folder of its own,
@@ -32,6 +40,10 @@
 #include "project/Workbench.h"
 #include "run/FirmwareFiles.h"
 #include "run/Runner.h"
+#include "scene/Codegen.h"
+#include "scene/Model.h"
+
+#include <stb_image_write.h>
 
 #include <fmt/format.h>
 
@@ -45,6 +57,7 @@
 #endif
 
 #include <atomic>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -659,6 +672,215 @@ int watchLive(std::unique_ptr<Transport> link, int seconds)
     return failures != 0;
 }
 
+/// Output and the end of programs, for the scene pictures.
+class ProgramListener final : public HubListener
+{
+  public:
+    void onOutput(OutputStream, std::string_view text) override
+    {
+        const std::lock_guard lock(mutex);
+        output += text;
+    }
+    void onProgramEnd(bool ok, const std::string& message) override
+    {
+        const std::lock_guard lock(mutex);
+        ended = ok;
+        traceback = message;
+    }
+    void onLost() override
+    {
+        say("        link lost");
+        lost = true;
+    }
+    void reset()
+    {
+        const std::lock_guard lock(mutex);
+        output.clear();
+        ended.reset();
+        traceback.clear();
+    }
+
+    std::mutex mutex;
+    std::string output;
+    std::optional<bool> ended;
+    std::string traceback;
+    std::atomic<bool> lost = false;
+};
+
+/// "containers tabview" → "containers-tabview", as tests/preview names the pictures.
+std::string pictureName(const std::string& caseName)
+{
+    std::string out;
+    for (const char c : caseName)
+        out += std::isalnum(static_cast<unsigned char>(c)) ? static_cast<char>(std::tolower(static_cast<unsigned char>(c))) : '-';
+    return out;
+}
+
+/// The program that shows scene module `module` as a program would, lets a second pass and
+/// writes LVGL's snapshot of it (RGB565) to `<folder>/snap.bin`.
+std::string snapshotProgram(const std::string& folder, const std::string& module)
+{
+    return fmt::format("import time, lvgl as lv\n"
+                       "import {0} as m\n"
+                       "m.show()\n"
+                       "t = time.ticks_ms()\n"
+                       "while time.ticks_diff(time.ticks_ms(), t) < 1000:\n"
+                       "    lv.timer_handler()\n"
+                       "    time.sleep_ms(5)\n"
+                       "b = lv.snapshot_take(m.root, lv.COLOR_FORMAT.RGB565)\n"
+                       "h = b.header\n"
+                       "with open('{1}/snap.bin', 'wb') as f:\n"
+                       "    f.write(b.data.__dereference__(h.stride * h.h))\n"
+                       "print('snapshot', h.w, h.h, h.stride)\n"
+                       "b.destroy()\n",
+                       module, folder);
+}
+
+/// RGB565 (little-endian, rows `stride` bytes apart) as an RGB PNG, the way the LCD shows it.
+std::string pngOf(const Bytes& snapshot, int width, int height, int stride)
+{
+    std::vector<std::uint8_t> rgb(static_cast<std::size_t>(width) * height * 3);
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x)
+        {
+            const std::size_t at = static_cast<std::size_t>(y) * stride + static_cast<std::size_t>(x) * 2;
+            const std::uint16_t p = static_cast<std::uint16_t>(snapshot[at] | (snapshot[at + 1] << 8));
+            const int r = (p >> 11) & 0x1F, g = (p >> 5) & 0x3F, b = p & 0x1F;
+            std::uint8_t* out = &rgb[(static_cast<std::size_t>(y) * width + x) * 3];
+            out[0] = static_cast<std::uint8_t>((r << 3) | (r >> 2));
+            out[1] = static_cast<std::uint8_t>((g << 2) | (g >> 4));
+            out[2] = static_cast<std::uint8_t>((b << 3) | (b >> 2));
+        }
+    std::string png;
+    stbi_write_png_to_func([](void* context, void* data, int size) { static_cast<std::string*>(context)->append(static_cast<const char*>(data), static_cast<std::size_t>(size)); },
+                           &png, width, height, 3, rgb.data(), width * 3);
+    return png;
+}
+
+/// Pictures of scenes, taken by the hub's LVGL.
+int captureScenes(std::unique_ptr<Transport> link, const std::filesystem::path& out)
+{
+    namespace fs = std::filesystem;
+    const base::Result<base::Json> golden = base::readJsonFile(fs::path(B2OP_TEST_DATA) / "golden" / "scenes.json");
+    if (!check("read the scenes", golden, Clock::now()))
+        return 1;
+    ProgramListener listener;
+    HubClient client(std::move(link), listener);
+    auto start = Clock::now();
+    if (!check("connect", client.connect(), start))
+        return 1;
+    // Folders on an SD card take their time.
+    client.setTimeout(10s);
+    std::string running;
+    if (client.isProgramRunning())
+    {
+        running = client.program();
+        (void)client.stopProgram();
+        say("        stopped {}", running);
+    }
+    const base::Result<std::vector<DirEntry>> top = client.listFolder("/");
+    if (!check("look at the hub", top, start))
+        return 1;
+    const bool sd = std::ranges::any_of(*top, [](const DirEntry& e) { return e.isFolder && e.name == "sd"; });
+    const std::string folder = sd ? "/sd/b2op-scenes" : "/b2op-scenes";
+    const base::Result<std::set<std::string>> before = hubTree(client, {});
+    if (!check("every name on the hub", before, start))
+        return 1;
+    if (before->contains(folder + "/"))
+    {
+        say("FAILED  {} is there already: the check leaves the hub alone", folder);
+        return 1;
+    }
+    say("        {} names", before->size());
+    if (!check("make the folder", client.makeFolder(folder), start))
+        return 1;
+
+    std::error_code made;
+    fs::create_directories(out, made);
+    int count = 0;
+    for (const base::Json& c : (*golden)["cases"])
+    {
+        const std::string name = c["name"].get<std::string>();
+        if (!(name.starts_with("kind ") || name == "every kind" || name.starts_with("containers ")))
+            continue;
+        const base::Result<scene::SceneDoc> doc = scene::parseScene(c["header"].get<std::string>());
+        if (!doc)
+            continue;
+        start = Clock::now();
+        const std::string module = fmt::format("scene{}", count++);
+        const std::string python = scene::sceneToPython(*doc, module);
+        const std::string program = snapshotProgram(folder, module);
+        const auto bytes = [](std::string_view text) { return ByteView(reinterpret_cast<const std::uint8_t*>(text.data()), text.size()); };
+        if (!check(("upload " + name).c_str(), client.writeFile(folder + "/" + module + ".py", bytes(python)), start) ||
+            !check("upload the program", client.writeFile(folder + "/snap.py", bytes(program)), start))
+            break;
+        listener.reset();
+        if (!check("run", client.run(folder + "/snap.py"), start))
+            break;
+        const auto end = Clock::now() + 60s;
+        while (Clock::now() < end && !listener.lost)
+        {
+            {
+                const std::lock_guard lock(listener.mutex);
+                if (listener.ended)
+                    break;
+            }
+            std::this_thread::sleep_for(20ms);
+        }
+        std::string output, traceback;
+        bool ok = false;
+        {
+            const std::lock_guard lock(listener.mutex);
+            output = listener.output;
+            traceback = listener.traceback;
+            ok = listener.ended.value_or(false);
+        }
+        int width = 0, height = 0, stride = 0;
+        const std::size_t at = output.find("snapshot ");
+        if (!ok || at == std::string::npos || std::sscanf(output.c_str() + at, "snapshot %d %d %d", &width, &height, &stride) != 3)
+        {
+            expect(("snapshot of " + name).c_str(), false);
+            say("        {}{}", output, traceback);
+            continue;
+        }
+        const base::Result<Bytes> snapshot = client.readFile(folder + "/snap.bin");
+        if (!check(("snapshot of " + name).c_str(), snapshot, start))
+            continue;
+        if (snapshot->size() < static_cast<std::size_t>(stride) * height || width * 2 > stride)
+        {
+            expect("snapshot size", false);
+            continue;
+        }
+        (void)base::writeFile(out / (pictureName(name) + ".png"), pngOf(*snapshot, width, height, stride));
+        (void)client.remove(folder + "/" + module + ".py");
+    }
+
+    removeTree(client, folder);
+    const base::Result<std::set<std::string>> after = hubTree(client, {});
+    if (check("every name on the hub again", after, start))
+    {
+        for (const std::string& name : *before)
+            if (!after->contains(name))
+                expect(fmt::format("still there: {}", name).c_str(), false);
+        for (const std::string& name : *after)
+            if (!before->contains(name))
+                expect(fmt::format("not there before: {}", name).c_str(), false);
+        expect("nothing else on the hub has changed", *before == *after);
+    }
+    if (!running.empty())
+    {
+        check("start the program again", client.run(running), Clock::now());
+        say("        started {} again", running);
+    }
+    client.close();
+    say("{} pictures in {}", count, out.string());
+    if (failures == 0)
+        say("Everything works.");
+    else
+        say("{} FAILED", failures);
+    return failures != 0;
+}
+
 int list()
 {
     for (const SerialPort& port : systemSerialPorts()->list())
@@ -730,6 +952,9 @@ int main(int argc, char** argv)
     };
     if (argc > 3 && std::string_view(argv[2]) == "live")
         return watchLive(link(), std::atoi(argv[3]));
+    if (argc > 2 && std::string_view(argv[2]) == "scenes")
+        return captureScenes(link(), argc > 3 ? std::filesystem::path(argv[3])
+                                              : std::filesystem::path(B2OP_TEST_DATA) / "pictures" / "scenes");
 
     hwtest::Options options;
     for (int i = 2; i < argc; ++i)

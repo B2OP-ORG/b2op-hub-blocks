@@ -21,11 +21,12 @@ namespace b2op::ui
 class BlockCanvas;
 class CodeEditor;
 class EditorAssist;
+class SceneView;
 
 /// A file of an open project in an editor tab: Python in the code editor, or an image. Blocks
 /// files show their blocks, edited and written with their Python after each finished edit, or
-/// that Python read-only, also beside the blocks; scene files their Python, read-only, until
-/// the scene editor exists.
+/// that Python read-only, also beside the blocks; scene files the scene as the hub draws it, or
+/// its Python, read-only, until the scene editor exists.
 class FileDocument final : public Document
 {
   public:
@@ -53,6 +54,10 @@ class FileDocument final : public Document
     BlockCanvas* blockCanvas() const { return m_blocks.get(); }
     /// Shows the Python beside the blocks of a blocks file.
     void showPythonBeside(bool beside) { m_pythonBeside = beside; }
+    /// The scene of a scene file, once shown.
+    SceneView* sceneView() const { return m_scene.get(); }
+    /// Shows the Python of a scene file instead of the scene.
+    void showScenePython(bool python) { m_scenePython = python; }
     /// Why the last change of the blocks gave no Python, or empty.
     const std::string& codegenError() const { return m_codegenError; }
 
@@ -66,6 +71,7 @@ class FileDocument final : public Document
     void markBlockLines();
     /// The file's board, the project's hubs and the settings, for the block canvas.
     BlockCanvas::Environment blockEnvironment(const project::OpenProject& open) const;
+    void drawScene(const project::OpenProject& open, const project::ProjectFile& file);
     void drawImage(const project::ProjectFile& file);
     void drawFindBar();
     void drawStatus();
@@ -134,6 +140,13 @@ class FileDocument final : public Document
     /// Where find as you type starts.
     lsp::Position m_findAnchor;
     bool m_findBarFocused = false;
+
+    // Scene files
+    std::unique_ptr<SceneView> m_scene;
+    bool m_scenePython = false;
+    /// The images the scene shows, from the project revision they were looked at.
+    unsigned m_sceneImagesRevision = ~0u;
+    std::string m_sceneImagesKey;
 
     std::unique_ptr<Texture> m_image;
     std::string m_imageError;

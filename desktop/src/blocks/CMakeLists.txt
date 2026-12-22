@@ -13,7 +13,6 @@ b2op_add_module(blocks
         CodegenProject.cpp
         Edit.cpp
         Events.cpp
-        JsValue.cpp
         Layout.cpp
         Rules.cpp
         Library.cpp

@@ -4,6 +4,8 @@
 //   b2op_screenshots <folder>
 
 #include "MainUiHarness.h"
+#include "scene/Codegen.h"
+#include "scene/Model.h"
 #include "base/Files.h"
 #include "base/Process.h"
 #include "editor/LanguageUi.h"
@@ -445,6 +447,35 @@ int main(int argc, char** argv)
         h.waitFor([&] { return !h.main.projects().switchingMode() && h.main.dialogs().isOpen(); });
         h.ui.frames(10);
         save(h, "mode-switch");
+    }
+    for (const bool light : {false, true})
+    {
+        // A scene as the hub draws it, with a widget of a newer version.
+        MainUiHarness h({1280, 800});
+        if (light)
+            h.settings.settings().set(settings::kDarkMode, false);
+        project::Workbench& bench = h.main.workbench();
+        const std::filesystem::path projectFolder = bench.createProject(bench.defaultWorkspace(), "Screens", project::FileMode::Python).value();
+        scene::SceneDoc doc = scene::emptyScene();
+        doc.bg = "#1e2a38";
+        const auto add = [&](std::string_view kind, double x, double y, base::Json patch = base::Json::object()) {
+            scene::SceneWidget w = scene::makeWidget(kind, x, y, doc);
+            w.json.update(patch);
+            doc.widgets.push_back(std::move(w));
+        };
+        add("label", 6, 4, {{"text", "Robot"}, {"font", 16}});
+        add("list", 4, 26, {{"w", 92}, {"h", 70}});
+        add("arc", 104, 6, {{"w", 50}, {"h", 50}, {"value", 70}});
+        add("slider", 104, 70, {{"w", 50}, {"h", 8}, {"value", 40}});
+        add("led", 104, 92, {{"w", 14}, {"h", 14}});
+        doc.widgets.push_back(scene::SceneWidget{base::Json::parse(R"({"uid":"f","kind":"hologram","name":"holo","x":122,"y":90,"w":34,"h":32})")});
+        (void)base::writeFile(projectFolder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu")));
+        int id = 0;
+        h.main.projects().openFolder(projectFolder, [&](int opened) { id = opened; });
+        h.waitFor([&] { return id != 0; });
+        h.main.projects().openFile(id, "menu.py");
+        h.ui.frames(10);
+        save(h, std::string("scene-view") + (light ? "-light" : ""));
     }
     {
         MainUiHarness h({1366, 768}, 2);

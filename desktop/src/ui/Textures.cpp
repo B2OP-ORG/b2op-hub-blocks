@@ -33,6 +33,8 @@ Texture::Texture(const unsigned char* rgba, int width, int height)
     : m_data(IM_NEW(ImTextureData)()), m_width(width), m_height(height)
 {
     m_data->Create(ImTextureFormat_RGBA32, width, height);
+    // A picture: drawn at its size it is copied, not used as the alpha of a glyph.
+    m_data->UseColors = true;
     std::memcpy(m_data->GetPixels(), rgba, static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
     ImGui::RegisterUserTexture(m_data);
 }

@@ -2,6 +2,7 @@
 
 #include "ProjectUi.h"
 #include "blocks/BlockCanvas.h"
+#include "blocks/Codegen.h"
 #include "editor/TextSearch.h"
 #include "lsp/Text.h"
 #include "ui/EditorHost.h"
@@ -10,6 +11,7 @@
 #include <imgui.h>
 
 #include <memory>
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -21,8 +23,9 @@ class CodeEditor;
 class EditorAssist;
 
 /// A file of an open project in an editor tab: Python in the code editor, or an image. Blocks
-/// files show their blocks (a preview that cannot change them yet) or their Python, read-only;
-/// scene files their Python, read-only, until the scene editor exists.
+/// files show their blocks, edited and written with their Python after each finished edit, or
+/// that Python read-only, also beside the blocks; scene files their Python, read-only, until
+/// the scene editor exists.
 class FileDocument final : public Document
 {
   public:
@@ -44,10 +47,21 @@ class FileDocument final : public Document
     /// Selects a place (in the shown text) the next time it is drawn.
     void reveal(lsp::Range range) { m_reveal = range; }
     CodeEditor* editor() const { return m_editor.get(); }
+    /// The blocks of a blocks file, once shown.
+    BlockCanvas* blockCanvas() const { return m_blocks.get(); }
+    /// Shows the Python beside the blocks of a blocks file.
+    void showPythonBeside(bool beside) { m_pythonBeside = beside; }
+    /// Why the last change of the blocks gave no Python, or empty.
+    const std::string& codegenError() const { return m_codegenError; }
 
   private:
     void drawText(const project::OpenProject& open, const project::ProjectFile& file);
     void drawBlocks(const project::OpenProject& open, const project::ProjectFile& file, std::string_view workspaceJson);
+    /// After a finished edit, a load or a change of scenes / remote names: the file gets the
+    /// blocks with their Python (the last good content stays when no Python can be made).
+    void writeBlocks(const project::OpenProject& open, const project::ProjectFile& file);
+    /// Marks the Python lines of the selected block.
+    void markBlockLines();
     /// The file's board, the project's hubs and the settings, for the block canvas.
     BlockCanvas::Environment blockEnvironment(const project::OpenProject& open) const;
     void drawImage(const project::ProjectFile& file);
@@ -86,6 +100,18 @@ class FileDocument final : public Document
     std::string m_shownPath;
     unsigned m_pushedRevision = 0;
     std::optional<lsp::Range> m_reveal;
+    /// What the file was last written from: revision of the blocks, load, generator context.
+    std::uint64_t m_writtenRevision = ~std::uint64_t{0};
+    unsigned m_writtenLoads = 0;
+    std::optional<blocks::CodegenContext> m_writtenContext;
+    std::string m_codegenError;
+    /// Statement blocks and their Python lines, from the last generation.
+    std::vector<blocks::BlockLines> m_blockLines;
+    std::string m_markedBlock = "\n";
+    /// The Python shows beside the blocks.
+    bool m_pythonBeside = false;
+    /// drawText() draws into the side of the blocks: no note above it.
+    bool m_besideBlocks = false;
 
     // Find and replace in the file.
     bool m_findOpen = false;

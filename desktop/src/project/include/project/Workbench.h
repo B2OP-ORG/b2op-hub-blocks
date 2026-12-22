@@ -157,6 +157,8 @@ class Workbench
 
     /// New text of a file, as typed. Recorded for undo.
     void setText(int id, const std::string& path, std::string content, bool typing = true);
+    /// New content from an editor with an undo of its own (the block editor): not recorded.
+    void setContent(int id, const std::string& path, std::string content);
     /// Undo or redo in a file. Returns where the cursor goes.
     std::optional<std::size_t> undo(int id, const std::string& path);
     std::optional<std::size_t> redo(int id, const std::string& path);

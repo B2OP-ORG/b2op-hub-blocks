@@ -477,7 +477,7 @@ export const desktop: Section<"desktop"> = {
   blocks: {
     showBlocks: "Blokkok",
     showPython: "A blokkok Python-kódja",
-    preview: "A blokkszerkesztő előnézete: a blokkok itt módosíthatók, de a módosítások még nem mentődnek. A fájl bezárásakor elvesznek.",
+    pythonBeside: "Python-kód a blokkok mellett",
     fit: "Az összes blokk mutatása",
     unknownTypes: "Néhány blokk a szerkesztő újabb változatából származik, ezért szürkén látszik: {{types}}. Változatlanul megmaradnak.",
     // "a", "a vagy b", "a, b vagy c" (Intl.ListFormat's disjunction)
@@ -684,6 +684,7 @@ export const desktop: Section<"desktop"> = {
     fileWrite: "Nem írható: {{file}}",
     blockData: "A program blokkleírásai megsérültek. Az újratelepítés segíthet.",
     blocksDamaged: "A fájl blokkjai nem olvashatók: {{error}}. A fájl változatlan marad.",
+    codegenFailed: "Ezekből a blokkokból nem készíthető Python: {{error}}. A fájl megtartja a legutóbbi Python-kódját.",
     drawing: "Az ablak nem jeleníthető meg.",
     invalidJson: "A fájl sérült.",
     directories: "Nem található a beállítások és adatok mappája.",

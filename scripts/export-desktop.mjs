@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createServer } from "vite";
 import { blockExporters, blockGoldenExporters, blocklyNodePlugin } from "./desktop-blocks.mjs";
+import { codegenGoldenExporters } from "./desktop-codegen.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEST = path.join(REPO_ROOT, "desktop/data/generated");
@@ -79,6 +80,7 @@ export const goldenExporters = [
       await load("/src/project/assets.ts")),
   },
   ...blockGoldenExporters,
+  ...codegenGoldenExporters,
 ];
 
 // ── Code editor colours ──────────────────────────────────────────────────────────────────────

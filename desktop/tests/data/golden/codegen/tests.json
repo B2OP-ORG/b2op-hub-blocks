@@ -1,0 +1,1209 @@
+{
+  "cases": [
+    {
+      "name": "codegen: emits nothing for empty workspace",
+      "workspace": "{}",
+      "scenes": [],
+      "remotes": [],
+      "python": "",
+      "reserved": []
+    },
+    {
+      "name": "codegen: ignores blocks not attached to a hat",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"motor_start_power\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"POWER\":{\"block\":{\"type\":\"math_number\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"NUM\":50}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits program body at top level under when_program_starts",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"motor_start_power\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"POWER\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":50}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nfrom lpf2 import devices\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\nmotor_a.startPower(50)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits hub.powerOff() at top level",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.powerOff()\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits hub.stop_callbacks() for the stop-button-scripts block",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_stop_callbacks\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.stop_callbacks()\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits two when_program_starts bodies concatenated",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}},{\"type\":\"when_program_starts\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.imu.reset()\nhub.powerOff()\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: dedupes device setup across multiple sensor reads",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"distance_get\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PORT\":\"C\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"distance_get\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"PORT\":\"C\"}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nfrom lpf2 import devices\n\ndistance_sensor_c = hub.ports.C.device(devices.distance_sensor)\n\nprint(distance_sensor_c.getDistance())\nprint(distance_sensor_c.getDistance())\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: gives each device kind on a port its own handle",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"color_get_color\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PORT\":\"A\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"distance_get\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"PORT\":\"A\"}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nfrom lpf2 import devices\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\ndistance_sensor_a = hub.ports.A.device(devices.distance_sensor)\n\nprint(color_sensor_a.getColorIdx())\nprint(distance_sensor_a.getDistance())\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits time.sleep() for hub_wait",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"SECONDS\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":1}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\n\ntime.sleep(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits lpf2.color.RED for color literal block",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"color_literal\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"COLOR\":\"RED\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nprint(lpf2.color.RED)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits hub.led.setColorIdx for hub_led_color",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_led_color\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"COLOR\":{\"shadow\":{\"type\":\"color_literal\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"COLOR\":\"BLUE\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.led.setColorIdx(lpf2.color.BLUE)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: hub_led_color accepts a reporter",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_led_color\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"COLOR\":{\"block\":{\"type\":\"color_get_color\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PORT\":\"A\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nfrom lpf2 import devices\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\nhub.led.setColorIdx(color_sensor_a.getColorIdx())\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: migrates the old dropdown hub_led_color",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_led_color\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"COLOR\":{\"shadow\":{\"type\":\"color_literal\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"COLOR\":\"GREEN\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.led.setColorIdx(lpf2.color.GREEN)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits hub.led.setColor for hub_led_rgb",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_led_rgb\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"R\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":255}}},\"G\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":0}}},\"B\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":128}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.led.setColor(255, 0, 128)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits hub.imu.acceleration.x",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"hub_imu_accel\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"AXIS\":\"x\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nprint(hub.imu.acceleration.x)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits hub.log.setLevel(1)",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_log_level\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"LEVEL\":\"1\"}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.log.setLevel(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits LCD backlight on",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_lcd_backlight\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"STATE\":\"on\"}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.lcd.on()\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits motor setAccTime with profile",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"motor_set_acc_time\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"PORT\":\"A\",\"PROFILE\":\"1\"},\"inputs\":{\"MS\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":500}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nfrom lpf2 import devices\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\nmotor_a.setAccTime(500, 1)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: emits basic_motor_power via typed-device startPower",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"basic_motor_power\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"PORT\":\"B\"},\"inputs\":{\"POWER\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":75}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nfrom lpf2 import devices\n\nbasic_motor_b = hub.ports.B.device(devices.basic_motor)\n\nbasic_motor_b.startPower(75)\n",
+      "reserved": []
+    },
+    {
+      "name": "codegen: indents generated blocks with 4 spaces",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_repeat_ext\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TIMES\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":3}}},\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"TEXT\":\"x\"}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "for count in range(3):\n    print('x')\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: emits setup then while True with a 10 ms pause",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}},{\"type\":\"program_forever\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nhub.powerOff()\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: adds no pause when the last block is a wait",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0},{\"type\":\"program_forever\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"next\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"SECONDS\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":1}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nwhile True:\n    hub.imu.reset()\n    time.sleep(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: still pauses when a wait is not last",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0},{\"type\":\"program_forever\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"inputs\":{\"SECONDS\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\"}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\nimport hub, lpf2\n\nwhile True:\n    time.sleep(1)\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: empty forever is just the pause",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0},{\"type\":\"program_forever\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"x\":0,\"y\":200}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\n\nwhile True:\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: updates the screen when LVGL is used in setup only",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}},{\"type\":\"program_forever\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\nimport time\n\n_scr = lv.screen_active()\n\n_scr.clean()\nwhile True:\n    hub.imu.reset()\n    lv.timer_handler()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: no screen update without LVGL",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0},{\"type\":\"program_forever\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: suppresses the update in repeat forever, emits nothing",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}},{\"type\":\"program_forever\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"next\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\"}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\nimport time\n\n_scr = lv.screen_active()\n\n_scr.clean()\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: only affects the loop it is directly in",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\"}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\n_scr.clean()\nwhile True:\n    while True:\n        hub.imu.reset()\n        lv.timer_handler()\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: inner block does not suppress the outer loop",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"next\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\"}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\n_scr.clean()\nwhile True:\n    while True:\n        hub.imu.reset()\n    lv.timer_handler()\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: is ignored as the last block when deciding the pause",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0},{\"type\":\"program_forever\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"x\":0,\"y\":200,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"inputs\":{\"SECONDS\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\"}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\n\nwhile True:\n    time.sleep(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: outside a loop it emits nothing",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"next\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.imu.reset()\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: alone in a loop leaves a valid body",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "while True:\n    pass\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips setup + forever #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"5/xbKM$}}!WP-0.}m-?e\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"6}O;G1~79p-uTE)$?8qx\"}}}},{\"type\":\"program_forever\",\"id\":\"QS:|-;6QJ@YBJAsuu[o9\",\"x\":40,\"y\":160,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"b,[ObY$uG~WE;0olgYI~\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nhub.powerOff()\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips setup + forever #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"+qDG=zz+)aw#kQ:B.T_#\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"nurw!DB,7KP-wpmn/NhY\"}}}},{\"type\":\"program_forever\",\"id\":\"?SQ).YviO?3YQp^O9IIc\",\"x\":40,\"y\":160,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"1ltEP.i0g8h)F?|9c!9I\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nhub.powerOff()\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips setup + forever #4",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"y!GNVyWA36V5m%)N0_-0\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"TJWB#e;me/TL1p{:3(ow\"}}}},{\"type\":\"program_forever\",\"id\":\"hE7An4K-JVG@)U^f9LKM\",\"x\":40,\"y\":160,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"[5HxH|K8!NyDQz=w(DK|\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nhub.powerOff()\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips forever ending in a wait #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"x\":40,\"y\":40},{\"type\":\"program_forever\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"x\":40,\"y\":120,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"next\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"}XB8~Lbh*@DE)?2eli/{\",\"inputs\":{\"SECONDS\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"mxV*f;EYC?q$-9g+aM.P\",\"fields\":{\"NUM\":1}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nwhile True:\n    hub.imu.reset()\n    time.sleep(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips forever ending in a wait #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"~E$3$R~uo@;1VCnw*)5=\",\"x\":40,\"y\":40},{\"type\":\"program_forever\",\"id\":\"N|o_B8mL;*vxl|o]nZK}\",\"x\":40,\"y\":120,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"XFzA#s.klA#5BI/-wEp5\",\"next\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"BGFFl.+1l$ESaCsQi+G3\",\"inputs\":{\"SECONDS\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"aK$)_{ON.G=EmQvC$_L-\",\"fields\":{\"NUM\":1}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nwhile True:\n    hub.imu.reset()\n    time.sleep(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips forever ending in a wait #4",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"LEQ}OYYmFksAzyL+BIIH\",\"x\":40,\"y\":40},{\"type\":\"program_forever\",\"id\":\"{9w/Hg*])j%04,H[hj+5\",\"x\":40,\"y\":120,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"S%BN6_2_U!)xLILSOG?|\",\"next\":{\"block\":{\"type\":\"hub_wait\",\"id\":\"UA4^8j;DkM*WNYJc^3t*\",\"inputs\":{\"SECONDS\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"NpQnR;SP,G6penR,8;K9\",\"fields\":{\"NUM\":1}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nwhile True:\n    hub.imu.reset()\n    time.sleep(1)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips an empty forever #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"x\":40,\"y\":40},{\"type\":\"program_forever\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"x\":40,\"y\":120}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\n\nwhile True:\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips an empty forever #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"x\":40,\"y\":40},{\"type\":\"program_forever\",\"id\":\"}XB8~Lbh*@DE)?2eli/{\",\"x\":40,\"y\":120}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\n\nwhile True:\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: round-trips an empty forever #4",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"dtDOXe$bNnrgPKgbh~y:\",\"x\":40,\"y\":40},{\"type\":\"program_forever\",\"id\":\"~E$3$R~uo@;1VCnw*)5=\",\"x\":40,\"y\":120}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import time\n\nwhile True:\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: keeps a plain while True (no pause) in the start hat",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nwhile True:\n    hub.imu.reset()\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: keeps a plain while True (no pause) in the start hat #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\"}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nwhile True:\n    hub.imu.reset()\n",
+      "reserved": []
+    },
+    {
+      "name": "forever: puts both hats in the workspace #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\"}}}},{\"type\":\"program_forever\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"x\":40,\"y\":160,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport time\n\nhub.powerOff()\nwhile True:\n    hub.imu.reset()\n    time.sleep_ms(10)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: LVGL setup includes import and screen_active",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\n_scr.clean()\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: LVGL widgets get friendly sequential names",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_label\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"TEXT\":\"a\"}}}},\"next\":{\"block\":{\"type\":\"lvgl_label\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"TEXT\":\"b\"}}}},\"next\":{\"block\":{\"type\":\"lvgl_circle\",\"id\":\"wl8KwsFX`IJW=@`78rtk\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nlabel0 = lv.label(_scr)\nlabel0.set_text('a')\nlabel0.set_pos(0, 0)\nlabel1 = lv.label(_scr)\nlabel1.set_text('b')\nlabel1.set_pos(0, 0)\ncircle0 = lv.obj(_scr)\ncircle0.set_pos(0, 0)\ncircle0.set_size(20, 20)\ncircle0.set_style_bg_color(lv.color_hex(0), 0)\ncircle0.set_style_border_width(0, 0)\ncircle0.set_style_radius(lv.RADIUS_CIRCLE, 0)\ncircle0.set_style_pad_all(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: LVGL widget names skip names taken by user variables",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"variables_set\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"VAR\":{\"id\":\"v1\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"lvgl_label\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}}}]},\"variables\":[{\"name\":\"label0\",\"id\":\"v1\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\nlabel0 = None\n\n_scr = lv.screen_active()\n\nlabel0 = 1\nlabel1 = lv.label(_scr)\nlabel1.set_text(\"\")\nlabel1.set_pos(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: LVGL label emits create + set_text + set_pos",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_label\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"TEXT\":\"hi\"}}},\"X\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":10}}},\"Y\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":20}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nlabel0 = lv.label(_scr)\nlabel0.set_text('hi')\nlabel0.set_pos(10, 20)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: lvgl_rect emits filled rectangle",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_rect\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"X\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":5}}},\"Y\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":6}}},\"W\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":40}}},\"H\":{\"block\":{\"type\":\"math_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NUM\":20}}},\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"HEX\":\"ff0000\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nrect0 = lv.obj(_scr)\nrect0.set_pos(5, 6)\nrect0.set_size(40, 20)\nrect0.set_style_bg_color(lv.color_hex(0xFF0000), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: lvgl_circle emits square-sized obj with RADIUS_CIRCLE",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_circle\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"X\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":0}}},\"Y\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":0}}},\"D\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":30}}},\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"HEX\":\"00ff00\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\ncircle0 = lv.obj(_scr)\ncircle0.set_pos(0, 0)\ncircle0.set_size(30, 30)\ncircle0.set_style_bg_color(lv.color_hex(0x00FF00), 0)\ncircle0.set_style_border_width(0, 0)\ncircle0.set_style_radius(lv.RADIUS_CIRCLE, 0)\ncircle0.set_style_pad_all(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: lvgl_line emits point list + line_color + line_width",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_line\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"X1\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":0}}},\"Y1\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":0}}},\"X2\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":50}}},\"Y2\":{\"block\":{\"type\":\"math_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NUM\":25}}},\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"HEX\":\"ffffff\"}}},\"WIDTH\":{\"block\":{\"type\":\"math_number\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"NUM\":3}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nline0 = lv.line(_scr)\nline0_pts = [{\"x\": 0, \"y\": 0}, {\"x\": 50, \"y\": 25}]\nline0.set_points(line0_pts, 2)\nline0.set_style_line_color(lv.color_hex(0xFFFFFF), 0)\nline0.set_style_line_width(3, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: lvgl_update_screen emits lv.timer_handler()",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_update_screen\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nlv.timer_handler()\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: auto-injects lv.timer_handler() at end of loop when LVGL used",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nwhile True:\n    _scr.clean()\n    lv.timer_handler()\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: skips auto-inject when lvgl_update_screen already present in loop",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_update_screen\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nwhile True:\n    lv.timer_handler()\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: coerces lpf2.color.PURPLE to RGB hex in LVGL color slot",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_rect\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"X\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":0}}},\"Y\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":0}}},\"W\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":10}}},\"H\":{\"block\":{\"type\":\"math_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NUM\":10}}},\"COLOR\":{\"block\":{\"type\":\"color_literal\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"COLOR\":\"PURPLE\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nrect0 = lv.obj(_scr)\nrect0.set_pos(0, 0)\nrect0.set_size(10, 10)\nrect0.set_style_bg_color(lv.color_hex(0x800080), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "lvgl: lvgl_hex_color normalizes hex",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_screen_bg\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"HEX\":\"ff0080\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\n_scr.set_style_bg_color(lv.color_hex(0xFF0080), 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "neopixel: drives several named strips, on GPIO and on a port pin",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"neopixel_init_pin\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"STRIP\":{\"id\":\"r\"}},\"inputs\":{\"PIN\":{\"block\":{\"type\":\"pin_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PIN\":\"5\"}}},\"NUM\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":12}}}},\"next\":{\"block\":{\"type\":\"neopixel_init\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"STRIP\":{\"id\":\"b\"},\"PORT\":\"B\",\"PIN\":\"2\"},\"inputs\":{\"NUM\":{\"block\":{\"type\":\"math_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NUM\":8}}}},\"next\":{\"block\":{\"type\":\"neopixel_fill\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"STRIP\":{\"id\":\"r\"}},\"inputs\":{\"R\":{\"block\":{\"type\":\"math_number\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"NUM\":255}}},\"G\":{\"block\":{\"type\":\"math_number\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"fields\":{\"NUM\":0}}},\"B\":{\"block\":{\"type\":\"math_number\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"neopixel_write\",\"id\":\"}XB8~Lbh*@DE)?2eli/{\",\"fields\":{\"STRIP\":{\"id\":\"r\"}},\"next\":{\"block\":{\"type\":\"neopixel_clear\",\"id\":\"mxV*f;EYC?q$-9g+aM.P\",\"fields\":{\"STRIP\":{\"id\":\"b\"}}}}}}}}}}}}}}]},\"variables\":[{\"name\":\"ring\",\"id\":\"r\",\"type\":\"NeoPixel\"},{\"name\":\"bar\",\"id\":\"b\",\"type\":\"NeoPixel\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import machine\nfrom neopixel import NeoPixel\nimport hub, lpf2\n\nring = None\nbar = None\n\nring = NeoPixel(machine.Pin(5), 12)\nhub.ports.B.disable()\nbar = NeoPixel(machine.Pin(hub.board.PORT_B_ID_2), 8)\nring.fill((255, 0, 0))\nring.write()\nbar.fill((0, 0, 0))\nbar.write()\n",
+      "reserved": []
+    },
+    {
+      "name": "neopixel: GPIO strips need no lpf2 import",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"neopixel_init_pin\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"STRIP\":{\"id\":\"r\"}},\"inputs\":{\"PIN\":{\"block\":{\"type\":\"pin_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PIN\":\"5\"}}},\"NUM\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":4}}}}}}}}]},\"variables\":[{\"name\":\"ring\",\"id\":\"r\",\"type\":\"NeoPixel\"},{\"name\":\"bar\",\"id\":\"b\",\"type\":\"NeoPixel\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import machine\nfrom neopixel import NeoPixel\n\nring = None\n\nring = NeoPixel(machine.Pin(5), 4)\n",
+      "reserved": []
+    },
+    {
+      "name": "neopixel: declares global only in handlers that create a strip",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"on_button_pressed\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"fields\":{\"BTN\":\"center\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"neopixel_init_pin\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"STRIP\":{\"id\":\"r\"}},\"inputs\":{\"PIN\":{\"block\":{\"type\":\"pin_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PIN\":\"5\"}}},\"NUM\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":4}}}}}}}},{\"type\":\"on_button_pressed\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"x\":0,\"y\":0,\"fields\":{\"BTN\":\"up\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"neopixel_write\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"STRIP\":{\"id\":\"r\"}}}}}}]},\"variables\":[{\"name\":\"ring\",\"id\":\"r\",\"type\":\"NeoPixel\"},{\"name\":\"bar\",\"id\":\"b\",\"type\":\"NeoPixel\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import machine\nfrom neopixel import NeoPixel\nimport hub, lpf2\n\nring = None\n\n@hub.buttons.on(\"center\")\ndef _on_btn_center():\n    global ring\n    ring = NeoPixel(machine.Pin(5), 4)\n\n\n@hub.buttons.on(\"up\")\ndef _on_btn_up():\n    ring.write()\n",
+      "reserved": []
+    },
+    {
+      "name": "neopixel: migrates old single-strip blocks to a strip named leds",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"neopixel_init\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"STRIP\":{\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"},\"PORT\":\"A\",\"PIN\":\"1\"},\"inputs\":{\"NUM\":{\"block\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":8}}}},\"next\":{\"block\":{\"type\":\"neopixel_write\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"STRIP\":{\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"}}}}}}}}]},\"variables\":[{\"name\":\"leds\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"type\":\"NeoPixel\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport machine\nfrom neopixel import NeoPixel\n\nleds = None\n\nhub.ports.A.disable()\nleds = NeoPixel(machine.Pin(hub.board.PORT_A_ID_1), 8)\nleds.write()\n",
+      "reserved": []
+    },
+    {
+      "name": "pins: digital out / toggle / input with pull / read share cached Pin objects",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"pin_write\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"LEVEL\":\"1\"},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"PIN\":\"2\"}}}},\"next\":{\"block\":{\"type\":\"pin_toggle\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"PIN\":\"2\"}}}},\"next\":{\"block\":{\"type\":\"pin_input_mode\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"PULL\":\"PULL_UP\"},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"PIN\":\"4\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"pin_read\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"fields\":{\"PIN\":\"4\"}}}}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "from machine import Pin\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pin_toggle(n):\n    p = _pin(n, Pin.OUT)\n    p.value(not p.value())\n\n_pin(2, Pin.OUT).value(1)\n_pin_toggle(2)\n_pin(4, Pin.IN, Pin.PULL_UP)\nprint(_pin(4, Pin.IN).value() == 1)\n",
+      "reserved": []
+    },
+    {
+      "name": "pins: analog read and PWM import what they use",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"pin_analog_read\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"UNIT\":\"mv\"},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number_adc\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"PIN\":\"5\"}}}}}}},\"next\":{\"block\":{\"type\":\"pin_pwm\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"PIN\":\"48\"}}},\"FREQ\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"NUM\":1000}}},\"DUTY\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"NUM\":25}}}},\"next\":{\"block\":{\"type\":\"pin_pwm_off\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"pin_number\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"fields\":{\"PIN\":\"48\"}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "from machine import ADC, PWM, Pin\n\n_adc = {}\n\ndef _analog(n, mv=False):\n    a = _adc.get(n)\n    if a is None:\n        a = _adc[n] = ADC(n)\n    return a.read_uv() // 1000 if mv else a.read()\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\nprint(_analog(5, True))\n_pwm_set(48, 1000, 25)\n_pwm_off(48)\n",
+      "reserved": []
+    },
+    {
+      "name": "pins: a computed pin works too",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"pin_write_value\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"PIN\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":7}}},\"VALUE\":{\"shadow\":{\"type\":\"logic_boolean\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"BOOL\":\"FALSE\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "from machine import Pin\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\n_pin(7, Pin.OUT).value(1 if False else 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: sends to every hub or one hub, with and without a value",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"net_send\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"NAME\":\"go\",\"TO\":\"\"},\"next\":{\"block\":{\"type\":\"net_send_value\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NAME\":\"speed\",\"TO\":\"Rex\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NUM\":50}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nhub.net.send('go')\nhub.net.send('speed', 50, to='Rex')\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: writes the receive hat as a decorated handler with value and sender",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"net_on_message\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"fields\":{\"NAME\":\"go\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_message_sender\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_message_value\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\"}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\n@hub.net.on('go')\ndef _on_msg_go(msg_value, msg_sender):\n    print(msg_sender)\n    print(msg_value)\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: polls, waits and names",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_if\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"IF0\":{\"block\":{\"type\":\"net_received\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NAME\":\"go\"}}},\"DO0\":{\"block\":{\"type\":\"text_print\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_last_value\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NAME\":\"go\"}}}}}}},\"next\":{\"block\":{\"type\":\"net_wait\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NAME\":\"ready\"},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_hub_name\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\"}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_wait_timeout\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"fields\":{\"NAME\":\"x\"},\"inputs\":{\"MS\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"}XB8~Lbh*@DE)?2eli/{\",\"fields\":{\"NUM\":500}}}}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\nif hub.net.received('go'):\n    print(hub.net.last('go'))\nhub.net.wait('ready')\nprint(hub.net.name())\nprint(hub.net.wait('x', 500))\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: translates sends, polls, waits and the receive hat into blocks",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"7|KX57QSqjC=_y[p@5b5\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"net_send\",\"id\":\":%HzVo_ZKg/tO|+}tshW\",\"fields\":{\"NAME\":\"hello\",\"TO\":\"\"},\"next\":{\"block\":{\"type\":\"net_send_value\",\"id\":\"/rR}MIXOHJp*3Ybz^*E:\",\"fields\":{\"NAME\":\"go\",\"TO\":\"Bolt\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"+Eu4;ZJQu8OqY~RvZ[X/\",\"fields\":{\"NUM\":5}}}},\"next\":{\"block\":{\"type\":\"controls_if\",\"id\":\"NCWzMt56V{$@c+#-[DF~\",\"inputs\":{\"IF0\":{\"block\":{\"type\":\"net_received\",\"id\":\"21Kvg^b(Wk66X7j=e3hv\",\"fields\":{\"NAME\":\"go\"}}},\"DO0\":{\"block\":{\"type\":\"text_print\",\"id\":\"5/xbKM$}}!WP-0.}m-?e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_last_value\",\"id\":\"6}O;G1~79p-uTE)$?8qx\",\"fields\":{\"NAME\":\"go\"}}}}}}},\"next\":{\"block\":{\"type\":\"net_wait\",\"id\":\"QS:|-;6QJ@YBJAsuu[o9\",\"fields\":{\"NAME\":\"ready\"}}}}}}}}}}},{\"type\":\"net_on_message\",\"id\":\"b,[ObY$uG~WE;0olgYI~\",\"x\":420,\"y\":40,\"data\":\"{\\\"name\\\":\\\"on_ping\\\"}\",\"fields\":{\"NAME\":\"ping\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"raw_python\",\"id\":\"TShV`wyT$,0S,yL9avh%\",\"data\":\"hub.net.send(\\\"pong\\\", msg_value, to=msg_sender)\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\n@hub.net.on('ping')\ndef on_ping(msg_value, msg_sender):\n    hub.net.send(\"pong\", msg_value, to=msg_sender)\n\n\nhub.net.send('hello')\nhub.net.send('go', 5, to='Bolt')\nif hub.net.received('go'):\n    print(hub.net.last('go'))\nhub.net.wait('ready')\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: round-trips a handler using the message value and sender",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":40,\"y\":40},{\"type\":\"net_on_message\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"x\":420,\"y\":40,\"data\":\"{\\\"name\\\":\\\"on_go\\\"}\",\"fields\":{\"NAME\":\"go\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_message_sender\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\"}}},\"next\":{\"block\":{\"type\":\"net_send_value\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NAME\":\"done\",\"TO\":\"Rex\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"net_message_value\",\"id\":\"wl8KwsFX`IJW=@`78rtk\"}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\n@hub.net.on('go')\ndef on_go(msg_value, msg_sender):\n    print(msg_sender)\n    hub.net.send('done', msg_value, to='Rex')\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: round-trips a handler using the message value and sender #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"x\":40,\"y\":40},{\"type\":\"net_on_message\",\"id\":\"}XB8~Lbh*@DE)?2eli/{\",\"x\":420,\"y\":40,\"data\":\"{\\\"name\\\":\\\"on_go\\\"}\",\"fields\":{\"NAME\":\"go\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"mxV*f;EYC?q$-9g+aM.P\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_message_sender\",\"id\":\"CL(c?gJ6LhOh{B8vSyz4\"}}},\"next\":{\"block\":{\"type\":\"net_send_value\",\"id\":\"8jBic:@^p3Cn?ktR3Shf\",\"fields\":{\"NAME\":\"done\",\"TO\":\"Rex\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"net_message_value\",\"id\":\"dtDOXe$bNnrgPKgbh~y:\"}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\n@hub.net.on('go')\ndef on_go(msg_value, msg_sender):\n    print(msg_sender)\n    hub.net.send('done', msg_value, to='Rex')\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: round-trips a handler using the message value and sender #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"BGFFl.+1l$ESaCsQi+G3\",\"x\":40,\"y\":40},{\"type\":\"net_on_message\",\"id\":\"aK$)_{ON.G=EmQvC$_L-\",\"x\":420,\"y\":40,\"data\":\"{\\\"name\\\":\\\"on_go\\\"}\",\"fields\":{\"NAME\":\"go\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"OH;j{k-.F}r;L:zJ,xrz\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_message_sender\",\"id\":\"s}=:C{1?.D5*u|9FyfJW\"}}},\"next\":{\"block\":{\"type\":\"net_send_value\",\"id\":\"g1e2%BH^%J1`u*yH49q5\",\"fields\":{\"NAME\":\"done\",\"TO\":\"Rex\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"net_message_value\",\"id\":\"LEQ}OYYmFksAzyL+BIIH\"}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\n@hub.net.on('go')\ndef on_go(msg_value, msg_sender):\n    print(msg_sender)\n    hub.net.send('done', msg_value, to='Rex')\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: round-trips a handler using the message value and sender #4",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"NpQnR;SP,G6penR,8;K9\",\"x\":40,\"y\":40},{\"type\":\"net_on_message\",\"id\":\"KfKI5sD#CISona|_^K8p\",\"x\":420,\"y\":40,\"data\":\"{\\\"name\\\":\\\"on_go\\\"}\",\"fields\":{\"NAME\":\"go\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"2Bnu]Gyrgi2_s*ntUlpc\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"net_message_sender\",\"id\":\"{e+pl[6?C-Nn4XmFLgf3\"}}},\"next\":{\"block\":{\"type\":\"net_send_value\",\"id\":\"x;vNq5ABwA3VGfWkgx9t\",\"fields\":{\"NAME\":\"done\",\"TO\":\"Rex\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"net_message_value\",\"id\":\"c_Hxk]rPp6??kK_2dB09\"}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\n\n@hub.net.on('go')\ndef on_go(msg_value, msg_sender):\n    print(msg_sender)\n    hub.net.send('done', msg_value, to='Rex')\n",
+      "reserved": []
+    },
+    {
+      "name": "netBlocks: leaves a handler with other parameter names as Python",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"raw_python\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"data\":\"@hub.net.on(\\\"go\\\")\\ndef f(v, who):\\n    print(v)\"}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "@hub.net.on(\"go\")\ndef f(v, who):\n    print(v)\n",
+      "reserved": []
+    },
+    {
+      "name": "toolboxDefaults: wraps a number given to the LVGL label in str()",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_label\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":42}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nlabel0 = lv.label(_scr)\nlabel0.set_text(str(42))\nlabel0.set_pos(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "toolboxDefaults: does not wrap a string",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_label\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"TEXT\":\"hi\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nlabel0 = lv.label(_scr)\nlabel0.set_text('hi')\nlabel0.set_pos(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "toolboxDefaults: wraps arithmetic and variables in str() for built-in text blocks",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text_replace\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"inputs\":{\"FROM\":{\"block\":{\"type\":\"text\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"TEXT\":\"3\"}}},\"TO\":{\"block\":{\"type\":\"math_number\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"NUM\":4}}},\"TEXT\":{\"block\":{\"type\":\"math_arithmetic\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"math_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NUM\":1}}},\"B\":{\"block\":{\"type\":\"math_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NUM\":2}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "print(str(1 + 2).replace('3', str(4)))\n",
+      "reserved": []
+    },
+    {
+      "name": "toolboxDefaults: emits MicroPython-safe title case and reverse",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text_changeCase\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"CASE\":\"TITLECASE\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"TEXT\":\"ab\"}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "\n\ndef text_to_title_case(s):\n        return \" \".join([w[:1].upper() + w[1:].lower() for w in s.split(\" \")])\n\nprint(text_to_title_case('ab'))\n",
+      "reserved": []
+    },
+    {
+      "name": "toolboxDefaults: emits MicroPython-safe title case and reverse #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text_reverse\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"fields\":{\"TEXT\":\"ab\"}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [],
+      "python": "\n\ndef text_reverse(s):\n        return \"\".join([s[i] for i in range(len(s) - 1, -1, -1)])\n\nprint(text_reverse('ab'))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: reads controls as remote.<name>, or remote.get() for odd names",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NAME\":\"speed\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.speed)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: reads controls as remote.<name>, or remote.get() for odd names #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"fields\":{\"NAME\":\"my speed\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "my speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.get('my speed'))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: declares indicators from the layout and converts values for INT / STR",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"NAME\":\"value\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NAME\":\"speed\"}}}},\"next\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NAME\":\"lamp\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"BOOL\":\"TRUE\"}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(1, 'value', remote.INT)\nremote.create_message(2, 'lamp', remote.BOOL)\n\nremote.send(1, int(remote.speed))\nremote.send(2, True)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: skips undefined names in code but keeps them on the block",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"NAME\":\"status\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"TEXT\":\"ok\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"NAME\":\"ghost\"}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "pass  # remote name 'status' not defined\nprint(0)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: round-trips Python → blocks → Python",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"NAME\":\"value\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"OP\":\"MULTIPLY\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"NAME\":\"speed\"}}},\"B\":{\"block\":{\"type\":\"math_number\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"NUM\":2}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(1, 'value', remote.INT)\n\nwhile True:\n    remote.send(1, int(remote.speed * 2))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: round-trips Python → blocks → Python #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\")u.,@KFeO(c(f+!knTl~\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"z%$#_GNSyM*0R47F@w_A\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"id\":\"4IrQ6Sbzh.{iQpd`(niB\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"!)l6$u}lIO9DedJ{(#(u\",\"fields\":{\"NAME\":\"value\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"id\":\"sKwV5@_X}wW?Led?K{6b\",\"fields\":{\"OP\":\"MULTIPLY\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"}5EtyltdEfsl[n_HiA!l\",\"fields\":{\"NAME\":\"speed\"}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"id\":\",A[6{Ef,8N`irSQuS1Va\",\"fields\":{\"NUM\":2}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(1, 'value', remote.INT)\n\nwhile True:\n    remote.send(1, int(remote.speed * 2))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: round-trips Python → blocks → Python #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"k.rtqeKJdy)e(Lk8YTyx\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_whileUntil\",\"id\":\"k9]3M$.wW.ijSHZlzNYN\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"id\":\",UQT%n!5JM|rXvW8X!QU\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"v#9Opl9eS@eE;XTaXf14\",\"fields\":{\"NAME\":\"value\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"id\":\"?%q=u{NTU^*gS8=@aj:U\",\"fields\":{\"OP\":\"MULTIPLY\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"{5xIs|zWRuK:t3BrFv3F\",\"fields\":{\"NAME\":\"speed\"}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"id\":\";_0uUP:Cd_k!WsP1$ihq\",\"fields\":{\"NUM\":2}}}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(1, 'value', remote.INT)\n\nwhile True:\n    remote.send(1, int(remote.speed * 2))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: sets a control by its layout id, declaring it too",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"NAME\":\"speed\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_number\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NUM\":0}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(0, 'speed', remote.INT)\n\nremote.send(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: sets a control by its layout id, declaring it too #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"E^ROwBpCE/=ul!Jd#N(v\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"Vm5RLNrwt6NH160|!9Zv\",\"fields\":{\"NAME\":\"speed\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"ar-F1yQ{_VFF7BI5-nHs\",\"fields\":{\"NUM\":0}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(0, 'speed', remote.INT)\n\nremote.send(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: sets a control by its layout id, declaring it too #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"4IrQ6Sbzh.{iQpd`(niB\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"!)l6$u}lIO9DedJ{(#(u\",\"fields\":{\"NAME\":\"speed\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"sKwV5@_X}wW?Led?K{6b\",\"fields\":{\"NUM\":0}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(0, 'speed', remote.INT)\n\nremote.send(0, 0)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: sets a control by its layout id, declaring it too #4",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"IE9Bc]hPE{By9|hqk:v{\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"j#T({jE)JMGxznYJPZWs\",\"fields\":{\"NAME\":\"speed\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"id\":\"k.rtqeKJdy)e(Lk8YTyx\",\"fields\":{\"NUM\":5}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "value",
+          "id": 1,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 2,
+          "type": 2,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(0, 'speed', remote.INT)\n\nremote.send(0, 5)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: translates remote.get(\"x\") reads",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"7|KX57QSqjC=_y[p@5b5\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\":%HzVo_ZKg/tO|+}tshW\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"/rR}MIXOHJp*3Ybz^*E:\",\"fields\":{\"NAME\":\"my speed\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "my speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.get('my speed'))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: translates remote.get(\"x\") reads #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"5/xbKM$}}!WP-0.}m-?e\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"6}O;G1~79p-uTE)$?8qx\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"QS:|-;6QJ@YBJAsuu[o9\",\"fields\":{\"NAME\":\"my speed\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "my speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.get('my speed'))\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: does not str() a text control sent to a STR indicator",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"remote_set_indicator\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"NAME\":\"out\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"remote_get_text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"NAME\":\"msg\"}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "lamp",
+          "id": 1,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "msg",
+          "id": 2,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "out",
+          "id": 3,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "python": "import remote\n\nremote.create_message(3, 'out', remote.STR)\n\nremote.send(3, remote.msg)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: types reporters when translating Python, and migrates old remote_get",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"+G0{I@c~4y=XaNkrF4LL\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"Eln[NMWmoN/[]7/S!^?b\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_bool\",\"id\":\"sb#Cu:@]z8I}yA3i;dsq\",\"fields\":{\"NAME\":\"lamp\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"i:{^r3?mZuJsKV(]UXA-\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_text\",\"id\":\"zq6,[d^kaM_SVrtjoYD(\",\"fields\":{\"NAME\":\"msg\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"/oY87QnMUy^(z*`AiX~`\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\"E^ROwBpCE/=ul!Jd#N(v\",\"fields\":{\"NAME\":\"speed\"}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "lamp",
+          "id": 1,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "msg",
+          "id": 2,
+          "type": 3,
+          "role": "control"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.lamp)\nprint(remote.msg)\nprint(remote.speed)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: types reporters when translating Python, and migrates old remote_get #2",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\")u.,@KFeO(c(f+!knTl~\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"z%$#_GNSyM*0R47F@w_A\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_bool\",\"id\":\"4IrQ6Sbzh.{iQpd`(niB\",\"fields\":{\"NAME\":\"lamp\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"!)l6$u}lIO9DedJ{(#(u\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_text\",\"id\":\"sKwV5@_X}wW?Led?K{6b\",\"fields\":{\"NAME\":\"msg\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"}5EtyltdEfsl[n_HiA!l\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\",A[6{Ef,8N`irSQuS1Va\",\"fields\":{\"NAME\":\"speed\"}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "lamp",
+          "id": 1,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "msg",
+          "id": 2,
+          "type": 3,
+          "role": "control"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.lamp)\nprint(remote.msg)\nprint(remote.speed)\n",
+      "reserved": []
+    },
+    {
+      "name": "remote: types reporters when translating Python, and migrates old remote_get #3",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"k.rtqeKJdy)e(Lk8YTyx\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"k9]3M$.wW.ijSHZlzNYN\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_bool\",\"id\":\",UQT%n!5JM|rXvW8X!QU\",\"fields\":{\"NAME\":\"lamp\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"v#9Opl9eS@eE;XTaXf14\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_text\",\"id\":\"?%q=u{NTU^*gS8=@aj:U\",\"fields\":{\"NAME\":\"msg\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"{5xIs|zWRuK:t3BrFv3F\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"id\":\";_0uUP:Cd_k!WsP1$ihq\",\"fields\":{\"NAME\":\"speed\"}}}}}}}}}}}}]}}",
+      "scenes": [],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "lamp",
+          "id": 1,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "msg",
+          "id": 2,
+          "type": 3,
+          "role": "control"
+        }
+      ],
+      "python": "import remote\n\nprint(remote.lamp)\nprint(remote.msg)\nprint(remote.speed)\n",
+      "reserved": []
+    },
+    {
+      "name": "scene: imports the scene and calls it",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"scene_show\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"SCENE\":\"menu\"},\"next\":{\"block\":{\"type\":\"scene_set_text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"WIDGET\":\"menu.label0\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"TEXT\":\"Hi\"}}}},\"next\":{\"block\":{\"type\":\"scene_set_text\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"WIDGET\":\"menu.button0\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"TEXT\":\"Go\"}}}},\"next\":{\"block\":{\"type\":\"scene_set_value\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"fields\":{\"WIDGET\":\"menu.bar0\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_number\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"NUM\":5}}}}}}}}}}}}}}]}}",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            }
+          ]
+        }
+      ],
+      "remotes": [],
+      "python": "import lvgl as lv\nimport menu\n\nmenu.show()\nmenu.label0.set_text('Hi')\nmenu.button0_label.set_text('Go')\nmenu.bar0.set_value(int(5), False)\n",
+      "reserved": [
+        "menu"
+      ]
+    },
+    {
+      "name": "scene: emits an event handler registered with <module>.on()",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"scene_on_event\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"fields\":{\"WIDGET\":\"menu.list0\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"scene_event_text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\"}}}}}}},{\"type\":\"scene_on_event\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"x\":0,\"y\":0,\"fields\":{\"WIDGET\":\"menu.slider0\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"scene_event_index\",\"id\":\"wl8KwsFX`IJW=@`78rtk\"}}}}}}}]}}",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            }
+          ]
+        }
+      ],
+      "remotes": [],
+      "python": "import lvgl as lv\nimport menu\n\ndef _on_menu_list0(ev_index, ev_text):\n    print(ev_text)\n\n\nmenu.on(\"list0\", _on_menu_list0)\n\n\ndef _on_menu_slider0(ev_value):\n    ev_index = ev_value\n    print(ev_index)\n\n\nmenu.on(\"slider0\", _on_menu_slider0)\n",
+      "reserved": [
+        "menu"
+      ]
+    },
+    {
+      "name": "scene: drives an LED and keeps user variables off the module name",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"scene_set_checked\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"WIDGET\":\"menu.led0\"},\"inputs\":{\"STATE\":{\"block\":{\"type\":\"logic_boolean\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"BOOL\":\"FALSE\"}}}}}}}}]}}",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            }
+          ]
+        }
+      ],
+      "remotes": [],
+      "python": "import lvgl as lv\nimport menu\n\nif False:\n    menu.led0.on()\nelse:\n    menu.led0.off()\n",
+      "reserved": [
+        "menu"
+      ]
+    },
+    {
+      "name": "scene: skips deleted / not yet created scenes and widgets",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"id\":\"xe}V72`Le^ZD/6.4Co|O\",\"x\":0,\"y\":0,\"inputs\":{\"DO\":{\"block\":{\"type\":\"scene_show\",\"id\":\"j%}IC?1e)3DHM/rx5t*e\",\"fields\":{\"SCENE\":\"gone\"},\"next\":{\"block\":{\"type\":\"scene_set_text\",\"id\":\"p|d~ls)e,Jk5A}t4AO}F\",\"fields\":{\"WIDGET\":\"gone.label0\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"8j2oj%0cTPv@fD|XN_9k\",\"fields\":{\"TEXT\":\"Hi\"}}}},\"next\":{\"block\":{\"type\":\"scene_set_text\",\"id\":\".6Z:fn+.bl+w^[8;;M+B\",\"fields\":{\"WIDGET\":\"menu.label9\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"wl8KwsFX`IJW=@`78rtk\",\"fields\":{\"TEXT\":\"Hi\"}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"id\":\"xu|Mq5BN/s8;XI3o?G79\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"scene_get_value\",\"id\":\"xoDc6Ac/h4@};4-mz6T#\",\"fields\":{\"WIDGET\":\"menu.bar9\"}}}}}}}}}}}}}},{\"type\":\"scene_on_event\",\"id\":\"2GXKE6tn)!yVr]5?eK-@\",\"x\":0,\"y\":0,\"fields\":{\"WIDGET\":\"menu.button9\"},\"inputs\":{\"DO\":{\"block\":{\"type\":\"text_print\",\"id\":\"]Fcz_Y^03#B5vO98%QtO\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"text\",\"id\":\"}XB8~Lbh*@DE)?2eli/{\",\"fields\":{\"TEXT\":\"x\"}}}}}}}}]}}",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            }
+          ]
+        }
+      ],
+      "remotes": [],
+      "python": "pass  # scene \"gone\" not found\npass  # scene widget \"gone.label0\" not found\npass  # scene widget \"menu.label9\" not found\nprint(0)\n",
+      "reserved": [
+        "menu"
+      ]
+    }
+  ]
+}

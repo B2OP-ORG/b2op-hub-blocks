@@ -119,13 +119,18 @@ b2op_add_test(project
 add_dependencies(b2op_test_project b2op_stage_resources)
 target_compile_definitions(b2op_test_project PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
+b2op_add_test(programs
+    SOURCES programs/ProgramsTest.cpp
+    DEPENDS b2op_programs)
+target_compile_definitions(b2op_test_programs PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 b2op_add_test(run
     SOURCES run/RunnerTest.cpp
     DEPENDS b2op_run)
 add_dependencies(b2op_test_run b2op_stage_resources)
 
 b2op_add_test(blocks
-    SOURCES blocks/ActionsTest.cpp blocks/BlocksTestSupport.cpp blocks/EditTest.cpp blocks/LayoutTest.cpp blocks/LibraryTest.cpp blocks/SerializeTest.cpp blocks/ShapesTest.cpp blocks/ToolboxTest.cpp
+    SOURCES blocks/ActionsTest.cpp blocks/BlocksTestSupport.cpp blocks/CodegenTest.cpp blocks/EditTest.cpp blocks/LayoutTest.cpp blocks/LibraryTest.cpp blocks/SerializeTest.cpp blocks/ShapesTest.cpp blocks/ToolboxTest.cpp
     DEPENDS b2op_blocks)
 target_include_directories(b2op_test_blocks PRIVATE "${CMAKE_SOURCE_DIR}/src/blocks" "${CMAKE_CURRENT_SOURCE_DIR}/blocks")
 target_compile_definitions(b2op_test_blocks PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")

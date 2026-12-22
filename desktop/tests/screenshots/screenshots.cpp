@@ -7,7 +7,9 @@
 #include "base/Files.h"
 #include "base/Process.h"
 #include "editor/LanguageUi.h"
+#include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
+#include "blocks/BlockCanvas.h"
 #include "lsp/Stubs.h"
 #include "i18n/Translations.h"
 #include "project/Workbench.h"
@@ -402,6 +404,32 @@ int main(int argc, char** argv)
         h.main.editors().activate("text:6");
         h.ui.frames(30);
         save(h, "editor-tabs");
+    }
+    for (const bool light : {false, true})
+    {
+        // A blocks program with its Python beside it; the selected block's lines are marked.
+        MainUiHarness h({1280, 800});
+        if (light)
+            h.settings.settings().set(settings::kDarkMode, false);
+        project::Workbench& bench = h.main.workbench();
+        const std::filesystem::path projectFolder = bench.createProject(bench.defaultWorkspace(), "Blinker", project::FileMode::Blocks).value();
+        const auto sample = base::readJsonFile(std::filesystem::path(__FILE__).parent_path() / ".." / ".." / "data/generated/blocks/samples/program.json");
+        if (sample)
+            (void)base::writeFile(projectFolder / "main.py", std::string(project::kBlocksHeaderPrefix) + (*sample)["saved"].dump() + "\n");
+        int id = 0;
+        h.main.projects().openFolder(projectFolder, [&](int opened) { id = opened; });
+        h.waitFor([&] { return id != 0; });
+        h.main.projects().openFile(id, "main.py");
+        h.ui.frames(5);
+        if (auto* doc = dynamic_cast<ui::FileDocument*>(h.main.editors().active()))
+        {
+            doc->showPythonBeside(true);
+            h.ui.frames(5);
+            if (ui::BlockCanvas* canvas = doc->blockCanvas(); canvas && canvas->workspace())
+                canvas->select(canvas->workspace()->blockById("b14"));
+        }
+        h.ui.frames(10);
+        save(h, std::string("blocks-python-beside") + (light ? "-light" : ""));
     }
     {
         MainUiHarness h({1366, 768}, 2);

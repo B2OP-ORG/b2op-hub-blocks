@@ -84,7 +84,8 @@ class BlockFlyout
 };
 
 /// The blocks of a file, drawn as Blockly's zelos renderer draws them, and edited as in
-/// Blockly: drag, connect, delete, undo. Changes stay in memory (the file is not written yet).
+/// Blockly: drag, connect, delete, undo. Whoever shows it writes the changes to the file
+/// (revision(), markSaved()).
 class BlockCanvas
 {
   public:
@@ -118,8 +119,19 @@ class BlockCanvas
     void setEnvironment(Environment environment);
 
     /// Shows the workspace JSON of a blocks file's header; loads again only when it changed
-    /// (edits are dropped then).
-    void show(std::string_view workspaceJson);
+    /// (edits are dropped then). `remoteKind` gives the value kind of a remote control name
+    /// for blocks of older files ("number", "bool", "text"; "" when unknown).
+    void show(std::string_view workspaceJson, const std::function<std::string(const std::string&)>& remoteKind = {});
+    /// The workspace now is what the file holds as `workspaceJson`: show() keeps it.
+    void markSaved(std::string workspaceJson)
+    {
+        m_json = std::move(workspaceJson);
+        m_savedRevision = m_history.revision();
+    }
+    /// Counts loads; with history().revision() it tells when the blocks changed.
+    unsigned loads() const { return m_loads; }
+    /// A block is being dragged: the edit is not finished yet.
+    bool isDragging() const { return m_drag.has_value(); }
     /// The canvas in the rest of the window.
     void draw(bool darkArea);
     /// The plain mouse wheel zooms (the default, as in the web app), or else scrolls.
@@ -432,6 +444,8 @@ class BlockCanvas
 
     std::string m_json;
     std::string m_language;
+    unsigned m_loads = 0;
+    std::function<std::string(const std::string&)> m_remoteKind;
     std::shared_ptr<const blocks::Library> m_library;
     std::unique_ptr<blocks::Workspace> m_workspace;
     std::shared_ptr<BlockTextMeasurer> m_text;

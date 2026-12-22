@@ -12,6 +12,8 @@
 
 #include <imgui_internal.h>
 
+#include "blocks/BlockCanvas.h"
+
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -168,18 +170,57 @@ TEST_CASE_FIXTURE(Setup, "An opened project shows its files, and edits are saved
     }
 }
 
-TEST_CASE_FIXTURE(Setup, "Blocks files show their Python only, and do not change")
+TEST_CASE_FIXTURE(Setup, "Blocks files get the Python of their blocks, and edits are written")
 {
     const int id = open();
+    const auto body = [&] { return std::string(project::splitBlocksHeader(bench().find(id)->project().file("lib/blocks.py")->content).body); };
+    const auto header = [&] { return std::string(project::splitBlocksHeader(bench().find(id)->project().file("lib/blocks.py")->content).header); };
     projects().openFile(id, "lib/blocks.py");
     h.ui.frames(3);
-    CHECK(document()->path() == "lib/blocks.py");
-    clickEditor();
-    h.ui.type("broken");
-    h.ui.frames(3);
-    CHECK(bench().find(id)->project().file("lib/blocks.py")->content ==
-          project::newBlocksContent() + "print('generated')\n");
+    REQUIRE(document()->path() == "lib/blocks.py");
+    // Opening makes the Python again, as the web app does: the file's was not the blocks' one.
+    CHECK(body() == "import time\n\nwhile True:\n    time.sleep_ms(10)\n");
+    CHECK(header().contains(R"("type":"when_program_starts","id":)"));
+    settle();
     CHECK_FALSE(document()->isModified());
+    CHECK(onDisk("lib/blocks.py") == bench().find(id)->project().file("lib/blocks.py")->content);
+
+    // An edit of the blocks is written with its Python.
+    ui::BlockCanvas* canvas = document()->blockCanvas();
+    REQUIRE(canvas);
+    REQUIRE(canvas->workspace());
+    blocks::Block* hat = canvas->workspace()->topBlocks().front();
+    canvas->duplicate(*hat);
+    h.ui.frames(2);
+    CHECK(header().find("when_program_starts") != header().rfind("when_program_starts"));
+    // The canvas keeps its blocks (and undo) after the file changed.
+    CHECK(canvas == document()->blockCanvas());
+    CHECK(canvas->workspace()->topBlocks().size() == 3);
+    canvas->undo();
+    h.ui.frames(2);
+    CHECK(header().find("when_program_starts") == header().rfind("when_program_starts"));
+    CHECK(document()->codegenError().empty());
+}
+
+TEST_CASE_FIXTURE(Setup, "Blocks files follow the scenes they use, also when not open")
+{
+    REQUIRE(base::writeFile(folder / "show.py",
+                            R"(# __blocks__: {"blocks":{"languageVersion":0,"blocks":[{"type":"when_program_starts","id":"h","x":40,"y":40,)"
+                            R"("inputs":{"DO":{"block":{"type":"scene_show","id":"s","fields":{"SCENE":"menu"}}}}}]}})"
+                            "\nold\n"));
+    const int id = open();
+    h.ui.frames(2);
+    // Files no editor shows stay as they are until something they depend on changes.
+    CHECK(bench().find(id)->project().file("show.py")->content.ends_with("\nold\n"));
+    REQUIRE_FALSE(bench().change(id, [](project::Project& p) -> project::Outcome {
+        p.files.push_back({"menu.py", R"(# __scene__: {"format":"b2op-scene","version":1,"bg":"#000000","widgets":[]})"
+                                      "\nimport lvgl as lv\n"});
+        return std::nullopt;
+    }));
+    h.ui.frames(2);
+    CHECK(bench().find(id)->project().file("show.py")->content.ends_with("\nimport lvgl as lv\nimport menu\n\nmenu.show()\n"));
+    settle();
+    CHECK(onDisk("show.py").ends_with("menu.show()\n"));
 }
 
 TEST_CASE_FIXTURE(Setup, "The search panel finds, dismisses and replaces in every project file")

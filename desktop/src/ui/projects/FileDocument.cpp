@@ -6,7 +6,9 @@
 #include "editor/CodeEditor.h"
 #include "editor/LanguageUi.h"
 
+#include "base/Log.h"
 #include "i18n/Translations.h"
+#include "programs/Programs.h"
 #include "project/Folder.h"
 #include "project/Paths.h"
 #include "settings/Schema.h"
@@ -209,9 +211,16 @@ void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, 
 {
     if (!m_blocks)
         m_blocks = std::make_unique<BlockCanvas>();
-    // Loads again only when the file or the language changed.
-    m_blocks->show(workspaceJson);
     m_blocks->setEnvironment(blockEnvironment(open));
+    // Loads again only when the file or the language changed.
+    const blocks::CodegenContext& context = m_ui.codegenContext(m_project);
+    m_blocks->show(workspaceJson, [&context](const std::string& name) -> std::string {
+        for (const blocks::RemoteSymbol& s : context.remotes)
+            if (s.role == "control" && s.name == name)
+                return s.type == blocks::RemoteType::Bool ? "bool" : s.type == blocks::RemoteType::Str ? "text" : "number";
+        return {};
+    });
+    writeBlocks(open, file);
 
     beginToolbar("blocksbar");
     if (iconButton("blocks", icons::kBlocks, tr("desktop.blocks.showBlocks"), {.active = !m_showPython}))
@@ -221,25 +230,21 @@ void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, 
         m_showPython = true;
     if (!m_showPython)
     {
+        ImGui::SameLine();
+        if (iconButton("beside", icons::kPanelRight, tr("desktop.blocks.pythonBeside"), {.active = m_pythonBeside}))
+            m_pythonBeside = !m_pythonBeside;
         toolbarRight(BlockCanvas::zoomControlsWidth());
         m_blocks->drawZoomControls();
     }
     endToolbar();
+    if (!m_codegenError.empty())
+        warningBox(m_codegenError);
     if (m_showPython)
     {
         drawText(open, file);
+        markBlockLines();
         return;
     }
-
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(10), px(6)});
-    ImGui::BeginChild("note", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);
-    ImGui::PushStyleColor(ImGuiCol_Text, palette().dimText);
-    ImGui::TextUnformatted(icons::kEye);
-    ImGui::SameLine();
-    ImGui::PopStyleColor();
-    helpText(tr("desktop.blocks.preview"));
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
     if (!m_blocks->error().empty())
     {
         emptyNote(m_blocks->error(), icons::kTriangleAlert);
@@ -257,7 +262,82 @@ void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, 
     }
     const std::string area(m_ui.settings().get(settings::kBlockArea));
     m_blocks->setWheelZooms(m_ui.settings().get(settings::kBlockWheel) == "zoom");
-    m_blocks->draw(area == "auto" ? isDark() : area == "dark");
+    if (!m_pythonBeside)
+    {
+        m_blocks->draw(area == "auto" ? isDark() : area == "dark");
+        return;
+    }
+    // Blocks and their Python side by side; the divider can be dragged (ImGui keeps its place).
+    if (ImGui::BeginTable("beside", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoPadOuterX, ImGui::GetContentRegionAvail()))
+    {
+        ImGui::TableSetupColumn("blocks", ImGuiTableColumnFlags_WidthStretch, 0.62f);
+        ImGui::TableSetupColumn("python", ImGuiTableColumnFlags_WidthStretch, 0.38f);
+        ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetContentRegionAvail().y);
+        ImGui::TableSetColumnIndex(0);
+        if (ImGui::BeginChild("blocksside", {0, 0}))
+            m_blocks->draw(area == "auto" ? isDark() : area == "dark");
+        ImGui::EndChild();
+        ImGui::TableSetColumnIndex(1);
+        if (ImGui::BeginChild("pythonside", {0, 0}))
+        {
+            m_besideBlocks = true;
+            drawText(open, file);
+            m_besideBlocks = false;
+            markBlockLines();
+        }
+        ImGui::EndChild();
+        ImGui::EndTable();
+    }
+}
+
+void FileDocument::writeBlocks(const OpenProject& open, const ProjectFile& file)
+{
+    blocks::Workspace* workspace = m_blocks->workspace();
+    if (!workspace || open.isReadOnly() || m_blocks->isDragging())
+        return;
+    const blocks::CodegenContext& context = m_ui.codegenContext(m_project);
+    const std::uint64_t revision = m_blocks->history().revision();
+    if (revision == m_writtenRevision && m_blocks->loads() == m_writtenLoads && m_writtenContext == context)
+        return;
+    m_writtenRevision = revision;
+    m_writtenLoads = m_blocks->loads();
+    m_writtenContext = context;
+    auto python = blocks::workspaceToPython(*workspace, context, true);
+    if (!python)
+    {
+        m_codegenError = tr(python.error());
+        base::log::warning("blocks: no Python for {}: {}", m_path, python.error().detail);
+        return;
+    }
+    m_codegenError.clear();
+    m_blockLines = std::move(python->lines);
+    m_markedBlock = "\n";
+    std::string content = programs::blocksContent(*workspace, python->code);
+    const project::SplitContent split = project::splitBlocksHeader(content);
+    std::string json(split.header.substr(project::kBlocksHeaderPrefix.size()));
+    if (content != file.content)
+        m_ui.bench().setContent(m_project, m_path, std::move(content));
+    m_blocks->markSaved(std::move(json));
+}
+
+void FileDocument::markBlockLines()
+{
+    if (!m_editor || !m_blocks)
+        return;
+    // The selected block's own lines, or those of the statement it sits in.
+    std::string id;
+    for (const blocks::Block* b = m_blocks->selected(); b && id.empty(); b = b->parent())
+        for (const blocks::BlockLines& l : m_blockLines)
+            if (l.blockId == b->id())
+                id = b->id();
+    if (id == m_markedBlock)
+        return;
+    m_markedBlock = id;
+    std::optional<std::pair<std::size_t, std::size_t>> lines;
+    for (const blocks::BlockLines& l : m_blockLines)
+        if (l.blockId == id)
+            lines = std::pair{static_cast<std::size_t>(l.first), static_cast<std::size_t>(l.last)};
+    m_editor->setLineMark(lines);
 }
 
 // ── Text ─────────────────────────────────────────────────────────────────────────────────
@@ -388,7 +468,7 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     if (m_assist)
         m_assist->setParameterHints(m_ui.settings().get(settings::kParameterHints));
 
-    if (noteKey || open.isReadOnly())
+    if ((noteKey || open.isReadOnly()) && !m_besideBlocks)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(10), px(6)});
         ImGui::BeginChild("note", {0, 0}, ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding);

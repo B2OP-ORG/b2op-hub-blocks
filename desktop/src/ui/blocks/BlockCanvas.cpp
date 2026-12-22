@@ -310,13 +310,14 @@ BlockCanvas::~BlockCanvas()
     m_edits.reset();
 }
 
-void BlockCanvas::show(std::string_view workspaceJson)
+void BlockCanvas::show(std::string_view workspaceJson, const std::function<std::string(const std::string&)>& remoteKind)
 {
     const std::string language = i18n::translations().language();
     if (workspaceJson == m_json && language == m_language && (m_workspace || !m_error.empty()))
         return;
     m_json = std::string(workspaceJson);
     m_language = language;
+    m_remoteKind = remoteKind;
     load();
 }
 
@@ -343,7 +344,8 @@ void BlockCanvas::load()
         return;
     }
     m_workspace = std::make_unique<blocks::Workspace>(m_library);
-    m_report = blocks::loadWorkspace(*m_workspace, blocks::migrateWorkspaceState(*state));
+    ++m_loads;
+    m_report = blocks::loadWorkspace(*m_workspace, blocks::migrateWorkspaceState(*state, m_remoteKind));
     for (const std::string& problem : m_report.problems)
         base::log::warning("blocks: {}", problem);
     // As the web app: empty inputs get their default shadows when the file opens.

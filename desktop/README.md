@@ -100,6 +100,8 @@ src/base/       foundation: results, log, paths, files, JSON, main-thread queue,
 src/i18n/       translated texts: tr(), plurals, inline markup, choice of language
 src/settings/   settings file and all settings (Schema.h)
 src/project/    projects: the format shared with the web app, folders, workspaces, zip, saving; see below
+src/blocks/     blocks without a window: definitions, workspace, Blockly's JSON, layout, Python from blocks; see below
+src/programs/   blocks programs in projects: scenes and remote names they use, files made again
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
 src/hwtest/     tests of a connected hub, for the app and the command line
@@ -171,12 +173,40 @@ New and imported projects go to `B2OP` in the documents folder, or the folder ch
 General (`projects.defaultFolder`) or with "Put new projects here" in the Projects panel. Every
 workspace can leave that panel's list, the default one too; it comes back when a project is put into it.
 
-Until the block and scene editors exist, files with a `# __blocks__:` or `# __scene__:` header show their
-Python read-only, so that the header and the code cannot disagree.
+Until the scene editor exists, files with a `# __scene__:` header show their Python read-only, so that
+the header and the code cannot disagree.
 
 `Runner` (`src/run/`) uploads only changed files, with records per project and hub in the data folder
 (`uploads.json`). Boards without SD card hold one project in `/`, beside the firmware's files
 (`src/device/firmwareFs.json`, built in); replacing another project there asks first.
+
+## Python from blocks
+
+A blocks file is `# __blocks__: <workspace JSON>`, a line break and the Python made from the blocks.
+`blocks::workspaceToPython()` ports the web app's `src/codegen/pythonGen.ts`, the generators in
+`src/blocks/generators/` and Blockly's own Python generators (`blocks/Codegen*.cpp`). It must write the
+web app's Python byte for byte: otherwise opening a file in the other app changes it. The golden files in
+`tests/data/golden/codegen/` hold that Python: every block type with every dropdown value, every input
+empty, with its shadow and with real blocks, operator precedence pairs, random programs, and every
+workspace the web app's codegen tests generate (recorded by running them, `scripts/desktop-codegen*.mjs`).
+
+The block editor writes the file after each finished edit, and when the scenes or remote names a
+program uses change, every blocks file of the project is made again, also those no editor shows
+(`ProjectUi`). The Python can show beside the blocks; the selected block's lines are marked there. For
+that the generator runs a second time with markers around each statement and uses their lines only
+when the code came out the same.
+
+**Adding or changing a block** takes both places:
+
+1. In the web app: definition (`src/blocks/defs/`), generator (`src/blocks/generators/`), toolbox, tests.
+2. `npm run export-desktop`: new definitions and golden files. `b2op_test_blocks` now fails and names the
+   cases whose Python differs.
+3. The same generator in `src/blocks/CodegenProject.cpp` (Blockly's own blocks: `CodegenBlockly.cpp`),
+   until `b2op_test_blocks` passes.
+
+Generators run in JavaScript's order: write each value that has side effects (`valueToCode`,
+`provideFunction`, names) into its own variable, in the order the TypeScript evaluates them. C++ leaves the
+order of the operands of `+` open.
 
 ## Python editor
 

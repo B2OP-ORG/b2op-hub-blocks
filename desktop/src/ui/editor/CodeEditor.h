@@ -114,6 +114,9 @@ class CodeEditor
     void setHighlights(const std::vector<lsp::Range>& ranges, std::optional<std::size_t> current = std::nullopt);
     /// Backgrounds behind the matches of the search panel.
     void setSearchHighlights(const std::vector<lsp::Range>& ranges);
+    /// A background behind whole lines (first, last; 0-based), shown when drawn next; nothing
+    /// clears it.
+    void setLineMark(std::optional<std::pair<std::size_t, std::size_t>> lines);
 
     // ── Help from a language server ──────────────────────────────────────────────────────
 

@@ -7,6 +7,10 @@ b2op_add_module(blocks
         Behaviours.cpp
         Behaviours.h
         Checks.cpp
+        Codegen.cpp
+        CodegenBlockly.cpp
+        CodegenCore.h
+        CodegenProject.cpp
         Edit.cpp
         Events.cpp
         JsValue.cpp
@@ -14,6 +18,7 @@ b2op_add_module(blocks
         Rules.cpp
         Library.cpp
         Model.cpp
+        PyText.cpp
         Serialize.cpp
         Toolbox.cpp
     DEPENDS b2op_base b2op_i18n)

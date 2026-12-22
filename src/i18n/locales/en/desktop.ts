@@ -477,7 +477,7 @@ export const desktop = {
   blocks: {
     showBlocks: "Blocks",
     showPython: "Python of the blocks",
-    preview: "Preview of the block editor: the blocks can be changed here, but the changes are not saved yet. Closing the file drops them.",
+    pythonBeside: "Python beside the blocks",
     fit: "Show all blocks",
     unknownTypes: "Some blocks come from a newer version of the editor and are shown grey: {{types}}. They are kept as they are.",
     // "a", "a or b", "a, b or c" (Intl.ListFormat's disjunction)
@@ -684,6 +684,7 @@ export const desktop = {
     fileWrite: "{{file}} cannot be written.",
     blockData: "The block definitions of the program are damaged. Installing it again may help.",
     blocksDamaged: "The blocks of this file cannot be read: {{error}}. The file stays as it is.",
+    codegenFailed: "No Python can be made from these blocks: {{error}}. The file keeps its last Python.",
     drawing: "The window cannot be drawn.",
     invalidJson: "The file is damaged.",
     directories: "The folders for settings and data cannot be found.",

@@ -21,6 +21,7 @@ using DocPos = TextEditor::DocPos;
 constexpr std::size_t kDiagnosticSquiggles = 1;
 constexpr std::size_t kHighlightSquiggles = 2;
 constexpr std::size_t kSearchSquiggles = 3;
+constexpr std::size_t kLineMarkSquiggles = 4;
 
 DocPos toDoc(lsp::Position p)
 {
@@ -578,6 +579,17 @@ void CodeEditor::setHighlights(const std::vector<lsp::Range>& ranges, std::optio
         m_widget->AddSquiggle(toDoc(ranges[i].start), toDoc(ranges[i].end), kHighlightSquiggles,
                               i == current ? codeTheme().findCurrent : codeTheme().findMatch, {},
                               TextEditor::SquiggleStyle::background);
+}
+
+void CodeEditor::setLineMark(std::optional<std::pair<std::size_t, std::size_t>> lines)
+{
+    m_widget->ClearSquiggles(kLineMarkSquiggles);
+    if (!lines)
+        return;
+    const lsp::Position start{lines->first, 0};
+    const lsp::Position end{lines->second, std::size_t{1} << 30}; // the end of the line
+    m_widget->AddSquiggle(toDoc(start), toDoc(end), kLineMarkSquiggles, codeTheme().selection, {}, TextEditor::SquiggleStyle::background);
+    m_widget->ScrollToLine(lines->first);
 }
 
 void CodeEditor::setSearchHighlights(const std::vector<lsp::Range>& ranges)

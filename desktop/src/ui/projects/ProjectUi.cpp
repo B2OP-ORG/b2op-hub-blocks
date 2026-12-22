@@ -1,4 +1,5 @@
 #include "ProjectUi.h"
+#include "programs/Programs.h"
 
 #include "FileDocument.h"
 #include "base/BuildInfo.h"
@@ -1057,6 +1058,52 @@ void ProjectUi::update()
     }
     std::erase_if(m_documents, [&](const auto& entry) { return !m_needs.editors.has(entry.second); });
     showTransfers();
+    regeneratePrograms();
+}
+
+const blocks::CodegenContext& ProjectUi::codegenContext(int project)
+{
+    Programs& p = m_programs[project];
+    if (const OpenProject* open = m_needs.bench.find(project); open && open->revision() != p.revision)
+    {
+        p.revision = open->revision();
+        p.context = programs::codegenContext(open->project());
+    }
+    return p.context;
+}
+
+void ProjectUi::regeneratePrograms()
+{
+    std::erase_if(m_programs, [&](const auto& entry) { return !m_needs.bench.find(entry.first); });
+    for (const auto& open : m_needs.bench.projects())
+    {
+        const blocks::CodegenContext& context = codegenContext(open->id());
+        Programs& p = m_programs[open->id()];
+        // The first time a project shows up its files stay as they are (the web app makes a
+        // file's Python again only when it is opened).
+        if (!p.generated)
+            p.generated = context;
+        if (*p.generated == context || open->isReadOnly())
+            continue;
+        p.generated = context;
+        std::string libraryError;
+        const auto library = blockLibrary(&libraryError);
+        if (!library)
+            continue;
+        std::vector<std::pair<std::string, std::string>> changed;
+        for (const project::ProjectFile& file : open->project().files)
+        {
+            if (file.binary || open->project().mode(file) != project::FileMode::Blocks || project::splitBlocksHeader(file.content).header.empty())
+                continue;
+            auto content = programs::regenerate(file.content, context, library);
+            if (!content)
+                base::log::warning("blocks: {} not made again: {}", file.path, content.error().detail);
+            else if (*content != file.content)
+                changed.emplace_back(file.path, std::move(*content));
+        }
+        for (auto& [path, content] : changed)
+            m_needs.bench.setContent(open->id(), path, std::move(content));
+    }
 }
 
 } // namespace b2op::ui

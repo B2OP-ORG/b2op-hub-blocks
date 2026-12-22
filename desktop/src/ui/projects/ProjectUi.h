@@ -1,5 +1,7 @@
 #pragma once
 
+#include "blocks/Codegen.h"
+
 #include "base/MainQueue.h"
 #include "device/DeviceManager.h"
 #include "project/Workbench.h"
@@ -98,8 +100,11 @@ class ProjectUi
     /// For documents: their file was renamed or is gone.
     void forgetDocument(const std::string& documentId);
 
-    /// Once per frame: closes editors of files that are gone, and of closed projects.
+    /// Once per frame: closes editors of files that are gone, and of closed projects; makes the
+    /// Python of blocks files again when the scenes or remote names they use changed.
     void update();
+    /// What the block code generator knows from a project's other files (scenes, remote names).
+    const blocks::CodegenContext& codegenContext(int project);
     /// Files dropped from the system's file manager onto the window.
     void dropped(const std::vector<std::filesystem::path>& paths);
 
@@ -118,6 +123,9 @@ class ProjectUi
     void error(const std::string& title, const base::Error& error);
     void moveDocuments(int project, const std::function<std::string(const std::string&)>& move);
     void showTransfers();
+    /// Blocks files of a project whose Python depends on scenes and remote names: made again
+    /// when those changed, also the files no editor shows.
+    void regeneratePrograms();
     /// The workspace for something new: the only one, or the user's choice.
     void pickWorkspaceFor(const std::string& title, std::function<void(std::filesystem::path)> chosen);
 
@@ -130,6 +138,14 @@ class ProjectUi
     /// Progress of transfers, by device.
     std::map<std::string, std::shared_ptr<Progress>> m_transfers;
     std::shared_ptr<ProjectUi*> m_self = std::make_shared<ProjectUi*>(this);
+    struct Programs
+    {
+        unsigned revision = 0;
+        blocks::CodegenContext context;
+        /// The context the project's blocks files were last made with.
+        std::optional<blocks::CodegenContext> generated;
+    };
+    std::map<int, Programs> m_programs;
 };
 
 /// Icon and colour of a kind of file, as in the web app's src/ui/sidebar/fileKind.ts.

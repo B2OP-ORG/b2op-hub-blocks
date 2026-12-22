@@ -352,6 +352,16 @@ void Workbench::setText(int id, const std::string& path, std::string content, bo
     markChanged(open);
 }
 
+void Workbench::setContent(int id, const std::string& path, std::string content)
+{
+    OpenProject& open = require(id);
+    ProjectFile* file = open.m_project.file(path);
+    if (!file || open.m_readOnly || file->content == content)
+        return;
+    file->content = std::move(content);
+    markChanged(open);
+}
+
 std::optional<std::size_t> Workbench::undo(int id, const std::string& path)
 {
     OpenProject& open = require(id);

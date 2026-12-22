@@ -88,7 +88,7 @@ const MUTATOR_ONLY = new Set([
 ]);
 
 /** Math.random with a fixed seed while `fn` runs: Blockly's ids become the same every time. */
-async function withFixedRandom(fn) {
+export async function withFixedRandom(fn) {
   const original = Math.random;
   let state = 0x2545f491;
   Math.random = () => {
@@ -183,7 +183,7 @@ async function collectBlockData(load) {
  * Runs `register` while names that are already registered may be registered again. Blockly is
  * one instance for the whole process, but every vite server evaluates the web modules anew.
  */
-function registerAgain(Blockly, register) {
+export function registerAgain(Blockly, register) {
   const { Extensions, fieldRegistry } = Blockly;
   const extension = Extensions.register;
   const field = fieldRegistry.register;

@@ -304,10 +304,8 @@ bool isLiteralType(const std::string& type)
     return type == "math_number" || type == "text" || type == "logic_boolean" || type == "color_literal";
 }
 
-SpecInput valueInput(const Built& b, std::optional<Check> check = std::nullopt)
+SpecInput valueInput(const Built& b)
 {
-    if (check && !compatible(b.check, *check))
-        return {b.spec, nullptr};
     if (isLiteralType(b.spec->type()))
         return {nullptr, b.spec};
     return {b.spec, nullptr};
@@ -342,6 +340,12 @@ std::string flatten(std::string_view text)
 Built rawExpr(const Expr& e, Ctx& ctx)
 {
     return {withFields("raw_python_expr", Json{{"CODE", flatten(python::exprText(ctx.src, e))}}), std::nullopt};
+}
+
+/// Blocks nothing can follow (no next connection): `break` / `continue`, `quit the program`.
+bool endsChain(const SpecPtr& spec, const Ctx& ctx)
+{
+    return spec->type() == "controls_flow_statements" || ctx.tpl->noNext.contains(spec->type());
 }
 
 int rawCount(const SpecPtr& spec)
@@ -649,6 +653,15 @@ Built translateExprUncached(const ExprPtr& ep, Ctx& ctx)
     return best ? *best : rawExpr(e, ctx);
 }
 
+Built translateExpr(const ExprPtr& e, Ctx& ctx);
+
+/// Value input of type `check` for `e`: a raw expression when its block doesn't fit there.
+SpecInput checkedInput(const ExprPtr& e, Ctx& ctx, std::vector<std::string> check)
+{
+    const Built b = translateExpr(e, ctx);
+    return valueInput(compatible(b.check, Check(std::move(check))) ? b : rawExpr(*e, ctx));
+}
+
 Built translateExpr(const ExprPtr& e, Ctx& ctx)
 {
     if (const auto it = ctx.memo.find(e.get()); it != ctx.memo.end())
@@ -719,7 +732,7 @@ SpecPtr translateFor(const StmtPtr& sp, Ctx& ctx)
             if (times)
             {
                 SpecPtr spec = makeSpec("controls_repeat_ext");
-                spec->setInput("TIMES", valueInput(translateExpr(times, ctx)));
+                spec->setInput("TIMES", checkedInput(times, ctx, {"Number"}));
                 return loopBody(spec, s.body, ctx);
             }
         }
@@ -752,7 +765,7 @@ SpecPtr translateFor(const StmtPtr& sp, Ctx& ctx)
         return rawStmt(s, ctx);
     ctx.vars.add(v);
     SpecPtr spec = withFields("controls_forEach", Json{{"VAR", Json{{"id", v}}}});
-    spec->setInput("LIST", valueInput(translateExpr(s.iter, ctx), Check(std::vector<std::string>{"Array"})));
+    spec->setInput("LIST", checkedInput(s.iter, ctx, {"Array"}));
     return loopBody(spec, s.body, ctx);
 }
 
@@ -765,7 +778,7 @@ SpecPtr translateIf(const StmtPtr& s, Ctx& ctx)
     bool hasElse = false;
     for (;;)
     {
-        spec->setInput("IF" + std::to_string(n), valueInput(translateExpr(cur->test, ctx)));
+        spec->setInput("IF" + std::to_string(n), checkedInput(cur->test, ctx, {"Boolean"}));
         if (SpecPtr body = translateBody(cur->body, ctx))
             spec->setInput("DO" + std::to_string(n), {body, nullptr});
         ++n;
@@ -862,19 +875,19 @@ SpecPtr translateStmt(const StmtPtr& sp, Ctx& ctx)
         const std::string name = s.target->text;
         ctx.vars.add(name);
         SpecPtr get = withFields("variables_get", Json{{"VAR", Json{{"id", name}}}});
-        const Built rhs = translateExpr(s.value, ctx);
+        const SpecInput rhs = checkedInput(s.value, ctx, {"Number"});
         SpecPtr value;
         if (s.op == "%")
         {
             value = makeSpec("math_modulo");
             value->setInput("DIVIDEND", {get, nullptr});
-            value->setInput("DIVISOR", valueInput(rhs));
+            value->setInput("DIVISOR", rhs);
         }
         else
         {
             value = withFields("math_arithmetic", Json{{"OP", ops.at(s.op)}});
             value->setInput("A", {get, nullptr});
-            value->setInput("B", valueInput(rhs));
+            value->setInput("B", rhs);
         }
         SpecPtr spec = makeSpec("variables_set");
         spec->set("data", "aug");
@@ -895,7 +908,7 @@ SpecPtr translateStmt(const StmtPtr& sp, Ctx& ctx)
         const bool until = s.test->kind == ExprKind::UnaryOp && s.test->text == "not";
         const ExprPtr test = until ? s.test->left : s.test;
         SpecPtr spec = withFields("controls_whileUntil", Json{{"MODE", until ? "UNTIL" : "WHILE"}});
-        spec->setInput("BOOL", valueInput(translateExpr(test, ctx)));
+        spec->setInput("BOOL", checkedInput(test, ctx, {"Boolean"}));
         return loopBody(spec, s.body, ctx);
     }
     case StmtKind::For:
@@ -909,19 +922,40 @@ SpecPtr translateStmt(const StmtPtr& sp, Ctx& ctx)
 SpecPtr translateBody(const std::vector<StmtPtr>& stmts, Ctx& ctx)
 {
     std::vector<SpecPtr> specs;
-    const auto push = [&](SpecPtr b) {
+    /// The statements each spec was made from.
+    std::vector<std::vector<StmtPtr>> origins;
+    std::function<void(SpecPtr, std::vector<StmtPtr>)> push = [&](SpecPtr b, std::vector<StmtPtr> from) {
         SpecPtr prev = specs.empty() ? nullptr : specs.back();
+        if (prev && endsChain(prev, ctx))
+        {
+            // Code after `break` (or the like) has no place below its block: the block stays
+            // as written Python, which may be followed.
+            specs.pop_back();
+            std::vector<StmtPtr> src = std::move(origins.back());
+            origins.pop_back();
+            std::vector<std::string> lines;
+            for (const StmtPtr& x : src)
+                lines.push_back(rawStmt(*x, ctx)->data().value_or(""));
+            push(raw(joinLines(lines)), src);
+            prev = specs.back();
+        }
         if (b->type() == "raw_python" && prev && prev->type() == "raw_python" && !prev->hasIcons() && !b->hasIcons())
+        {
             prev->set("data", prev->data().value_or("") + "\n" + b->data().value_or(""));
+            origins.back().insert(origins.back().end(), from.begin(), from.end());
+        }
         else
+        {
             specs.push_back(b);
+            origins.push_back(std::move(from));
+        }
     };
     for (std::size_t i = 0; i < stmts.size();)
     {
         const StmtPtr& s = stmts[i];
         if (s->kind == StmtKind::Comment)
         {
-            push(rawStmt(*s, ctx));
+            push(rawStmt(*s, ctx), {s});
             ++i;
             continue;
         }
@@ -946,12 +980,12 @@ SpecPtr translateBody(const std::vector<StmtPtr>& stmts, Ctx& ctx)
                     t += (k ? " " : "") + trailing[k];
                 joined = t;
             }
-            push(withComments(multi->spec, s->comments, joined));
+            push(withComments(multi->spec, s->comments, joined), std::vector<StmtPtr>(stmts.begin() + static_cast<std::ptrdiff_t>(i), stmts.begin() + static_cast<std::ptrdiff_t>(i + n)));
             i += n;
             continue;
         }
         if (SpecPtr b = translateStmt(s, ctx))
-            push(b->type() == "raw_python" ? b : withComments(b, s->comments, s->trailing));
+            push(b->type() == "raw_python" ? b : withComments(b, s->comments, s->trailing), {s});
         ++i;
     }
     return chain(specs);
@@ -1842,7 +1876,14 @@ Translated translate(std::string_view source, const TemplateSet& tpl, const Code
                 SpecPtr last = in->block;
                 while (last->next)
                     last = last->next;
-                last->setNext(marker);
+                if (endsChain(last, *t.ctx))
+                {
+                    // Nothing may follow `break`: the marker goes first.
+                    marker->setNext(in->block);
+                    fix.spec->setInput(fix.input, {marker, nullptr});
+                }
+                else
+                    last->setNext(marker);
             }
         }
     Translation final = assemble(t, first.main);

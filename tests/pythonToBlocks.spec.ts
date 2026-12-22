@@ -464,3 +464,33 @@ describe("round-trip (blocks → python → blocks → python)", () => {
     expect(second).toBe(first);
   });
 });
+
+describe("Python → Blocks: workspaces Blockly can load", () => {
+  /** Translate, load into Blockly (throws on a broken workspace), generate again. */
+  const loads = (source: string) => {
+    const t = pythonToBlocks(source);
+    const ws = translationToWorkspace(t);
+    return { t, python: generate(ws), ws: JSON.stringify(ws) };
+  };
+
+  it("keeps code after break / continue / quit as Python below them", () => {
+    const { python, ws } = loads("x = 0\nwhile x < 3:\n    x += 1\n    break\n    print(x)\nhub.exit()\nprint('never')\n");
+    expect(ws).toContain('"type":"raw_python","data":"break","next":{"block":{"type":"text_print"');
+    expect(ws).toContain('"type":"raw_python","data":"hub.exit()","next":{"block":{"type":"text_print"');
+    expect(python).toContain("    break\n    print(x)\n");
+  });
+
+  it("puts values of another type into raw expressions", () => {
+    const { t, python } = loads("x = 0\nif 1:\n    x = 2\nwhile 'go':\n    x = 3\nfor y in 5:\n    x = y\nx += 'a'\nx %= True\n");
+    const types = allTypes(t.main);
+    expect(types.filter((ty) => ty === "raw_python_expr").length).toBe(5);
+    expect(python).toContain("if 1:");
+    expect(python).toContain("x += 'a'");
+  });
+
+  it("puts the screen-update marker before a final break", () => {
+    const { python, ws } = loads("import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nx = 0\n_scr.clean()\nwhile x < 3:\n    x += 1\n    break\n");
+    expect(ws).toContain('"type":"lvgl_no_screen_update","next"');
+    expect(python).not.toContain("timer_handler");
+  });
+});

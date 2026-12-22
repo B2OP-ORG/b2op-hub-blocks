@@ -110,8 +110,9 @@ class FileDocument final : public Document
     /// Statement blocks and their Python lines, from the last generation.
     std::vector<blocks::BlockLines> m_blockLines;
     std::string m_markedBlock = "\n";
-    /// The Python shows beside the blocks.
+    /// The Python shows beside the blocks, which take this share of the width.
     bool m_pythonBeside = false;
+    float m_besideShare = 0.62f;
     /// drawText() draws into the side of the blocks: no note above it.
     bool m_besideBlocks = false;
     /// The mode the editor's text was taken in: after a switch it starts again (no undo of it).

@@ -47156,6 +47156,30 @@
       "reserved": []
     },
     {
+      "name": "pythonToBlocks: keeps code after break / continue / quit as Python below them",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LT\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":3}}}}}},\"DO\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"break\",\"next\":{\"block\":{\"type\":\"text_print\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}}}}}}}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"hub.exit()\",\"next\":{\"block\":{\"type\":\"text_print\",\"inputs\":{\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"never\"}}}}}}}}}}}}}}]},\"variables\":[{\"name\":\"x\",\"id\":\"x\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "x = 0\nwhile x < 3:\n    x += 1\n    break\n    print(x)\nhub.exit()\nprint('never')\n",
+      "reserved": []
+    },
+    {
+      "name": "pythonToBlocks: puts values of another type into raw expressions",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"controls_if\",\"inputs\":{\"IF0\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"1\"}}},\"DO0\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2}}}}}}},\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"'go'\"}}},\"DO\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":3}}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"y\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"5\"}}},\"DO\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"y\"}}}}}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"'a'\"}}}}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_modulo\",\"inputs\":{\"DIVIDEND\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"DIVISOR\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"True\"}}}}}}}}}}}}}}}}}}}}}]},\"variables\":[{\"name\":\"x\",\"id\":\"x\"},{\"name\":\"y\",\"id\":\"y\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "x = 0\nif 1:\n    x = 2\nwhile 'go':\n    x = 3\nfor y in 5:\n    x = y\nx += 'a'\nx %= True\n",
+      "reserved": []
+    },
+    {
+      "name": "pythonToBlocks: puts the screen-update marker before a final break",
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"lvgl_clear_screen\",\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LT\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":3}}}}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}}},\"next\":{\"block\":{\"type\":\"controls_flow_statements\",\"fields\":{\"FLOW\":\"BREAK\"}}}}}}}}}}}}}}}}]},\"variables\":[{\"name\":\"x\",\"id\":\"x\"}]}",
+      "scenes": [],
+      "remotes": [],
+      "python": "import hub, lpf2\nimport lvgl as lv\n\n_scr = lv.screen_active()\n\nx = 0\n_scr.clean()\nwhile x < 3:\n    x += 1\n    break\n",
+      "reserved": []
+    },
+    {
       "name": "forever: round-trips setup + forever",
       "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_poweroff\"}}}},{\"type\":\"program_forever\",\"x\":40,\"y\":160,\"inputs\":{\"DO\":{\"block\":{\"type\":\"hub_imu_reset\"}}}}]}}",
       "scenes": [],

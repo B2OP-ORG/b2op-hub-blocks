@@ -294,27 +294,38 @@ void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, 
         m_blocks->draw(area == "auto" ? isDark() : area == "dark");
         return;
     }
-    // Blocks and their Python side by side; the divider can be dragged (ImGui keeps its place).
-    if (ImGui::BeginTable("beside", 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_NoPadOuterX, ImGui::GetContentRegionAvail()))
+    // Blocks and their Python side by side, each in a child of fixed size (a table row took
+    // its height from what the canvas drew and shrank); the divider between can be dragged.
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const float divider = px(6);
+    const float minSide = px(160);
+    const float leftWidth = std::floor(std::clamp(avail.x * m_besideShare, std::min(minSide, avail.x / 2), std::max(avail.x - divider - minSide, avail.x / 2)));
+    const float height = std::max(avail.y, px(40));
+    if (ImGui::BeginChild("blocksside", {leftWidth, height}, ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
+        m_blocks->draw(area == "auto" ? isDark() : area == "dark");
+    ImGui::EndChild();
+    ImGui::SameLine(0, 0);
+    ImGui::InvisibleButton("divider", {divider, height});
+    const bool hot = ImGui::IsItemHovered() || ImGui::IsItemActive();
+    if (hot)
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    if (ImGui::IsItemActive() && avail.x > 0)
+        m_besideShare = std::clamp(m_besideShare + ImGui::GetIO().MouseDelta.x / avail.x, 0.15f, 0.85f);
     {
-        ImGui::TableSetupColumn("blocks", ImGuiTableColumnFlags_WidthStretch, 0.62f);
-        ImGui::TableSetupColumn("python", ImGuiTableColumnFlags_WidthStretch, 0.38f);
-        ImGui::TableNextRow(ImGuiTableRowFlags_None, ImGui::GetContentRegionAvail().y);
-        ImGui::TableSetColumnIndex(0);
-        if (ImGui::BeginChild("blocksside", {0, 0}))
-            m_blocks->draw(area == "auto" ? isDark() : area == "dark");
-        ImGui::EndChild();
-        ImGui::TableSetColumnIndex(1);
-        if (ImGui::BeginChild("pythonside", {0, 0}))
-        {
-            m_besideBlocks = true;
-            drawText(open, file);
-            m_besideBlocks = false;
-            markBlockLines();
-        }
-        ImGui::EndChild();
-        ImGui::EndTable();
+        const ImVec2 a = ImGui::GetItemRectMin();
+        const ImVec2 b = ImGui::GetItemRectMax();
+        const float x = std::floor((a.x + b.x) / 2);
+        ImGui::GetWindowDrawList()->AddLine({x, a.y}, {x, b.y}, hot ? palette().accent : palette().border, hot ? px(2) : 1.0f);
     }
+    ImGui::SameLine(0, 0);
+    if (ImGui::BeginChild("pythonside", {0, height}))
+    {
+        m_besideBlocks = true;
+        drawText(open, file);
+        m_besideBlocks = false;
+        markBlockLines();
+    }
+    ImGui::EndChild();
 }
 
 void FileDocument::writeBlocks(const OpenProject& open, const ProjectFile& file)

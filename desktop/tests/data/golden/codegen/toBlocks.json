@@ -1858,6 +1858,201 @@
       "roundTripOk": true
     },
     {
+      "name": "type controls_flow_statements",
+      "python": "break\ncontinue\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"break\",\"next\":{\"block\":{\"type\":\"controls_flow_statements\",\"fields\":{\"FLOW\":\"CONTINUE\"}}}}}}}]}}",
+      "hasRaw": true,
+      "regen": "break\ncontinue\n",
+      "roundTripOk": true
+    },
+    {
       "name": "type controls_for",
       "python": "\n\ni = None\nitem = None\nout = None\nstrip = None\nx = None\ny = None\n\nfor i in range(1, 11):\n    pass\nfor item in range(1, 11):\n    pass\nfor out in range(1, 11):\n    pass\nfor strip in range(1, 11):\n    pass\nfor x in range(1, 11):\n    pass\nfor y in range(1, 11):\n    pass\n",
       "scenes": [
@@ -34033,6 +34228,201 @@
       "roundTripOk": true
     },
     {
+      "name": "inputs controls_for",
+      "python": "import time\n\ni = None\nx = None\ny = None\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\nfor i in range(1, 11):\n    pass\nfor i in (x <= 10) and upRange(x, 10, 1) or downRange(x, 10, 1):\n    pass\ni_start = x + 1\nfor i in (i_start <= 10) and upRange(i_start, 10, 1) or downRange(i_start, 10, 1):\n    pass\nfor i in range(-2, 11):\n    pass\nfor i in range(1, 11):\n    pass\nfor i in (1 <= x) and upRange(1, x, 1) or downRange(1, x, 1):\n    pass\ni_end = x + 1\nfor i in (1 <= i_end) and upRange(1, i_end, 1) or downRange(1, i_end, 1):\n    pass\nfor i in range(1, -3, -1):\n    pass\nfor i in range(1, 11):\n    pass\nfor i in (1 <= 10) and upRange(1, 10, x) or downRange(1, 10, x):\n    pass\ni_inc = x + 1\nfor i in (1 <= 10) and upRange(1, 10, i_inc) or downRange(1, 10, i_inc):\n    pass\nfor i in range(1, 11, 2):\n    pass\nfor i in range(1, 11):\n    time.sleep(1)\n    y = 2\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(x <= 10) and upRange(x, 10, 1) or downRange(x, 10, 1)\"}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"i_start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(i_start <= 10) and upRange(i_start, 10, 1) or downRange(i_start, 10, 1)\"}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":-2}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(1 <= x) and upRange(1, x, 1) or downRange(1, x, 1)\"}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"i_end\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(1 <= i_end) and upRange(1, i_end, 1) or downRange(1, i_end, 1)\"}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":-2}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(1 <= 10) and upRange(1, 10, x) or downRange(1, 10, x)\"}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"i_inc\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(1 <= 10) and upRange(1, 10, i_inc) or downRange(1, 10, i_inc)\"}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"DO\":{\"block\":{\"type\":\"hub_wait\",\"inputs\":{\"SECONDS\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"y\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"upRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}}}}}}}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"downRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"GTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"MINUS\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}}}}}}}}}},\"x\":800,\"y\":280}]},\"variables\":[{\"name\":\"i\",\"id\":\"i\"},{\"name\":\"x\",\"id\":\"x\"},{\"name\":\"y\",\"id\":\"y\"},{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"},{\"name\":\"i_start\",\"id\":\"i_start\"},{\"name\":\"i_end\",\"id\":\"i_end\"},{\"name\":\"i_inc\",\"id\":\"i_inc\"}]}",
+      "hasRaw": true,
+      "regen": "import time\n\nstart = None\nstop = None\nstep = None\ni = None\ni_start = None\nx = None\ni_end = None\ni_inc = None\ny = None\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\nfor i in range(1, 11):\n    pass\nfor i in ((x <= 10) and upRange(x, 10, 1) or downRange(x, 10, 1)):\n    pass\ni_start = x + 1\nfor i in ((i_start <= 10) and upRange(i_start, 10, 1) or downRange(i_start, 10, 1)):\n    pass\nfor i in range(-2, 11):\n    pass\nfor i in range(1, 11):\n    pass\nfor i in ((1 <= x) and upRange(1, x, 1) or downRange(1, x, 1)):\n    pass\ni_end = x + 1\nfor i in ((1 <= i_end) and upRange(1, i_end, 1) or downRange(1, i_end, 1)):\n    pass\nfor i in range(1, -3, -1):\n    pass\nfor i in range(1, 11):\n    pass\nfor i in ((1 <= 10) and upRange(1, 10, x) or downRange(1, 10, x)):\n    pass\ni_inc = x + 1\nfor i in ((1 <= 10) and upRange(1, 10, i_inc) or downRange(1, 10, i_inc)):\n    pass\nfor i in range(1, 11, 2):\n    pass\nfor i in range(1, 11):\n    time.sleep(1)\n    y = 2\n",
+      "roundTripOk": true
+    },
+    {
       "name": "inputs controls_forEach",
       "python": "import time\n\ni = None\nx = None\ny = None\n\nfor i in []:\n    pass\nfor i in x:\n    pass\nfor i in [1, 2]:\n    pass\nfor i in []:\n    time.sleep(1)\n    y = 2\n",
       "scenes": [
@@ -61723,6 +62113,201 @@
       "roundTripOk": true
     },
     {
+      "name": "names",
+      "python": "import hub, lpf2\nimport lvgl as lv\n\nlen2 = None\nprint2 = None\nmotor_a2 = None\nhub = None\nlv = None\ncount = None\nx_1 = None\nmy_1st = None\na_b = None\nA_b = None\nh_C3_A9llo = None\n_E6_97_A5_E6_9C_AC = None\nunnamed = None\nmath2 = None\nNumber2 = None\nmsg_value2 = None\nmenu2 = None\nscreens2 = None\ni = None\nlabel0 = None\ncount2 = None\n\ndef print3(len2):\n    pass\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\n_scr = lv.screen_active()\n\nprint2 = 0\nlen2 = 1\nmotor_a2 = 2\nhub = 3\nlv = 4\ncount = 5\nx_1 = 6\nmy_1st = 7\na_b = 8\nA_b = 9\nh_C3_A9llo = 10\n_E6_97_A5_E6_9C_AC = 11\nunnamed = 12\nmath2 = 13\nNumber2 = 14\nmsg_value2 = 15\nmenu2 = 16\nscreens2 = 17\nfor count3 in range(3):\n    pass\nfor count in (print2 <= len2) and upRange(print2, len2, 2) or downRange(print2, len2, 2):\n    pass\ni = ''.join([str(x) for x in ['hello ', 'world', '']])\nlabel1 = lv.label(_scr)\nlabel1.set_text('hello')\nlabel1.set_pos(10, 10)\nlabel2 = lv.label(_scr)\nlabel2.set_text('hello')\nlabel2.set_pos(10, 10)\nrect0 = lv.obj(_scr)\nrect0.set_pos(10, 10)\nrect0.set_size(40, 20)\nrect0.set_style_bg_color(lv.color_hex(0xFF0000), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\nlabel0 = 0\ncount2 = 0\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"hub = None\\nlv = None\",\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"count\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x_1\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"my_1st\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"a_b\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"A_b\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"h_C3_A9llo\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"_E6_97_A5_E6_9C_AC\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"unnamed\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"math2\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"Number2\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"msg_value2\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"menu2\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"screens2\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"label0\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"count2\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_null\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"print2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"len2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"motor_a2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"hub = 3\\nlv = 4\",\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"count\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":5}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x_1\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":6}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"my_1st\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":7}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"a_b\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"A_b\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":9}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"h_C3_A9llo\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"_E6_97_A5_E6_9C_AC\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":11}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"unnamed\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":12}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"math2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":13}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"Number2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":14}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"msg_value2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":15}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"menu2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":16}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"screens2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":17}}}},\"next\":{\"block\":{\"type\":\"controls_repeat_ext\",\"inputs\":{\"TIMES\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":3}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"count\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(print2 <= len2) and upRange(print2, len2, 2) or downRange(print2, len2, 2)\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_split\",\"fields\":{\"MODE\":\"JOIN\"},\"extraState\":{\"mode\":\"JOIN\"},\"inputs\":{\"INPUT\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"[str(x) for x in ['hello ', 'world', '']]\"}}},\"DELIM\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_label\",\"inputs\":{\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello\"}}},\"X\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}}},\"next\":{\"block\":{\"type\":\"lvgl_label\",\"inputs\":{\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello\"}}},\"X\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}}},\"next\":{\"block\":{\"type\":\"lvgl_rect\",\"inputs\":{\"X\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"W\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":40}}},\"H\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":20}}},\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"fields\":{\"HEX\":\"FF0000\"}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"label0\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"count2\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"print3\"},\"extraState\":{\"params\":[{\"name\":\"len2\",\"id\":\"len2\"}]},\"inputs\":{},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"upRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":120},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"downRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"GTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"MINUS\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":400}]},\"variables\":[{\"name\":\"len2\",\"id\":\"len2\"},{\"name\":\"print2\",\"id\":\"print2\"},{\"name\":\"motor_a2\",\"id\":\"motor_a2\"},{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"},{\"name\":\"count\",\"id\":\"count\"},{\"name\":\"x_1\",\"id\":\"x_1\"},{\"name\":\"my_1st\",\"id\":\"my_1st\"},{\"name\":\"a_b\",\"id\":\"a_b\"},{\"name\":\"A_b\",\"id\":\"A_b\"},{\"name\":\"h_C3_A9llo\",\"id\":\"h_C3_A9llo\"},{\"name\":\"_E6_97_A5_E6_9C_AC\",\"id\":\"_E6_97_A5_E6_9C_AC\"},{\"name\":\"unnamed\",\"id\":\"unnamed\"},{\"name\":\"math2\",\"id\":\"math2\"},{\"name\":\"Number2\",\"id\":\"Number2\"},{\"name\":\"msg_value2\",\"id\":\"msg_value2\"},{\"name\":\"menu2\",\"id\":\"menu2\"},{\"name\":\"screens2\",\"id\":\"screens2\"},{\"name\":\"i\",\"id\":\"i\"},{\"name\":\"label0\",\"id\":\"label0\"},{\"name\":\"count2\",\"id\":\"count2\"}]}",
+      "hasRaw": true,
+      "regen": "import hub, lpf2\nimport lvgl as lv\n\nlen2 = None\nstart = None\nstop = None\nstep = None\ncount = None\nx_1 = None\nmy_1st = None\na_b = None\na_b = None\nh_C3_A9llo = None\n_E6_97_A5_E6_9C_AC = None\nunnamed = None\nmath2 = None\nNumber2 = None\nmsg_value2 = None\nmenu2 = None\nscreens2 = None\ni = None\nlabel0 = None\ncount2 = None\nprint2 = None\nmotor_a2 = None\n\ndef print3(len2):\n    pass\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\n_scr = lv.screen_active()\n\nhub = None\nlv = None\ncount = None\nx_1 = None\nmy_1st = None\na_b = None\na_b = None\nh_C3_A9llo = None\n_E6_97_A5_E6_9C_AC = None\nunnamed = None\nmath2 = None\nNumber2 = None\nmsg_value2 = None\nmenu2 = None\nscreens2 = None\ni = None\nlabel0 = None\ncount2 = None\nprint2 = 0\nlen2 = 1\nmotor_a2 = 2\nhub = 3\nlv = 4\ncount = 5\nx_1 = 6\nmy_1st = 7\na_b = 8\na_b = 9\nh_C3_A9llo = 10\n_E6_97_A5_E6_9C_AC = 11\nunnamed = 12\nmath2 = 13\nNumber2 = 14\nmsg_value2 = 15\nmenu2 = 16\nscreens2 = 17\nfor count3 in range(3):\n    pass\nfor count in ((print2 <= len2) and upRange(print2, len2, 2) or downRange(print2, len2, 2)):\n    pass\ni = ''.join([str(x) for x in ['hello ', 'world', '']])\nlabel1 = lv.label(_scr)\nlabel1.set_text('hello')\nlabel1.set_pos(10, 10)\nlabel2 = lv.label(_scr)\nlabel2.set_text('hello')\nlabel2.set_pos(10, 10)\nrect0 = lv.obj(_scr)\nrect0.set_pos(10, 10)\nrect0.set_size(40, 20)\nrect0.set_style_bg_color(lv.color_hex(0xFF0000), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\nlabel0 = 0\ncount2 = 0\n",
+      "roundTripOk": false
+    },
+    {
       "name": "random 0",
       "python": "import hub, lpf2\nimport lvgl as lv\nimport menu\nfrom lpf2 import devices\n\na = None\nb = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ncolor_distance_sensor_a = hub.ports.A.device(devices.color_distance_sensor)\n\nhub.imu.reset()\nif True:\n    menu.led0.on()\nelse:\n    menu.led0.off()\nitem = (item if isinstance(item, (int, float)) else 0) + 'banana'.count(str(b))\nb = str(b) + str(color_distance_sensor_a.getColorIdx())\n",
       "scenes": [
@@ -62698,6 +63283,201 @@
       "roundTripOk": true
     },
     {
+      "name": "random 5",
+      "python": "import hub, lpf2\nfrom lpf2 import devices\nfrom machine import ADC, PWM, Pin\nimport lvgl as lv\nimport menu\nimport time\nimport machine\nfrom neopixel import NeoPixel\n\na = None\nb = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\nmotor_b = hub.ports.B.device(devices.encoder_motor)\n\ncolor_distance_sensor_a = hub.ports.A.device(devices.color_distance_sensor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\ndef text_prompt(msg):\n    try:\n        return raw_input(msg)\n    except NameError:\n        return input(msg)\n\ndef f1(a):\n    motor_b.gotoAbsPosition(0, color_distance_sensor_a.getColorIdx())\n    _pwm_set(float(text_prompt(menu.selected_text(\"list0\"))), 1000, 50)\n    menu.chart0.set_next_value(menu.chart0_series, int(50))\n    hub.exit()\n    return hub.imu.gyro_rate.y\n\ndef run_it(a):\n    pass\n\n_adc = {}\n\ndef _analog(n, mv=False):\n    a = _adc.get(n)\n    if a is None:\n        a = _adc[n] = ADC(n)\n    return a.read_uv() // 1000 if mv else a.read()\n\ndef f2(a):\n    global strip\n    time.sleep(2.5)\n    strip = NeoPixel(machine.Pin(_analog(1)), 8)\n    run_it(0)\n\n_scr = lv.screen_active()\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\ndistance_sensor_c = hub.ports.C.device(devices.distance_sensor)\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\ndistance_sensor_d = hub.ports.D.device(devices.distance_sensor)\n\nhub.net.send('go', not True and hub.net.received(\"it's\"))\nrect0 = lv.obj(_scr)\nrect0.set_pos(0, 10)\nrect0.set_size(40, 20)\nrect0.set_style_bg_color(lv.color_hex(0xFF0000), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\nfor count in range(10):\n    label0 = lv.label(_scr)\n    label0.set_text('hi')\n    label0.set_pos(strip.n, motor_a.getValue(2, 0))\n    lv.group_focus_obj(menu.roller0)\n    time.sleep(1)\n    lv.timer_handler()\nmenu.line0.add_flag(lv.obj.FLAG.HIDDEN)\nstrip.write()\nb_start = distance_sensor_c.getDistance()\nb_end = 'banana'.count('banana'.replace('a', 'o'))\nb_inc = str(color_distance_sensor_a.getDistance()).find(msg_sender) + 1\nfor b in (b_start <= b_end) and upRange(b_start, b_end, b_inc) or downRange(b_start, b_end, b_inc):\n    hub.ports.B.disable()\n    strip = NeoPixel(machine.Pin(hub.board.PORT_B_ID_2), 8)\n    _pin(0, Pin.IN, Pin.PULL_UP)\n    if msg_value:\n        menu.switch0.add_state(lv.STATE.CHECKED)\n    else:\n        menu.switch0.remove_state(lv.STATE.CHECKED)\n    lv.timer_handler()\ndistance_sensor_d.setLight(100, 100, 'hello'.find('l') + 1, len(0))\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"net_send_value\",\"fields\":{\"TO\":\"\",\"NAME\":\"go\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_operation\",\"fields\":{\"OP\":\"AND\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"logic_negate\",\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}}}}},\"B\":{\"block\":{\"type\":\"net_received\",\"fields\":{\"NAME\":\"it's\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_rect\",\"inputs\":{\"X\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"W\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":40}}},\"H\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":20}}},\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"fields\":{\"HEX\":\"FF0000\"}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"count\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":9}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"DO\":{\"block\":{\"type\":\"lvgl_label\",\"inputs\":{\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hi\"}}},\"X\":{\"block\":{\"type\":\"neopixel_length\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}}}},\"Y\":{\"block\":{\"type\":\"motor_get_position\",\"fields\":{\"PORT\":\"A\"}}}},\"next\":{\"block\":{\"type\":\"scene_focus\",\"fields\":{\"WIDGET\":\"menu.roller0\"},\"next\":{\"block\":{\"type\":\"hub_wait\",\"inputs\":{\"SECONDS\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}}}}}},\"next\":{\"block\":{\"type\":\"scene_set_visible\",\"fields\":{\"SHOW\":\"HIDE\",\"WIDGET\":\"menu.line0\"},\"next\":{\"block\":{\"type\":\"neopixel_write\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"b_start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"distance_get\",\"fields\":{\"PORT\":\"C\"}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"b_end\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"text_count\",\"inputs\":{\"SUB\":{\"block\":{\"type\":\"text_replace\",\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"a\"}}},\"TO\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"o\"}}},\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"banana\"}}}}}},\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"banana\"}}}}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"b_inc\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"text_indexOf\",\"fields\":{\"END\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"color_distance_get_distance\",\"fields\":{\"PORT\":\"A\"}}},\"FIND\":{\"block\":{\"type\":\"net_message_sender\"}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"b\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(b_start <= b_end) and upRange(b_start, b_end, b_inc) or downRange(b_start, b_end, b_inc)\"}}},\"DO\":{\"block\":{\"type\":\"neopixel_init\",\"fields\":{\"PORT\":\"B\",\"PIN\":\"2\",\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}}},\"next\":{\"block\":{\"type\":\"pin_input_mode\",\"fields\":{\"PULL\":\"PULL_UP\"},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"scene_set_checked\",\"fields\":{\"WIDGET\":\"menu.switch0\"},\"inputs\":{\"STATE\":{\"block\":{\"type\":\"net_message_value\"}}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}}}}}},\"next\":{\"block\":{\"type\":\"distance_set_light\",\"fields\":{\"PORT\":\"D\"},\"inputs\":{\"L1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L2\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L3\":{\"block\":{\"type\":\"text_indexOf\",\"fields\":{\"END\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello\"}}},\"FIND\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"l\"}}}}}},\"L4\":{\"block\":{\"type\":\"lists_length\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"0\"}}}}}}}}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"f1\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{\"RETURN\":{\"block\":{\"type\":\"hub_imu_gyro\",\"fields\":{\"AXIS\":\"y\"}}},\"STACK\":{\"block\":{\"type\":\"motor_goto_position\",\"fields\":{\"PORT\":\"B\"},\"inputs\":{\"DEG\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"SPEED\":{\"block\":{\"type\":\"color_distance_get_color\",\"fields\":{\"PORT\":\"A\"}}}},\"next\":{\"block\":{\"type\":\"pin_pwm\",\"inputs\":{\"PIN\":{\"block\":{\"type\":\"text_prompt_ext\",\"fields\":{\"TYPE\":\"NUMBER\"},\"extraState\":\"<mutation type=\\\"NUMBER\\\"></mutation>\",\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"scene_selected_text\",\"fields\":{\"WIDGET\":\"menu.list0\"}}}}}},\"FREQ\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1000}}},\"DUTY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}},\"next\":{\"block\":{\"type\":\"scene_chart_add\",\"fields\":{\"WIDGET\":\"menu.chart0\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}},\"next\":{\"block\":{\"type\":\"hub_quit\"}}}}}}}}},\"x\":800,\"y\":120},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":360},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"f2\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"hub_wait\",\"inputs\":{\"SECONDS\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2.5}}}},\"next\":{\"block\":{\"type\":\"neopixel_init_pin\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"PIN\":{\"block\":{\"type\":\"pin_analog_read\",\"fields\":{\"UNIT\":\"raw\"},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}},\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}}},\"next\":{\"block\":{\"type\":\"procedures_callnoreturn\",\"extraState\":{\"name\":\"run_it\",\"params\":[\"a\"]},\"inputs\":{\"ARG0\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}}}}}},\"x\":800,\"y\":440},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"upRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":640},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"downRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"GTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"MINUS\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":920}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"},{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"},{\"name\":\"count\",\"id\":\"count\"},{\"name\":\"b_start\",\"id\":\"b_start\"},{\"name\":\"b_end\",\"id\":\"b_end\"},{\"name\":\"b_inc\",\"id\":\"b_inc\"}]}",
+      "hasRaw": true,
+      "regen": "import hub, lpf2\nfrom lpf2 import devices\nfrom machine import ADC, PWM, Pin\nimport lvgl as lv\nimport menu\nimport time\nimport machine\nfrom neopixel import NeoPixel\n\na = None\nb = None\nstart = None\nstop = None\nstep = None\nstrip = None\ncount = None\nb_start = None\nb_end = None\nb_inc = None\n\ndef do_it(a, b):\n    return 0\n\nmotor_b = hub.ports.B.device(devices.encoder_motor)\n\ncolor_distance_sensor_a = hub.ports.A.device(devices.color_distance_sensor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\ndef text_prompt(msg):\n    try:\n        return raw_input(msg)\n    except NameError:\n        return input(msg)\n\ndef f1(a):\n    motor_b.gotoAbsPosition(0, color_distance_sensor_a.getColorIdx())\n    _pwm_set(float(text_prompt(menu.selected_text(\"list0\"))), 1000, 50)\n    menu.chart0.set_next_value(menu.chart0_series, int(50))\n    hub.exit()\n    return hub.imu.gyro_rate.y\n\ndef run_it(a):\n    pass\n\n_adc = {}\n\ndef _analog(n, mv=False):\n    a = _adc.get(n)\n    if a is None:\n        a = _adc[n] = ADC(n)\n    return a.read_uv() // 1000 if mv else a.read()\n\ndef f2(a):\n    global strip\n    time.sleep(2.5)\n    strip = NeoPixel(machine.Pin(_analog(1)), 8)\n    run_it(0)\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\n_scr = lv.screen_active()\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\ndistance_sensor_c = hub.ports.C.device(devices.distance_sensor)\n\ndistance_sensor_d = hub.ports.D.device(devices.distance_sensor)\n\nhub.net.send('go', not True and hub.net.received(\"it's\"))\nrect0 = lv.obj(_scr)\nrect0.set_pos(0, 10)\nrect0.set_size(40, 20)\nrect0.set_style_bg_color(lv.color_hex(0xFF0000), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\nfor count in range(10):\n    label0 = lv.label(_scr)\n    label0.set_text('hi')\n    label0.set_pos(strip.n, motor_a.getValue(2, 0))\n    lv.group_focus_obj(menu.roller0)\n    time.sleep(1)\n    lv.timer_handler()\nmenu.line0.add_flag(lv.obj.FLAG.HIDDEN)\nstrip.write()\nb_start = distance_sensor_c.getDistance()\nb_end = 'banana'.count('banana'.replace('a', 'o'))\nb_inc = str(color_distance_sensor_a.getDistance()).find(msg_sender) + 1\nfor b in ((b_start <= b_end) and upRange(b_start, b_end, b_inc) or downRange(b_start, b_end, b_inc)):\n    hub.ports.B.disable()\n    strip = NeoPixel(machine.Pin(hub.board.PORT_B_ID_2), 8)\n    _pin(0, Pin.IN, Pin.PULL_UP)\n    if msg_value:\n        menu.switch0.add_state(lv.STATE.CHECKED)\n    else:\n        menu.switch0.remove_state(lv.STATE.CHECKED)\n    lv.timer_handler()\ndistance_sensor_d.setLight(100, 100, 'hello'.find('l') + 1, len(0))\n",
+      "roundTripOk": true
+    },
+    {
       "name": "random 6",
       "python": "from machine import ADC, Pin\nimport math\nimport lvgl as lv\nimport menu\nimport hub, lpf2\nimport random\nfrom lpf2 import devices\n\na = None\nb = None\ny = None\nout = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\n_scr = lv.screen_active()\n\ncolor_distance_sensor_d = hub.ports.D.device(devices.color_distance_sensor)\n\ndef text_prompt(msg):\n    try:\n        return raw_input(msg)\n    except NameError:\n        return input(msg)\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\n_adc = {}\n\ndef _analog(n, mv=False):\n    a = _adc.get(n)\n    if a is None:\n        a = _adc[n] = ADC(n)\n    return a.read_uv() // 1000 if mv else a.read()\n\n_pin((1 + math.sqrt(5)) / 2, Pin.IN, Pin.PULL_UP)\nmenu.chart0.set_point_count(max(2, int('banana'.count(str(3)))))\nfor a in []:\n    menu.textarea0.set_text(str(y))\n    lv.timer_handler()\nrect0 = lv.obj(_scr)\nrect0.set_pos(10, len([]))\nrect0.set_size(math.atan2(0, ev_index) / math.pi * 180, random.randint(hub.net.last('go'), out))\nrect0.set_style_bg_color(lv.color_hex(0xFF0000), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\nmenu.chart0.set_next_value(menu.chart0_series, int(math.atan2('banana'.count('a'), 0) / math.pi * 180))\nhub.powerOff()\nlabel0 = lv.label(_scr)\nlabel0.set_text('hello')\nlabel0.set_pos(random.randint(color_distance_sensor_d.getColorIdx(), float(text_prompt(''))), 10)\n_scr.set_style_bg_color(lv.color_hex(motor_a.getValue(1, 0)), 0)\nmenu.dropdown0.set_style_text_color(lv.color_hex(_analog(1, True)), 0)\n",
       "scenes": [
@@ -63283,6 +64063,591 @@
       "roundTripOk": true
     },
     {
+      "name": "random 9",
+      "python": "import lvgl as lv\nimport menu\nimport machine\nfrom neopixel import NeoPixel\nimport hub, lpf2\nfrom lpf2 import devices\nfrom machine import PWM, Pin\nimport math\nimport remote\n\na = None\nb = None\nstrip = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ncolor_distance_sensor_c = hub.ports.C.device(devices.color_distance_sensor)\n\n_scr = lv.screen_active()\n\ncolor_sensor_b = hub.ports.B.device(devices.color_sensor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\nmotor_b = hub.ports.B.device(devices.encoder_motor)\n\ndef _neopixel_hsv_to_rgb(h, s, v):\n    h = h % 1.0\n    i = int(h * 6.0)\n    f = (h * 6.0) - i\n    p = v * (1.0 - s)\n    q = v * (1.0 - s * f)\n    t = v * (1.0 - s * (1.0 - f))\n    if i == 0: r, g, b = v, t, p\n    elif i == 1: r, g, b = q, v, p\n    elif i == 2: r, g, b = p, v, t\n    elif i == 3: r, g, b = p, q, v\n    elif i == 4: r, g, b = t, p, v\n    else: r, g, b = v, p, q\n    return (int(r * 255), int(g * 255), int(b * 255))\n\ndef _neopixel_draw_rainbow(strip, start_hue, hue_increment, saturation, value):\n    n = strip.n if hasattr(strip, 'n') else len(strip)\n    for i in range(n):\n        r, g, b = _neopixel_hsv_to_rgb(start_hue + i * hue_increment, saturation, value)\n        strip[i] = (r, g, b)\n    strip.write()\n\ndef first_index(my_list, elem):\n    try: index = my_list.index(elem) + 1\n    except: index = 0\n    return index\n\nmenu.chart0.set_point_count(max(2, int(20)))\nstrip.fill((menu.tabview0.get_tab_active(), 255, color_distance_sensor_c.getDistance()))\n_scr.set_style_bg_color(lv.color_hex(color_sensor_b.getReflectivity()), 0)\n_pwm_set(len(hub.net.last('go')), math.sin(do_it(0, 0) / 180.0 * math.pi), remote.speed)\nmotor_b.gotoAbsPosition(item, 50)\nwhile not True:\n    strip.fill((0, 0, 0))\n    strip.write()\n    lv.timer_handler()\n_neopixel_draw_rainbow(strip, ev_index, hub.imu.gyro_rate.x, first_index(0, not len('')), str(1 + 1).find('l') + 1)\nhub.ports.D.disable()\nstrip = NeoPixel(machine.Pin(hub.board.PORT_D_ID_1), do_it(0 % 2 == 0, msg_value))\ncontinue\nstrip = NeoPixel(machine.Pin(0), msg_value)\n_pin(ev_index, Pin.OUT).value(1 if not len('') else 0)\nhub.ports.A.disable()\nmenu.chart0.set_next_value(menu.chart0_series, int(50))\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"scene_chart_points\",\"fields\":{\"WIDGET\":\"menu.chart0\"},\"inputs\":{\"COUNT\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":20}}}},\"next\":{\"block\":{\"type\":\"neopixel_fill\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"R\":{\"block\":{\"type\":\"scene_get_value\",\"fields\":{\"WIDGET\":\"menu.tabview0\"}}},\"G\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":255}}},\"B\":{\"block\":{\"type\":\"color_distance_get_distance\",\"fields\":{\"PORT\":\"C\"}}}},\"next\":{\"block\":{\"type\":\"lvgl_screen_bg\",\"inputs\":{\"COLOR\":{\"block\":{\"type\":\"color_get_reflectivity\",\"fields\":{\"PORT\":\"B\"}}}},\"next\":{\"block\":{\"type\":\"pin_pwm\",\"inputs\":{\"PIN\":{\"block\":{\"type\":\"lists_length\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"net_last_value\",\"fields\":{\"NAME\":\"go\"}}}}}},\"FREQ\":{\"block\":{\"type\":\"math_trig\",\"fields\":{\"OP\":\"SIN\"},\"inputs\":{\"NUM\":{\"block\":{\"type\":\"procedures_callreturn\",\"extraState\":{\"name\":\"do_it\",\"params\":[\"a\",\"b\"]},\"inputs\":{\"ARG0\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"ARG1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}}}},\"DUTY\":{\"block\":{\"type\":\"remote_get_number\",\"fields\":{\"NAME\":\"speed\"}}}},\"next\":{\"block\":{\"type\":\"motor_goto_position\",\"fields\":{\"PORT\":\"B\"},\"inputs\":{\"DEG\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"item\"}}}},\"SPEED\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}},\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"UNTIL\"},\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"neopixel_clear\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}},\"next\":{\"block\":{\"type\":\"neopixel_rainbow\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"START\":{\"block\":{\"type\":\"scene_event_index\"}},\"STEP\":{\"block\":{\"type\":\"hub_imu_gyro\",\"fields\":{\"AXIS\":\"x\"}}},\"SAT\":{\"block\":{\"type\":\"lists_indexOf\",\"fields\":{\"END\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"0\"}}},\"FIND\":{\"block\":{\"type\":\"lists_isEmpty\",\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"\"}}}}}}}}},\"VAL\":{\"block\":{\"type\":\"text_indexOf\",\"fields\":{\"END\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}},\"FIND\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"l\"}}}}}}},\"next\":{\"block\":{\"type\":\"neopixel_init\",\"fields\":{\"PORT\":\"D\",\"PIN\":\"1\",\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"NUM\":{\"block\":{\"type\":\"procedures_callreturn\",\"extraState\":{\"name\":\"do_it\",\"params\":[\"a\",\"b\"]},\"inputs\":{\"ARG0\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"EQ\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"math_modulo\",\"inputs\":{\"DIVIDEND\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"DIVISOR\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2}}}}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}},\"ARG1\":{\"block\":{\"type\":\"net_message_value\"}}}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"continue\",\"next\":{\"block\":{\"type\":\"neopixel_init_pin\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"NUM\":{\"block\":{\"type\":\"net_message_value\"}}},\"next\":{\"block\":{\"type\":\"pin_write_value\",\"inputs\":{\"PIN\":{\"block\":{\"type\":\"scene_event_index\"}},\"VALUE\":{\"block\":{\"type\":\"lists_isEmpty\",\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"\"}}}}}}},\"next\":{\"block\":{\"type\":\"port_disable\",\"fields\":{\"PORT\":\"A\"},\"next\":{\"block\":{\"type\":\"scene_chart_add\",\"fields\":{\"WIDGET\":\"menu.chart0\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":120}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"},{\"name\":\"item\",\"id\":\"item\"}]}",
+      "hasRaw": true,
+      "regen": "import lvgl as lv\nimport menu\nimport machine\nfrom neopixel import NeoPixel\nimport hub, lpf2\nfrom lpf2 import devices\nfrom machine import PWM, Pin\nimport math\nimport remote\n\na = None\nb = None\nstrip = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ncolor_distance_sensor_c = hub.ports.C.device(devices.color_distance_sensor)\n\n_scr = lv.screen_active()\n\ncolor_sensor_b = hub.ports.B.device(devices.color_sensor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\nmotor_b = hub.ports.B.device(devices.encoder_motor)\n\ndef _neopixel_hsv_to_rgb(h, s, v):\n    h = h % 1.0\n    i = int(h * 6.0)\n    f = (h * 6.0) - i\n    p = v * (1.0 - s)\n    q = v * (1.0 - s * f)\n    t = v * (1.0 - s * (1.0 - f))\n    if i == 0: r, g, b = v, t, p\n    elif i == 1: r, g, b = q, v, p\n    elif i == 2: r, g, b = p, v, t\n    elif i == 3: r, g, b = p, q, v\n    elif i == 4: r, g, b = t, p, v\n    else: r, g, b = v, p, q\n    return (int(r * 255), int(g * 255), int(b * 255))\n\ndef _neopixel_draw_rainbow(strip, start_hue, hue_increment, saturation, value):\n    n = strip.n if hasattr(strip, 'n') else len(strip)\n    for i in range(n):\n        r, g, b = _neopixel_hsv_to_rgb(start_hue + i * hue_increment, saturation, value)\n        strip[i] = (r, g, b)\n    strip.write()\n\ndef first_index(my_list, elem):\n    try: index = my_list.index(elem) + 1\n    except: index = 0\n    return index\n\nmenu.chart0.set_point_count(max(2, int(20)))\nstrip.fill((menu.tabview0.get_tab_active(), 255, color_distance_sensor_c.getDistance()))\n_scr.set_style_bg_color(lv.color_hex(color_sensor_b.getReflectivity()), 0)\n_pwm_set(len(hub.net.last('go')), math.sin(do_it(0, 0) / 180.0 * math.pi), remote.speed)\nmotor_b.gotoAbsPosition(item, 50)\nwhile not True:\n    strip.fill((0, 0, 0))\n    strip.write()\n    lv.timer_handler()\n_neopixel_draw_rainbow(strip, ev_index, hub.imu.gyro_rate.x, first_index(0, not len('')), str(1 + 1).find('l') + 1)\nhub.ports.D.disable()\nstrip = NeoPixel(machine.Pin(hub.board.PORT_D_ID_1), do_it(0 % 2 == 0, msg_value))\ncontinue\nstrip = NeoPixel(machine.Pin(0), msg_value)\n_pin(ev_index, Pin.OUT).value(1 if not len('') else 0)\nhub.ports.A.disable()\nmenu.chart0.set_next_value(menu.chart0_series, int(50))\n",
+      "roundTripOk": true
+    },
+    {
+      "name": "random 10",
+      "python": "import hub, lpf2\nimport lvgl as lv\nfrom lpf2 import devices\nimport machine\nfrom neopixel import NeoPixel\nimport math\nfrom machine import PWM, Pin\nimport menu\n\na = None\nb = None\nitem = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_scr = lv.screen_active()\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\ndef first_index(my_list, elem):\n    try: index = my_list.index(elem) + 1\n    except: index = 0\n    return index\n\ncolor_distance_sensor_c = hub.ports.C.device(devices.color_distance_sensor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\nmotor_c = hub.ports.C.device(devices.encoder_motor)\n\nline0 = lv.line(_scr)\nline0_pts = [{\"x\": 0, \"y\": motor_a.getValue(2, 0)}, {\"x\": ev_index, \"y\": len([])}]\nline0.set_points(line0_pts, 2)\nline0.set_style_line_color(lv.color_hex('banana'.count('hello world'[ : -4])), 0)\nline0.set_style_line_width('banana'.count('a'), 0)\nmotor_a.startSpeedForDegrees(item, 50)\nfor count in range(10):\n    rect0 = lv.obj(_scr)\n    rect0.set_pos(10, 10)\n    rect0.set_size(item, 20)\n    rect0.set_style_bg_color(lv.color_hex(first_index('', 0)), 0)\n    rect0.set_style_border_width(0, 0)\n    rect0.set_style_radius(0, 0)\n    rect0.set_style_pad_all(0, 0)\n    hub.ports.A.disable()\n    strip = NeoPixel(machine.Pin(hub.board.PORT_A_ID_1), color_distance_sensor_c.getColorIdx())\n    run_it(math.sqrt(9))\n    lv.timer_handler()\nhub.exit()\nitem = (item if isinstance(item, (int, float)) else 0) + 0xFF0000\nfor count2 in range(10):\n    _pwm_off(hub.imu.acceleration.x)\n    menu.bar0.set_value(int(50), False)\n    hub.exit()\n    lv.timer_handler()\nmotor_c.startSpeedForTime(1000, hub.imu.acceleration.z)\nhub.ports.C.disable()\nstrip = NeoPixel(machine.Pin(hub.board.PORT_C_ID_1), 8)\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"lvgl_line\",\"inputs\":{\"X1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"Y1\":{\"block\":{\"type\":\"motor_get_position\",\"fields\":{\"PORT\":\"A\"}}},\"X2\":{\"block\":{\"type\":\"scene_event_index\"}},\"Y2\":{\"block\":{\"type\":\"lists_length\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":0},\"inputs\":{}}}}}},\"COLOR\":{\"block\":{\"type\":\"text_count\",\"inputs\":{\"SUB\":{\"block\":{\"type\":\"text_getSubstring\",\"fields\":{\"WHERE1\":\"FIRST\",\"WHERE2\":\"FROM_START\"},\"extraState\":\"<mutation at1=\\\"false\\\" at2=\\\"true\\\"></mutation>\",\"inputs\":{\"STRING\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello world\"}}},\"AT2\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":-4}}}}}},\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"banana\"}}}}}},\"WIDTH\":{\"block\":{\"type\":\"text_count\",\"inputs\":{\"SUB\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"a\"}}},\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"banana\"}}}}}}},\"next\":{\"block\":{\"type\":\"motor_run_for_degrees\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"DEG\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"item\"}}}},\"SPEED\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}},\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"count\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":9}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"DO\":{\"block\":{\"type\":\"lvgl_rect\",\"inputs\":{\"X\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"W\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"item\"}}}},\"H\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":20}}},\"COLOR\":{\"block\":{\"type\":\"lists_indexOf\",\"fields\":{\"END\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"''\"}}},\"FIND\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}},\"next\":{\"block\":{\"type\":\"neopixel_init\",\"fields\":{\"PORT\":\"A\",\"PIN\":\"1\",\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"NUM\":{\"block\":{\"type\":\"color_distance_get_color\",\"fields\":{\"PORT\":\"C\"}}}},\"next\":{\"block\":{\"type\":\"procedures_callnoreturn\",\"extraState\":{\"name\":\"run_it\",\"params\":[\"a\"]},\"inputs\":{\"ARG0\":{\"block\":{\"type\":\"math_single\",\"fields\":{\"OP\":\"ROOT\"},\"inputs\":{\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":9}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}}}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"hub.exit()\",\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"item\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"logic_ternary\",\"inputs\":{\"IF\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"isinstance(item, (int, float))\"}}},\"THEN\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"item\"}}}},\"ELSE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}},\"B\":{\"block\":{\"type\":\"lvgl_hex_color\",\"fields\":{\"HEX\":\"FF0000\"}}}}}}},\"next\":{\"block\":{\"type\":\"controls_repeat_ext\",\"inputs\":{\"TIMES\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}},\"DO\":{\"block\":{\"type\":\"pin_pwm_off\",\"inputs\":{\"PIN\":{\"block\":{\"type\":\"hub_imu_accel\",\"fields\":{\"AXIS\":\"x\"}}}},\"next\":{\"block\":{\"type\":\"scene_set_value\",\"fields\":{\"WIDGET\":\"menu.bar0\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"hub.exit()\",\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}}}}}},\"next\":{\"block\":{\"type\":\"motor_run_for_time\",\"fields\":{\"PORT\":\"C\"},\"inputs\":{\"MS\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1000}}},\"SPEED\":{\"block\":{\"type\":\"hub_imu_accel\",\"fields\":{\"AXIS\":\"z\"}}}},\"next\":{\"block\":{\"type\":\"neopixel_init\",\"fields\":{\"PORT\":\"C\",\"PIN\":\"1\",\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":120}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"item\",\"id\":\"item\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"},{\"name\":\"count\",\"id\":\"count\"}]}",
+      "hasRaw": true,
+      "regen": "import hub, lpf2\nimport lvgl as lv\nfrom lpf2 import devices\nimport machine\nfrom neopixel import NeoPixel\nimport math\nfrom machine import PWM, Pin\nimport menu\n\na = None\nb = None\nitem = None\ncount = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_scr = lv.screen_active()\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\ndef first_index(my_list, elem):\n    try: index = my_list.index(elem) + 1\n    except: index = 0\n    return index\n\ncolor_distance_sensor_c = hub.ports.C.device(devices.color_distance_sensor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\nmotor_c = hub.ports.C.device(devices.encoder_motor)\n\nline0 = lv.line(_scr)\nline0_pts = [{\"x\": 0, \"y\": motor_a.getValue(2, 0)}, {\"x\": ev_index, \"y\": len([])}]\nline0.set_points(line0_pts, 2)\nline0.set_style_line_color(lv.color_hex('banana'.count('hello world'[ : -4])), 0)\nline0.set_style_line_width('banana'.count('a'), 0)\nmotor_a.startSpeedForDegrees(item, 50)\nfor count in range(10):\n    rect0 = lv.obj(_scr)\n    rect0.set_pos(10, 10)\n    rect0.set_size(item, 20)\n    rect0.set_style_bg_color(lv.color_hex(first_index('', 0)), 0)\n    rect0.set_style_border_width(0, 0)\n    rect0.set_style_radius(0, 0)\n    rect0.set_style_pad_all(0, 0)\n    hub.ports.A.disable()\n    strip = NeoPixel(machine.Pin(hub.board.PORT_A_ID_1), color_distance_sensor_c.getColorIdx())\n    run_it(math.sqrt(9))\n    lv.timer_handler()\nhub.exit()\nitem = (item if isinstance(item, (int, float)) else 0) + 0xFF0000\nfor count2 in range(10):\n    _pwm_off(hub.imu.acceleration.x)\n    menu.bar0.set_value(int(50), False)\n    hub.exit()\n    lv.timer_handler()\nmotor_c.startSpeedForTime(1000, hub.imu.acceleration.z)\nhub.ports.C.disable()\nstrip = NeoPixel(machine.Pin(hub.board.PORT_C_ID_1), 8)\n",
+      "roundTripOk": true
+    },
+    {
+      "name": "random 11",
+      "python": "import machine\nfrom neopixel import NeoPixel\nimport hub, lpf2\nimport math\nfrom lpf2 import devices\nimport random\nimport lvgl as lv\nimport menu\nfrom machine import PWM, Pin\n\na = None\nb = None\nstrip = None\nitem = None\ni = None\nout = None\nx = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ndef _neopixel_hsv_to_rgb(h, s, v):\n    h = h % 1.0\n    i = int(h * 6.0)\n    f = (h * 6.0) - i\n    p = v * (1.0 - s)\n    q = v * (1.0 - s * f)\n    t = v * (1.0 - s * (1.0 - f))\n    if i == 0: r, g, b = v, t, p\n    elif i == 1: r, g, b = q, v, p\n    elif i == 2: r, g, b = p, v, t\n    elif i == 3: r, g, b = p, q, v\n    elif i == 4: r, g, b = t, p, v\n    else: r, g, b = v, p, q\n    return (int(r * 255), int(g * 255), int(b * 255))\n\ndef _neopixel_draw_rainbow(strip, start_hue, hue_increment, saturation, value):\n    n = strip.n if hasattr(strip, 'n') else len(strip)\n    for i in range(n):\n        r, g, b = _neopixel_hsv_to_rgb(start_hue + i * hue_increment, saturation, value)\n        strip[i] = (r, g, b)\n    strip.write()\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\ndef f2(a):\n    global strip\n    strip.fill((lpf2.color.ORANGE, ev_value, str(ev_index).rfind(str([].pop(0))) + 1))\n    _neopixel_draw_rainbow(strip, math.floor(0xFF0000), color_sensor_a.getReflectivity(), 1, random.random())\n    hub.net.send('hi')\n    if True:\n        return 0\n    hub.ports.C.disable()\n    strip = NeoPixel(machine.Pin(hub.board.PORT_C_ID_1), lpf2.color.BLACK)\n    return 0\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\ncolor_distance_sensor_d = hub.ports.D.device(devices.color_distance_sensor)\n\ndef math_median(myList):\n    localList = sorted([e for e in myList if isinstance(e, (int, float))])\n    if not localList: return\n    if len(localList) % 2 == 0:\n        return (localList[len(localList) // 2 - 1] + localList[len(localList) // 2]) / 2.0\n    else:\n        return localList[(len(localList) - 1) // 2]\n\ndef text_prompt(msg):\n    try:\n        return raw_input(msg)\n    except NameError:\n        return input(msg)\n\ndistance_sensor_a = hub.ports.A.device(devices.distance_sensor)\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\nif True:\n    hub.imu.reset()\n    for count in range(10):\n        _neopixel_draw_rainbow(strip, 0, 0.125, 1, 1)\n        run_it(0)\n    hub.net.send('ünï', 'banana'.replace('a', 'o'))\nelif not len(do_it(0, 0)):\n    menu.bar0.set_value(int(ev_value), False)\nelif 0 >= (not True):\n    pass\n_pwm_set(random.random(), 1000, color_distance_sensor_d.getColorIdx())\n# check this\n# second line\nhub.ports.A.disable()\nstrip = NeoPixel(machine.Pin(hub.board.PORT_A_ID_2), 8)\nstrip[math.sin(0 / 180.0 * math.pi)] = (([0] * 0)[-1], 0, 0)\n_pwm_set(0, 1000, 50)\nif True:\n    return math_median([])\nitem = (item if isinstance(item, (int, float)) else 0) + ('hello'.find(str(0)) + 1)\ni_inc = float(text_prompt(''))\nfor i in (1 <= 10) and upRange(1, 10, i_inc) or downRange(1, 10, i_inc):\n    menu.hide()\n    distance_sensor_a.setLight(100, 'banana'.count('a'), 8, 0 if True else 0)\n    lv.timer_handler()\nmotor_a.presetEncoder(0)\n_pin(0, Pin.OUT).value(1 if random.randint(out, x) else 0)\nfor strip in [random.random(), 'hello world'[ : 5]]:\n    motor_a.startSpeed(64 % 10)\n    lv.timer_handler()\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"def math_median(myList):\\n    localList = sorted([e for e in myList if isinstance(e, (int, float))])\\n    if not localList: return\\n    if len(localList) % 2 == 0:\\n        return (localList[len(localList) // 2 - 1] + localList[len(localList) // 2]) / 2.0\\n    else:\\n        return localList[(len(localList) - 1) // 2]\",\"next\":{\"block\":{\"type\":\"controls_if\",\"inputs\":{\"IF0\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO0\":{\"block\":{\"type\":\"hub_imu_reset\",\"next\":{\"block\":{\"type\":\"controls_for\",\"fields\":{\"VAR\":{\"id\":\"count\"}},\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"TO\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":9}}},\"BY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"DO\":{\"block\":{\"type\":\"neopixel_rainbow\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"START\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"STEP\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0.125}}},\"SAT\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"VAL\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}},\"next\":{\"block\":{\"type\":\"procedures_callnoreturn\",\"extraState\":{\"name\":\"run_it\",\"params\":[\"a\"]},\"inputs\":{\"ARG0\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}},\"next\":{\"block\":{\"type\":\"net_send_value\",\"fields\":{\"TO\":\"\",\"NAME\":\"ünï\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"text_replace\",\"inputs\":{\"FROM\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"a\"}}},\"TO\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"o\"}}},\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"banana\"}}}}}}}}}}}}},\"IF1\":{\"block\":{\"type\":\"lists_isEmpty\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"procedures_callreturn\",\"extraState\":{\"name\":\"do_it\",\"params\":[\"a\",\"b\"]},\"inputs\":{\"ARG0\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"ARG1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}}}},\"DO1\":{\"block\":{\"type\":\"scene_set_value\",\"fields\":{\"WIDGET\":\"menu.bar0\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"scene_event_value\"}}}}},\"IF2\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"GTE\"},\"inputs\":{\"A\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"B\":{\"block\":{\"type\":\"logic_negate\",\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}}}}}}}}},\"extraState\":{\"elseIfCount\":2},\"next\":{\"block\":{\"type\":\"pin_pwm\",\"inputs\":{\"PIN\":{\"block\":{\"type\":\"math_random_float\"}},\"FREQ\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1000}}},\"DUTY\":{\"block\":{\"type\":\"color_distance_get_color\",\"fields\":{\"PORT\":\"D\"}}}},\"next\":{\"block\":{\"type\":\"neopixel_init\",\"fields\":{\"PORT\":\"A\",\"PIN\":\"2\",\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}}},\"icons\":{\"comment\":{\"text\":\"check this\\nsecond line\",\"pinned\":false}},\"next\":{\"block\":{\"type\":\"neopixel_set_rgb\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"INDEX\":{\"block\":{\"type\":\"math_trig\",\"fields\":{\"OP\":\"SIN\"},\"inputs\":{\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}},\"R\":{\"block\":{\"type\":\"lists_getIndex\",\"fields\":{\"MODE\":\"GET\",\"WHERE\":\"LAST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_repeat\",\"inputs\":{\"ITEM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}}}},\"G\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"pin_pwm\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"FREQ\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1000}}},\"DUTY\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":50}}}},\"next\":{\"block\":{\"type\":\"controls_if\",\"inputs\":{\"IF0\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO0\":{\"block\":{\"type\":\"raw_python\",\"data\":\"return math_median([])\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"item\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"logic_ternary\",\"inputs\":{\"IF\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"isinstance(item, (int, float))\"}}},\"THEN\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"item\"}}}},\"ELSE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}},\"B\":{\"block\":{\"type\":\"text_indexOf\",\"fields\":{\"END\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello\"}}},\"FIND\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"i_inc\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"text_prompt\",\"fields\":{\"TYPE\":\"NUMBER\",\"TEXT\":\"\"},\"extraState\":\"<mutation type=\\\"NUMBER\\\"></mutation>\"}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"i\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(1 <= 10) and upRange(1, 10, i_inc) or downRange(1, 10, i_inc)\"}}},\"DO\":{\"block\":{\"type\":\"scene_hide\",\"fields\":{\"SCENE\":\"menu\"},\"next\":{\"block\":{\"type\":\"distance_set_light\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"L1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L2\":{\"block\":{\"type\":\"text_count\",\"inputs\":{\"SUB\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"a\"}}},\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"banana\"}}}}}},\"L3\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}},\"L4\":{\"block\":{\"type\":\"logic_ternary\",\"inputs\":{\"IF\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"THEN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"ELSE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}}}},\"next\":{\"block\":{\"type\":\"motor_reset_encoder\",\"fields\":{\"PORT\":\"A\"},\"next\":{\"block\":{\"type\":\"pin_write_value\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"VALUE\":{\"block\":{\"type\":\"math_random_int\",\"inputs\":{\"FROM\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"out\"}}}},\"TO\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"x\"}}}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"strip\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":2},\"inputs\":{\"ADD0\":{\"block\":{\"type\":\"math_random_float\"}},\"ADD1\":{\"block\":{\"type\":\"text_getSubstring\",\"fields\":{\"WHERE1\":\"FIRST\",\"WHERE2\":\"FROM_START\"},\"extraState\":\"<mutation at1=\\\"false\\\" at2=\\\"true\\\"></mutation>\",\"inputs\":{\"STRING\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello world\"}}},\"AT2\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":5}}}}}}}}},\"DO\":{\"block\":{\"type\":\"motor_start_speed\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"SPEED\":{\"block\":{\"type\":\"math_modulo\",\"inputs\":{\"DIVIDEND\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":64}}},\"DIVISOR\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":120},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"f2\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"STACK\":{\"block\":{\"type\":\"neopixel_fill\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"R\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"ORANGE\"}}},\"G\":{\"block\":{\"type\":\"scene_event_value\"}},\"B\":{\"block\":{\"type\":\"text_indexOf\",\"fields\":{\"END\":\"LAST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"scene_event_index\"}},\"FIND\":{\"block\":{\"type\":\"lists_getIndex\",\"fields\":{\"MODE\":\"GET_REMOVE\",\"WHERE\":\"FIRST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":0},\"inputs\":{}}}}}}}}}},\"next\":{\"block\":{\"type\":\"neopixel_rainbow\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"START\":{\"block\":{\"type\":\"math_round\",\"fields\":{\"OP\":\"ROUNDDOWN\"},\"inputs\":{\"NUM\":{\"block\":{\"type\":\"lvgl_hex_color\",\"fields\":{\"HEX\":\"FF0000\"}}}}}},\"STEP\":{\"block\":{\"type\":\"color_get_reflectivity\",\"fields\":{\"PORT\":\"A\"}}},\"SAT\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"VAL\":{\"block\":{\"type\":\"math_random_float\"}}},\"next\":{\"block\":{\"type\":\"net_send\",\"fields\":{\"TO\":\"\",\"NAME\":\"hi\"},\"next\":{\"block\":{\"type\":\"controls_if\",\"inputs\":{\"IF0\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO0\":{\"block\":{\"type\":\"raw_python\",\"data\":\"return 0\"}}},\"next\":{\"block\":{\"type\":\"neopixel_init\",\"fields\":{\"PORT\":\"C\",\"PIN\":\"1\",\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"NUM\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"BLACK\"}}}}}}}}}}}}}}},\"x\":800,\"y\":200},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"upRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":560},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"downRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"GTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"MINUS\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":840}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"},{\"name\":\"item\",\"id\":\"item\"},{\"name\":\"i\",\"id\":\"i\"},{\"name\":\"out\",\"id\":\"out\"},{\"name\":\"x\",\"id\":\"x\"},{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"},{\"name\":\"count\",\"id\":\"count\"},{\"name\":\"i_inc\",\"id\":\"i_inc\"}]}",
+      "hasRaw": true,
+      "regen": "import machine\nfrom neopixel import NeoPixel\nimport hub, lpf2\nimport math\nfrom lpf2 import devices\nimport random\nimport lvgl as lv\nimport menu\nfrom machine import PWM, Pin\n\na = None\nb = None\nstart = None\nstop = None\nstep = None\nstrip = None\ncount = None\nitem = None\ni_inc = None\ni = None\nout = None\nx = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ndef _neopixel_hsv_to_rgb(h, s, v):\n    h = h % 1.0\n    i = int(h * 6.0)\n    f = (h * 6.0) - i\n    p = v * (1.0 - s)\n    q = v * (1.0 - s * f)\n    t = v * (1.0 - s * (1.0 - f))\n    if i == 0: r, g, b = v, t, p\n    elif i == 1: r, g, b = q, v, p\n    elif i == 2: r, g, b = p, v, t\n    elif i == 3: r, g, b = p, q, v\n    elif i == 4: r, g, b = t, p, v\n    else: r, g, b = v, p, q\n    return (int(r * 255), int(g * 255), int(b * 255))\n\ndef _neopixel_draw_rainbow(strip, start_hue, hue_increment, saturation, value):\n    n = strip.n if hasattr(strip, 'n') else len(strip)\n    for i in range(n):\n        r, g, b = _neopixel_hsv_to_rgb(start_hue + i * hue_increment, saturation, value)\n        strip[i] = (r, g, b)\n    strip.write()\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\ndef f2(a):\n    global strip\n    strip.fill((lpf2.color.ORANGE, ev_value, str(ev_index).rfind(str([].pop(0))) + 1))\n    _neopixel_draw_rainbow(strip, math.floor(0xFF0000), color_sensor_a.getReflectivity(), 1, random.random())\n    hub.net.send('hi')\n    if True:\n        return 0\n    hub.ports.C.disable()\n    strip = NeoPixel(machine.Pin(hub.board.PORT_C_ID_1), lpf2.color.BLACK)\n    return 0\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\ncolor_distance_sensor_d = hub.ports.D.device(devices.color_distance_sensor)\n\ndef text_prompt(msg):\n    try:\n        return raw_input(msg)\n    except NameError:\n        return input(msg)\n\ndistance_sensor_a = hub.ports.A.device(devices.distance_sensor)\n\n_scr = lv.screen_active()\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\ndef math_median(myList):\n    localList = sorted([e for e in myList if isinstance(e, (int, float))])\n    if not localList: return\n    if len(localList) % 2 == 0:\n        return (localList[len(localList) // 2 - 1] + localList[len(localList) // 2]) / 2.0\n    else:\n        return localList[(len(localList) - 1) // 2]\nif True:\n    hub.imu.reset()\n    for count in range(10):\n        _neopixel_draw_rainbow(strip, 0, 0.125, 1, 1)\n        run_it(0)\n    hub.net.send('ünï', 'banana'.replace('a', 'o'))\nelif not len(do_it(0, 0)):\n    menu.bar0.set_value(int(ev_value), False)\nelif 0 >= (not True):\n    pass\n_pwm_set(random.random(), 1000, color_distance_sensor_d.getColorIdx())\n# check this\n# second line\nhub.ports.A.disable()\nstrip = NeoPixel(machine.Pin(hub.board.PORT_A_ID_2), 8)\nstrip[math.sin(0 / 180.0 * math.pi)] = (([0] * 0)[-1], 0, 0)\n_pwm_set(0, 1000, 50)\nif True:\n    return math_median([])\nitem = (item if isinstance(item, (int, float)) else 0) + ('hello'.find(str(0)) + 1)\ni_inc = float(text_prompt(''))\nfor i in ((1 <= 10) and upRange(1, 10, i_inc) or downRange(1, 10, i_inc)):\n    menu.hide()\n    distance_sensor_a.setLight(100, 'banana'.count('a'), 8, 0 if True else 0)\n    lv.timer_handler()\nmotor_a.presetEncoder(0)\n_pin(0, Pin.OUT).value(1 if random.randint(out, x) else 0)\nfor strip in [random.random(), 'hello world'[ : 5]]:\n    motor_a.startSpeed(64 % 10)\n    lv.timer_handler()\n",
+      "roundTripOk": true
+    },
+    {
       "name": "random 12",
       "python": "import lvgl as lv\nimport menu\nimport hub, lpf2\nimport time\n\na = None\nb = None\nstrip = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_scr = lv.screen_active()\n\nmenu.set_items(\"dropdown0\", [str(_i) for _i in []])\nhub.ports.C.disable()\nmenu.ellipse0.set_style_text_color(lv.color_hex(None), 0)\nlv.timer_handler()\nwhile True:\n    menu.roller0.set_selected(int(50), False)\n    hub.lcd.fill(0)\n    item = 0\n    lv.timer_handler()\n    time.sleep_ms(10)\n",
       "scenes": [
@@ -63671,6 +65036,201 @@
       "hasRaw": true,
       "regen": "import hub, lpf2\nfrom lpf2 import devices\nimport remote\nimport machine\nfrom neopixel import NeoPixel\nimport math\nimport random\nfrom machine import PWM, Pin\nimport lvgl as lv\nimport menu\n\na = None\nb = None\nlabel0 = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\ndistance_sensor_d = hub.ports.D.device(devices.distance_sensor)\n\nremote.create_message(0, 'speed', remote.INT)\n\ndef f1(a):\n    hub.lcd.fill(distance_sensor_d.getDistance())\n    remote.send(0, int(('hello'.find('l') + 1) % 2 == 0))\n    break\n    return hub.imu.calibrated\n\ndef run_it(a):\n    pass\n\ndef _neopixel_hsv_to_rgb(h, s, v):\n    h = h % 1.0\n    i = int(h * 6.0)\n    f = (h * 6.0) - i\n    p = v * (1.0 - s)\n    q = v * (1.0 - s * f)\n    t = v * (1.0 - s * (1.0 - f))\n    if i == 0: r, g, b = v, t, p\n    elif i == 1: r, g, b = q, v, p\n    elif i == 2: r, g, b = p, v, t\n    elif i == 3: r, g, b = p, q, v\n    elif i == 4: r, g, b = t, p, v\n    else: r, g, b = v, p, q\n    return (int(r * 255), int(g * 255), int(b * 255))\n\ndef _neopixel_draw_rainbow(strip, start_hue, hue_increment, saturation, value):\n    n = strip.n if hasattr(strip, 'n') else len(strip)\n    for i in range(n):\n        r, g, b = _neopixel_hsv_to_rgb(start_hue + i * hue_increment, saturation, value)\n        strip[i] = (r, g, b)\n    strip.write()\n\ndistance_sensor_a = hub.ports.A.device(devices.distance_sensor)\n\ncolor_distance_sensor_a = hub.ports.A.device(devices.color_distance_sensor)\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pwm_set(n, freq, duty):\n    _gpio.pop(n, None)\n    p = _pwm.get(n)\n    if p is None:\n        p = _pwm[n] = PWM(n, freq=int(freq))\n    else:\n        p.freq(int(freq))\n    p.duty_u16(int(max(0, min(100, duty)) * 65535 / 100))\n\ndef _pwm_off(n):\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n\nmotor_c = hub.ports.C.device(devices.encoder_motor)\n\n@hub.buttons.on(\"right\")\ndef _on_btn_right():\n    label0 = lv.label(_scr)\n    label0.set_text(str(ev_index))\n    label0.set_pos(remote.stick_x, 10)\n    strip.fill((255, 255, 255))\n    _pwm_off(0)\n    _pin(0xFF0000, Pin.IN, Pin.PULL_UP)\n    motor_c.setDecTime(random.random(), 0)\n    print(hub.net.received('go'))\n    menu.label0.set_text(str(color_distance_sensor_a.getColorIdx()))\n\n\n_scr = lv.screen_active()\nhub.net.send('say \"x\"', 1)\n_neopixel_draw_rainbow(strip, hub.net.last('say \"x\"') % math.pi, 0.125, 1, 1)\ndistance_sensor_a.setLight(100, len([]), msg_value, 100)\ndistance_sensor_a.setLight(color_distance_sensor_a.getColorIdx(), 0xFF0000, random.random(), strip.n)\nmotor_a.setAccTime(500, 0)\nfor count in range(10):\n    hub.led.setColor(1 ** 1, 255, 1 ** 1)\n_pwm_off(0)\n",
       "roundTripOk": false
+    },
+    {
+      "name": "random 14",
+      "python": "import lvgl as lv\nimport menu\nimport hub, lpf2\nfrom lpf2 import devices\nimport math\nimport machine\nfrom neopixel import NeoPixel\nimport time\n\na = None\nb = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\nmotor_b = hub.ports.B.device(devices.encoder_motor)\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\nmenu.show()\nmenu.show()\nif True:\n    menu.led0.on()\nelse:\n    menu.led0.off()\ncolor_sensor_a.setLight(motor_b.getValue(2, 0), 100, math.pi)\nmenu.hide()\nmenu.arc0.set_pos(int(lpf2.color.LIGHTBLUE), int(10))\nwhile True:\n    menu.chart0.set_point_count(max(2, int(hub.net.last(\"it's\"))))\n    motor_a.setAccTime(do_it(0, 0), 0)\n    strip.fill((0, 0, 0))\n    strip.write()\n    continue\n    lv.timer_handler()\n    time.sleep_ms(10)\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"python_import\",\"fields\":{\"CODE\":\"import time\"},\"next\":{\"block\":{\"type\":\"scene_show\",\"fields\":{\"SCENE\":\"menu\"},\"next\":{\"block\":{\"type\":\"scene_show\",\"fields\":{\"SCENE\":\"menu\"},\"next\":{\"block\":{\"type\":\"scene_set_checked\",\"fields\":{\"WIDGET\":\"menu.led0\"},\"inputs\":{\"STATE\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}}},\"next\":{\"block\":{\"type\":\"color_set_light\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"L1\":{\"block\":{\"type\":\"motor_get_position\",\"fields\":{\"PORT\":\"B\"}}},\"L2\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L3\":{\"block\":{\"type\":\"math_constant\",\"fields\":{\"CONSTANT\":\"PI\"}}}},\"next\":{\"block\":{\"type\":\"scene_hide\",\"fields\":{\"SCENE\":\"menu\"},\"next\":{\"block\":{\"type\":\"scene_move\",\"fields\":{\"WIDGET\":\"menu.arc0\"},\"inputs\":{\"X\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"LIGHTBLUE\"}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}}},\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"scene_chart_points\",\"fields\":{\"WIDGET\":\"menu.chart0\"},\"inputs\":{\"COUNT\":{\"block\":{\"type\":\"net_last_value\",\"fields\":{\"NAME\":\"it's\"}}}},\"next\":{\"block\":{\"type\":\"motor_set_acc_time\",\"fields\":{\"PORT\":\"A\",\"PROFILE\":\"0\"},\"inputs\":{\"MS\":{\"block\":{\"type\":\"procedures_callreturn\",\"extraState\":{\"name\":\"do_it\",\"params\":[\"a\",\"b\"]},\"inputs\":{\"ARG0\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"ARG1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}}},\"next\":{\"block\":{\"type\":\"neopixel_clear\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"continue\",\"next\":{\"block\":{\"type\":\"lvgl_update_screen\",\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"time.sleep_ms(10)\"}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":120}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"}]}",
+      "hasRaw": true,
+      "regen": "import time\nimport lvgl as lv\nimport menu\nimport hub, lpf2\nfrom lpf2 import devices\nimport math\nimport machine\nfrom neopixel import NeoPixel\n\na = None\nb = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\nmotor_b = hub.ports.B.device(devices.encoder_motor)\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\n_scr = lv.screen_active()\n\nmenu.show()\nmenu.show()\nif True:\n    menu.led0.on()\nelse:\n    menu.led0.off()\ncolor_sensor_a.setLight(motor_b.getValue(2, 0), 100, math.pi)\nmenu.hide()\nmenu.arc0.set_pos(int(lpf2.color.LIGHTBLUE), int(10))\nwhile True:\n    menu.chart0.set_point_count(max(2, int(hub.net.last(\"it's\"))))\n    motor_a.setAccTime(do_it(0, 0), 0)\n    strip.fill((0, 0, 0))\n    strip.write()\n    continue\n    lv.timer_handler()\n    time.sleep_ms(10)\n",
+      "roundTripOk": true
     },
     {
       "name": "random 15",
@@ -66403,6 +67963,201 @@
       "roundTripOk": true
     },
     {
+      "name": "random 29",
+      "python": "from machine import Pin\nimport hub, lpf2\nfrom lpf2 import devices\nimport machine\nfrom neopixel import NeoPixel\nimport lvgl as lv\nimport menu\nimport time\n\na = None\nb = None\nitem = None\nstrip = None\ny = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pin_toggle(n):\n    p = _pin(n, Pin.OUT)\n    p.value(not p.value())\n\ncolor_sensor_c = hub.ports.C.device(devices.color_sensor)\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\n@hub.buttons.on(\"center\")\ndef _on_btn_center():\n    global item, y\n    color_sensor_c.setLight(100, 100, 100)\n    item = hub.imu.calibrated == 'abc'[0]\n    motor_a.startSpeed(min(max(hub.imu.acceleration.x, item), None))\n    strip[0] = (min(max(color_sensor_a.getColorIdx(), 0), sum([])), 0, 0)\n    menu.label0.set_pos(int(y), int(10))\n\n\n_pin_toggle(0)\nhub.stop_callbacks()\nprint('hello')\nwhile True:\n    motor_a.setAccTime(2, 1)\n    continue\n    lv.timer_handler()\n    time.sleep_ms(10)\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"python_import\",\"fields\":{\"CODE\":\"import time\"},\"next\":{\"block\":{\"type\":\"pin_toggle\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"hub_stop_callbacks\",\"next\":{\"block\":{\"type\":\"text_print\",\"inputs\":{\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello\"}}}},\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}},\"DO\":{\"block\":{\"type\":\"motor_set_acc_time\",\"fields\":{\"PORT\":\"A\",\"PROFILE\":\"1\"},\"inputs\":{\"MS\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":2}}}},\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"continue\",\"next\":{\"block\":{\"type\":\"lvgl_update_screen\",\"next\":{\"block\":{\"type\":\"raw_python\",\"data\":\"time.sleep_ms(10)\"}}}}}}}}}}}}}}}}}}}}},{\"type\":\"on_button_pressed\",\"x\":420,\"y\":40,\"fields\":{\"BTN\":\"center\"},\"data\":\"{\\\"name\\\":\\\"_on_btn_center\\\"}\",\"inputs\":{\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"global y\",\"next\":{\"block\":{\"type\":\"color_set_light\",\"fields\":{\"PORT\":\"C\"},\"inputs\":{\"L1\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L2\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L3\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"item\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"EQ\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"hub_imu_calibrated\"}},\"B\":{\"block\":{\"type\":\"text_charAt\",\"fields\":{\"WHERE\":\"FIRST\"},\"extraState\":\"<mutation at=\\\"false\\\"></mutation>\",\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"abc\"}}}}}}}}}},\"next\":{\"block\":{\"type\":\"motor_start_speed\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"SPEED\":{\"block\":{\"type\":\"math_constrain\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"hub_imu_accel\",\"fields\":{\"AXIS\":\"x\"}}},\"LOW\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"item\"}}}},\"HIGH\":{\"block\":{\"type\":\"logic_null\"}}}}}},\"next\":{\"block\":{\"type\":\"neopixel_set_rgb\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"INDEX\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"R\":{\"block\":{\"type\":\"math_constrain\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"color_get_color\",\"fields\":{\"PORT\":\"A\"}}},\"LOW\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"HIGH\":{\"block\":{\"type\":\"math_on_list\",\"fields\":{\"OP\":\"SUM\"},\"extraState\":\"<mutation op=\\\"SUM\\\"></mutation>\",\"inputs\":{\"LIST\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":0},\"inputs\":{}}}}}}}}},\"G\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"scene_move\",\"fields\":{\"WIDGET\":\"menu.label0\"},\"inputs\":{\"X\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"y\"}}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":10}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":120}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"item\",\"id\":\"item\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"},{\"name\":\"y\",\"id\":\"y\"}]}",
+      "hasRaw": true,
+      "regen": "import time\nfrom machine import Pin\nimport hub, lpf2\nfrom lpf2 import devices\nimport lvgl as lv\nimport machine\nfrom neopixel import NeoPixel\nimport menu\n\na = None\nb = None\nitem = None\nstrip = None\ny = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef _pin_toggle(n):\n    p = _pin(n, Pin.OUT)\n    p.value(not p.value())\n\nmotor_a = hub.ports.A.device(devices.encoder_motor)\n\n_scr = lv.screen_active()\n\ncolor_sensor_c = hub.ports.C.device(devices.color_sensor)\n\ncolor_sensor_a = hub.ports.A.device(devices.color_sensor)\n\n@hub.buttons.on(\"center\")\ndef _on_btn_center():\n    global item\n    global y\n    color_sensor_c.setLight(100, 100, 100)\n    item = hub.imu.calibrated == 'abc'[0]\n    motor_a.startSpeed(min(max(hub.imu.acceleration.x, item), None))\n    strip[0] = (min(max(color_sensor_a.getColorIdx(), 0), sum([])), 0, 0)\n    menu.label0.set_pos(int(y), int(10))\n\n\n_pin_toggle(0)\nhub.stop_callbacks()\nprint('hello')\nwhile True:\n    motor_a.setAccTime(2, 1)\n    continue\n    lv.timer_handler()\n    time.sleep_ms(10)\n",
+      "roundTripOk": false
+    },
+    {
       "name": "random 30",
       "python": "import lvgl as lv\nimport menu\nimport hub, lpf2\nimport math\nimport machine\nfrom neopixel import NeoPixel\nfrom lpf2 import devices\nimport random\n\na = None\nb = None\nx = None\nitem = None\nstrip = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\n_scr = lv.screen_active()\n\ncolor_sensor_c = hub.ports.C.device(devices.color_sensor)\n\ncolor_distance_sensor_a = hub.ports.A.device(devices.color_distance_sensor)\n\nmenu.chart0.set_point_count(max(2, int(x)))\nlabel0 = lv.label(_scr)\nlabel0.set_text('hello')\nlabel0.set_pos(menu.selected_text(\"roller0\").find('hello world'[ : 5]) + 1, 10)\nhub.stop_callbacks()\nitem = str(math.ceil(0)).count(str(hub.imu.gyro_rate.z))\nstrip[[].pop(int(len([]) - 1))] = (color_sensor_c.getReflectivity(), 46, 0)\nrect0 = lv.obj(_scr)\nrect0.set_pos('banana'.count('a'), menu.arc0.get_value())\nrect0.set_size(40, random.randint(color_distance_sensor_a.getDistance(), 100))\nrect0.set_style_bg_color(lv.color_hex(len([]) % hub.imu.pitch), 0)\nrect0.set_style_border_width(0, 0)\nrect0.set_style_radius(0, 0)\nrect0.set_style_pad_all(0, 0)\n",
       "scenes": [
@@ -67570,6 +69325,201 @@
       "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"neopixel_init_pin\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"BLUE\"}}},\"NUM\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":8}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"a\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"text_changeCase\",\"fields\":{\"CASE\":\"UPPERCASE\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"math_random_float\"}}}}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"out\"}},\"inputs\":{\"VALUE\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"item\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":0},\"inputs\":{}}},\"DO\":{\"block\":{\"type\":\"distance_set_light\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"L1\":{\"block\":{\"type\":\"color_distance_get_distance\",\"fields\":{\"PORT\":\"A\"}}},\"L2\":{\"block\":{\"type\":\"hub_imu_gyro\",\"fields\":{\"AXIS\":\"x\"}}},\"L3\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"GREEN\"}}},\"L4\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}}},\"next\":{\"block\":{\"type\":\"lvgl_update_screen\"}}}}},\"next\":{\"block\":{\"type\":\"text_print\",\"inputs\":{\"TEXT\":{\"shadow\":{\"type\":\"text\",\"fields\":{\"TEXT\":\"hello\"}}}},\"next\":{\"block\":{\"type\":\"hub_led_color\",\"inputs\":{\"COLOR\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"BLUE\"}}}},\"next\":{\"block\":{\"type\":\"scene_set_items\",\"fields\":{\"WIDGET\":\"menu.list0\"},\"inputs\":{\"ITEMS\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":0},\"inputs\":{}}}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"f1\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"STACK\":{\"block\":{\"type\":\"scene_set_color\",\"fields\":{\"PART\":\"MAIN\",\"WIDGET\":\"screens.info.pick\"},\"inputs\":{\"COLOR\":{\"block\":{\"type\":\"lvgl_hex_color\",\"fields\":{\"HEX\":\"FF0000\"}}}},\"next\":{\"block\":{\"type\":\"hub_lcd_backlight\",\"fields\":{\"STATE\":\"off\"},\"next\":{\"block\":{\"type\":\"pin_write_value\",\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"VALUE\":{\"shadow\":{\"type\":\"logic_boolean\",\"fields\":{\"BOOL\":\"TRUE\"}}}},\"next\":{\"block\":{\"type\":\"scene_chart_add\",\"fields\":{\"WIDGET\":\"menu.chart0\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"hub_imu_axis\",\"fields\":{\"AXIS\":\"pitch\"}}}}}}}}}}}}},\"x\":800,\"y\":120},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":360},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"f2\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"STACK\":{\"block\":{\"type\":\"scene_hide\",\"fields\":{\"SCENE\":\"screens.info\"},\"next\":{\"block\":{\"type\":\"neopixel_clear\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"next\":{\"block\":{\"type\":\"neopixel_set_rgb\",\"fields\":{\"STRIP\":{\"id\":\"strip\"}},\"inputs\":{\"INDEX\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"R\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":255}}},\"G\":{\"block\":{\"type\":\"math_atan2\",\"inputs\":{\"X\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}},\"Y\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}}}},\"B\":{\"shadow\":{\"type\":\"color_literal\",\"fields\":{\"COLOR\":\"YELLOW\"}}}},\"next\":{\"block\":{\"type\":\"lvgl_screen_bg\",\"inputs\":{\"COLOR\":{\"block\":{\"type\":\"scene_event_value\"}}},\"next\":{\"block\":{\"type\":\"distance_set_light\",\"fields\":{\"PORT\":\"A\"},\"inputs\":{\"L1\":{\"block\":{\"type\":\"lists_length\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_getIndex\",\"fields\":{\"MODE\":\"GET\",\"WHERE\":\"LAST\"},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_create_with\",\"extraState\":{\"itemCount\":0},\"inputs\":{}}}}}}}}},\"L2\":{\"block\":{\"type\":\"net_last_value\",\"fields\":{\"NAME\":\"go\"}}},\"L3\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":100}}},\"L4\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"pin_analog_read\",\"fields\":{\"UNIT\":\"mv\"},\"inputs\":{\"PIN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}},\"B\":{\"block\":{\"type\":\"logic_null\"}}}}}},\"next\":{\"block\":{\"type\":\"hub_lcd_backlight_duty\",\"inputs\":{\"DUTY\":{\"block\":{\"type\":\"scene_get_value\",\"fields\":{\"WIDGET\":\"menu.dropdown0\"}}}},\"next\":{\"block\":{\"type\":\"hub_lcd_backlight\",\"fields\":{\"STATE\":\"on\"},\"next\":{\"block\":{\"type\":\"controls_flow_statements\",\"fields\":{\"FLOW\":\"CONTINUE\"}}}}}}}}}}}}}}}}}},\"x\":800,\"y\":440}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"strip\",\"id\":\"strip\",\"type\":\"NeoPixel\"},{\"name\":\"out\",\"id\":\"out\"},{\"name\":\"item\",\"id\":\"item\"}]}",
       "hasRaw": false,
       "regen": "import lvgl as lv\nimport screens.info\nimport hub, lpf2\nfrom machine import ADC, Pin\nimport menu\nimport machine\nfrom neopixel import NeoPixel\nimport math\nfrom lpf2 import devices\nimport random\n\na = None\nb = None\nstrip = None\nout = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\n_gpio = {}\n_pwm = {}\n\ndef _pin(n, mode, pull=-1):\n    # GPIO n as an input / output; pull -1 keeps the pull set before.\n    if n in _pwm:\n        _pwm.pop(n).deinit()\n    cur = _gpio.get(n)\n    if cur and cur[1] == mode and (pull == -1 or cur[2] == pull):\n        return cur[0]\n    if pull == -1:\n        pull = cur[2] if cur and cur[1] == mode else None\n    p = Pin(n, mode, pull)\n    _gpio[n] = (p, mode, pull)\n    return p\n\ndef f1(a):\n    screens.info.pick.set_style_text_color(lv.color_hex(0xFF0000), 0)\n    hub.lcd.off()\n    _pin(0, Pin.OUT).value(1 if True else 0)\n    menu.chart0.set_next_value(menu.chart0_series, int(hub.imu.pitch))\n    return 0\n\ndef run_it(a):\n    pass\n\n_scr = lv.screen_active()\n\ndistance_sensor_a = hub.ports.A.device(devices.distance_sensor)\n\n_adc = {}\n\ndef _analog(n, mv=False):\n    a = _adc.get(n)\n    if a is None:\n        a = _adc[n] = ADC(n)\n    return a.read_uv() // 1000 if mv else a.read()\n\ndef f2(a):\n    screens.info.hide()\n    strip.fill((0, 0, 0))\n    strip.write()\n    strip[0] = (255, math.atan2(0, 0) / math.pi * 180, lpf2.color.YELLOW)\n    _scr.set_style_bg_color(lv.color_hex(ev_value), 0)\n    distance_sensor_a.setLight(len([][-1]), hub.net.last('go'), 100, _analog(1, True) + None)\n    hub.lcd.backlight(menu.dropdown0.get_selected())\n    hub.lcd.on()\n    continue\n    return 0\n\ncolor_distance_sensor_a = hub.ports.A.device(devices.color_distance_sensor)\n\nstrip = NeoPixel(machine.Pin(lpf2.color.BLUE), 8)\na = str(random.random()).upper()\nout = 0\nfor item in []:\n    distance_sensor_a.setLight(color_distance_sensor_a.getDistance(), hub.imu.gyro_rate.x, lpf2.color.GREEN, 100)\n    lv.timer_handler()\nprint('hello')\nhub.led.setColorIdx(lpf2.color.BLUE)\nmenu.set_items(\"list0\", [str(_i) for _i in []])\n",
+      "roundTripOk": true
+    },
+    {
+      "name": "random 36",
+      "python": "import lvgl as lv\nimport menu\nimport random\nimport remote\n\na = None\nb = None\nx = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\nmenu.label0.set_text(str(1 - 1))\nwhile not 0:\n    lv.timer_handler()\nx_start = random.random()\nx_inc = len(ev_text)\nfor x in (x_start <= None) and upRange(x_start, None, x_inc) or downRange(x_start, None, x_inc):\n    lv.timer_handler()\nitem = str(item) + str(remote.speed)\n",
+      "scenes": [
+        {
+          "module": "menu",
+          "widgets": [
+            {
+              "name": "label0",
+              "kind": "label"
+            },
+            {
+              "name": "panel0",
+              "kind": "panel"
+            },
+            {
+              "name": "line0",
+              "kind": "line"
+            },
+            {
+              "name": "bar0",
+              "kind": "bar"
+            },
+            {
+              "name": "arc0",
+              "kind": "arc"
+            },
+            {
+              "name": "led0",
+              "kind": "led"
+            },
+            {
+              "name": "spinner0",
+              "kind": "spinner"
+            },
+            {
+              "name": "image0",
+              "kind": "image"
+            },
+            {
+              "name": "qrcode0",
+              "kind": "qrcode"
+            },
+            {
+              "name": "chart0",
+              "kind": "chart"
+            },
+            {
+              "name": "scale0",
+              "kind": "scale"
+            },
+            {
+              "name": "table0",
+              "kind": "table"
+            },
+            {
+              "name": "textarea0",
+              "kind": "textarea"
+            },
+            {
+              "name": "button0",
+              "kind": "button"
+            },
+            {
+              "name": "list0",
+              "kind": "list"
+            },
+            {
+              "name": "roller0",
+              "kind": "roller"
+            },
+            {
+              "name": "dropdown0",
+              "kind": "dropdown"
+            },
+            {
+              "name": "slider0",
+              "kind": "slider"
+            },
+            {
+              "name": "checkbox0",
+              "kind": "checkbox"
+            },
+            {
+              "name": "switch0",
+              "kind": "switch"
+            },
+            {
+              "name": "scrollbox0",
+              "kind": "scrollbox"
+            },
+            {
+              "name": "tabview0",
+              "kind": "tabview"
+            },
+            {
+              "name": "rect0",
+              "kind": "rect"
+            },
+            {
+              "name": "ellipse0",
+              "kind": "ellipse"
+            },
+            {
+              "name": "arcline0",
+              "kind": "arcline"
+            }
+          ]
+        },
+        {
+          "module": "screens.info",
+          "widgets": [
+            {
+              "name": "title",
+              "kind": "label"
+            },
+            {
+              "name": "ok",
+              "kind": "button"
+            },
+            {
+              "name": "pick",
+              "kind": "list"
+            }
+          ]
+        }
+      ],
+      "remotes": [
+        {
+          "name": "speed",
+          "id": 0,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "ratio",
+          "id": 1,
+          "type": 1,
+          "role": "control"
+        },
+        {
+          "name": "go",
+          "id": 2,
+          "type": 2,
+          "role": "control"
+        },
+        {
+          "name": "word",
+          "id": 3,
+          "type": 3,
+          "role": "control"
+        },
+        {
+          "name": "stick_x",
+          "id": 4,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "items",
+          "id": 6,
+          "type": 0,
+          "role": "control"
+        },
+        {
+          "name": "temp",
+          "id": 10,
+          "type": 1,
+          "role": "indicator"
+        },
+        {
+          "name": "count",
+          "id": 11,
+          "type": 0,
+          "role": "indicator"
+        },
+        {
+          "name": "lamp",
+          "id": 12,
+          "type": 2,
+          "role": "indicator"
+        },
+        {
+          "name": "status",
+          "id": 13,
+          "type": 3,
+          "role": "indicator"
+        }
+      ],
+      "reserved": [],
+      "workspace": "{\"blocks\":{\"languageVersion\":0,\"blocks\":[{\"type\":\"when_program_starts\",\"x\":40,\"y\":40,\"inputs\":{\"DO\":{\"block\":{\"type\":\"scene_set_text\",\"fields\":{\"WIDGET\":\"menu.label0\"},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"MINUS\"},\"inputs\":{\"A\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}},\"B\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":1}}}}}}},\"next\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"UNTIL\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"0\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_update_screen\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x_start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_random_float\"}}},\"next\":{\"block\":{\"type\":\"variables_set\",\"fields\":{\"VAR\":{\"id\":\"x_inc\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"lists_length\",\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"scene_event_text\"}}}}}},\"next\":{\"block\":{\"type\":\"controls_forEach\",\"fields\":{\"VAR\":{\"id\":\"x\"}},\"inputs\":{\"LIST\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"(x_start <= None) and upRange(x_start, None, x_inc) or downRange(x_start, None, x_inc)\"}}},\"DO\":{\"block\":{\"type\":\"lvgl_update_screen\"}}},\"next\":{\"block\":{\"type\":\"text_append\",\"fields\":{\"VAR\":{\"id\":\"item\"}},\"inputs\":{\"TEXT\":{\"block\":{\"type\":\"remote_get_number\",\"fields\":{\"NAME\":\"speed\"}}}}}}}}}}}}}}}}}},{\"type\":\"procedures_defreturn\",\"fields\":{\"NAME\":\"do_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"}]},\"inputs\":{\"RETURN\":{\"shadow\":{\"type\":\"math_number\",\"fields\":{\"NUM\":0}}}},\"x\":800,\"y\":40},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"run_it\"},\"extraState\":{\"params\":[{\"name\":\"a\",\"id\":\"a\"}]},\"inputs\":{},\"x\":800,\"y\":120},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"upRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"LTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"ADD\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":200},{\"type\":\"procedures_defnoreturn\",\"fields\":{\"NAME\":\"downRange\"},\"extraState\":{\"params\":[{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"}]},\"inputs\":{\"STACK\":{\"block\":{\"type\":\"controls_whileUntil\",\"fields\":{\"MODE\":\"WHILE\"},\"inputs\":{\"BOOL\":{\"block\":{\"type\":\"logic_compare\",\"fields\":{\"OP\":\"GTE\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"stop\"}}}}}}},\"DO\":{\"block\":{\"type\":\"raw_python\",\"data\":\"yield start\",\"next\":{\"block\":{\"type\":\"variables_set\",\"data\":\"aug\",\"fields\":{\"VAR\":{\"id\":\"start\"}},\"inputs\":{\"VALUE\":{\"block\":{\"type\":\"math_arithmetic\",\"fields\":{\"OP\":\"MINUS\"},\"inputs\":{\"A\":{\"block\":{\"type\":\"variables_get\",\"fields\":{\"VAR\":{\"id\":\"start\"}}}},\"B\":{\"block\":{\"type\":\"raw_python_expr\",\"fields\":{\"CODE\":\"abs(step)\"}}}}}}},\"next\":{\"block\":{\"type\":\"lvgl_no_screen_update\"}}}}}}}}}},\"x\":800,\"y\":480}]},\"variables\":[{\"name\":\"a\",\"id\":\"a\"},{\"name\":\"b\",\"id\":\"b\"},{\"name\":\"x\",\"id\":\"x\"},{\"name\":\"item\",\"id\":\"item\"},{\"name\":\"start\",\"id\":\"start\"},{\"name\":\"stop\",\"id\":\"stop\"},{\"name\":\"step\",\"id\":\"step\"},{\"name\":\"x_start\",\"id\":\"x_start\"},{\"name\":\"x_inc\",\"id\":\"x_inc\"}]}",
+      "hasRaw": true,
+      "regen": "import lvgl as lv\nimport menu\nimport hub, lpf2\nimport random\nimport remote\n\na = None\nb = None\nstart = None\nstop = None\nstep = None\nx_start = None\nx_inc = None\nx = None\nitem = None\n\ndef do_it(a, b):\n    return 0\n\ndef run_it(a):\n    pass\n\ndef upRange(start, stop, step):\n    while start <= stop:\n        yield start\n        start += abs(step)\n\ndef downRange(start, stop, step):\n    while start >= stop:\n        yield start\n        start -= abs(step)\n\n_scr = lv.screen_active()\n\nmenu.label0.set_text(str(1 - 1))\nwhile not 0:\n    lv.timer_handler()\nx_start = random.random()\nx_inc = len(ev_text)\nfor x in ((x_start <= None) and upRange(x_start, None, x_inc) or downRange(x_start, None, x_inc)):\n    lv.timer_handler()\nitem = str(item) + str(remote.speed)\n",
       "roundTripOk": true
     },
     {

@@ -202,6 +202,40 @@ TEST_CASE_FIXTURE(Setup, "Blocks files get the Python of their blocks, and edits
     CHECK(document()->codegenError().empty());
 }
 
+TEST_CASE_FIXTURE(Setup, "Python beside the blocks keeps the whole height while the mouse moves over the blocks")
+{
+    const int id = open();
+    projects().openFile(id, "lib/blocks.py");
+    h.ui.frames(3);
+    auto* doc = const_cast<ui::FileDocument*>(document());
+    REQUIRE(doc);
+    doc->showPythonBeside(true);
+    h.ui.frames(3);
+    const ImGuiWindow* editor = window("###doc:" + document()->id());
+    REQUIRE(editor);
+    const auto heights = [&] {
+        const ImGuiWindow* blocks = window("/blocksside");
+        const ImGuiWindow* python = window("/pythonside");
+        REQUIRE(blocks);
+        REQUIRE(python);
+        return std::pair{blocks->Size.y, python->Size.y};
+    };
+    const auto [blocksBefore, pythonBefore] = heights();
+    CHECK(blocksBefore > editor->Size.y * 0.8f);
+    for (int i = 0; i < 12; ++i)
+    {
+        h.ui.moveMouse({editor->Pos.x + 120 + 20.0f * i, editor->Pos.y + 150 + 15.0f * i});
+        h.ui.frames(2);
+    }
+    const auto [blocksAfter, pythonAfter] = heights();
+    CHECK(blocksAfter == blocksBefore);
+    CHECK(pythonAfter == pythonBefore);
+    // Nothing reaches past the document: it never scrolls (the toolbar out of sight, the
+    // blocks and Python cut off at the bottom).
+    CHECK(editor->ScrollMax.y == 0);
+    CHECK(editor->Scroll.y == 0);
+}
+
 TEST_CASE_FIXTURE(Setup, "Files switch between Python and blocks, and Ctrl+Z takes a switch back")
 {
     const int id = open();

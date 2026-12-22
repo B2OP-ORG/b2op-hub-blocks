@@ -569,6 +569,9 @@ std::shared_ptr<const TemplateSet> buildTemplates(const std::shared_ptr<const Li
                     set->templates.push_back(tpl);
                 }
     }
+    for (const auto& [name, type] : library->types())
+        if (type.previous && !type.next)
+            set->noNext.insert(name);
     for (const auto& t : set->templates)
     {
         const std::string key = t->expr ? "E|" + exprSig(*t->expr) : "S|" + stmtSig(*t->stmts[0]);

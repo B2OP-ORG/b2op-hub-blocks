@@ -94,6 +94,8 @@ export interface TemplateSet {
   index: Map<string, Template[]>;
   /** Canonical dumps of every statement the generators put in the preamble. */
   knownDefs: Set<string>;
+  /** Statement blocks without a next connection (nothing can follow them). */
+  noNext: Set<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -395,6 +397,7 @@ function buildTemplates(): TemplateSet {
   const ws = new Blockly.Workspace();
   const templates: Template[] = [];
   const knownDefs = new Set<string>();
+  const noNext = new Set<string>();
   const seen = new Set<string>();
   const wasEvents = Blockly.Events.isEnabled();
   Blockly.Events.disable();
@@ -403,7 +406,9 @@ function buildTemplates(): TemplateSet {
       let plan: FieldPlan;
       try {
         ws.clear();
-        plan = planFields(ws.newBlock(type));
+        const probe = ws.newBlock(type);
+        plan = planFields(probe);
+        if (probe.previousConnection && !probe.nextConnection) noNext.add(type);
       } catch {
         continue;
       }
@@ -432,7 +437,7 @@ function buildTemplates(): TemplateSet {
     list.push(t);
     index.set(key, list);
   }
-  return { templates, index, knownDefs };
+  return { templates, index, knownDefs, noNext };
 }
 
 let cache: { key: string; set: TemplateSet } | null = null;

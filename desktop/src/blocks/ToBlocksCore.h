@@ -143,6 +143,8 @@ class TemplateSet
     std::unordered_map<std::string, std::vector<const tob::Template*>> index;
     /// Canonical dumps of every statement the generators put in the preamble.
     std::set<std::string, std::less<>> knownDefs;
+    /// Statement blocks without a next connection (nothing can follow them).
+    std::set<std::string, std::less<>> noNext;
 };
 
 /// Builds templates now (templatesFor() keeps them).

@@ -99,6 +99,67 @@ void applyMoveRules(Workspace& workspace)
     }
 }
 
+namespace
+{
+
+/// The widget kinds a scene field of `spec` takes; nothing for every kind.
+const std::optional<std::vector<std::string>>* allowedKinds(const Library& library, const FieldSpec& spec)
+{
+    const auto& kinds = library.generators().sceneFieldKinds;
+    const auto it = kinds.find(spec.kinds.empty() ? std::string("any") : spec.kinds);
+    return it == kinds.end() ? nullptr : &it->second;
+}
+
+bool takes(const std::optional<std::vector<std::string>>* allowed, const std::string& kind)
+{
+    return !allowed || !*allowed || std::ranges::find(**allowed, kind) != (*allowed)->end();
+}
+
+} // namespace
+
+std::vector<std::string> sceneRefChoices(const Library& library, const FieldSpec& spec, const std::vector<SceneInfo>& scenes)
+{
+    std::vector<std::string> out;
+    const auto* allowed = allowedKinds(library, spec);
+    for (const SceneInfo& scene : scenes)
+    {
+        if (spec.what == "scene")
+        {
+            out.push_back(scene.module);
+            continue;
+        }
+        for (const SceneWidgetInfo& w : scene.widgets)
+            if (takes(allowed, w.kind))
+                out.push_back(scene.module + "." + w.name);
+    }
+    return out;
+}
+
+std::string sceneRefProblem(const Library& library, const FieldSpec& spec, std::string_view value, const std::vector<SceneInfo>& scenes)
+{
+    if (value.empty())
+        return i18n::tr(spec.what == "scene" ? "blockFields.pickScene" : "blockFields.pickWidget");
+    const auto scene = [&](std::string_view module) {
+        const auto it = std::ranges::find_if(scenes, [&](const SceneInfo& s) { return s.module == module; });
+        return it == scenes.end() ? nullptr : &*it;
+    };
+    if (spec.what == "scene")
+        return scene(value) ? std::string() : i18n::tr("blockFields.noScene", {{"scene", std::string(value)}});
+    // "menu.label0": the module is everything before the last dot (src/scene/registry.ts splitWidgetRef).
+    const std::size_t dot = value.rfind('.');
+    const std::string module(value.substr(0, dot == std::string_view::npos ? 0 : dot));
+    const std::string name(dot == std::string_view::npos ? value : value.substr(dot + 1));
+    const SceneInfo* s = scene(module);
+    if (!s)
+        return i18n::tr("blockFields.noScene", {{"scene", module}});
+    const auto w = std::ranges::find_if(s->widgets, [&](const SceneWidgetInfo& x) { return x.name == name; });
+    if (w == s->widgets.end())
+        return i18n::tr("blockFields.noWidget", {{"scene", module}, {"name", name}});
+    if (!takes(allowedKinds(library, spec), w->kind))
+        return i18n::tr("blockFields.wrongWidget", {{"name", name}, {"kind", i18n::tr("scene.kinds." + w->kind)}});
+    return {};
+}
+
 void updateWarnings(Workspace& workspace)
 {
     const FieldProviders& providers = workspace.providers();
@@ -123,6 +184,13 @@ void updateWarnings(Workspace& workspace)
             warnings.push_back(i18n::tr("blockFields.insideMessage"));
         if (type->hasExtension("scene_event_reporter_warning") && !insideType(*block, "scene_on_event"))
             warnings.push_back(i18n::tr("blockFields.insideEvent"));
+        if (type->hasExtension("scene_ref_warning") && providers.scenes)
+        {
+            const Field* f = block->field("SCENE") ? block->field("SCENE") : block->field("WIDGET");
+            if (f && f->spec())
+                if (std::string problem = sceneRefProblem(workspace.library(), *f->spec(), f->value(), providers.scenes()); !problem.empty())
+                    warnings.push_back(std::move(problem));
+        }
         if (type->hasExtension("pin_on_board_warning"))
         {
             if (const Field* pin = block->field("PIN"))

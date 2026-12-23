@@ -1075,10 +1075,310 @@
           "y": 1600
         },
         {
-          "type": "net_send",
+          "type": "scene_show",
+          "fields": {
+            "SCENE": "SCENE"
+          },
           "id": "b137",
           "x": 1280,
           "y": 1600
+        },
+        {
+          "type": "scene_hide",
+          "fields": {
+            "SCENE": "SCENE"
+          },
+          "id": "b138",
+          "x": 1600,
+          "y": 1600
+        },
+        {
+          "type": "scene_is_shown",
+          "fields": {
+            "SCENE": "SCENE"
+          },
+          "id": "b139",
+          "x": 0,
+          "y": 1760
+        },
+        {
+          "type": "lvgl_update_screen",
+          "id": "b140",
+          "x": 320,
+          "y": 1760
+        },
+        {
+          "type": "lvgl_no_screen_update",
+          "id": "b141",
+          "x": 640,
+          "y": 1760
+        },
+        {
+          "type": "scene_set_text",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": "Hello"
+                },
+                "id": "b143"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.label"
+          },
+          "id": "b142",
+          "x": 960,
+          "y": 1760
+        },
+        {
+          "type": "scene_set_value",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b145"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.bar"
+          },
+          "id": "b144",
+          "x": 1280,
+          "y": 1760
+        },
+        {
+          "type": "scene_get_value",
+          "fields": {
+            "WIDGET": "SCENE.bar"
+          },
+          "id": "b146",
+          "x": 1600,
+          "y": 1760
+        },
+        {
+          "type": "scene_selected_text",
+          "fields": {
+            "WIDGET": "SCENE.list"
+          },
+          "id": "b147",
+          "x": 0,
+          "y": 1920
+        },
+        {
+          "type": "scene_set_items",
+          "inputs": {
+            "ITEMS": {
+              "block": {
+                "type": "lists_create_with",
+                "extraState": {
+                  "itemCount": 2
+                },
+                "inputs": {
+                  "ADD0": {
+                    "shadow": {
+                      "type": "text",
+                      "fields": {
+                        "TEXT": "A"
+                      },
+                      "id": "b150"
+                    }
+                  },
+                  "ADD1": {
+                    "shadow": {
+                      "type": "text",
+                      "fields": {
+                        "TEXT": "B"
+                      },
+                      "id": "b151"
+                    }
+                  }
+                },
+                "id": "b149"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.list"
+          },
+          "id": "b148",
+          "x": 320,
+          "y": 1920
+        },
+        {
+          "type": "scene_set_checked",
+          "inputs": {
+            "STATE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                },
+                "id": "b153"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.led"
+          },
+          "id": "b152",
+          "x": 640,
+          "y": 1920
+        },
+        {
+          "type": "scene_is_checked",
+          "fields": {
+            "WIDGET": "SCENE.checkbox"
+          },
+          "id": "b154",
+          "x": 960,
+          "y": 1920
+        },
+        {
+          "type": "scene_chart_add",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                },
+                "id": "b156"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.chart"
+          },
+          "id": "b155",
+          "x": 1280,
+          "y": 1920
+        },
+        {
+          "type": "scene_chart_points",
+          "inputs": {
+            "COUNT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 20
+                },
+                "id": "b158"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.chart"
+          },
+          "id": "b157",
+          "x": 1600,
+          "y": 1920
+        },
+        {
+          "type": "scene_set_color",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "RED"
+                },
+                "id": "b160"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.label"
+          },
+          "id": "b159",
+          "x": 0,
+          "y": 2080
+        },
+        {
+          "type": "scene_set_visible",
+          "fields": {
+            "WIDGET": "SCENE.label"
+          },
+          "id": "b161",
+          "x": 320,
+          "y": 2080
+        },
+        {
+          "type": "scene_move",
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b163"
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                },
+                "id": "b164"
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.label"
+          },
+          "id": "b162",
+          "x": 640,
+          "y": 2080
+        },
+        {
+          "type": "scene_focus",
+          "fields": {
+            "WIDGET": "SCENE.button"
+          },
+          "id": "b165",
+          "x": 960,
+          "y": 2080
+        },
+        {
+          "type": "scene_on_event",
+          "fields": {
+            "WIDGET": "SCENE.button"
+          },
+          "id": "b166",
+          "x": 1280,
+          "y": 2080
+        },
+        {
+          "type": "scene_event_index",
+          "id": "b167",
+          "x": 1600,
+          "y": 2080
+        },
+        {
+          "type": "scene_event_text",
+          "id": "b168",
+          "x": 0,
+          "y": 2240
+        },
+        {
+          "type": "scene_event_value",
+          "id": "b169",
+          "x": 320,
+          "y": 2240
+        },
+        {
+          "type": "net_send",
+          "id": "b170",
+          "x": 640,
+          "y": 2240
         },
         {
           "type": "net_send_value",
@@ -1089,49 +1389,49 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b139"
+                "id": "b172"
               }
             }
           },
-          "id": "b138",
-          "x": 1600,
-          "y": 1600
+          "id": "b171",
+          "x": 960,
+          "y": 2240
         },
         {
           "type": "net_on_message",
-          "id": "b140",
-          "x": 0,
-          "y": 1760
+          "id": "b173",
+          "x": 1280,
+          "y": 2240
         },
         {
           "type": "net_message_value",
-          "id": "b141",
-          "x": 320,
-          "y": 1760
+          "id": "b174",
+          "x": 1600,
+          "y": 2240
         },
         {
           "type": "net_message_sender",
-          "id": "b142",
-          "x": 640,
-          "y": 1760
+          "id": "b175",
+          "x": 0,
+          "y": 2400
         },
         {
           "type": "net_received",
-          "id": "b143",
-          "x": 960,
-          "y": 1760
+          "id": "b176",
+          "x": 320,
+          "y": 2400
         },
         {
           "type": "net_last_value",
-          "id": "b144",
-          "x": 1280,
-          "y": 1760
+          "id": "b177",
+          "x": 640,
+          "y": 2400
         },
         {
           "type": "net_wait",
-          "id": "b145",
-          "x": 1600,
-          "y": 1760
+          "id": "b178",
+          "x": 960,
+          "y": 2400
         },
         {
           "type": "net_wait_timeout",
@@ -1142,31 +1442,31 @@
                 "fields": {
                   "NUM": 1000
                 },
-                "id": "b147"
+                "id": "b180"
               }
             }
           },
-          "id": "b146",
-          "x": 0,
-          "y": 1920
+          "id": "b179",
+          "x": 1280,
+          "y": 2400
         },
         {
           "type": "net_hub_name",
-          "id": "b148",
-          "x": 320,
-          "y": 1920
+          "id": "b181",
+          "x": 1600,
+          "y": 2400
         },
         {
           "type": "when_program_starts",
-          "id": "b149",
-          "x": 640,
-          "y": 1920
+          "id": "b182",
+          "x": 0,
+          "y": 2560
         },
         {
           "type": "program_forever",
-          "id": "b150",
-          "x": 960,
-          "y": 1920
+          "id": "b183",
+          "x": 320,
+          "y": 2560
         },
         {
           "type": "hub_wait",
@@ -1177,19 +1477,19 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b152"
+                "id": "b185"
               }
             }
           },
-          "id": "b151",
-          "x": 1280,
-          "y": 1920
+          "id": "b184",
+          "x": 640,
+          "y": 2560
         },
         {
           "type": "hub_quit",
-          "id": "b153",
-          "x": 1600,
-          "y": 1920
+          "id": "b186",
+          "x": 960,
+          "y": 2560
         },
         {
           "type": "controls_repeat_ext",
@@ -1200,13 +1500,13 @@
                 "fields": {
                   "NUM": 10
                 },
-                "id": "b155"
+                "id": "b188"
               }
             }
           },
-          "id": "b154",
-          "x": 0,
-          "y": 2080
+          "id": "b187",
+          "x": 1280,
+          "y": 2560
         },
         {
           "type": "controls_whileUntil",
@@ -1217,13 +1517,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b157"
+                "id": "b190"
               }
             }
           },
-          "id": "b156",
-          "x": 320,
-          "y": 2080
+          "id": "b189",
+          "x": 1600,
+          "y": 2560
         },
         {
           "type": "controls_for",
@@ -1234,7 +1534,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b159"
+                "id": "b192"
               }
             },
             "TO": {
@@ -1243,7 +1543,7 @@
                 "fields": {
                   "NUM": 10
                 },
-                "id": "b160"
+                "id": "b193"
               }
             },
             "BY": {
@@ -1252,13 +1552,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b161"
+                "id": "b194"
               }
             }
           },
-          "id": "b158",
-          "x": 640,
-          "y": 2080
+          "id": "b191",
+          "x": 0,
+          "y": 2720
         },
         {
           "type": "controls_if",
@@ -1269,13 +1569,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b163"
+                "id": "b196"
               }
             }
           },
-          "id": "b162",
-          "x": 960,
-          "y": 2080
+          "id": "b195",
+          "x": 320,
+          "y": 2720
         },
         {
           "type": "logic_compare",
@@ -1286,7 +1586,7 @@
                 "fields": {
                   "NUM": 0
                 },
-                "id": "b165"
+                "id": "b198"
               }
             },
             "B": {
@@ -1295,13 +1595,13 @@
                 "fields": {
                   "NUM": 0
                 },
-                "id": "b166"
+                "id": "b199"
               }
             }
           },
-          "id": "b164",
-          "x": 1280,
-          "y": 2080
+          "id": "b197",
+          "x": 640,
+          "y": 2720
         },
         {
           "type": "logic_operation",
@@ -1312,7 +1612,7 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b168"
+                "id": "b201"
               }
             },
             "B": {
@@ -1321,13 +1621,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b169"
+                "id": "b202"
               }
             }
           },
-          "id": "b167",
-          "x": 1600,
-          "y": 2080
+          "id": "b200",
+          "x": 960,
+          "y": 2720
         },
         {
           "type": "logic_negate",
@@ -1338,13 +1638,13 @@
                 "fields": {
                   "BOOL": "TRUE"
                 },
-                "id": "b171"
+                "id": "b204"
               }
             }
           },
-          "id": "b170",
-          "x": 0,
-          "y": 2240
+          "id": "b203",
+          "x": 1280,
+          "y": 2720
         },
         {
           "type": "math_arithmetic",
@@ -1355,7 +1655,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b173"
+                "id": "b206"
               }
             },
             "B": {
@@ -1364,13 +1664,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b174"
+                "id": "b207"
               }
             }
           },
-          "id": "b172",
-          "x": 320,
-          "y": 2240
+          "id": "b205",
+          "x": 1600,
+          "y": 2720
         },
         {
           "type": "math_single",
@@ -1381,13 +1681,13 @@
                 "fields": {
                   "NUM": 9
                 },
-                "id": "b176"
+                "id": "b209"
               }
             }
           },
-          "id": "b175",
-          "x": 640,
-          "y": 2240
+          "id": "b208",
+          "x": 0,
+          "y": 2880
         },
         {
           "type": "math_modulo",
@@ -1398,7 +1698,7 @@
                 "fields": {
                   "NUM": 64
                 },
-                "id": "b178"
+                "id": "b211"
               }
             },
             "DIVISOR": {
@@ -1407,13 +1707,13 @@
                 "fields": {
                   "NUM": 10
                 },
-                "id": "b179"
+                "id": "b212"
               }
             }
           },
-          "id": "b177",
-          "x": 960,
-          "y": 2240
+          "id": "b210",
+          "x": 320,
+          "y": 2880
         },
         {
           "type": "math_random_int",
@@ -1424,7 +1724,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b181"
+                "id": "b214"
               }
             },
             "TO": {
@@ -1433,13 +1733,13 @@
                 "fields": {
                   "NUM": 100
                 },
-                "id": "b182"
+                "id": "b215"
               }
             }
           },
-          "id": "b180",
-          "x": 1280,
-          "y": 2240
+          "id": "b213",
+          "x": 640,
+          "y": 2880
         },
         {
           "type": "text_print",
@@ -1450,13 +1750,13 @@
                 "fields": {
                   "TEXT": "hello"
                 },
-                "id": "b184"
+                "id": "b217"
               }
             }
           },
-          "id": "b183",
-          "x": 1600,
-          "y": 2240
+          "id": "b216",
+          "x": 960,
+          "y": 2880
         },
         {
           "type": "text_join",
@@ -1467,7 +1767,7 @@
                 "fields": {
                   "TEXT": "hello "
                 },
-                "id": "b186"
+                "id": "b219"
               }
             },
             "ADD1": {
@@ -1476,13 +1776,13 @@
                 "fields": {
                   "TEXT": "world"
                 },
-                "id": "b187"
+                "id": "b220"
               }
             }
           },
-          "id": "b185",
-          "x": 0,
-          "y": 2400
+          "id": "b218",
+          "x": 1280,
+          "y": 2880
         },
         {
           "type": "text_append",
@@ -1493,13 +1793,13 @@
                 "fields": {
                   "TEXT": "text"
                 },
-                "id": "b189"
+                "id": "b222"
               }
             }
           },
-          "id": "b188",
-          "x": 320,
-          "y": 2400
+          "id": "b221",
+          "x": 1600,
+          "y": 2880
         },
         {
           "type": "text_length",
@@ -1510,13 +1810,13 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b191"
+                "id": "b224"
               }
             }
           },
-          "id": "b190",
-          "x": 640,
-          "y": 2400
+          "id": "b223",
+          "x": 0,
+          "y": 3040
         },
         {
           "type": "text_isEmpty",
@@ -1527,13 +1827,13 @@
                 "fields": {
                   "TEXT": ""
                 },
-                "id": "b193"
+                "id": "b226"
               }
             }
           },
-          "id": "b192",
-          "x": 960,
-          "y": 2400
+          "id": "b225",
+          "x": 320,
+          "y": 3040
         },
         {
           "type": "text_indexOf",
@@ -1544,7 +1844,7 @@
                 "fields": {
                   "TEXT": "hello"
                 },
-                "id": "b195"
+                "id": "b228"
               }
             },
             "FIND": {
@@ -1553,13 +1853,13 @@
                 "fields": {
                   "TEXT": "l"
                 },
-                "id": "b196"
+                "id": "b229"
               }
             }
           },
-          "id": "b194",
-          "x": 1280,
-          "y": 2400
+          "id": "b227",
+          "x": 640,
+          "y": 3040
         },
         {
           "type": "text_charAt",
@@ -1570,7 +1870,7 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b198"
+                "id": "b231"
               }
             },
             "AT": {
@@ -1579,13 +1879,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b199"
+                "id": "b232"
               }
             }
           },
-          "id": "b197",
-          "x": 1600,
-          "y": 2400
+          "id": "b230",
+          "x": 960,
+          "y": 3040
         },
         {
           "type": "text_getSubstring",
@@ -1596,7 +1896,7 @@
                 "fields": {
                   "TEXT": "hello world"
                 },
-                "id": "b201"
+                "id": "b234"
               }
             },
             "AT1": {
@@ -1605,7 +1905,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b202"
+                "id": "b235"
               }
             },
             "AT2": {
@@ -1614,13 +1914,13 @@
                 "fields": {
                   "NUM": 5
                 },
-                "id": "b203"
+                "id": "b236"
               }
             }
           },
-          "id": "b200",
-          "x": 0,
-          "y": 2560
+          "id": "b233",
+          "x": 1280,
+          "y": 3040
         },
         {
           "type": "text_changeCase",
@@ -1631,13 +1931,13 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b205"
+                "id": "b238"
               }
             }
           },
-          "id": "b204",
-          "x": 320,
-          "y": 2560
+          "id": "b237",
+          "x": 1600,
+          "y": 3040
         },
         {
           "type": "text_trim",
@@ -1648,13 +1948,13 @@
                 "fields": {
                   "TEXT": "  abc  "
                 },
-                "id": "b207"
+                "id": "b240"
               }
             }
           },
-          "id": "b206",
-          "x": 640,
-          "y": 2560
+          "id": "b239",
+          "x": 0,
+          "y": 3200
         },
         {
           "type": "text_count",
@@ -1665,7 +1965,7 @@
                 "fields": {
                   "TEXT": "banana"
                 },
-                "id": "b209"
+                "id": "b242"
               }
             },
             "SUB": {
@@ -1674,13 +1974,13 @@
                 "fields": {
                   "TEXT": "a"
                 },
-                "id": "b210"
+                "id": "b243"
               }
             }
           },
-          "id": "b208",
-          "x": 960,
-          "y": 2560
+          "id": "b241",
+          "x": 320,
+          "y": 3200
         },
         {
           "type": "text_replace",
@@ -1691,7 +1991,7 @@
                 "fields": {
                   "TEXT": "banana"
                 },
-                "id": "b212"
+                "id": "b245"
               }
             },
             "FROM": {
@@ -1700,7 +2000,7 @@
                 "fields": {
                   "TEXT": "a"
                 },
-                "id": "b213"
+                "id": "b246"
               }
             },
             "TO": {
@@ -1709,13 +2009,13 @@
                 "fields": {
                   "TEXT": "o"
                 },
-                "id": "b214"
+                "id": "b247"
               }
             }
           },
-          "id": "b211",
-          "x": 1280,
-          "y": 2560
+          "id": "b244",
+          "x": 640,
+          "y": 3200
         },
         {
           "type": "text_reverse",
@@ -1726,13 +2026,13 @@
                 "fields": {
                   "TEXT": "abc"
                 },
-                "id": "b216"
+                "id": "b249"
               }
             }
           },
-          "id": "b215",
-          "x": 1600,
-          "y": 2560
+          "id": "b248",
+          "x": 960,
+          "y": 3200
         },
         {
           "type": "lists_create_with",
@@ -1743,7 +2043,7 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b218"
+                "id": "b251"
               }
             },
             "ADD1": {
@@ -1752,7 +2052,7 @@
                 "fields": {
                   "NUM": 2
                 },
-                "id": "b219"
+                "id": "b252"
               }
             },
             "ADD2": {
@@ -1761,19 +2061,19 @@
                 "fields": {
                   "NUM": 3
                 },
-                "id": "b220"
+                "id": "b253"
               }
             }
           },
-          "id": "b217",
-          "x": 0,
-          "y": 2720
+          "id": "b250",
+          "x": 1280,
+          "y": 3200
         },
         {
           "type": "lists_length",
-          "id": "b221",
-          "x": 320,
-          "y": 2720
+          "id": "b254",
+          "x": 1600,
+          "y": 3200
         },
         {
           "type": "lists_getIndex",
@@ -1784,13 +2084,13 @@
                 "fields": {
                   "NUM": 1
                 },
-                "id": "b223"
+                "id": "b256"
               }
             }
           },
-          "id": "b222",
-          "x": 640,
-          "y": 2720
+          "id": "b255",
+          "x": 0,
+          "y": 3360
         }
       ]
     },
@@ -3085,10 +3385,312 @@
           }
         },
         {
-          "type": "net_send",
+          "type": "scene_show",
           "id": "b137",
           "x": 1280,
           "y": 1600,
+          "fields": {
+            "SCENE": "SCENE"
+          }
+        },
+        {
+          "type": "scene_hide",
+          "id": "b138",
+          "x": 1600,
+          "y": 1600,
+          "fields": {
+            "SCENE": "SCENE"
+          }
+        },
+        {
+          "type": "scene_is_shown",
+          "id": "b139",
+          "x": 0,
+          "y": 1760,
+          "fields": {
+            "SCENE": "SCENE"
+          }
+        },
+        {
+          "type": "lvgl_update_screen",
+          "id": "b140",
+          "x": 320,
+          "y": 1760
+        },
+        {
+          "type": "lvgl_no_screen_update",
+          "id": "b141",
+          "x": 640,
+          "y": 1760
+        },
+        {
+          "type": "scene_set_text",
+          "id": "b142",
+          "x": 960,
+          "y": 1760,
+          "fields": {
+            "WIDGET": "SCENE.label"
+          },
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "id": "b143",
+                "fields": {
+                  "TEXT": "Hello"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_set_value",
+          "id": "b144",
+          "x": 1280,
+          "y": 1760,
+          "fields": {
+            "WIDGET": "SCENE.bar"
+          },
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b145",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_get_value",
+          "id": "b146",
+          "x": 1600,
+          "y": 1760,
+          "fields": {
+            "WIDGET": "SCENE.bar"
+          }
+        },
+        {
+          "type": "scene_selected_text",
+          "id": "b147",
+          "x": 0,
+          "y": 1920,
+          "fields": {
+            "WIDGET": "SCENE.list"
+          }
+        },
+        {
+          "type": "scene_set_items",
+          "id": "b148",
+          "x": 320,
+          "y": 1920,
+          "fields": {
+            "WIDGET": "SCENE.list"
+          },
+          "inputs": {
+            "ITEMS": {
+              "block": {
+                "type": "lists_create_with",
+                "id": "b149",
+                "extraState": {
+                  "itemCount": 2
+                },
+                "inputs": {
+                  "ADD0": {
+                    "shadow": {
+                      "type": "text",
+                      "id": "b150",
+                      "fields": {
+                        "TEXT": "A"
+                      }
+                    }
+                  },
+                  "ADD1": {
+                    "shadow": {
+                      "type": "text",
+                      "id": "b151",
+                      "fields": {
+                        "TEXT": "B"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_set_checked",
+          "id": "b152",
+          "x": 640,
+          "y": 1920,
+          "fields": {
+            "WIDGET": "SCENE.led"
+          },
+          "inputs": {
+            "STATE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "id": "b153",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_is_checked",
+          "id": "b154",
+          "x": 960,
+          "y": 1920,
+          "fields": {
+            "WIDGET": "SCENE.checkbox"
+          }
+        },
+        {
+          "type": "scene_chart_add",
+          "id": "b155",
+          "x": 1280,
+          "y": 1920,
+          "fields": {
+            "WIDGET": "SCENE.chart"
+          },
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b156",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_chart_points",
+          "id": "b157",
+          "x": 1600,
+          "y": 1920,
+          "fields": {
+            "WIDGET": "SCENE.chart"
+          },
+          "inputs": {
+            "COUNT": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b158",
+                "fields": {
+                  "NUM": 20
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_set_color",
+          "id": "b159",
+          "x": 0,
+          "y": 2080,
+          "fields": {
+            "PART": "MAIN",
+            "WIDGET": "SCENE.label"
+          },
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "id": "b160",
+                "fields": {
+                  "COLOR": "RED"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_set_visible",
+          "id": "b161",
+          "x": 320,
+          "y": 2080,
+          "fields": {
+            "SHOW": "SHOW",
+            "WIDGET": "SCENE.label"
+          }
+        },
+        {
+          "type": "scene_move",
+          "id": "b162",
+          "x": 640,
+          "y": 2080,
+          "fields": {
+            "WIDGET": "SCENE.label"
+          },
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b163",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b164",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "scene_focus",
+          "id": "b165",
+          "x": 960,
+          "y": 2080,
+          "fields": {
+            "WIDGET": "SCENE.button"
+          }
+        },
+        {
+          "type": "scene_on_event",
+          "id": "b166",
+          "x": 1280,
+          "y": 2080,
+          "fields": {
+            "WIDGET": "SCENE.button"
+          }
+        },
+        {
+          "type": "scene_event_index",
+          "id": "b167",
+          "x": 1600,
+          "y": 2080
+        },
+        {
+          "type": "scene_event_text",
+          "id": "b168",
+          "x": 0,
+          "y": 2240
+        },
+        {
+          "type": "scene_event_value",
+          "id": "b169",
+          "x": 320,
+          "y": 2240
+        },
+        {
+          "type": "net_send",
+          "id": "b170",
+          "x": 640,
+          "y": 2240,
           "fields": {
             "NAME": "go",
             "TO": ""
@@ -3096,9 +3698,9 @@
         },
         {
           "type": "net_send_value",
-          "id": "b138",
-          "x": 1600,
-          "y": 1600,
+          "id": "b171",
+          "x": 960,
+          "y": 2240,
           "fields": {
             "NAME": "go",
             "TO": ""
@@ -3107,7 +3709,7 @@
             "VALUE": {
               "shadow": {
                 "type": "math_number",
-                "id": "b139",
+                "id": "b172",
                 "fields": {
                   "NUM": 1
                 }
@@ -3117,57 +3719,57 @@
         },
         {
           "type": "net_on_message",
-          "id": "b140",
-          "x": 0,
-          "y": 1760,
+          "id": "b173",
+          "x": 1280,
+          "y": 2240,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_message_value",
-          "id": "b141",
-          "x": 320,
-          "y": 1760
+          "id": "b174",
+          "x": 1600,
+          "y": 2240
         },
         {
           "type": "net_message_sender",
-          "id": "b142",
-          "x": 640,
-          "y": 1760
+          "id": "b175",
+          "x": 0,
+          "y": 2400
         },
         {
           "type": "net_received",
-          "id": "b143",
-          "x": 960,
-          "y": 1760,
+          "id": "b176",
+          "x": 320,
+          "y": 2400,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_last_value",
-          "id": "b144",
-          "x": 1280,
-          "y": 1760,
+          "id": "b177",
+          "x": 640,
+          "y": 2400,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_wait",
-          "id": "b145",
-          "x": 1600,
-          "y": 1760,
+          "id": "b178",
+          "x": 960,
+          "y": 2400,
           "fields": {
             "NAME": "go"
           }
         },
         {
           "type": "net_wait_timeout",
-          "id": "b146",
-          "x": 0,
-          "y": 1920,
+          "id": "b179",
+          "x": 1280,
+          "y": 2400,
           "fields": {
             "NAME": "go"
           },
@@ -3175,7 +3777,7 @@
             "MS": {
               "shadow": {
                 "type": "math_number",
-                "id": "b147",
+                "id": "b180",
                 "fields": {
                   "NUM": 1000
                 }
@@ -3185,32 +3787,32 @@
         },
         {
           "type": "net_hub_name",
-          "id": "b148",
-          "x": 320,
-          "y": 1920
+          "id": "b181",
+          "x": 1600,
+          "y": 2400
         },
         {
           "type": "when_program_starts",
-          "id": "b149",
-          "x": 640,
-          "y": 1920
+          "id": "b182",
+          "x": 0,
+          "y": 2560
         },
         {
           "type": "program_forever",
-          "id": "b150",
-          "x": 960,
-          "y": 1920
+          "id": "b183",
+          "x": 320,
+          "y": 2560
         },
         {
           "type": "hub_wait",
-          "id": "b151",
-          "x": 1280,
-          "y": 1920,
+          "id": "b184",
+          "x": 640,
+          "y": 2560,
           "inputs": {
             "SECONDS": {
               "shadow": {
                 "type": "math_number",
-                "id": "b152",
+                "id": "b185",
                 "fields": {
                   "NUM": 1
                 }
@@ -3220,20 +3822,20 @@
         },
         {
           "type": "hub_quit",
-          "id": "b153",
-          "x": 1600,
-          "y": 1920
+          "id": "b186",
+          "x": 960,
+          "y": 2560
         },
         {
           "type": "controls_repeat_ext",
-          "id": "b154",
-          "x": 0,
-          "y": 2080,
+          "id": "b187",
+          "x": 1280,
+          "y": 2560,
           "inputs": {
             "TIMES": {
               "shadow": {
                 "type": "math_number",
-                "id": "b155",
+                "id": "b188",
                 "fields": {
                   "NUM": 10
                 }
@@ -3243,9 +3845,9 @@
         },
         {
           "type": "controls_whileUntil",
-          "id": "b156",
-          "x": 320,
-          "y": 2080,
+          "id": "b189",
+          "x": 1600,
+          "y": 2560,
           "fields": {
             "MODE": "WHILE"
           },
@@ -3253,7 +3855,7 @@
             "BOOL": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b157",
+                "id": "b190",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -3263,19 +3865,19 @@
         },
         {
           "type": "controls_for",
-          "id": "b158",
-          "x": 640,
-          "y": 2080,
+          "id": "b191",
+          "x": 0,
+          "y": 2720,
           "fields": {
             "VAR": {
-              "id": "ljArYK#FV8*+Bc$;,c?."
+              "id": "w%}|7^/A7N$*K@g(@Jcf"
             }
           },
           "inputs": {
             "FROM": {
               "shadow": {
                 "type": "math_number",
-                "id": "b159",
+                "id": "b192",
                 "fields": {
                   "NUM": 1
                 }
@@ -3284,7 +3886,7 @@
             "TO": {
               "shadow": {
                 "type": "math_number",
-                "id": "b160",
+                "id": "b193",
                 "fields": {
                   "NUM": 10
                 }
@@ -3293,7 +3895,7 @@
             "BY": {
               "shadow": {
                 "type": "math_number",
-                "id": "b161",
+                "id": "b194",
                 "fields": {
                   "NUM": 1
                 }
@@ -3303,14 +3905,14 @@
         },
         {
           "type": "controls_if",
-          "id": "b162",
-          "x": 960,
-          "y": 2080,
+          "id": "b195",
+          "x": 320,
+          "y": 2720,
           "inputs": {
             "IF0": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b163",
+                "id": "b196",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -3320,9 +3922,9 @@
         },
         {
           "type": "logic_compare",
-          "id": "b164",
-          "x": 1280,
-          "y": 2080,
+          "id": "b197",
+          "x": 640,
+          "y": 2720,
           "fields": {
             "OP": "EQ"
           },
@@ -3330,7 +3932,7 @@
             "A": {
               "shadow": {
                 "type": "math_number",
-                "id": "b165",
+                "id": "b198",
                 "fields": {
                   "NUM": 0
                 }
@@ -3339,7 +3941,7 @@
             "B": {
               "shadow": {
                 "type": "math_number",
-                "id": "b166",
+                "id": "b199",
                 "fields": {
                   "NUM": 0
                 }
@@ -3349,9 +3951,9 @@
         },
         {
           "type": "logic_operation",
-          "id": "b167",
-          "x": 1600,
-          "y": 2080,
+          "id": "b200",
+          "x": 960,
+          "y": 2720,
           "fields": {
             "OP": "AND"
           },
@@ -3359,7 +3961,7 @@
             "A": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b168",
+                "id": "b201",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -3368,7 +3970,7 @@
             "B": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b169",
+                "id": "b202",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -3378,14 +3980,14 @@
         },
         {
           "type": "logic_negate",
-          "id": "b170",
-          "x": 0,
-          "y": 2240,
+          "id": "b203",
+          "x": 1280,
+          "y": 2720,
           "inputs": {
             "BOOL": {
               "shadow": {
                 "type": "logic_boolean",
-                "id": "b171",
+                "id": "b204",
                 "fields": {
                   "BOOL": "TRUE"
                 }
@@ -3395,9 +3997,9 @@
         },
         {
           "type": "math_arithmetic",
-          "id": "b172",
-          "x": 320,
-          "y": 2240,
+          "id": "b205",
+          "x": 1600,
+          "y": 2720,
           "fields": {
             "OP": "ADD"
           },
@@ -3405,7 +4007,7 @@
             "A": {
               "shadow": {
                 "type": "math_number",
-                "id": "b173",
+                "id": "b206",
                 "fields": {
                   "NUM": 1
                 }
@@ -3414,7 +4016,7 @@
             "B": {
               "shadow": {
                 "type": "math_number",
-                "id": "b174",
+                "id": "b207",
                 "fields": {
                   "NUM": 1
                 }
@@ -3424,9 +4026,9 @@
         },
         {
           "type": "math_single",
-          "id": "b175",
-          "x": 640,
-          "y": 2240,
+          "id": "b208",
+          "x": 0,
+          "y": 2880,
           "fields": {
             "OP": "ROOT"
           },
@@ -3434,7 +4036,7 @@
             "NUM": {
               "shadow": {
                 "type": "math_number",
-                "id": "b176",
+                "id": "b209",
                 "fields": {
                   "NUM": 9
                 }
@@ -3444,14 +4046,14 @@
         },
         {
           "type": "math_modulo",
-          "id": "b177",
-          "x": 960,
-          "y": 2240,
+          "id": "b210",
+          "x": 320,
+          "y": 2880,
           "inputs": {
             "DIVIDEND": {
               "shadow": {
                 "type": "math_number",
-                "id": "b178",
+                "id": "b211",
                 "fields": {
                   "NUM": 64
                 }
@@ -3460,7 +4062,7 @@
             "DIVISOR": {
               "shadow": {
                 "type": "math_number",
-                "id": "b179",
+                "id": "b212",
                 "fields": {
                   "NUM": 10
                 }
@@ -3470,14 +4072,14 @@
         },
         {
           "type": "math_random_int",
-          "id": "b180",
-          "x": 1280,
-          "y": 2240,
+          "id": "b213",
+          "x": 640,
+          "y": 2880,
           "inputs": {
             "FROM": {
               "shadow": {
                 "type": "math_number",
-                "id": "b181",
+                "id": "b214",
                 "fields": {
                   "NUM": 1
                 }
@@ -3486,7 +4088,7 @@
             "TO": {
               "shadow": {
                 "type": "math_number",
-                "id": "b182",
+                "id": "b215",
                 "fields": {
                   "NUM": 100
                 }
@@ -3496,14 +4098,14 @@
         },
         {
           "type": "text_print",
-          "id": "b183",
-          "x": 1600,
-          "y": 2240,
+          "id": "b216",
+          "x": 960,
+          "y": 2880,
           "inputs": {
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b184",
+                "id": "b217",
                 "fields": {
                   "TEXT": "hello"
                 }
@@ -3513,9 +4115,9 @@
         },
         {
           "type": "text_join",
-          "id": "b185",
-          "x": 0,
-          "y": 2400,
+          "id": "b218",
+          "x": 1280,
+          "y": 2880,
           "extraState": {
             "itemCount": 2
           },
@@ -3523,7 +4125,7 @@
             "ADD0": {
               "shadow": {
                 "type": "text",
-                "id": "b186",
+                "id": "b219",
                 "fields": {
                   "TEXT": "hello "
                 }
@@ -3532,7 +4134,7 @@
             "ADD1": {
               "shadow": {
                 "type": "text",
-                "id": "b187",
+                "id": "b220",
                 "fields": {
                   "TEXT": "world"
                 }
@@ -3542,9 +4144,9 @@
         },
         {
           "type": "text_append",
-          "id": "b188",
-          "x": 320,
-          "y": 2400,
+          "id": "b221",
+          "x": 1600,
+          "y": 2880,
           "fields": {
             "VAR": {
               "id": "v-item"
@@ -3554,7 +4156,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b189",
+                "id": "b222",
                 "fields": {
                   "TEXT": "text"
                 }
@@ -3564,14 +4166,14 @@
         },
         {
           "type": "text_length",
-          "id": "b190",
-          "x": 640,
-          "y": 2400,
+          "id": "b223",
+          "x": 0,
+          "y": 3040,
           "inputs": {
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b191",
+                "id": "b224",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3581,14 +4183,14 @@
         },
         {
           "type": "text_isEmpty",
-          "id": "b192",
-          "x": 960,
-          "y": 2400,
+          "id": "b225",
+          "x": 320,
+          "y": 3040,
           "inputs": {
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b193",
+                "id": "b226",
                 "fields": {
                   "TEXT": ""
                 }
@@ -3598,9 +4200,9 @@
         },
         {
           "type": "text_indexOf",
-          "id": "b194",
-          "x": 1280,
-          "y": 2400,
+          "id": "b227",
+          "x": 640,
+          "y": 3040,
           "fields": {
             "END": "FIRST"
           },
@@ -3608,7 +4210,7 @@
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b195",
+                "id": "b228",
                 "fields": {
                   "TEXT": "hello"
                 }
@@ -3617,7 +4219,7 @@
             "FIND": {
               "shadow": {
                 "type": "text",
-                "id": "b196",
+                "id": "b229",
                 "fields": {
                   "TEXT": "l"
                 }
@@ -3627,9 +4229,9 @@
         },
         {
           "type": "text_charAt",
-          "id": "b197",
-          "x": 1600,
-          "y": 2400,
+          "id": "b230",
+          "x": 960,
+          "y": 3040,
           "extraState": "<mutation at=\"true\"></mutation>",
           "fields": {
             "WHERE": "FROM_START"
@@ -3638,7 +4240,7 @@
             "VALUE": {
               "shadow": {
                 "type": "text",
-                "id": "b198",
+                "id": "b231",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3647,7 +4249,7 @@
             "AT": {
               "shadow": {
                 "type": "math_number",
-                "id": "b199",
+                "id": "b232",
                 "fields": {
                   "NUM": 1
                 }
@@ -3657,9 +4259,9 @@
         },
         {
           "type": "text_getSubstring",
-          "id": "b200",
-          "x": 0,
-          "y": 2560,
+          "id": "b233",
+          "x": 1280,
+          "y": 3040,
           "extraState": "<mutation at1=\"true\" at2=\"true\"></mutation>",
           "fields": {
             "WHERE1": "FROM_START",
@@ -3669,7 +4271,7 @@
             "STRING": {
               "shadow": {
                 "type": "text",
-                "id": "b201",
+                "id": "b234",
                 "fields": {
                   "TEXT": "hello world"
                 }
@@ -3678,7 +4280,7 @@
             "AT1": {
               "shadow": {
                 "type": "math_number",
-                "id": "b202",
+                "id": "b235",
                 "fields": {
                   "NUM": 1
                 }
@@ -3687,7 +4289,7 @@
             "AT2": {
               "shadow": {
                 "type": "math_number",
-                "id": "b203",
+                "id": "b236",
                 "fields": {
                   "NUM": 5
                 }
@@ -3697,9 +4299,9 @@
         },
         {
           "type": "text_changeCase",
-          "id": "b204",
-          "x": 320,
-          "y": 2560,
+          "id": "b237",
+          "x": 1600,
+          "y": 3040,
           "fields": {
             "CASE": "UPPERCASE"
           },
@@ -3707,7 +4309,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b205",
+                "id": "b238",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3717,9 +4319,9 @@
         },
         {
           "type": "text_trim",
-          "id": "b206",
-          "x": 640,
-          "y": 2560,
+          "id": "b239",
+          "x": 0,
+          "y": 3200,
           "fields": {
             "MODE": "BOTH"
           },
@@ -3727,7 +4329,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b207",
+                "id": "b240",
                 "fields": {
                   "TEXT": "  abc  "
                 }
@@ -3737,14 +4339,14 @@
         },
         {
           "type": "text_count",
-          "id": "b208",
-          "x": 960,
-          "y": 2560,
+          "id": "b241",
+          "x": 320,
+          "y": 3200,
           "inputs": {
             "SUB": {
               "shadow": {
                 "type": "text",
-                "id": "b210",
+                "id": "b243",
                 "fields": {
                   "TEXT": "a"
                 }
@@ -3753,7 +4355,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b209",
+                "id": "b242",
                 "fields": {
                   "TEXT": "banana"
                 }
@@ -3763,14 +4365,14 @@
         },
         {
           "type": "text_replace",
-          "id": "b211",
-          "x": 1280,
-          "y": 2560,
+          "id": "b244",
+          "x": 640,
+          "y": 3200,
           "inputs": {
             "FROM": {
               "shadow": {
                 "type": "text",
-                "id": "b213",
+                "id": "b246",
                 "fields": {
                   "TEXT": "a"
                 }
@@ -3779,7 +4381,7 @@
             "TO": {
               "shadow": {
                 "type": "text",
-                "id": "b214",
+                "id": "b247",
                 "fields": {
                   "TEXT": "o"
                 }
@@ -3788,7 +4390,7 @@
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b212",
+                "id": "b245",
                 "fields": {
                   "TEXT": "banana"
                 }
@@ -3798,14 +4400,14 @@
         },
         {
           "type": "text_reverse",
-          "id": "b215",
-          "x": 1600,
-          "y": 2560,
+          "id": "b248",
+          "x": 960,
+          "y": 3200,
           "inputs": {
             "TEXT": {
               "shadow": {
                 "type": "text",
-                "id": "b216",
+                "id": "b249",
                 "fields": {
                   "TEXT": "abc"
                 }
@@ -3815,9 +4417,9 @@
         },
         {
           "type": "lists_create_with",
-          "id": "b217",
-          "x": 0,
-          "y": 2720,
+          "id": "b250",
+          "x": 1280,
+          "y": 3200,
           "extraState": {
             "itemCount": 3
           },
@@ -3825,7 +4427,7 @@
             "ADD0": {
               "shadow": {
                 "type": "math_number",
-                "id": "b218",
+                "id": "b251",
                 "fields": {
                   "NUM": 1
                 }
@@ -3834,7 +4436,7 @@
             "ADD1": {
               "shadow": {
                 "type": "math_number",
-                "id": "b219",
+                "id": "b252",
                 "fields": {
                   "NUM": 2
                 }
@@ -3843,7 +4445,7 @@
             "ADD2": {
               "shadow": {
                 "type": "math_number",
-                "id": "b220",
+                "id": "b253",
                 "fields": {
                   "NUM": 3
                 }
@@ -3853,15 +4455,15 @@
         },
         {
           "type": "lists_length",
-          "id": "b221",
-          "x": 320,
-          "y": 2720
+          "id": "b254",
+          "x": 1600,
+          "y": 3200
         },
         {
           "type": "lists_getIndex",
-          "id": "b222",
-          "x": 640,
-          "y": 2720,
+          "id": "b255",
+          "x": 0,
+          "y": 3360,
           "fields": {
             "MODE": "GET",
             "WHERE": "FROM_START"
@@ -3870,7 +4472,7 @@
             "AT": {
               "shadow": {
                 "type": "math_number",
-                "id": "b223",
+                "id": "b256",
                 "fields": {
                   "NUM": 1
                 }
@@ -3907,7 +4509,7 @@
       },
       {
         "name": "k",
-        "id": "ljArYK#FV8*+Bc$;,c?."
+        "id": "w%}|7^/A7N$*K@g(@Jcf"
       },
       {
         "name": "strip",

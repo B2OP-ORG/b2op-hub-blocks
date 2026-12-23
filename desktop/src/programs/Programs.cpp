@@ -1,4 +1,5 @@
 #include "programs/Programs.h"
+#include "base/Strings.h"
 
 #include "blocks/AutoShadow.h"
 #include "blocks/Serialize.h"
@@ -7,6 +8,7 @@
 #include "base/Json.h"
 
 #include <algorithm>
+#include <regex>
 #include <set>
 
 namespace b2op::programs
@@ -178,6 +180,115 @@ base::Result<std::string> regenerate(std::string_view content, const blocks::Cod
     if (!python)
         return base::fail(python.error());
     return blocksContent(workspace, python->code);
+}
+
+// ── Renaming scenes and their widgets ─────────────────────────────────────────────────────
+
+namespace
+{
+
+std::string escapeRegex(std::string_view text)
+{
+    std::string out;
+    for (const char c : text)
+    {
+        if (std::string_view("\\^$.|?*+()[]{}").find(c) != std::string_view::npos)
+            out += '\\';
+        out += c;
+    }
+    return out;
+}
+
+/// `"SCENE":"<module>"` and `"WIDGET":"<module>.<name>"` in a header (JSON.stringify writes no
+/// spaces); `widget`: only that widget's fields.
+std::regex fieldPattern(std::string_view module, std::optional<std::string_view> widget)
+{
+    const std::string m = escapeRegex(module);
+    if (widget)
+        return std::regex("\"WIDGET\":\"" + m + "\\." + escapeRegex(*widget) + "\"");
+    return std::regex("\"SCENE\":\"" + m + "\"|\"WIDGET\":\"" + m + "\\.[^\"]*\"");
+}
+
+/// Lines of Python naming the scene (`import menu`, `menu.`) or its widget (`menu.title`,
+/// `menu.title_label`, `"title"` on a line using the scene).
+std::regex linePattern(std::string_view module, std::optional<std::string_view> widget)
+{
+    const std::string m = "(^|[^\\w.])" + escapeRegex(module);
+    if (widget)
+    {
+        const std::string w = escapeRegex(*widget);
+        return std::regex(m + "\\." + w + "(\\b|_)|" + m + "\\..*[\"']" + w + "[\"']");
+    }
+    return std::regex(m + "(\\.|\\s*$|\\s*,|\\s+as\\b)");
+}
+
+} // namespace
+
+std::vector<SceneUse> findSceneUses(const project::Project& project, std::string_view module, std::optional<std::string_view> widget,
+                                    std::string_view exceptPath)
+{
+    std::vector<SceneUse> out;
+    const std::regex fields = fieldPattern(module, widget);
+    const std::regex lines = linePattern(module, widget);
+    for (const project::ProjectFile& file : project.files)
+    {
+        if (file.binary || file.path == exceptPath || !file.path.ends_with(".py") || project::isSceneFile(file))
+            continue;
+        const project::SplitContent split = project::splitBlocksHeader(file.content);
+        if (!split.header.empty())
+        {
+            const std::string header(split.header);
+            const auto count = std::distance(std::sregex_iterator(header.begin(), header.end(), fields), std::sregex_iterator());
+            if (count > 0)
+                out.push_back({file.path, true, static_cast<int>(count), {}});
+            continue;
+        }
+        SceneUse use{file.path, false, 0, {}};
+        int number = 0;
+        for (const std::string_view line : base::splitLines(file.content))
+        {
+            ++number;
+            const std::string text(line);
+            if (std::regex_search(text, lines))
+                use.lines.emplace_back(number, std::string(base::trim(text)));
+        }
+        use.count = static_cast<int>(use.lines.size());
+        if (use.count > 0)
+            out.push_back(std::move(use));
+    }
+    return out;
+}
+
+std::string renameSceneRefs(std::string_view content, std::string_view oldModule, std::optional<std::string_view> oldWidget, std::string_view newModule,
+                            std::optional<std::string_view> newWidget)
+{
+    const project::SplitContent split = project::splitBlocksHeader(content);
+    if (split.header.empty())
+        return std::string(content);
+    const std::string header(split.header);
+    const std::regex fields = fieldPattern(oldModule, oldWidget);
+    std::string renamed;
+    std::size_t last = 0;
+    for (auto it = std::sregex_iterator(header.begin(), header.end(), fields); it != std::sregex_iterator(); ++it)
+    {
+        const std::smatch& m = *it;
+        renamed += header.substr(last, static_cast<std::size_t>(m.position()) - last);
+        const std::string found = m.str();
+        if (oldWidget)
+            renamed += "\"WIDGET\":\"" + std::string(newModule) + "." + std::string(*newWidget) + "\"";
+        else if (found.starts_with("\"SCENE\""))
+            renamed += "\"SCENE\":\"" + std::string(newModule) + "\"";
+        else
+        {
+            // "WIDGET":"<old>.<name>"
+            const std::size_t start = std::string("\"WIDGET\":\"").size() + oldModule.size();
+            renamed += "\"WIDGET\":\"" + std::string(newModule) + found.substr(start);
+        }
+        last = static_cast<std::size_t>(m.position() + m.length());
+    }
+    renamed += header.substr(last);
+    const std::size_t headerStart = static_cast<std::size_t>(split.header.data() - content.data());
+    return std::string(content.substr(0, headerStart)) + renamed + std::string(content.substr(headerStart + split.header.size()));
 }
 
 } // namespace b2op::programs

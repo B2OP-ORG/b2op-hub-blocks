@@ -1,5 +1,7 @@
 #pragma once
 
+#include "scene/Images.h"
+
 #include "blocks/Codegen.h"
 
 #include "base/MainQueue.h"
@@ -95,8 +97,32 @@ class ProjectUi
 
     void openFile(int project, const std::string& path);
     void newFile(int project, const std::string& folder, project::FileMode kind);
+    /// A scene's (or one of its widgets') old and new name.
+    struct SceneRename
+    {
+        std::string oldModule;
+        std::optional<std::string> oldWidget;
+        std::string newModule;
+        std::optional<std::string> newWidget;
+    };
+    /// Renames a scene or widget: `rename` does it. When other files use the old name, a
+    /// dialog lists them first; block files that are ticked get the new name.
+    void renameSceneWithUses(int project, const std::string& scenePath, SceneRename names, std::function<void()> rename);
+    /// A change of scene images (upload, new size, crop): `change` edits the project, reading
+    /// originals and adding new ones, which are stored with the next save. A failure is shown.
+    bool changeImages(int project, const std::function<base::Result<>(project::Project&, const scene::Originals&, scene::NewOriginals&)>& change,
+                      const std::string& failedTitle);
+    /// Asks for a picture file (PNG, JPEG, GIF, BMP) and gives its path and bytes.
+    void pickImage(std::function<void(const std::filesystem::path& file, std::string bytes)> picked);
+    /// Files dropped from the system onto the window go to `handler` instead, when it was set in
+    /// the last frame and they are all pictures (the scene editor's stage claims them).
+    void claimImageDrop(std::function<void(const std::vector<std::filesystem::path>&)> handler);
+    /// Asks for a name and adds an empty scene `<name>.py` (src/ui/scene/actions.ts newSceneFlow()).
+    void newScene(int project, const std::string& folder, bool open);
     void newFolder(int project, const std::string& folder);
     void renameEntry(int project, const std::string& path, const std::string& newPath, bool folder);
+    /// The same without asking about the uses of a scene.
+    void renameEntryNow(int project, const std::string& path, const std::string& newPath, bool folder);
     void deleteEntry(int project, const std::string& path, bool folder);
     void duplicateFile(int project, const std::string& path);
     /// Files from the computer into a folder of the project. Asks before replacing.
@@ -156,6 +182,8 @@ class ProjectUi
     std::map<int, Programs> m_programs;
     std::unique_ptr<class ModeSwitch> m_modeSwitch;
     std::unique_ptr<class SceneEditorState> m_sceneState;
+    std::function<void(const std::vector<std::filesystem::path>&)> m_imageDrop;
+    int m_imageDropFrame = -10;
 };
 
 /// Icon and colour of a kind of file, as in the web app's src/ui/sidebar/fileKind.ts.

@@ -108,6 +108,10 @@ class BlockCanvas
         std::string boardTooltip;
         bool boardKnown = true;
         std::function<void()> chooseBoard;
+        /// The project's scenes, for scene and widget fields and the Scenes category.
+        std::vector<blocks::SceneInfo> scenes;
+        /// "Create scene" in the Scenes category.
+        std::function<void()> createScene;
 
         bool sameAs(const Environment& other) const;
     };

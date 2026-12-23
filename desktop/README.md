@@ -251,6 +251,25 @@ scene tab; `SceneEditorState` keeps their arrangement for all tabs, what is hidd
 editor (never in the file) and each file's undo history (whole contents, as the web app's
 `editHistory.ts`). Every change writes the header and the Python.
 
+Also in the editor: drawing tools (line, polyline, pen, rectangle, ellipse, arc stroke), the rotate
+handle (steps from the settings), line points and arc crop edges as handles, the arc's angle dial
+(`SceneEditorTools.cpp`). Preview mode feeds LVGL's encoder input as the firmware does (up = next, down =
+previous, centre / right = enter, left = leave editing): keyboard or the button pad below the stage; the
+builder's event callbacks list what reaches `<module>.on()`. The file never changes there.
+
+Block fields and the Scenes category of the toolbox get the project's scenes
+(`FieldProviders::scenes`, `sceneRefProblem()`, `sceneFlyout()`; the blocks with their shadows come from
+`toolbox.json`); "Create scene" asks for a name. Renaming a widget or a scene file lists the files
+using it (`programs::findSceneUses()`): block files get the new name in their fields
+(`renameSceneRefs()`, header only, the Python follows), Python files are listed by line.
+
+Pictures (`imaging/`: stb_image with EXIF orientation, crop and smooth or sharp scaling, PNG with
+stb_image_write; `scene/Images.cpp`): an upload keeps the full image in `.b2op-originals/<sha256>` and the
+manifest's `sources`, and adds a PNG that fits the screen; a widget's new size or a crop (the image tab's
+crop editor, `ui/projects/scene/ImageEditor`) makes the PNG again from the original. Smooth or sharp is
+chosen when applying; later automatic renders are smooth, as in the web app. Pictures can be dropped from
+the file manager or the explorer onto the stage or an image widget's properties.
+
 `tests/data/pictures/scenes/*.png` are pictures of the same scenes taken by a hub
 (`b2op_hardware_check <port> scenes`, which works in a folder of its own and checks that nothing else on
 the hub changed). `b2op_test_preview` compares the preview with them pixel by pixel; only a spinner's

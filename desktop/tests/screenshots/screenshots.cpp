@@ -10,7 +10,9 @@
 #include "base/Process.h"
 #include "editor/LanguageUi.h"
 #include "projects/FileDocument.h"
+#include "projects/scene/ImageEditor.h"
 #include "projects/scene/SceneEditor.h"
+#include "imaging/Imaging.h"
 #include "projects/ProjectUi.h"
 #include "blocks/BlockCanvas.h"
 #include "lsp/Stubs.h"
@@ -469,6 +471,7 @@ int main(int argc, char** argv)
         add("arc", 104, 6, {{"w", 50}, {"h", 50}, {"value", 70}});
         add("slider", 104, 70, {{"w", 50}, {"h", 8}, {"value", 40}});
         add("led", 104, 92, {{"w", 14}, {"h", 14}});
+        add("line", 8, 100, {{"points", {{0, 0}, {30, 10}, {60, 0}}}, {"width", 3}, {"color", "#ffcc00"}});
         doc.widgets.push_back(scene::SceneWidget{base::Json::parse(R"({"uid":"f","kind":"hologram","name":"holo","x":122,"y":90,"w":34,"h":32})")});
         (void)base::writeFile(projectFolder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu")));
         int id = 0;
@@ -476,10 +479,46 @@ int main(int argc, char** argv)
         h.waitFor([&] { return id != 0; });
         h.main.projects().openFile(id, "menu.py");
         h.ui.frames(10);
-        if (auto* file = dynamic_cast<ui::FileDocument*>(h.main.editors().active()); file && file->sceneEditor())
+        auto* file = dynamic_cast<ui::FileDocument*>(h.main.editors().active());
+        if (file && file->sceneEditor())
             file->sceneEditor()->select({file->sceneEditor()->doc()->widgets[2].uid()});
         h.ui.frames(5);
         save(h, std::string("scene-editor") + (light ? "-light" : ""));
+        if (light || !file || !file->sceneEditor())
+            continue;
+        ui::SceneEditor& editor = *file->sceneEditor();
+        // A line with its point handles, drawn with the polyline tool's points.
+        editor.select({editor.doc()->widgets[5].uid()});
+        h.ui.frames(5);
+        save(h, "scene-line");
+        // The simulation with the hub's buttons and the events.
+        editor.setPreview(true);
+        h.ui.frames(5);
+        h.ui.key(ImGuiKey_Enter);
+        h.ui.frames(10);
+        save(h, "scene-preview");
+        editor.setPreview(false);
+        // An uploaded picture, then its tab cropping it.
+        imaging::Image photo{240, 160, std::vector<std::uint8_t>(240 * 160 * 4, 255)};
+        for (int y = 0; y < 160; ++y)
+            for (int x = 0; x < 240; ++x)
+            {
+                std::uint8_t* p = &photo.rgba[(static_cast<std::size_t>(y) * 240 + x) * 4];
+                p[0] = static_cast<std::uint8_t>(x);
+                p[1] = static_cast<std::uint8_t>(y + 60);
+                p[2] = static_cast<std::uint8_t>(255 - x);
+            }
+        editor.uploadImage("photo.png", imaging::encodePng(photo), scene::Vec{120, 100}, std::nullopt);
+        h.ui.frames(5);
+        h.main.projects().openFile(id, "images/photo.png");
+        h.ui.frames(5);
+        if (auto* image = dynamic_cast<ui::FileDocument*>(h.main.editors().active()); image && image->imageEditor())
+        {
+            image->imageEditor()->start(id, "images/photo.png");
+            image->imageEditor()->crop() = {40, 20, 120, 100};
+            h.ui.frames(5);
+            save(h, "image-crop");
+        }
     }
     {
         MainUiHarness h({1366, 768}, 2);

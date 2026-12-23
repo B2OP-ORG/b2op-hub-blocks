@@ -169,6 +169,11 @@ class Workbench
 
     // ── Changes ──────────────────────────────────────────────────────────────────────────
 
+    /// The bytes of an original image (by its hash) of project `id`: stored with it or about to be.
+    std::optional<std::string> original(int id, const std::string& hash) const;
+    /// Original images (by hash) to store with the project's next save.
+    void addOriginals(int id, std::map<std::string, std::string> originals);
+
     /// New text of a file, as typed. Recorded for undo.
     void setText(int id, const std::string& path, std::string content, bool typing = true);
     /// Switches a file between Python and blocks with new content, as one step undoSwitch()
@@ -252,7 +257,8 @@ class Workbench
     void markChanged(OpenProject& open, bool save = true);
     void startWrite(OpenProject& open);
     void finishWrite(int id, unsigned revision, unsigned epoch, DiskState state, base::Result<> result,
-                     const std::vector<std::string>& changedOnDisk);
+                     const std::vector<std::string>& changedOnDisk,
+                     const std::vector<std::string>& writtenOriginals = {});
     void startPoll();
     void applyChanges(int id, unsigned epoch, const DiskChanges& changes);
     void reloadFile(OpenProject& open, const std::string& path);

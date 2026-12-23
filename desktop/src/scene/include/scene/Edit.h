@@ -73,6 +73,37 @@ std::string addDefault(SceneDoc& doc, std::string_view kind, const SceneWidget* 
 /// Palette drop: top-left (offX, offY) up-left of screen point (px, py), in the container under it.
 std::string addAt(SceneDoc& doc, std::string_view kind, double px, double py, double offX = 0, double offY = 0);
 
+// ── Drawing ──────────────────────────────────────────────────────────────────────────────
+
+/// A finished drawing, in screen coordinates: a line through points (closed: back to the first),
+/// or a box for a rectangle, an ellipse or an arc stroke.
+struct DrawResult
+{
+    std::string kind;
+    std::vector<Point> points;
+    bool closed = false;
+    Box box;
+};
+/// Adds the drawn widget in the container under its top-left corner; returns its uid.
+std::string addShape(SceneDoc& doc, const DrawResult& drawn);
+/// The point `b` snapped to a multiple of 45° around `a`.
+Point snap45(Point a, Point b);
+/// The box from `a` to `b`; `square` makes it square.
+Box boxOf(Point a, Point b, bool square);
+
+/// The angle while the rotate handle is dragged (the web app's dragAngle): the start angle `a0`
+/// plus how far the pointer turned around the centre, snapped to `near` degrees while the pointer
+/// is within `distance` screen pixels of the widget, else to `far`. `pivot`: the press relative to
+/// the centre, `dx` / `dy`: the travel since (screen-aligned, LCD pixels); `frame`: rotation of the
+/// containers; `scale`: screen pixels per LCD pixel.
+struct RotateSnap
+{
+    double near = 15;
+    double far = 1;
+    double distance = 80;
+};
+double dragAngle(double a0, Vec pivot, double dx, double dy, double frame, double w, double h, double scale, const RotateSnap& snap);
+
 // ── Clipboard ────────────────────────────────────────────────────────────────────────────
 
 /// The widgets (with everything inside them) as clipboard text: {"format": "b2op-scene-widgets", …}.

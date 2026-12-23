@@ -17,6 +17,7 @@
 #include <imgui_stdlib.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -91,8 +92,6 @@ const std::vector<PaletteCategory>& paletteCategories()
         {"inputs", {"button", "list", "roller", "dropdown", "slider", "checkbox", "switch"}},
         {"containers", {"panel", "scrollbox", "tabview"}},
         {"media", {"image", "qrcode"}},
-        // The shapes, until the drawing tools come.
-        {"shapes", {"rect", "ellipse", "line", "arcline"}},
     };
     return categories;
 }
@@ -117,10 +116,22 @@ void SceneEditor::drawParts(const std::string& id)
     if (const ImGuiDockNode* central = ImGui::DockBuilderGetCentralNode(dockspace))
     {
         ImGui::SetCursorScreenPos(central->Pos);
-        ImGui::BeginChild("stagearea", central->Size, ImGuiChildFlags_None,
+        // The simulation has the hub's buttons and the events below the stage.
+        const float bar = m_preview ? ImGui::GetFrameHeight() * 4.4f + ImGui::GetStyle().ItemSpacing.y * 3 : 0;
+        ImGui::BeginChild("stagearea", {central->Size.x, std::max(1.0f, central->Size.y - bar)}, ImGuiChildFlags_None,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNavInputs);
-        m_view.draw({.editing = true, .overlay = [this](const SceneView::Stage& stage) { drawStage(stage); }});
+        m_view.draw({.editing = !m_preview, .live = m_preview, .overlay = [this](const SceneView::Stage& stage) { drawStage(stage); }});
         ImGui::EndChild();
+        if (m_preview)
+        {
+            ImGui::SetCursorScreenPos({central->Pos.x, central->Pos.y + central->Size.y - bar});
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {px(8), px(6)});
+            ImGui::BeginChild("buttons", {central->Size.x, bar}, ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoNavInputs);
+            m_stageFocused = m_stageFocused || ImGui::IsWindowFocused();
+            drawButtons();
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+        }
     }
     ImGui::SetCursorScreenPos({start.x, start.y + size.y});
     ImGui::Dummy({0, 0});
@@ -138,7 +149,9 @@ void SceneEditor::drawParts(const std::string& id)
         if (ImGui::Begin(name.c_str(), &open, flags))
         {
             focused = focused || ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
-            if (part == "outline")
+            if (m_preview)
+                helpText(tr("sceneEditor.editModeOnly"));
+            else if (part == "outline")
                 drawOutline();
             else if (part == "palette")
                 drawPalette();
@@ -423,7 +436,7 @@ void SceneEditor::drawOutline()
             else if (enter || ImGui::IsItemDeactivated())
             {
                 if (m_renameError.empty() && name != w.name())
-                    commit(scene::updateWidget(doc, uid, {{"name", name}}));
+                    renameWidget(uid, name);
                 m_renaming.clear();
             }
             ImGui::PopID();
@@ -580,9 +593,46 @@ void SceneEditor::drawOutline()
 void SceneEditor::drawPalette()
 {
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    // The drawing tools first: pick one, then draw on the screen.
+    {
+        sectionTitle(tr("sceneEditor.draw"));
+        static const std::array<std::pair<const char*, const char*>, 6> tools = {{{"line", icons::kSlash},
+                                                                                   {"polyline", icons::kSpline},
+                                                                                   {"pen", icons::kPenLine},
+                                                                                   {"rect", icons::kSquare},
+                                                                                   {"ellipse", icons::kCircle},
+                                                                                   {"arcline", icons::kRainbow}}};
+        float lineLeft = ImGui::GetContentRegionAvail().x;
+        bool firstInLine = true;
+        for (const auto& [tool, icon] : tools)
+        {
+            const std::string label = std::string(icon) + "  " + tr(std::string("scene.draw.") + tool);
+            const float w = ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
+            if (!firstInLine && w + spacing <= lineLeft)
+            {
+                ImGui::SameLine();
+                lineLeft -= w + spacing;
+            }
+            else
+                lineLeft = ImGui::GetContentRegionAvail().x - w;
+            firstInLine = false;
+            const bool active = m_tool == tool;
+            if (active)
+                ImGui::PushStyleColor(ImGuiCol_Button, palette().accent);
+            ImGui::BeginDisabled(m_readOnly);
+            if (ImGui::Button((label + "##draw-" + tool).c_str()))
+                setTool(tool);
+            ImGui::EndDisabled();
+            if (active)
+                ImGui::PopStyleColor();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
+                tooltip(tr("sceneEditor.drawHint", {{"hint", tr(std::string("scene.draw.") + tool + "Hint")}}));
+        }
+        ImGui::Spacing();
+    }
     for (const PaletteCategory& category : paletteCategories())
     {
-        sectionTitle(tr(category.id == "shapes" ? "desktop.scene.shapes" : "scene.categories." + category.id));
+        sectionTitle(tr("scene.categories." + category.id));
         float lineLeft = ImGui::GetContentRegionAvail().x;
         bool firstInLine = true;
         for (const std::string& kind : category.kinds)

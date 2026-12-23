@@ -534,6 +534,29 @@ export const desktop = {
     selected_other: "{{count}} widgets",
     cannotEdit: "Widgets from a newer version of the editor can't be changed here. They are kept as they are.",
     inPython: "In Python",
+    buttons: {
+      up: "Up: focus the next widget, or more while editing",
+      down: "Down: focus the previous widget, or less while editing",
+      left: "Left: stop editing",
+      right: "Right: press, as the centre button",
+      center: "Centre: press, or start / stop editing",
+    },
+    rename: {
+      widgetTitle: "Rename {{name}}?",
+      sceneTitle: "Rename scene {{name}}?",
+      body: "These files use {{old}}. With the new name {{new}} they no longer find it unless they change too.",
+      blocksFiles: "Block files: their blocks get the new name",
+      blocks_one: "{{count}} block",
+      blocks_other: "{{count}} blocks",
+      pythonFiles: "Python files",
+      pythonNote: "Change these yourself (double-click a line to open it).",
+      update: "Rename and update",
+      only: "Rename only",
+    },
+    images: "Pictures",
+    imageFailed: "The picture couldn't be made",
+    imageMemory: "file {{file}} KB, on the hub {{pixels}} KB",
+    imageTooLarge: "Larger than the screen (160 × 128): the hub needs more memory, and only part of it shows.",
     hubTrouble: "On the hub this scene runs into trouble:",
     problems: {
       imageMissing: "No image \"{{src}}\" in the project.",
@@ -545,6 +568,21 @@ export const desktop = {
       tab: "{{widget}}: its tab is not a number.",
       tableRows: "{{widget}}: a row of the table is not a list.",
     },
+  },
+
+  image: {
+    size: "Size",
+    keepProportions: "Keep proportions",
+    fitScreen: "Fit the screen",
+    smooth: "Smooth",
+    sharp: "Sharp (pixels)",
+    preview: "On the hub",
+    previewNote: "{{w}} × {{h}} pixels, from the screen's top-left corner, as the hub shows it.",
+  },
+
+  imaging: {
+    webp: "WebP pictures can't be read here: convert it to PNG or JPEG first.",
+    unreadable: "This file is not a picture this program can read (PNG, JPEG, GIF or BMP).",
   },
 
   editor: {

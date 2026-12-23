@@ -15,23 +15,6 @@
 namespace b2op::blocks
 {
 
-/// A widget of a scene, as block generators see it (src/scene/registry.ts).
-struct SceneWidgetInfo
-{
-    std::string name;
-    /// "label", "button", … (src/scene/model.ts SceneKind).
-    std::string kind;
-    bool operator==(const SceneWidgetInfo&) const = default;
-};
-
-struct SceneInfo
-{
-    /// Python module path: "menu", "screens.menu".
-    std::string module;
-    std::vector<SceneWidgetInfo> widgets;
-    bool operator==(const SceneInfo&) const = default;
-};
-
 /// Value types of remote names, as the hub protocol numbers them.
 enum class RemoteType
 {

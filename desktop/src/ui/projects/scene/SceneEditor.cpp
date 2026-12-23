@@ -5,6 +5,10 @@
 #include "i18n/Translations.h"
 #include "project/Folder.h"
 #include "project/Workbench.h"
+#include "base/Files.h"
+#include "base/Strings.h"
+#include "scene/Images.h"
+#include "ui/Textures.h"
 #include "scene/Codegen.h"
 #include "scene/Geometry.h"
 #include "ui/Icons.h"
@@ -14,6 +18,9 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <array>
 #include <cmath>
 
 namespace b2op::ui
@@ -67,7 +74,10 @@ std::array<ImVec2, 4> cornersOf(const SceneView::Stage& stage, const SceneDoc& d
 
 SceneEditor::SceneEditor(ProjectUi& ui, std::string documentId) : m_ui(ui), m_documentId(std::move(documentId)) {}
 
-SceneEditor::~SceneEditor() = default;
+SceneEditor::~SceneEditor()
+{
+    *m_alive = false;
+}
 
 // ── The file ─────────────────────────────────────────────────────────────────────────────────
 
@@ -116,7 +126,9 @@ void SceneEditor::commit(SceneDoc next, const std::optional<std::string>& coales
     m_ui.sceneState().history(m_stateKey).record({m_content, m_selection}, coalesce);
     m_ui.bench().setContent(m_project, m_path, content);
     m_content = std::move(content);
+    const std::optional<SceneDoc> before = std::move(m_doc);
     m_doc = std::move(next);
+    fitImages(before ? &*before : nullptr, *m_doc);
     std::erase_if(m_selection, [&](const std::string& uid) { return m_doc->find(uid) == nullptr; });
 }
 
@@ -153,6 +165,9 @@ void SceneEditor::undo()
         m_ui.bench().setContent(m_project, m_path, snapshot->content);
         m_content.clear(); // read again
         m_selection = std::move(snapshot->selection);
+        // Pictures follow their widgets' sizes (a no-op when they already match).
+        if (const std::optional<SceneDoc> restored = scene::splitSceneHeader(snapshot->content).doc)
+            fitImages(nullptr, *restored);
     }
 }
 
@@ -165,6 +180,9 @@ void SceneEditor::redo()
         m_ui.bench().setContent(m_project, m_path, snapshot->content);
         m_content.clear();
         m_selection = std::move(snapshot->selection);
+        // Pictures follow their widgets' sizes (a no-op when they already match).
+        if (const std::optional<SceneDoc> restored = scene::splitSceneHeader(snapshot->content).doc)
+            fitImages(nullptr, *restored);
     }
 }
 
@@ -240,6 +258,95 @@ void SceneEditor::duplicateSelected()
     }
     commit(std::move(next));
     m_selection = std::move(added);
+}
+
+void SceneEditor::renameWidget(const std::string& uid, const std::string& name)
+{
+    const SceneWidget* w = m_doc ? m_doc->find(uid) : nullptr;
+    if (!w || w->name() == name || m_readOnly)
+        return;
+    m_ui.renameSceneWithUses(m_project, m_path, {m_module, w->name(), m_module, name}, [this, uid, name] {
+        if (m_doc && m_doc->find(uid))
+            commit(scene::updateWidget(*m_doc, uid, {{"name", name}}));
+    });
+}
+
+void SceneEditor::fitImages(const SceneDoc* before, const SceneDoc& after)
+{
+    std::vector<std::string> changed;
+    for (const SceneWidget& w : after.widgets)
+    {
+        if (w.kind() != "image")
+            continue;
+        const SceneWidget* b = before ? before->find(w.uid()) : nullptr;
+        if (!before || !b || b->w() != w.w() || b->h() != w.h())
+            changed.push_back(w.uid());
+    }
+    if (changed.empty() || m_readOnly)
+        return;
+    m_ui.changeImages(
+        m_project,
+        [&](project::Project& p, const scene::Originals& originals, scene::NewOriginals& added) -> base::Result<> {
+            for (const std::string& uid : changed)
+                if (base::Result<> fitted = scene::fitSceneImage(p, m_path, uid, originals, added); !fitted)
+                    return fitted;
+            return {};
+        },
+        tr("desktop.scene.imageFailed"));
+}
+
+void SceneEditor::uploadImage(const std::string& fileName, std::string bytes, std::optional<Vec> at, std::optional<std::string> target)
+{
+    if (m_readOnly)
+        return;
+    scene::AddedImage added;
+    const bool done = m_ui.changeImages(
+        m_project,
+        [&](project::Project& p, const scene::Originals&, scene::NewOriginals& originals) -> base::Result<> {
+            base::Result<scene::AddedImage> image = scene::addSceneImage(p, m_path, fileName, bytes, originals);
+            if (!image)
+                return base::fail(image.error());
+            added = std::move(*image);
+            return {};
+        },
+        tr("desktop.scene.imageFailed"));
+    if (!done || !m_doc)
+        return;
+    SceneDoc next = *m_doc;
+    std::string uid;
+    if (target && next.find(*target))
+        uid = *target;
+    else
+    {
+        const Vec point = at.value_or(Vec{scene::kScreenWidth / 2.0, scene::kScreenHeight / 2.0});
+        uid = scene::addAt(next, "image", point.x, point.y, added.w / 2.0, added.h / 2.0);
+    }
+    next = scene::updateWidget(next, uid, {{"src", added.src}, {"w", added.w}, {"h", added.h}});
+    commit(std::move(next));
+    m_selection = {uid};
+}
+
+void SceneEditor::placeImage(const std::string& path, std::optional<Vec> at, std::optional<std::string> target)
+{
+    const project::OpenProject* open = m_ui.bench().find(m_project);
+    const project::ProjectFile* file = open ? open->project().file(path) : nullptr;
+    if (!file || !m_doc || m_readOnly)
+        return;
+    const auto size = imageSize(file->content);
+    const int w = size ? size->first : 32;
+    const int h = size ? size->second : 32;
+    SceneDoc next = *m_doc;
+    std::string uid;
+    if (target && next.find(*target))
+        uid = *target;
+    else
+    {
+        const Vec point = at.value_or(Vec{scene::kScreenWidth / 2.0, scene::kScreenHeight / 2.0});
+        uid = scene::addAt(next, "image", point.x, point.y, w / 2.0, h / 2.0);
+    }
+    next = scene::updateWidget(next, uid, {{"src", scene::sceneSrcFor(m_path, path)}, {"w", w}, {"h", h}});
+    commit(std::move(next));
+    m_selection = {uid};
 }
 
 void SceneEditor::nudgeSelected(double dx, double dy)
@@ -321,11 +428,19 @@ SceneDoc SceneEditor::displayDoc() const
 
 float SceneEditor::toolbarWidth()
 {
-    return 5 * iconButtonWidth() + 6 * ImGui::GetStyle().ItemSpacing.x + px(8);
+    return 7 * iconButtonWidth() + 9 * ImGui::GetStyle().ItemSpacing.x + px(16);
 }
 
 void SceneEditor::drawToolbar(const project::OpenProject&, const project::ProjectFile&)
 {
+    if (iconButton("edit", icons::kPencil, tr("sceneEditor.editTitle"), {.active = !m_preview}))
+        setPreview(false);
+    ImGui::SameLine();
+    if (iconButton("preview", icons::kEye, tr("sceneEditor.previewTitle"), {.active = m_preview}))
+        setPreview(true);
+    ImGui::SameLine();
+    toolbarSeparator();
+    ImGui::SameLine();
     if (iconButton("undo", icons::kUndo2, tr("components.undo"), {.enabled = canUndo()}))
         undo();
     ImGui::SameLine();
@@ -354,7 +469,8 @@ void SceneEditor::draw(const project::OpenProject& open, const project::ProjectF
     if (!m_doc)
         return;
     const project::Project& p = open.project();
-    m_view.showDoc(displayDoc(), m_imagesKey, [&p, this](const std::string& src) -> std::optional<std::vector<std::uint8_t>> {
+    // The simulation shows the scene as the hub does: nothing hidden or faded for editing.
+    m_view.showDoc(m_preview ? *m_doc : displayDoc(), m_imagesKey, [&p, this](const std::string& src) -> std::optional<std::vector<std::uint8_t>> {
         const auto image = scene::resolveSceneSrc(m_path, src);
         const project::ProjectFile* f = image ? p.file(*image) : nullptr;
         if (!f)
@@ -364,8 +480,108 @@ void SceneEditor::draw(const project::OpenProject& open, const project::ProjectF
     drawParts(m_documentId);
 }
 
+void SceneEditor::setPreview(bool preview)
+{
+    if (preview == m_preview)
+        return;
+    m_preview = preview;
+    m_tool.clear();
+    m_drag = Drag::None;
+    m_dragDoc.reset();
+    release();
+    m_events = {tr("sceneEditor.previewStart")};
+}
+
+void SceneEditor::press(preview::LvglStage::Button button)
+{
+    m_view.press(button);
+}
+
+void SceneEditor::release()
+{
+    m_view.release();
+    m_heldKey.reset();
+}
+
+void SceneEditor::previewKeys()
+{
+    using Button = preview::LvglStage::Button;
+    if (!m_focused || ImGui::GetIO().WantTextInput)
+        return;
+    // The web app's keys: arrows, Enter or Space (centre), Esc (left).
+    static const std::array<std::pair<ImGuiKey, Button>, 8> keys = {{{ImGuiKey_UpArrow, Button::Up},
+                                                                    {ImGuiKey_DownArrow, Button::Down},
+                                                                    {ImGuiKey_LeftArrow, Button::Left},
+                                                                    {ImGuiKey_Escape, Button::Left},
+                                                                    {ImGuiKey_RightArrow, Button::Right},
+                                                                    {ImGuiKey_Enter, Button::Center},
+                                                                    {ImGuiKey_KeypadEnter, Button::Center},
+                                                                    {ImGuiKey_Space, Button::Center}}};
+    for (const auto& [key, button] : keys)
+    {
+        if (ImGui::IsKeyPressed(key, false) && !m_heldKey)
+        {
+            press(button);
+            m_heldKey = key;
+        }
+        else if (m_heldKey == key && ImGui::IsKeyReleased(key))
+            release();
+    }
+}
+
+void SceneEditor::drawButtons()
+{
+    using Button = preview::LvglStage::Button;
+    // The hub's buttons as a cross, and what reached the program beside them.
+    const float size = ImGui::GetFrameHeight() * 1.3f;
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const ImVec2 start = ImGui::GetCursorPos();
+    const auto pad = [&](const char* id, const char* icon, Button button, float column, float row, const std::string& tip) {
+        ImGui::SetCursorPos({start.x + column * (size + spacing), start.y + row * (size + spacing)});
+        ImGui::Button((std::string(icon) + "##" + id).c_str(), {size, size});
+        if (ImGui::IsItemActivated())
+        {
+            press(button);
+            m_heldButton = true;
+        }
+        if (ImGui::IsItemDeactivated() && m_heldButton)
+        {
+            release();
+            m_heldButton = false;
+        }
+        if (ImGui::IsItemHovered())
+            tooltip(tip);
+    };
+    pad("up", icons::kChevronUp, Button::Up, 1, 0, tr("desktop.scene.buttons.up"));
+    pad("left", icons::kChevronLeft, Button::Left, 0, 1, tr("desktop.scene.buttons.left"));
+    pad("center", icons::kCircle, Button::Center, 1, 1, tr("desktop.scene.buttons.center"));
+    pad("right", icons::kChevronRight, Button::Right, 2, 1, tr("desktop.scene.buttons.right"));
+    pad("down", icons::kChevronDown, Button::Down, 1, 2, tr("desktop.scene.buttons.down"));
+    const float padWidth = 3 * size + 2 * spacing;
+    ImGui::SetCursorPos({start.x + padWidth + spacing * 2, start.y});
+    ImGui::BeginChild("events", {0, 3 * size + 2 * spacing}, ImGuiChildFlags_Borders);
+    for (const std::string& line : m_events)
+        ImGui::TextUnformatted(line.c_str());
+    if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 1)
+        ImGui::SetScrollHereY(1);
+    ImGui::EndChild();
+}
+
 void SceneEditor::drawStage(const SceneView::Stage& stage)
 {
+    if (m_preview)
+    {
+        m_stageFocused = ImGui::IsWindowFocused();
+        if (ImGui::IsItemClicked())
+            ImGui::SetWindowFocus();
+        for (const preview::LvglStage::Event& e : m_view.takeEvents())
+        {
+            m_events.push_back(m_module + ".on(\"" + e.widget + "\") → cb(" + e.args + ")");
+            if (m_events.size() > 200)
+                m_events.erase(m_events.begin());
+        }
+        return;
+    }
     const SceneDoc& shown = m_dragDoc ? *m_dragDoc : *m_doc;
     ImDrawList& draw = *stage.draw;
     const ImGuiIO& io = ImGui::GetIO();
@@ -378,24 +594,58 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
     const SceneWidget* hit = hovered && m_drag == Drag::None ? scene::widgetAt(shown, mouse, tabOf, pickable) : nullptr;
     const std::string hitId = hit ? hit->uid() : std::string();
 
-    // The single selected widget can be resized by its handles.
-    const SceneWidget* single = m_selection.size() == 1 ? shown.find(*m_selection.begin()) : nullptr;
-    const bool resizable = single && !m_readOnly && pickable(*single) && single->kind() != "line";
-    const float handleSize = px(7);
-    int handle = -1;
-    if (resizable && hovered && m_drag == Drag::None)
+    // A drawing tool takes the stage.
+    if (!m_tool.empty())
     {
-        const Vec s = scene::drawnSize(*single);
-        for (int i = 0; i < 8; ++i)
+        drawTool(stage);
+        return;
+    }
+
+    // The handles of the single selected widget: resize, rotate, line points, crop edges.
+    const SceneWidget* single = m_selection.size() == 1 ? shown.find(*m_selection.begin()) : nullptr;
+    const bool editable = single && !m_readOnly && pickable(*single);
+    const Grab grab = hovered && editable && m_drag == Drag::None ? grabAt(stage, shown, *single, io.MousePos) : Grab{};
+    switch (grab.kind)
+    {
+    case Grab::Kind::Resize:
+        ImGui::SetMouseCursor(grab.index % 4 == 0 ? ImGuiMouseCursor_ResizeNWSE : grab.index % 4 == 2 ? ImGuiMouseCursor_ResizeNESW
+                              : grab.index % 4 == 1                                  ? ImGuiMouseCursor_ResizeNS
+                                                                                     : ImGuiMouseCursor_ResizeEW);
+        tooltip(tr("sceneEditor.resize"));
+        break;
+    case Grab::Kind::Crop:
+        ImGui::SetMouseCursor(grab.index % 2 == 0 ? ImGuiMouseCursor_ResizeEW : ImGuiMouseCursor_ResizeNS);
+        tooltip(tr("sceneEditor.cropArc"));
+        break;
+    case Grab::Kind::Rotate:
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        tooltip(tr("components.rotateTitle"));
+        break;
+    case Grab::Kind::Point:
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+        tooltip(tr(scene::points(*single).size() > 2 ? "sceneEditor.movePointRemovable" : "sceneEditor.movePoint"));
+        break;
+    case Grab::Kind::Mid:
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+        tooltip(tr("sceneEditor.addPoint"));
+        break;
+    case Grab::Kind::None:
+        break;
+    }
+    // A double click on a line's point takes it away.
+    if (grab.kind == Grab::Kind::Point && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    {
+        std::vector<scene::Point> pts = scene::points(*single);
+        if (pts.size() > 2)
         {
-            const ImVec2 h = toIm(stage, scene::toScreen(shown, *single, {kHandles[static_cast<std::size_t>(i)][0] * s.x, kHandles[static_cast<std::size_t>(i)][1] * s.y}));
-            if (std::abs(io.MousePos.x - h.x) <= handleSize && std::abs(io.MousePos.y - h.y) <= handleSize)
-                handle = i;
+            pts.erase(pts.begin() + grab.index);
+            SceneWidget w = *single;
+            scene::setPoints(w, pts);
+            w = scene::normalizeLine(w);
+            commit(scene::updateWidget(*m_doc, w.uid(), {{"x", w.at("x")}, {"y", w.at("y")}, {"points", w.at("points")}}));
+            m_drag = Drag::None;
+            return;
         }
-        if (handle >= 0)
-            ImGui::SetMouseCursor(handle % 4 == 0 ? ImGuiMouseCursor_ResizeNWSE : handle % 4 == 2 ? ImGuiMouseCursor_ResizeNESW
-                                  : handle % 4 == 1                              ? ImGuiMouseCursor_ResizeNS
-                                                                                 : ImGuiMouseCursor_ResizeEW);
     }
 
     // Press: on a handle, a widget or the empty stage.
@@ -405,11 +655,36 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
         m_dragFrom = *m_doc;
         m_dragDoc.reset();
         const bool add = io.KeyCtrl || io.KeyShift;
-        if (handle >= 0)
+        if (grab.kind != Grab::Kind::None)
         {
-            m_drag = Drag::Resize;
-            m_handle = handle;
             m_pressed = single->uid();
+            m_handle = grab.index;
+            if (grab.kind == Grab::Kind::Resize)
+                m_drag = Drag::Resize;
+            else if (grab.kind == Grab::Kind::Crop)
+                m_drag = Drag::Crop;
+            else if (grab.kind == Grab::Kind::Rotate)
+            {
+                m_drag = Drag::Rotate;
+                const Vec s = scene::drawnSize(*single);
+                const Vec centre = scene::toScreen(shown, *single, {s.x / 2, s.y / 2});
+                m_pivot = {mouse.x - centre.x, mouse.y - centre.y};
+            }
+            else
+            {
+                // A middle handle puts a new point there and drags it.
+                m_drag = Drag::Point;
+                if (grab.kind == Grab::Kind::Mid)
+                {
+                    SceneWidget* w = m_dragFrom.find(m_pressed);
+                    std::vector<scene::Point> pts = scene::points(*w);
+                    const scene::Point a = pts[static_cast<std::size_t>(grab.index)];
+                    const scene::Point b = pts[static_cast<std::size_t>(grab.index) + 1];
+                    pts.insert(pts.begin() + grab.index + 1, {scene::jsRound((a[0] + b[0]) / 2), scene::jsRound((a[1] + b[1]) / 2)});
+                    scene::setPoints(*w, pts);
+                    m_handle = grab.index + 1;
+                }
+            }
         }
         else if (hit)
         {
@@ -553,11 +828,13 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
         }
         m_dragDoc = std::move(next);
     }
+    if (active && (m_drag == Drag::Rotate || m_drag == Drag::Point || m_drag == Drag::Crop))
+        dragHandle(stage, dx, dy);
     if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && m_drag != Drag::None)
     {
         if (m_drag == Drag::Pending && m_pressedWasSelected && !io.KeyCtrl && !io.KeyShift)
             m_selection = {m_pressed};
-        else if ((m_drag == Drag::Move || m_drag == Drag::Resize) && m_dragDoc)
+        else if ((m_drag == Drag::Move || m_drag == Drag::Resize || m_drag == Drag::Rotate || m_drag == Drag::Point || m_drag == Drag::Crop) && m_dragDoc)
         {
             SceneDoc next = std::move(*m_dragDoc);
             m_dragDoc.reset();
@@ -587,6 +864,7 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
         }
         m_drag = Drag::None;
         m_dragDoc.reset();
+        m_rotateLabel.reset();
     }
     // Right click: the menu of the widget under the mouse (selected first).
     if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
@@ -594,6 +872,36 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
         if (!hitId.empty() && !m_selection.contains(hitId))
             m_selection = {hitId};
         ImGui::OpenPopup("stagemenu");
+    }
+
+    // A picture: from the explorer, or files from the system (claimed while the mouse is here).
+    // On an image widget it shows there, else a new image widget takes it.
+    const SceneWidget* under = hitId.empty() ? nullptr : m_doc->find(hitId);
+    const std::optional<std::string> imageTarget = under && under->kind() == "image" ? std::optional(hitId) : std::nullopt;
+    if (hovered && !m_readOnly)
+        m_ui.claimImageDrop([alive = m_alive, this, at = mouse, imageTarget](const std::vector<std::filesystem::path>& paths) {
+            if (!*alive || paths.empty())
+                return;
+            base::Result<std::string> bytes = base::readFile(paths.front());
+            if (bytes)
+                uploadImage(base::pathToUtf8(paths.front().filename()), std::move(*bytes), at, imageTarget);
+        });
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("b2op-project-file", ImGuiDragDropFlags_AcceptBeforeDelivery))
+        {
+            // "f:<project>:<path>"
+            const std::string row(static_cast<const char*>(payload->Data));
+            const std::size_t first = row.find(':');
+            const std::size_t second = first == std::string::npos ? std::string::npos : row.find(':', first + 1);
+            if (second != std::string::npos && row.starts_with("f:") && std::atoi(row.substr(first + 1, second - first - 1).c_str()) == m_project)
+            {
+                const std::string path = row.substr(second + 1);
+                if (project::binaryTypeOf(path).starts_with("image/") && payload->IsDelivery())
+                    placeImage(path, mouse, imageTarget);
+            }
+        }
+        ImGui::EndDragDropTarget();
     }
 
     // A widget from the palette.
@@ -624,7 +932,6 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
     const SceneDoc& now = m_dragDoc ? *m_dragDoc : *m_doc;
     hit = hitId.empty() ? nullptr : now.find(hitId);
     single = m_selection.size() == 1 ? now.find(*m_selection.begin()) : nullptr;
-    const bool canResize = single && !m_readOnly && pickable(*single) && single->kind() != "line";
     const float thin = px(1);
     for (const SceneWidget& w : now.widgets)
         if (scene::isKnownKind(w.kind()) && !isHiddenHere(w.uid()) && scene::isOutside(now, w))
@@ -640,17 +947,8 @@ void SceneEditor::drawStage(const SceneView::Stage& stage)
             const auto c = cornersOf(stage, now, *w);
             draw.AddPolyline(c.data(), 4, isLocked(uid) ? palette().dimText : palette().accent, px(2), ImDrawFlags_Closed);
         }
-    if (canResize)
-    {
-        const Vec s = scene::drawnSize(*single);
-        for (const auto& [hx, hy] : kHandles)
-        {
-            const ImVec2 h = toIm(stage, scene::toScreen(now, *single, {hx * s.x, hy * s.y}));
-            const float r = px(4);
-            draw.AddRectFilled({h.x - r, h.y - r}, {h.x + r, h.y + r}, palette().accent, px(1));
-            draw.AddRect({h.x - r, h.y - r}, {h.x + r, h.y + r}, IM_COL32_WHITE, px(1));
-        }
-    }
+    if (single && !m_readOnly && pickable(*single))
+        drawHandles(stage, now, *single);
     for (const auto& [a, b] : m_guides)
         draw.AddLine(a, b, IM_COL32(0xFF, 0x40, 0xC0, 0xFF), thin);
     if (m_drag == Drag::Band && active)
@@ -709,9 +1007,34 @@ void SceneEditor::contextMenu()
 void SceneEditor::handleKeys()
 {
     const ImGuiIO& io = ImGui::GetIO();
+    if (m_preview)
+    {
+        previewKeys();
+        return;
+    }
     if (!m_focused || io.WantTextInput || !m_doc || m_drag != Drag::None)
         return;
     const auto chord = [](ImGuiKeyChord c) { return ImGui::IsKeyChordPressed(c, ImGuiInputFlags_Repeat, ImGuiKeyOwner_Any); };
+    // A drawing tool: Esc drops the points or leaves the tool, Enter ends a polyline,
+    // Backspace takes its last point back.
+    if (!m_tool.empty())
+    {
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        {
+            if (!m_drawPoints.empty() || m_drawStart)
+            {
+                m_drawPoints.clear();
+                m_drawStart.reset();
+            }
+            else
+                setTool("");
+        }
+        else if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && m_tool == "polyline")
+            finishPolyline(false);
+        else if (ImGui::IsKeyPressed(ImGuiKey_Backspace) && m_tool == "polyline" && !m_drawPoints.empty())
+            m_drawPoints.pop_back();
+        return;
+    }
     if (chord(ImGuiMod_Ctrl | ImGuiKey_Z))
         undo();
     else if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z))

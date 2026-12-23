@@ -240,3 +240,39 @@ TEST_CASE("bad values never reach LVGL")
             }
     CHECK(stage.frame().pixels.size() == static_cast<std::size_t>(scene::kScreenWidth * scene::kScreenHeight));
 }
+
+TEST_CASE("the hub's buttons move the focus, edit and send events")
+{
+    LvglStage stage;
+    scene::SceneDoc doc = scene::emptyScene();
+    doc.widgets.push_back(scene::makeWidget("button", 4, 4, doc));
+    doc.widgets.push_back(scene::makeWidget("slider", 4, 40, doc));
+    doc.widgets.push_back(scene::makeWidget("list", 4, 60, doc));
+    stage.build(doc);
+    const auto tap = [&](LvglStage::Button b) {
+        stage.press(b);
+        stage.release();
+        for (int i = 0; i < 4; ++i)
+            stage.advance(40);
+    };
+    const auto events = [&] {
+        std::vector<std::string> out;
+        for (const LvglStage::Event& e : stage.takeEvents())
+            out.push_back(e.widget + "(" + e.args + ")");
+        return out;
+    };
+    CHECK(events().empty());
+    // The first widget has the focus: centre clicks it.
+    tap(LvglStage::Button::Center);
+    CHECK(events() == std::vector<std::string>{"button0()"});
+    // Up: the slider; centre starts editing, up and down change it, left stops.
+    tap(LvglStage::Button::Up);
+    tap(LvglStage::Button::Center);
+    tap(LvglStage::Button::Up);
+    tap(LvglStage::Button::Up);
+    CHECK(events() == std::vector<std::string>{"slider0(51)", "slider0(52)"});
+    tap(LvglStage::Button::Left);
+    tap(LvglStage::Button::Up);
+    tap(LvglStage::Button::Right);
+    CHECK(events() == std::vector<std::string>{"list0(0, \"Start\")"});
+}

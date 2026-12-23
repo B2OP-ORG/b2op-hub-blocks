@@ -1200,9 +1200,20 @@ std::string fieldText(const Block& b, const Field& field)
         return i18n::tr("blockFields.pinNotOnBoard", {{"pin", value}});
     }
     case FieldKind::RemoteName:
+        if (field.value().empty())
+            return i18n::tr("blockFields.none");
+        return field.value();
     case FieldKind::SceneRef:
         if (field.value().empty())
             return i18n::tr("blockFields.none");
+        // A scene or widget the project doesn't have (or of another kind) says so; without the
+        // project's scenes, none is there (as in the web app with no scenes).
+        if (field.spec())
+        {
+            const auto& scenes = b.workspace().providers().scenes;
+            if (!sceneRefProblem(b.workspace().library(), *field.spec(), field.value(), scenes ? scenes() : std::vector<SceneInfo>{}).empty())
+                return i18n::tr("blockFields.notDefined", {{"name", field.value()}});
+        }
         return field.value();
     case FieldKind::HubName:
     {

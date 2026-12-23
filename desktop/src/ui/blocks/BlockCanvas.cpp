@@ -1181,9 +1181,23 @@ void BlockCanvas::drawMenu()
             option(i18n::tr("blockFields.hubNotInProject", {{"name", field->value()}}), field->value());
         break;
     }
+    case FieldKind::SceneRef:
+        if (m_workspace->providers().scenes && field->spec())
+        {
+            // src/blocks/defs/scene.ts FieldSceneRef.getOptions().
+            const std::vector<std::string> choices = blocks::sceneRefChoices(*m_library, *field->spec(), m_workspace->providers().scenes());
+            for (const std::string& c : choices)
+                option(c, c);
+            if (!field->value().empty() && std::ranges::find(choices, field->value()) == choices.end())
+                option(i18n::tr("blockFields.notDefined", {{"name", field->value()}}), field->value());
+            if (choices.empty() && field->value().empty())
+                option(i18n::tr("blockFields.none"), "");
+            break;
+        }
+        option(block->fieldText(*field), field->value());
+        break;
     default:
-        // Remote names and scenes come from the scene editor and the remote controller; until
-        // then only what the block has.
+        // Remote names come from the remote controller; until then only what the block has.
         option(block->fieldText(*field), field->value());
         break;
     }
@@ -2076,7 +2090,7 @@ bool BlockCanvas::Environment::sameAs(const Environment& other) const
     };
     return boardKey(board) == boardKey(other.board) && pins == other.pins && analogPins == other.analogPins && hubNames == other.hubNames &&
            showAdvanced == other.showAdvanced && toolboxScale == other.toolboxScale && boardLabel == other.boardLabel && boardTag == other.boardTag &&
-           boardTooltip == other.boardTooltip && boardKnown == other.boardKnown;
+           boardTooltip == other.boardTooltip && boardKnown == other.boardKnown && scenes == other.scenes;
 }
 
 void BlockCanvas::setEnvironment(Environment environment)
@@ -2084,6 +2098,7 @@ void BlockCanvas::setEnvironment(Environment environment)
     if (environment.sameAs(m_environment))
     {
         m_environment.chooseBoard = std::move(environment.chooseBoard);
+        m_environment.createScene = std::move(environment.createScene);
         return;
     }
     m_environment = std::move(environment);
@@ -2101,6 +2116,7 @@ void BlockCanvas::applyEnvironment()
     else
         providers.pins = [pins = m_environment.pins, analog = m_environment.analogPins](bool adc) { return adc ? analog : pins; };
     providers.hubNames = [names = m_environment.hubNames] { return names; };
+    providers.scenes = [scenes = m_environment.scenes] { return scenes; };
     // Field texts (pins, hub names) and warnings follow.
     m_layouts->clear();
     m_painter.clear();
@@ -2187,6 +2203,11 @@ void BlockCanvas::toolboxButton(const blocks::FlyoutItem& item)
         m_prompt = VariablePrompt{};
         m_prompt->create = true;
         m_prompt->title = m_library->message("NEW_VARIABLE_TITLE");
+    }
+    else if (item.action == blocks::kCreateScene)
+    {
+        if (m_environment.createScene)
+            m_environment.createScene();
     }
     else if (item.action == blocks::kCreateStrip)
     {

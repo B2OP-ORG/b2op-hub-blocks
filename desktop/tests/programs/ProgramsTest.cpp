@@ -109,3 +109,41 @@ TEST_CASE("scene modules come from paths")
     CHECK(programs::moduleOfPath("menu.py") == "menu");
     CHECK(programs::moduleOfPath("scenes/menu.Py") == "scenes.menu");
 }
+
+TEST_CASE("renaming a scene or a widget finds its uses and changes block fields")
+{
+    const std::string blocksFile =
+        R"(# __blocks__: {"blocks":{"languageVersion":0,"blocks":[{"type":"scene_show","id":"a","fields":{"SCENE":"menu"},)"
+        R"("next":{"block":{"type":"scene_set_text","id":"b","fields":{"WIDGET":"menu.title"},)"
+        R"("next":{"block":{"type":"scene_set_text","id":"c","fields":{"WIDGET":"menu.titles"}}}}}}]}})"
+        "\nimport menu\nmenu.show()\n";
+    const project::Project p = withFiles({
+        {.path = "menu.py", .content = kScene},
+        {.path = "main.py", .content = blocksFile},
+        {.path = "lib/tool.py", .content = "import menu\nmenu.title.set_text('x')\nmenu.on(\"title\", f)\nmenuitems = 1\nprint('title')\nmenu.title_label.x\n"},
+        {.path = "other.py", .content = "print(1)\n"},
+    });
+
+    const std::vector<programs::SceneUse> widget = programs::findSceneUses(p, "menu", "title", "menu.py");
+    REQUIRE(widget.size() == 2);
+    CHECK(widget[0].path == "main.py");
+    CHECK(widget[0].blocks);
+    CHECK(widget[0].count == 1);
+    CHECK(widget[1].path == "lib/tool.py");
+    CHECK(widget[1].lines == std::vector<std::pair<int, std::string>>{{2, "menu.title.set_text('x')"}, {3, "menu.on(\"title\", f)"}, {6, "menu.title_label.x"}});
+
+    const std::vector<programs::SceneUse> scene = programs::findSceneUses(p, "menu", std::nullopt, "menu.py");
+    REQUIRE(scene.size() == 2);
+    CHECK(scene[0].count == 3);
+    CHECK(scene[1].count == 4); // import, three uses; not "menuitems"
+
+    // Only the header changes.
+    const std::string renamedWidget = programs::renameSceneRefs(blocksFile, "menu", "title", "menu", "heading");
+    CHECK(renamedWidget.contains(R"("WIDGET":"menu.heading")"));
+    CHECK(renamedWidget.contains(R"("WIDGET":"menu.titles")"));
+    CHECK(renamedWidget.ends_with("\nimport menu\nmenu.show()\n"));
+    const std::string renamedScene = programs::renameSceneRefs(blocksFile, "menu", std::nullopt, "screens.main", std::nullopt);
+    CHECK(renamedScene.contains(R"("SCENE":"screens.main")"));
+    CHECK(renamedScene.contains(R"("WIDGET":"screens.main.title")"));
+    CHECK(renamedScene.contains(R"("WIDGET":"screens.main.titles")"));
+}

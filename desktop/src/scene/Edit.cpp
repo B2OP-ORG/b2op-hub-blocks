@@ -5,7 +5,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
+#include <numbers>
 
 namespace b2op::scene
 {
@@ -273,6 +275,74 @@ std::string addAt(SceneDoc& doc, std::string_view kind, double px, double py, do
 {
     const Place c = containerAt(doc, px, py);
     return addWidget(doc, kind, jsRound(c.x - offX), jsRound(c.y - offY), c.parent, c.tab, false);
+}
+
+// ── Drawing ──────────────────────────────────────────────────────────────────────────────────
+
+std::string addShape(SceneDoc& doc, const DrawResult& drawn)
+{
+    if (drawn.kind == "line")
+    {
+        double mx = std::numeric_limits<double>::infinity(), my = mx;
+        for (const Point& q : drawn.points)
+        {
+            mx = std::min(mx, q[0]);
+            my = std::min(my, q[1]);
+        }
+        const Place c = containerAt(doc, mx, my);
+        SceneWidget w = makeWidget("line", 0, 0, doc, c.parent, c.tab);
+        // LVGL draws the points relative to the line's position, the stroke centred on them.
+        setNumber(w, "x", jsRound(c.x));
+        setNumber(w, "y", jsRound(c.y));
+        std::vector<Point> pts;
+        for (const Point& q : drawn.points)
+            pts.push_back({q[0] - mx, q[1] - my});
+        setPoints(w, pts);
+        if (drawn.closed)
+            w.json["closed"] = true;
+        std::string uid = w.uid();
+        doc.widgets.push_back(std::move(w));
+        return uid;
+    }
+    const Place c = containerAt(doc, drawn.box.x, drawn.box.y);
+    SceneWidget w = makeWidget(drawn.kind, jsRound(c.x), jsRound(c.y), doc, c.parent, c.tab);
+    setNumber(w, "w", std::max(2.0, jsRound(drawn.box.w)));
+    setNumber(w, "h", std::max(2.0, jsRound(drawn.box.h)));
+    std::string uid = w.uid();
+    doc.widgets.push_back(std::move(w));
+    return uid;
+}
+
+Point snap45(Point a, Point b)
+{
+    const double dx = b[0] - a[0];
+    const double dy = b[1] - a[1];
+    const double step = std::numbers::pi / 4;
+    const double angle = jsRound(std::atan2(dy, dx) / step) * step;
+    const double length = std::hypot(dx, dy);
+    return {jsRound(a[0] + std::cos(angle) * length), jsRound(a[1] + std::sin(angle) * length)};
+}
+
+Box boxOf(Point a, Point b, bool square)
+{
+    double w = std::abs(b[0] - a[0]);
+    double h = std::abs(b[1] - a[1]);
+    if (square)
+        w = h = std::max(w, h);
+    return {b[0] < a[0] ? a[0] - w : a[0], b[1] < a[1] ? a[1] - h : a[1], std::max(1.0, w), std::max(1.0, h)};
+}
+
+double dragAngle(double a0, Vec pivot, double dx, double dy, double frame, double w, double h, double scale, const RotateSnap& snap)
+{
+    const double vx = pivot.x + dx;
+    const double vy = pivot.y + dy;
+    const double turned = (std::atan2(vy, vx) - std::atan2(pivot.y, pivot.x)) * 180 / std::numbers::pi;
+    const double raw = a0 + turned;
+    // The pointer's distance from the widget's edge, in its own frame, in screen pixels.
+    const Vec local = rotateVec(vx, vy, -(frame + raw));
+    const double dist = distToBox(local.x, local.y, w, h) * scale;
+    const double step = std::max(1.0, dist > snap.distance ? snap.far : snap.near);
+    return normAngle(jsRound(raw / step) * step);
 }
 
 // ── Clipboard ────────────────────────────────────────────────────────────────────────────────

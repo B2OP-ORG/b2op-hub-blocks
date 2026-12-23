@@ -119,6 +119,15 @@ async function collectBlockData(load) {
     const noStrips = { getVariableMap: () => ({ getVariablesOfType: () => [] }) };
     const neopixelBlocks = toolboxModule.neopixelFlyout(noStrips, null).filter((item) => item.kind === "block");
     for (const item of toolboxRaw.contents) if (item.custom === toolboxModule.NEOPIXEL_CATEGORY) item.contents = neopixelBlocks;
+    // The scene category's blocks with their shadows, as its flyout lists them when the project
+    // has a scene with a widget of every kind (the app picks the scene and widgets itself).
+    const sceneModel = await load("/src/scene/model.ts");
+    const sceneRegistry = await load("/src/scene/registry.ts");
+    sceneRegistry.setScenes([{ module: "SCENE", fileId: "x", path: "SCENE.py",
+      widgets: Object.keys(sceneModel.KIND_LABEL).map((kind) => ({ name: kind, kind })) }]);
+    const sceneBlocks = toolboxModule.sceneFlyout().filter((item) => item.kind === "block");
+    sceneRegistry.setScenes([]);
+    for (const item of toolboxRaw.contents) if (item.custom === "SCENES") item.contents = sceneBlocks;
     const basicCategories = toolboxModule.buildToolbox(false, null).contents.map((c) => c.toolboxitemid).filter(Boolean);
     const { KNOWN_BOARD_FEATURES } = await load("/src/device/protocol/boardCaps.ts");
     const categoryNeeds = dynamicCategoryNeeds(toolboxModule, toolboxRaw);

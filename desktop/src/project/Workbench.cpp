@@ -7,6 +7,7 @@
 #include "i18n/Translations.h"
 #include "project/ErrorKeys.h"
 #include "project/Manifest.h"
+#include "base/Files.h"
 #include "project/Paths.h"
 
 #include <fmt/format.h>
@@ -629,6 +630,27 @@ base::Result<fs::path> Workbench::copyProject(const fs::path& folder, const fs::
     return importProject(workspace, std::move(imported));
 }
 
+std::optional<std::string> Workbench::original(int id, const std::string& hash) const
+{
+    const OpenProject* open = find(id);
+    if (!open)
+        return std::nullopt;
+    if (const auto it = open->m_originals.find(hash); it != open->m_originals.end())
+        return it->second;
+    if (hash.empty() || hash.find_first_not_of("0123456789abcdef") != std::string::npos)
+        return std::nullopt;
+    if (base::Result<std::string> bytes = base::readFile(open->m_folder / base::pathFromUtf8(kOriginalsDir) / base::pathFromUtf8(hash)))
+        return std::move(*bytes);
+    return std::nullopt;
+}
+
+void Workbench::addOriginals(int id, std::map<std::string, std::string> originals)
+{
+    if (OpenProject* open = find(id))
+        for (auto& [hash, bytes] : originals)
+            open->m_originals[hash] = std::move(bytes);
+}
+
 base::Result<fs::path> Workbench::moveProject(const fs::path& folder, const fs::path& workspace)
 {
     OpenProject* open = findByFolder(folder);
@@ -689,16 +711,19 @@ void Workbench::startWrite(OpenProject& open)
                    originals = open.m_originals]() mutable {
         std::vector<std::string> changed;
         base::Result<> result = writeProjectFolder(folder, project, state, originals, &changed);
-        m_needs.queue.post([self, id, revision, epoch, state = std::move(state), result = std::move(result),
-                            changed = std::move(changed)]() mutable {
+        std::vector<std::string> written;
+        for (const auto& [hash, bytes] : originals)
+            written.push_back(hash);
+        m_needs.queue.post([self, id, revision, epoch, state = std::move(state), result = std::move(result), changed = std::move(changed),
+                            written = std::move(written)]() mutable {
             if (*self)
-                (*self)->finishWrite(id, revision, epoch, std::move(state), std::move(result), changed);
+                (*self)->finishWrite(id, revision, epoch, std::move(state), std::move(result), changed, written);
         });
     });
 }
 
 void Workbench::finishWrite(int id, unsigned revision, unsigned epoch, DiskState state, base::Result<> result,
-                            const std::vector<std::string>& changedOnDisk)
+                            const std::vector<std::string>& changedOnDisk, const std::vector<std::string>& writtenOriginals)
 {
     OpenProject* open = find(id);
     if (!open)
@@ -719,7 +744,9 @@ void Workbench::finishWrite(int id, unsigned revision, unsigned epoch, DiskState
     else if (result)
     {
         open->m_saveError.reset();
-        open->m_originals.clear();
+        // Only those written: one added meanwhile goes with the next save.
+        for (const std::string& hash : writtenOriginals)
+            open->m_originals.erase(hash);
         open->m_savedRevision = revision;
     }
     else

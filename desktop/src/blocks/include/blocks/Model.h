@@ -372,6 +372,23 @@ struct ToolboxBoard
     bool hasPins = false;
 };
 
+/// A widget of a scene, as block generators see it (src/scene/registry.ts).
+struct SceneWidgetInfo
+{
+    std::string name;
+    /// "label", "button", … (src/scene/model.ts SceneKind).
+    std::string kind;
+    bool operator==(const SceneWidgetInfo&) const = default;
+};
+
+struct SceneInfo
+{
+    /// Python module path: "menu", "screens.menu".
+    std::string module;
+    std::vector<SceneWidgetInfo> widgets;
+    bool operator==(const SceneInfo&) const = default;
+};
+
 struct FieldProviders
 {
     /// The board's GPIOs with their labels ("BOOT"), or nothing for an unknown board.
@@ -380,7 +397,16 @@ struct FieldProviders
     std::optional<ToolboxBoard> board;
     /// Names of the project's hubs (the "to hub" field of messages).
     std::function<std::vector<std::string>()> hubNames;
+    /// The project's scenes with their widgets (scene and widget fields); none: what a field
+    /// has is all it offers, and it gets no warning.
+    std::function<std::vector<SceneInfo>()> scenes;
 };
+
+/// What is wrong with a scene or widget field's value (the web app's FieldSceneRef.problem()),
+/// or empty. Needs providers.scenes.
+std::string sceneRefProblem(const Library& library, const FieldSpec& spec, std::string_view value, const std::vector<SceneInfo>& scenes);
+/// The values a scene or widget field offers: "menu", or "menu.label0" of the kinds it takes.
+std::vector<std::string> sceneRefChoices(const Library& library, const FieldSpec& spec, const std::vector<SceneInfo>& scenes);
 
 class Workspace
 {

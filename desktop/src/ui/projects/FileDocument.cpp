@@ -1,6 +1,7 @@
 #include "FileDocument.h"
 #include "ModeSwitch.h"
 #include "ProjectPanels.h"
+#include "projects/scene/ImageEditor.h"
 #include "projects/scene/SceneEditor.h"
 #include "projects/scene/SceneView.h"
 #include "blocks/BlockCanvas.h"
@@ -230,6 +231,9 @@ BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open)
             env.hubNames.push_back(session->name());
     std::ranges::sort(env.hubNames);
     env.hubNames.erase(std::unique(env.hubNames.begin(), env.hubNames.end()), env.hubNames.end());
+    // The project's scenes (src/scene/registry.ts); "Create scene" stays in the blocks.
+    env.scenes = m_ui.codegenContext(m_project).scenes;
+    env.createScene = [this] { m_ui.newScene(m_project, "", false); };
     return env;
 }
 
@@ -1063,7 +1067,25 @@ void FileDocument::drawImage(const ProjectFile& file)
         }
     }
 
+    if (!m_imageEditor)
+        m_imageEditor = std::make_unique<ImageEditor>(m_ui);
+    // Cropping: the controls instead of the toolbar, the original instead of the picture.
+    if (m_imageEditor->isCropping())
+    {
+        beginToolbar("image");
+        m_imageEditor->drawCropBar(m_project, m_path);
+        endToolbar();
+        if (m_imageEditor->isCropping())
+            m_imageEditor->draw();
+        return;
+    }
+
     beginToolbar("image");
+    if (m_image)
+    {
+        m_imageEditor->drawButtons(m_project, file);
+        ImGui::SameLine();
+    }
     std::string info = formatBytes(file.content.size());
     if (m_image)
         info = fmt::format("{} × {} · {}", m_image->width(), m_image->height(), info);

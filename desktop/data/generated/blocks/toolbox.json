@@ -864,7 +864,234 @@
       "id": "scenes",
       "name": "toolbox.categories.scenes",
       "colour": "#a55ba5",
-      "custom": "SCENES"
+      "custom": "SCENES",
+      "contents": [
+        {
+          "type": "scene_show",
+          "fields": {
+            "SCENE": "SCENE"
+          }
+        },
+        {
+          "type": "scene_hide",
+          "fields": {
+            "SCENE": "SCENE"
+          }
+        },
+        {
+          "type": "scene_is_shown",
+          "fields": {
+            "SCENE": "SCENE"
+          }
+        },
+        {
+          "type": "lvgl_update_screen"
+        },
+        {
+          "type": "lvgl_no_screen_update"
+        },
+        {
+          "type": "scene_set_text",
+          "inputs": {
+            "TEXT": {
+              "shadow": {
+                "type": "text",
+                "fields": {
+                  "TEXT": {
+                    "key": "toolbox.defaults.hello"
+                  }
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.label"
+          }
+        },
+        {
+          "type": "scene_set_value",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.bar"
+          }
+        },
+        {
+          "type": "scene_get_value",
+          "fields": {
+            "WIDGET": "SCENE.bar"
+          }
+        },
+        {
+          "type": "scene_selected_text",
+          "fields": {
+            "WIDGET": "SCENE.list"
+          }
+        },
+        {
+          "type": "scene_set_items",
+          "inputs": {
+            "ITEMS": {
+              "block": {
+                "type": "lists_create_with",
+                "extraState": {
+                  "itemCount": 2
+                },
+                "inputs": {
+                  "ADD0": {
+                    "shadow": {
+                      "type": "text",
+                      "fields": {
+                        "TEXT": "A"
+                      }
+                    }
+                  },
+                  "ADD1": {
+                    "shadow": {
+                      "type": "text",
+                      "fields": {
+                        "TEXT": "B"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.list"
+          }
+        },
+        {
+          "type": "scene_set_checked",
+          "inputs": {
+            "STATE": {
+              "shadow": {
+                "type": "logic_boolean",
+                "fields": {
+                  "BOOL": "TRUE"
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.led"
+          }
+        },
+        {
+          "type": "scene_is_checked",
+          "fields": {
+            "WIDGET": "SCENE.checkbox"
+          }
+        },
+        {
+          "type": "scene_chart_add",
+          "inputs": {
+            "VALUE": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 50
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.chart"
+          }
+        },
+        {
+          "type": "scene_chart_points",
+          "inputs": {
+            "COUNT": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 20
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.chart"
+          }
+        },
+        {
+          "type": "scene_set_color",
+          "inputs": {
+            "COLOR": {
+              "shadow": {
+                "type": "color_literal",
+                "fields": {
+                  "COLOR": "RED"
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.label"
+          }
+        },
+        {
+          "type": "scene_set_visible",
+          "fields": {
+            "WIDGET": "SCENE.label"
+          }
+        },
+        {
+          "type": "scene_move",
+          "inputs": {
+            "X": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            },
+            "Y": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 10
+                }
+              }
+            }
+          },
+          "fields": {
+            "WIDGET": "SCENE.label"
+          }
+        },
+        {
+          "type": "scene_focus",
+          "fields": {
+            "WIDGET": "SCENE.button"
+          }
+        },
+        {
+          "type": "scene_on_event",
+          "fields": {
+            "WIDGET": "SCENE.button"
+          }
+        },
+        {
+          "type": "scene_event_index"
+        },
+        {
+          "type": "scene_event_text"
+        },
+        {
+          "type": "scene_event_value"
+        }
+      ]
     },
     {
       "kind": "category",

@@ -534,6 +534,29 @@ export const desktop: Section<"desktop"> = {
     selected_other: "{{count}} elem",
     cannotEdit: "A szerkesztő újabb verziójából származó elemek itt nem módosíthatók. Változatlanul megmaradnak.",
     inPython: "Pythonban",
+    buttons: {
+      up: "Fel: a következő elemre lép, szerkesztés közben növel",
+      down: "Le: az előző elemre lép, szerkesztés közben csökkent",
+      left: "Balra: kilép a szerkesztésből",
+      right: "Jobbra: megnyomja, mint a középső gomb",
+      center: "Középső: megnyomja, vagy szerkesztést kezd / befejez",
+    },
+    rename: {
+      widgetTitle: "Átnevezed: {{name}}?",
+      sceneTitle: "Átnevezed a(z) {{name}} jelenetet?",
+      body: "Ezek a fájlok használják ezt: {{old}}. Az új névvel ({{new}}) nem találják, hacsak nem változnak velük.",
+      blocksFiles: "Blokkfájlok: a blokkjaik megkapják az új nevet",
+      blocks_one: "{{count}} blokk",
+      blocks_other: "{{count}} blokk",
+      pythonFiles: "Python-fájlok",
+      pythonNote: "Ezeket magad módosítsd (dupla kattintás egy soron megnyitja).",
+      update: "Átnevezés és frissítés",
+      only: "Csak átnevezés",
+    },
+    images: "Képek",
+    imageFailed: "Nem sikerült elkészíteni a képet",
+    imageMemory: "fájl {{file}} KB, a hubon {{pixels}} KB",
+    imageTooLarge: "Nagyobb a képernyőnél (160 × 128): a hubnak több memória kell, és csak egy része látszik.",
     hubTrouble: "A hubon ez a jelenet hibába ütközik:",
     problems: {
       imageMissing: "Nincs \"{{src}}\" kép a projektben.",
@@ -545,6 +568,21 @@ export const desktop: Section<"desktop"> = {
       tab: "{{widget}}: a füle nem szám.",
       tableRows: "{{widget}}: a táblázat egyik sora nem lista.",
     },
+  },
+
+  image: {
+    size: "Méret",
+    keepProportions: "Arányok megtartása",
+    fitScreen: "Képernyőhöz igazítás",
+    smooth: "Simított",
+    sharp: "Éles (pixeles)",
+    preview: "A hubon",
+    previewNote: "{{w}} × {{h}} pixel, a képernyő bal felső sarkától, ahogy a hub mutatja.",
+  },
+
+  imaging: {
+    webp: "A WebP-képeket itt nem lehet beolvasni: előbb alakítsd PNG-re vagy JPEG-re.",
+    unreadable: "Ez a fájl nem olyan kép, amelyet a program be tud olvasni (PNG, JPEG, GIF vagy BMP).",
   },
 
   editor: {

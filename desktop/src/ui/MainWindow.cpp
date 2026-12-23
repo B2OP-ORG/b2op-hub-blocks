@@ -338,6 +338,11 @@ void MainWindow::handleEvent(const SDL_Event& event)
     case SDL_EVENT_DROP_BEGIN:
         m_dropped.clear();
         break;
+    case SDL_EVENT_DROP_POSITION:
+        // While files are dragged over the window, the mouse moves for ImGui too: what is under
+        // it can take them.
+        ImGui::GetIO().AddMousePosEvent(event.drop.x, event.drop.y);
+        break;
     case SDL_EVENT_DROP_FILE:
         if (event.drop.data)
             m_dropped.push_back(base::pathFromUtf8(event.drop.data));

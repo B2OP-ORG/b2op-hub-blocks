@@ -21,6 +21,7 @@ namespace b2op::ui
 class BlockCanvas;
 class CodeEditor;
 class EditorAssist;
+class ImageEditor;
 class SceneEditor;
 class SceneView;
 
@@ -57,6 +58,8 @@ class FileDocument final : public Document
     void showPythonBeside(bool beside) { m_pythonBeside = beside; }
     /// The scene of a read-only scene file, once shown.
     SceneView* sceneView() const { return m_scene.get(); }
+    /// The crop editor of an image file, once shown.
+    ImageEditor* imageEditor() const { return m_imageEditor.get(); }
     /// The editor of a scene file, once shown.
     SceneEditor* sceneEditor() const { return m_sceneEditor.get(); }
     /// Shows the Python of a scene file instead of the scene.
@@ -153,6 +156,7 @@ class FileDocument final : public Document
     std::string m_sceneImagesKey;
 
     std::unique_ptr<Texture> m_image;
+    std::unique_ptr<ImageEditor> m_imageEditor;
     std::string m_imageError;
     std::string m_imageHash;
     float m_zoom = 0; // 0: fit

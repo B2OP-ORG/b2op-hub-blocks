@@ -9,6 +9,7 @@
 #include <imgui.h>
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -65,8 +66,49 @@ class SceneEditor
     void duplicateSelected();
     void nudgeSelected(double dx, double dy);
     void addFromPalette(std::string_view kind);
+    /// A picture file for an image widget: uploaded into the project as the web app does, then
+    /// shown by widget `target`, or by a new image widget at `at` (the screen's middle without).
+    void uploadImage(const std::string& fileName, std::string bytes, std::optional<scene::Vec> at, std::optional<std::string> target);
+    /// A project image shown by widget `target`, or by a new image widget at `at`.
+    void placeImage(const std::string& path, std::optional<scene::Vec> at, std::optional<std::string> target);
+    /// Renames a widget; when other files use it, a dialog lists them first.
+    void renameWidget(const std::string& uid, const std::string& name);
+    /// The button simulation: the scene as on the hub, the hub's buttons on the keyboard.
+    bool isPreview() const { return m_preview; }
+    void setPreview(bool preview);
+    /// What reached the program in the simulation, oldest first.
+    const std::vector<std::string>& events() const { return m_events; }
+    /// Picks a drawing tool (empty: none).
+    void setTool(std::string tool);
+    const std::string& tool() const { return m_tool; }
 
   private:
+    enum class Drag
+    {
+        None,
+        Pending,
+        Move,
+        Resize,
+        Band,
+        Rotate,
+        Point,
+        Crop,
+    };
+    /// What a press on the stage would take hold of.
+    struct Grab
+    {
+        enum class Kind
+        {
+            None,
+            Resize,
+            Rotate,
+            Point,
+            Mid,
+            Crop,
+        };
+        Kind kind = Kind::None;
+        int index = 0;
+    };
     // SceneEditor.cpp: file, history, stage.
     void sync(const project::OpenProject& open, const project::ProjectFile& file, const std::string& path);
     scene::SceneDoc displayDoc() const;
@@ -75,6 +117,22 @@ class SceneEditor
     bool isHiddenHere(const std::string& uid) const;
     void drawStage(const SceneView::Stage& stage);
     void handleKeys();
+    // SceneEditorTools.cpp: handles and drawing tools.
+    Grab grabAt(const SceneView::Stage& stage, const scene::SceneDoc& doc, const scene::SceneWidget& w, ImVec2 mouse) const;
+    void drawHandles(const SceneView::Stage& stage, const scene::SceneDoc& doc, const scene::SceneWidget& w);
+    void dragHandle(const SceneView::Stage& stage, double dx, double dy);
+    void drawTool(const SceneView::Stage& stage);
+    void finishPolyline(bool closed);
+    void drawAngleDial(const scene::SceneWidget& w);
+    /// Image widgets whose size changed between two scenes (all of `after` without `before`)
+    /// get their pictures made again at that size.
+    void fitImages(const scene::SceneDoc* before, const scene::SceneDoc& after);
+    void drawImageField(const scene::SceneWidget& w);
+    // The simulation.
+    void drawButtons();
+    void previewKeys();
+    void press(preview::LvglStage::Button button);
+    void release();
     void contextMenu();
     // SceneEditorParts.cpp: dock space, outline, palette.
     void drawParts(const std::string& id);
@@ -103,14 +161,6 @@ class SceneEditor
     std::set<std::string> m_selection;
 
     // The stage.
-    enum class Drag
-    {
-        None,
-        Pending,
-        Move,
-        Resize,
-        Band,
-    };
     Drag m_drag = Drag::None;
     ImVec2 m_dragStart{};
     scene::SceneDoc m_dragFrom;
@@ -120,6 +170,24 @@ class SceneEditor
     /// The widget the press was on, and whether it was selected before.
     std::string m_pressed;
     bool m_pressedWasSelected = false;
+    /// Rotate: where the press was, from the widget's centre (LCD pixels, screen-aligned).
+    scene::Vec m_pivot;
+    /// Rotate: the angle shown next to the handle.
+    std::optional<double> m_rotateLabel;
+    /// The drawing tool in use ("line", "polyline", "pen", "rect", "ellipse", "arcline"), or empty.
+    std::string m_tool;
+    std::vector<scene::Point> m_drawPoints;
+    std::optional<scene::Point> m_drawStart;
+    bool m_penDown = false;
+    bool m_preview = false;
+    /// Callbacks that may come after the editor is gone check this.
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
+    std::vector<std::string> m_events;
+    std::optional<ImGuiKey> m_heldKey;
+    bool m_heldButton = false;
+    /// The arc angle dial: the handle dragged (0 start, 1 end) and its angle.
+    int m_dialHandle = -1;
+    double m_dialAngle = 0;
     /// Alignment guides in screen coordinates, while moving.
     std::vector<std::pair<ImVec2, ImVec2>> m_guides;
     bool m_stageFocused = false;

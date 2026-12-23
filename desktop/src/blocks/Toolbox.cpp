@@ -191,6 +191,81 @@ std::vector<FlyoutItem> neopixelFlyout(const ToolboxCategory& category, const Wo
     return out;
 }
 
+/// src/blocks/toolbox.ts sceneFlyout(): the blocks set to the first scene and to the first widget
+/// each block takes. The blocks with their shadows come from the web app (toolbox.json).
+std::vector<FlyoutItem> sceneFlyout(const ToolboxCategory& category, const Workspace& workspace)
+{
+    const Library& library = workspace.library();
+    std::vector<FlyoutItem> out{button(i18n::tr("toolbox.createScene"), kCreateScene)};
+    const std::vector<SceneInfo> scenes = workspace.providers().scenes ? workspace.providers().scenes() : std::vector<SceneInfo>{};
+    if (scenes.empty())
+    {
+        out.push_back(label(i18n::tr("toolbox.makeSceneHint")));
+        return out;
+    }
+    const bool anyWidget = std::ranges::any_of(scenes, [](const SceneInfo& s) { return !s.widgets.empty(); });
+    /// The first widget a field takes, or nothing (the block is left out).
+    const auto pick = [&](const BlockType* type) -> std::optional<std::string> {
+        if (!type)
+            return std::nullopt;
+        const auto field = type->fields.find("WIDGET");
+        if (field == type->fields.end())
+            return std::nullopt;
+        const std::vector<std::string> choices = sceneRefChoices(library, field->second, scenes);
+        return choices.empty() ? std::nullopt : std::optional(choices.front());
+    };
+    out.push_back(label(i18n::tr("toolbox.categories.scenes")));
+    bool widgetsLabel = false;
+    bool events = false;
+    for (const Json& state : category.contents)
+    {
+        const std::string typeName = state.value("type", "");
+        const BlockType* type = library.type(typeName);
+        Json block = translateKeys(state);
+        if (block.contains("fields") && block["fields"].contains("SCENE"))
+        {
+            block["fields"]["SCENE"] = scenes.front().module;
+            out.push_back(blockItem(std::move(block)));
+            continue;
+        }
+        const bool widget = block.contains("fields") && block["fields"].contains("WIDGET");
+        if (!widget && !typeName.starts_with("scene_event_"))
+        {
+            out.push_back(blockItem(std::move(block)));
+            continue;
+        }
+        if (!widgetsLabel)
+        {
+            widgetsLabel = true;
+            if (!anyWidget)
+            {
+                out.push_back(label(i18n::tr("toolbox.addWidgetsHint")));
+                return out;
+            }
+            out.push_back(label(i18n::tr("toolbox.widgets")));
+        }
+        if (typeName == "scene_on_event")
+        {
+            if (!pick(type))
+                return out;
+            events = true;
+            out.push_back(label(i18n::tr("toolbox.events")));
+        }
+        if (typeName.starts_with("scene_event_"))
+        {
+            if (events)
+                out.push_back(blockItem(std::move(block)));
+            continue;
+        }
+        if (const auto ref = pick(type))
+        {
+            block["fields"]["WIDGET"] = *ref;
+            out.push_back(blockItem(std::move(block)));
+        }
+    }
+    return out;
+}
+
 /// Decodes one UTF-8 character; advances `i`.
 char32_t decode(std::string_view text, std::size_t& i)
 {
@@ -357,10 +432,10 @@ std::vector<FlyoutItem> flyoutContents(const ToolboxCategory& category, const Wo
         return proceduresFlyout(workspace);
     if (category.custom == "NEOPIXEL")
         return neopixelFlyout(category, workspace, options);
-    // Scenes and remote names come from the scene editor and the remote controller: until
-    // the app can read them, the hints the web app shows without any.
     if (category.custom == "SCENES")
-        return {label(i18n::tr("toolbox.makeSceneHint"))};
+        return sceneFlyout(category, workspace);
+    // Remote names come from the remote controller: until the app can read them, the hint
+    // the web app shows without any.
     if (category.custom == "REMOTE_CONTROLLER")
         return {label(i18n::tr("toolbox.addControlsHint"))};
     std::vector<FlyoutItem> out;

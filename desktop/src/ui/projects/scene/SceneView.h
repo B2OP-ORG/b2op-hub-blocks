@@ -50,12 +50,19 @@ class SceneView
         /// The editor: the left button is its own (pan with the middle one or Space), and
         /// there is room around the screen for widgets outside it.
         bool editing = false;
+        /// Runs LVGL's clock with the real time (the button simulation).
+        bool live = false;
         /// Draws over the picture; the stage's input area is the last item then.
         std::function<void(const Stage&)> overlay;
     };
     /// The scene, in the rest of the window.
     void draw(const Look& look);
     void draw();
+
+    /// The hub's buttons, for the simulation (see LvglStage).
+    void press(preview::LvglStage::Button button);
+    void release();
+    std::vector<preview::LvglStage::Event> takeEvents();
 
     /// Why the header cannot be read, or empty.
     const std::string& error() const { return m_error; }

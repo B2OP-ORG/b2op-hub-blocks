@@ -1,6 +1,9 @@
 #include "ProjectUi.h"
 #include "projects/scene/SceneEditorState.h"
+#include "scene/Codegen.h"
+#include "scene/Model.h"
 #include "programs/Programs.h"
+#include "editor/LanguageUi.h"
 
 #include "FileDocument.h"
 #include "ModeSwitch.h"
@@ -772,6 +775,50 @@ void ProjectUi::newFile(int project, const std::string& folder, project::FileMod
         });
 }
 
+void ProjectUi::newScene(int project, const std::string& folder, bool openIt)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open)
+        return;
+    const auto taken = [this, project, folder](const std::string& name) {
+        const OpenProject* o = m_needs.bench.find(project);
+        return o && o->project().pathTaken(project::relJoin(folder, name + ".py"));
+    };
+    std::string suggestion = "scene";
+    for (int i = 2; taken(suggestion); ++i)
+        suggestion = "scene" + std::to_string(i);
+    m_needs.dialogs.prompt({.title = tr("sceneEditor.newTitle"),
+                            .body = tr("sceneEditor.newBody"),
+                            .text = suggestion,
+                            .hint = "menu",
+                            .confirm = tr("sceneEditor.create"),
+                            .validate =
+                                [taken](const std::string& name) {
+                                    if (std::string problem = scene::moduleNameProblem(name); !problem.empty())
+                                        return problem;
+                                    if (taken(name))
+                                        return tr("sceneEditor.exists", {{"name", name + ".py"}});
+                                    return std::string();
+                                }},
+                           [this, self = m_self, project, folder, openIt](std::optional<std::string> name) {
+                               if (!*self || !name)
+                                   return;
+                               const std::string path = project::relJoin(folder, *name + ".py");
+                               const std::string module = scene::moduleOfPath(path);
+                               const scene::SceneDoc doc = scene::emptyScene();
+                               std::string created;
+                               m_needs.bench.change(project, [&](project::Project& p) {
+                                   created = project::createFile(p, folder, *name + ".py", scene::withSceneHeader(doc, scene::sceneToPython(doc, module)),
+                                                                 project::FileMode::Python);
+                                   return project::Outcome{};
+                               });
+                               if (created.empty())
+                                   m_needs.dialogs.message(tr("sceneEditor.createFailed"), tr("sceneEditor.notAdded", {{"path", path}}));
+                               else if (openIt)
+                                   openFile(project, created);
+                           });
+}
+
 void ProjectUi::newFolder(int project, const std::string& folder)
 {
     m_needs.dialogs.prompt({.title = tr("explorer.newFolder"),
@@ -801,7 +848,143 @@ void ProjectUi::newFolder(int project, const std::string& folder)
                            });
 }
 
+void ProjectUi::renameSceneWithUses(int project, const std::string& scenePath, SceneRename names, std::function<void()> rename)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open)
+        return;
+    std::vector<programs::SceneUse> uses = programs::findSceneUses(open->project(), names.oldModule, names.oldWidget, scenePath);
+    if (uses.empty())
+    {
+        rename();
+        return;
+    }
+    // Block files are changed with the name unless unticked; Python files are only listed.
+    auto ticked = std::make_shared<std::set<std::string>>();
+    for (const programs::SceneUse& use : uses)
+        if (use.blocks)
+            ticked->insert(use.path);
+    const std::string oldName = names.oldWidget ? names.oldModule + "." + *names.oldWidget : names.oldModule;
+    const std::string newName = names.newWidget ? names.newModule + "." + *names.newWidget : names.newModule;
+    const std::filesystem::path folder = open->folder();
+    const std::string title = tr(names.oldWidget ? "desktop.scene.rename.widgetTitle" : "desktop.scene.rename.sceneTitle", {{"name", oldName}});
+    m_needs.dialogs.custom(
+        title, 560,
+        [this, self = m_self, project, uses = std::move(uses), ticked, names, oldName, newName, folder, rename]() {
+            helpText(tr("desktop.scene.rename.body", {{"old", oldName}, {"new", newName}}));
+            ImGui::Dummy({0, px(4)});
+            bool blocks = false;
+            bool python = false;
+            for (const programs::SceneUse& use : uses)
+                (use.blocks ? blocks : python) = true;
+            ImGui::BeginChild("uses", {0, px(260)}, ImGuiChildFlags_Borders);
+            if (blocks)
+            {
+                sectionTitle(tr("desktop.scene.rename.blocksFiles"));
+                for (const programs::SceneUse& use : uses)
+                {
+                    if (!use.blocks)
+                        continue;
+                    bool on = ticked->contains(use.path);
+                    if (ImGui::Checkbox((use.path + "  ·  " + tr("desktop.scene.rename.blocks", {{"count", use.count}}) + "##" + use.path).c_str(), &on))
+                    {
+                        if (on)
+                            ticked->insert(use.path);
+                        else
+                            ticked->erase(use.path);
+                    }
+                }
+            }
+            if (python)
+            {
+                sectionTitle(tr("desktop.scene.rename.pythonFiles"));
+                helpText(tr("desktop.scene.rename.pythonNote"));
+                for (const programs::SceneUse& use : uses)
+                {
+                    if (use.blocks)
+                        continue;
+                    ImGui::TextUnformatted(use.path.c_str());
+                    ImGui::Indent();
+                    ImGui::PushFont(fonts().code, kSmallTextSize);
+                    for (const auto& [line, text] : use.lines)
+                    {
+                        if (ImGui::Selectable((std::to_string(line) + ":  " + text + "##" + use.path + std::to_string(line)).c_str(), false,
+                                              ImGuiSelectableFlags_AllowDoubleClick) &&
+                            ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && *self)
+                        {
+                            const lsp::Position at{static_cast<std::size_t>(line - 1), 0};
+                            m_language->reveal({folder / use.path, {at, at}});
+                        }
+                    }
+                    ImGui::PopFont();
+                    ImGui::Unindent();
+                }
+            }
+            ImGui::EndChild();
+            ImGui::Dummy({0, px(6)});
+            const std::string update = tr("desktop.scene.rename.update");
+            const std::string only = tr("desktop.scene.rename.only");
+            const std::string cancel = tr("common.cancel");
+            const float spacing = ImGui::GetStyle().ItemSpacing.x;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth(update) - buttonWidth(only) - buttonWidth(cancel) -
+                                 2 * spacing);
+            if (button(cancel))
+                return false;
+            ImGui::SameLine();
+            if (button(only))
+            {
+                if (*self)
+                    rename();
+                return false;
+            }
+            ImGui::SameLine();
+            // Enter: the main button (with no block file ticked, renaming only).
+            const bool enter = ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
+            if (enter && ticked->empty())
+            {
+                if (*self)
+                    rename();
+                return false;
+            }
+            if (button(update, {.kind = ButtonKind::Primary, .enabled = !ticked->empty()}) || enter)
+            {
+                if (*self)
+                {
+                    rename();
+                    // The header's fields; the Python follows with the scenes.
+                    for (const std::string& path : *ticked)
+                        if (const OpenProject* o = m_needs.bench.find(project))
+                            if (const project::ProjectFile* f = o->project().file(path))
+                                m_needs.bench.setContent(project, path,
+                                                         programs::renameSceneRefs(f->content, names.oldModule, names.oldWidget, names.newModule, names.newWidget));
+                }
+                return false;
+            }
+            return true;
+        });
+}
+
 void ProjectUi::renameEntry(int project, const std::string& path, const std::string& newPath, bool folder)
+{
+    // A scene file's new name is a new module: its uses may follow.
+    if (!folder)
+        if (const OpenProject* open = m_needs.bench.find(project))
+            if (const project::ProjectFile* file = open->project().file(path); file && project::isSceneFile(*file))
+            {
+                const std::string target = project::normalizeRelPath(newPath).value_or(newPath);
+                const std::string from = scene::moduleOfPath(path);
+                const std::string to = scene::moduleOfPath(target);
+                if (from != to && target.ends_with(".py"))
+                {
+                    renameSceneWithUses(project, path, {from, std::nullopt, to, std::nullopt},
+                                        [this, project, path, newPath] { renameEntryNow(project, path, newPath, false); });
+                    return;
+                }
+            }
+    renameEntryNow(project, path, newPath, folder);
+}
+
+void ProjectUi::renameEntryNow(int project, const std::string& path, const std::string& newPath, bool folder)
 {
     const std::string target = project::normalizeRelPath(newPath).value_or(newPath);
     const project::Outcome problem = folder ? m_needs.bench.renameFolder(project, path, newPath)
@@ -955,8 +1138,62 @@ void ProjectUi::importFiles(int project, const std::string& folder, const std::v
                            });
 }
 
+bool ProjectUi::changeImages(int project, const std::function<base::Result<>(project::Project&, const scene::Originals&, scene::NewOriginals&)>& change,
+                             const std::string& failedTitle)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open || open->isReadOnly())
+        return false;
+    const scene::Originals originals = [this, project](const std::string& hash) { return m_needs.bench.original(project, hash); };
+    scene::NewOriginals added;
+    base::Result<> result;
+    // Tried on a copy first: a failure changes nothing.
+    project::Project copy = open->project();
+    result = change(copy, originals, added);
+    if (!result)
+    {
+        m_needs.dialogs.message(failedTitle, tr(result.error()));
+        return false;
+    }
+    m_needs.bench.change(project, [&](project::Project& p) {
+        p = std::move(copy);
+        return project::Outcome{};
+    });
+    m_needs.bench.addOriginals(project, std::move(added));
+    return true;
+}
+
+void ProjectUi::pickImage(std::function<void(const fs::path& file, std::string bytes)> picked)
+{
+    m_needs.picker.pick({.mode = PickRequest::Mode::OpenFile,
+                         .title = tr("sceneEditor.uploadImage"),
+                         .filters = {{tr("desktop.scene.images"), {"png", "jpg", "jpeg", "gif", "bmp", "webp"}}}},
+                        [this, self = m_self, picked = std::move(picked)](std::optional<fs::path> file) {
+                            if (!*self || !file)
+                                return;
+                            base::Result<std::string> bytes = base::readFile(*file);
+                            if (!bytes)
+                                m_needs.dialogs.message(tr("sceneEditor.createFailed"), tr(bytes.error()));
+                            else
+                                picked(*file, std::move(*bytes));
+                        });
+}
+
+void ProjectUi::claimImageDrop(std::function<void(const std::vector<fs::path>&)> handler)
+{
+    m_imageDrop = std::move(handler);
+    m_imageDropFrame = ImGui::GetFrameCount();
+}
+
 void ProjectUi::dropped(const std::vector<fs::path>& paths)
 {
+    // Pictures dropped onto a scene's stage go there.
+    if (m_imageDrop && ImGui::GetFrameCount() - m_imageDropFrame <= 2 &&
+        std::ranges::all_of(paths, [](const fs::path& p) { return project::binaryTypeOf(base::pathToUtf8(p.filename())).starts_with("image/"); }))
+    {
+        m_imageDrop(paths);
+        return;
+    }
     std::vector<fs::path> files;
     for (const fs::path& path : paths)
     {

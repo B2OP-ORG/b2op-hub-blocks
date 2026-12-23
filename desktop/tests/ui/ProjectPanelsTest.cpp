@@ -8,7 +8,10 @@
 #include "i18n/Translations.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
+#include "projects/scene/ImageEditor.h"
 #include "projects/scene/SceneEditor.h"
+#include "imaging/Imaging.h"
+#include "ui/Look.h"
 #include "projects/scene/SceneView.h"
 #include "scene/Codegen.h"
 #include "settings/Schema.h"
@@ -21,6 +24,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <thread>
 #include <cmath>
 
 using namespace b2op;
@@ -420,6 +424,203 @@ TEST_CASE_FIXTURE(Setup, "The scene editor selects, moves, resizes, copies and t
     projects().sceneState().setHidden(ui::SceneEditorState::key(folder, "menu.py"), uid, false);
     h.ui.click(screen(60, 50));
     CHECK(editor.selection() == std::set<std::string>{uid});
+}
+
+TEST_CASE_FIXTURE(Setup, "The scene editor draws shapes, turns widgets, moves line points and crops arcs")
+{
+    scene::SceneDoc doc = scene::emptyScene();
+    scene::SceneWidget button = scene::makeWidget("button", 40, 40, doc);
+    button.json.update({{"w", 60}, {"h", 20}});
+    doc.widgets.push_back(button);
+    scene::SceneWidget line = scene::makeWidget("line", 10, 10, doc);
+    line.json["points"] = {{0, 0}, {30, 0}};
+    doc.widgets.push_back(line);
+    scene::SceneWidget arc = scene::makeWidget("arc", 110, 70, doc);
+    arc.json.update({{"w", 40}, {"h", 40}, {"crop", {{"x", 0}, {"y", 0}, {"w", 40}, {"h", 20}}}});
+    doc.widgets.push_back(arc);
+    REQUIRE(base::writeFile(folder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"))));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "menu.py");
+    h.ui.frames(4);
+    ui::SceneEditor& editor = *const_cast<ui::FileDocument*>(this->document())->sceneEditor();
+    const ImGuiWindow* area = window("/scene_");
+    REQUIRE(area);
+    const float zoom = static_cast<float>(editor.view().zoom());
+    const ImVec2 room = area->ContentRegionRect.GetSize();
+    const float left = std::floor(area->ContentRegionRect.Min.x + (room.x - 160 * zoom) / 2);
+    const float top = std::floor(area->ContentRegionRect.Min.y + (room.y - 128 * zoom) / 2);
+    const auto screen = [&](double x, double y) { return ImVec2{left + static_cast<float>(x) * zoom, top + static_cast<float>(y) * zoom}; };
+    const auto saved = [&] {
+        settle();
+        return *scene::splitSceneHeader(bench().find(id)->project().file("menu.py")->content).doc;
+    };
+
+    // The rotate handle: off the top-right corner, away from the middle. Turned a quarter far out,
+    // it takes 1° steps.
+    editor.select({button.uid()});
+    h.ui.frames(2);
+    const ImVec2 corner = screen(100, 40), middle = screen(70, 50);
+    const float length = std::hypot(corner.x - middle.x, corner.y - middle.y);
+    const ImVec2 handle{corner.x + (corner.x - middle.x) / length * ui::px(14), corner.y + (corner.y - middle.y) / length * ui::px(14)};
+    const ImVec2 from{handle.x - middle.x, handle.y - middle.y};
+    const float far = 400 / std::hypot(from.x, from.y);
+    h.ui.drag(handle, {middle.x - from.y * far, middle.y + from.x * far});
+    CHECK(std::abs(saved().find(button.uid())->numberOr("angle", 0) - 90) <= 1);
+
+    // A line's point moves; the line keeps its points from 0, 0.
+    editor.select({line.uid()});
+    h.ui.frames(2);
+    h.ui.drag(screen(10 + 1, 10 + 1), screen(10 + 1 - 4, 10 + 1 + 6));
+    {
+        const scene::SceneDoc d = saved();
+        const scene::SceneWidget* l = d.find(line.uid());
+        CHECK(l->x() == 6);
+        CHECK(l->y() == 10);
+        CHECK(scene::points(*l) == std::vector<scene::Point>{{0, 6}, {34, 0}});
+    }
+
+    // The crop window's bottom edge goes down.
+    editor.select({arc.uid()});
+    h.ui.frames(2);
+    h.ui.drag(screen(130, 90), screen(130, 100));
+    CHECK(scene::effectiveCrop(*saved().find(arc.uid())) == scene::Box{0, 0, 40, 30});
+
+    // Rectangle: drawn as a box, the tool ends.
+    editor.setTool("rect");
+    h.ui.frames(1);
+    h.ui.drag(screen(10, 90), screen(30, 110));
+    {
+        const scene::SceneDoc d = saved();
+        const scene::SceneWidget& r = d.widgets.back();
+        CHECK(r.kind() == "rect");
+        CHECK(std::tuple{r.x(), r.y(), r.w(), r.h()} == std::tuple{10.0, 90.0, 20.0, 20.0});
+        CHECK(editor.tool().empty());
+        CHECK(editor.selection() == std::set<std::string>{r.uid()});
+    }
+    // Polyline: clicks, then a click on the first point closes it.
+    editor.setTool("polyline");
+    h.ui.frames(1);
+    h.ui.click(screen(60, 80));
+    h.ui.click(screen(80, 80));
+    h.ui.click(screen(70, 95));
+    h.ui.click(screen(60, 80));
+    {
+        const scene::SceneDoc d = saved();
+        const scene::SceneWidget& l = d.widgets.back();
+        CHECK(l.kind() == "line");
+        CHECK(l.truthy("closed"));
+        CHECK(scene::points(l) == std::vector<scene::Point>{{0, 0}, {20, 0}, {10, 15}});
+        CHECK(l.x() == 60);
+    }
+}
+
+TEST_CASE_FIXTURE(Setup, "Renaming a scene or a widget offers to change the programs using it")
+{
+    scene::SceneDoc doc = scene::emptyScene();
+    doc.widgets.push_back(scene::makeWidget("label", 4, 4, doc));
+    const std::string uid = doc.widgets[0].uid();
+    REQUIRE(base::writeFile(folder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"))));
+    REQUIRE(base::writeFile(folder / "prog.py",
+                            std::string(project::kBlocksHeaderPrefix) +
+                                R"({"blocks":{"languageVersion":0,"blocks":[{"type":"when_program_starts","id":"s","x":10,"y":10,"inputs":{"DO":{"block":{"type":"scene_set_text","id":"t","fields":{"WIDGET":"menu.label0"},"inputs":{"TEXT":{"shadow":{"type":"text","id":"q","fields":{"TEXT":"Hi"}}}}}}}}]}})"
+                                "\n"));
+    REQUIRE(base::writeFile(folder / "tool.py", "import menu\nmenu.label0.set_text('x')\n"));
+    const int id = open();
+    projects().openFile(id, "menu.py");
+    h.ui.frames(4);
+    ui::SceneEditor& editor = *const_cast<ui::FileDocument*>(this->document())->sceneEditor();
+    const auto content = [&](const std::string& path) { return bench().find(id)->project().file(path)->content; };
+
+    // A widget: the dialog lists the blocks file and the Python line; Enter renames and updates.
+    editor.renameWidget(uid, "title");
+    h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK(editor.doc()->find(uid)->name() == "title");
+    CHECK(content("prog.py").contains(R"("WIDGET":"menu.title")"));
+    // The Python of the blocks follows with the scenes.
+    REQUIRE(h.waitFor([&] { return content("prog.py").contains("menu.title.set_text"); }));
+    CHECK(content("tool.py").contains("menu.label0")); // Python files are only listed
+
+    // The scene file: its module changes in the blocks too.
+    projects().renameEntry(id, "menu.py", "screen.py", false);
+    h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK(bench().find(id)->project().file("screen.py"));
+    CHECK(content("prog.py").contains(R"("WIDGET":"screen.title")"));
+
+    // Nothing uses it: no question.
+    projects().renameEntry(id, "tool.py", "tools.py", false);
+    h.ui.frames(2);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+}
+
+TEST_CASE_FIXTURE(Setup, "Scene images: upload, a new size, a crop; the button simulation")
+{
+    scene::SceneDoc doc = scene::emptyScene();
+    doc.widgets.push_back(scene::makeWidget("button", 4, 4, doc));
+    REQUIRE(base::writeFile(folder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"))));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "menu.py");
+    h.ui.frames(4);
+    ui::SceneEditor& editor = *const_cast<ui::FileDocument*>(this->document())->sceneEditor();
+    const auto project = [&]() -> const project::Project& { return bench().find(id)->project(); };
+    const auto sizeOf = [&](const std::string& path) { return ui::imageSize(project().file(path)->content).value_or(std::pair{0, 0}); };
+
+    // Upload: the original kept (written with the project), a PNG that fits the screen.
+    imaging::Image photo{320, 200, std::vector<std::uint8_t>(320 * 200 * 4, 180)};
+    editor.uploadImage("Photo.png", imaging::encodePng(photo), scene::Vec{80, 64}, std::nullopt);
+    h.ui.frames(2);
+    REQUIRE(editor.selection().size() == 1);
+    const std::string image = *editor.selection().begin();
+    CHECK(editor.doc()->find(image)->text("src") == "images/photo.png");
+    CHECK(sizeOf("images/photo.png") == std::pair{160, 100});
+    const std::string hash = project().sources["images/photo.png"]["hash"].get<std::string>();
+    settle();
+    CHECK(fs::exists(folder / ".b2op-originals" / hash));
+
+    // A new size makes the picture again from the original.
+    editor.updateSelected([](const scene::SceneWidget&) { return base::Json{{"w", 64}, {"h", 40}}; }, "size");
+    h.ui.frames(2);
+    CHECK(sizeOf("images/photo.png") == std::pair{64, 40});
+
+    // The image's tab crops it: sharp, a size of its own; the widget follows.
+    projects().openFile(id, "images/photo.png");
+    h.ui.frames(3);
+    ui::ImageEditor* crop = const_cast<ui::FileDocument*>(this->document())->imageEditor();
+    REQUIRE(crop);
+    REQUIRE(crop->start(id, "images/photo.png"));
+    h.ui.frames(2);
+    crop->crop() = {0, 0, 100, 100};
+    crop->setSize(50, 50);
+    crop->setScaling(imaging::Scaling::Sharp);
+    REQUIRE(crop->apply(id, "images/photo.png"));
+    CHECK(sizeOf("images/photo.png") == std::pair{50, 50});
+    CHECK(project().sources["images/photo.png"]["crop"] == base::Json{{"x", 0}, {"y", 0}, {"w", 100}, {"h", 100}});
+    CHECK(scene::splitSceneHeader(project().file("menu.py")->content).doc->find(image)->w() == 50);
+
+    // The simulation: the hub's buttons reach the program as events.
+    projects().openFile(id, "menu.py");
+    h.ui.frames(3);
+    editor.setPreview(true);
+    h.ui.frames(3);
+    const ImGuiWindow* area = window("/scene_");
+    REQUIRE(area);
+    h.ui.click({area->Pos.x + 10, area->Pos.y + 10});
+    h.ui.key(ImGuiKey_Enter);
+    for (int i = 0; i < 10; ++i)
+    {
+        h.ui.frames(1);
+        std::this_thread::sleep_for(20ms);
+    }
+    CHECK(std::ranges::find(editor.events(), "menu.on(\"button0\") → cb()") != editor.events().end());
+    editor.setPreview(false);
 }
 
 TEST_CASE_FIXTURE(Setup, "The scene outline selects, renames and moves widgets; the parts can be closed")

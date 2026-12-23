@@ -7,6 +7,7 @@
 #include <cassert>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 
 namespace b2op::preview
 {
@@ -101,6 +102,39 @@ bool LvglStage::animating() const
     return lv_anim_count_running() > 0;
 }
 
+void LvglStage::press(Button button)
+{
+    Lvgl& l = *m_lvgl;
+    switch (button)
+    {
+    case Button::Up:
+        l.lastKey = LV_KEY_RIGHT;
+        break;
+    case Button::Down:
+        l.lastKey = LV_KEY_LEFT;
+        break;
+    case Button::Left:
+        l.lastKey = LV_KEY_ESC;
+        break;
+    case Button::Right:
+    case Button::Center:
+        l.lastKey = LV_KEY_ENTER;
+        break;
+    }
+    l.keyDown = true;
+    l.keySeen = false;
+}
+
+void LvglStage::release()
+{
+    m_lvgl->keyDown = false;
+}
+
+std::vector<LvglStage::Event> LvglStage::takeEvents()
+{
+    return std::exchange(m_lvgl->events, {});
+}
+
 std::uint32_t LvglStage::clock()
 {
     return g_ms;
@@ -160,6 +194,16 @@ void readButtons(lv_indev_t* indev, lv_indev_data_t* data)
         lv_indev_set_group(indev, g);
     if (g && !lv_group_get_focused(g) && lv_group_get_obj_count(g) > 0)
         lv_group_focus_next(g);
+    // A press lasts at least one read, also a quick one.
+    if (l->keyDown || !l->keySeen)
+    {
+        if (l->lastKey == LV_KEY_ESC && g && lv_group_get_editing(g))
+            lv_group_set_editing(g, false);
+        data->key = l->lastKey;
+        data->state = LV_INDEV_STATE_PRESSED;
+        l->keySeen = true;
+        return;
+    }
     data->key = l->lastKey;
     data->state = LV_INDEV_STATE_RELEASED;
 }
@@ -194,6 +238,10 @@ void LvglStage::Lvgl::clear()
     fills.clear();
     images.clear();
     qrBoxes.clear();
+    sources.clear();
+    events.clear();
+    keyDown = false;
+    keySeen = true;
 }
 
 } // namespace b2op::preview

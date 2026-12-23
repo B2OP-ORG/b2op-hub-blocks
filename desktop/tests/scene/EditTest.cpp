@@ -206,3 +206,46 @@ TEST_CASE("widgets on the screen")
     CHECK(near(toWidget(doc, *doc.find("c"), toScreen(doc, *doc.find("c"), {3, 4})), {3, 4}));
     CHECK(usageFor(*doc.find("a"), "menu") == "menu.label0.set_text(\"Hello\")");
 }
+
+TEST_CASE("drawing tools and the rotate handle")
+{
+    SceneDoc doc = reorderScene();
+    SUBCASE("a line goes into the container under its first corner, its points from 0, 0")
+    {
+        const std::string uid = addShape(doc, {"line", {{50, 40}, {70, 50}, {45, 60}}, true, {}});
+        const SceneWidget* w = doc.find(uid);
+        CHECK(w->parent() == "p");
+        CHECK(w->x() == 5);
+        CHECK(w->y() == 10);
+        CHECK(points(*w) == std::vector<Point>{{5, 0}, {25, 10}, {0, 20}});
+        CHECK(w->truthy("closed"));
+    }
+    SUBCASE("a box becomes a rectangle at least 2 px wide")
+    {
+        const std::string uid = addShape(doc, {"rect", {}, false, {5, 100, 1, 20}});
+        CHECK(doc.find(uid)->w() == 2);
+        CHECK(doc.find(uid)->h() == 20);
+        CHECK_FALSE(doc.find(uid)->parent().has_value());
+    }
+    SUBCASE("Shift snaps to 45° and squares")
+    {
+        CHECK(snap45({0, 0}, {10, 1}) == Point{10, 0});
+        CHECK(snap45({0, 0}, {10, 9}) == Point{10, 10});
+        CHECK(boxOf({10, 10}, {4, 30}, true) == Box{-10, 10, 20, 20});
+    }
+    SUBCASE("snaps to big steps near the widget, small steps far away")
+    {
+        // Ported from tests/rotation.spec.ts: a handle at the top-right corner of a 100 × 100 box.
+        const RotateSnap snap{30, 5, 80};
+        const Vec pivot{50, -50};
+        const auto turn = [&](double deg, double r) {
+            const Vec v = rotateVec(pivot.x, pivot.y, deg);
+            const double k = r / std::hypot(v.x, v.y);
+            return Vec{v.x * k - pivot.x, v.y * k - pivot.y};
+        };
+        const Vec near = turn(20, std::hypot(50.0, 50.0));
+        CHECK(dragAngle(0, pivot, near.x, near.y, 0, 100, 100, 1, snap) == 30);
+        const Vec far = turn(22, 400);
+        CHECK(dragAngle(0, pivot, far.x, far.y, 0, 100, 100, 1, snap) == 20);
+    }
+}

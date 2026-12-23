@@ -130,6 +130,38 @@ void fillTriangles(lv_event_t* e)
     }
 }
 
+/// _emit() of the generated module: the widget's name and what cb gets, as Python writes it.
+void emitEvent(lv_event_t* e)
+{
+    auto* src = static_cast<EventSource*>(lv_event_get_user_data(e));
+    lv_obj_t* o = lv_event_get_target_obj(e);
+    const auto quoted = [](const std::string& t) { return base::jsonQuote(t); };
+    std::string args;
+    char text[256] = {};
+    if (src->kind == "list")
+        args = std::to_string(src->index) + ", " + quoted(src->text);
+    else if (src->kind == "roller")
+    {
+        lv_roller_get_selected_str(o, text, sizeof text);
+        args = std::to_string(lv_roller_get_selected(o)) + ", " + quoted(text);
+    }
+    else if (src->kind == "dropdown")
+    {
+        lv_dropdown_get_selected_str(o, text, sizeof text);
+        args = std::to_string(lv_dropdown_get_selected(o)) + ", " + quoted(text);
+    }
+    else if (src->kind == "slider")
+        args = std::to_string(lv_slider_get_value(o));
+    else if (src->kind == "checkbox" || src->kind == "switch")
+        args = lv_obj_has_state(o, LV_STATE_CHECKED) ? "True" : "False";
+    else if (src->kind == "tabview")
+    {
+        const std::uint32_t i = lv_tabview_get_tab_active(o);
+        args = std::to_string(i) + ", " + quoted(i < src->items.size() ? src->items[i] : std::string());
+    }
+    src->lvgl->events.push_back({src->name, args});
+}
+
 class Builder
 {
 public:
@@ -172,6 +204,12 @@ private:
     /// Module globals by name: what `parentExpr()` refers to.
     std::map<std::string, lv_obj_t*, std::less<>> m_objects;
     std::map<std::string, std::vector<lv_obj_t*>, std::less<>> m_tabs;
+
+    void emitOn(lv_obj_t* o, const SceneWidget& w, lv_event_code_t code, int index = 0, std::string text = {}, std::vector<std::string> items = {})
+    {
+        EventSource& src = m_l.sources.emplace_back(EventSource{&m_l, w.name(), w.kind(), index, std::move(text), std::move(items)});
+        lv_obj_add_event_cb(o, emitEvent, code, &src);
+    }
 
     void problem(std::string key, const std::string& widget, std::string value = {})
     {
@@ -606,6 +644,7 @@ private:
             textStyle();
             bg();
             box();
+            emitOn(o, w, LV_EVENT_CLICKED);
             focus();
         }
         else if (kind == "list")
@@ -631,6 +670,7 @@ private:
             textStyle();
             bg();
             box();
+            emitOn(o, w, LV_EVENT_VALUE_CHANGED);
             focus();
         }
         else if (kind == "dropdown")
@@ -644,6 +684,7 @@ private:
             textStyle();
             bg();
             box();
+            emitOn(o, w, LV_EVENT_VALUE_CHANGED);
             focus();
         }
         else if (kind == "slider")
@@ -661,6 +702,7 @@ private:
             }
             bg();
             box();
+            emitOn(o, w, LV_EVENT_VALUE_CHANGED);
             focus();
         }
         else if (kind == "checkbox")
@@ -674,6 +716,7 @@ private:
             textStyle();
             bg();
             box();
+            emitOn(o, w, LV_EVENT_VALUE_CHANGED);
             focus();
         }
         else if (kind == "switch")
@@ -686,6 +729,7 @@ private:
                 lv_obj_set_style_bg_color(o, color(w.at("color")), static_cast<lv_style_selector_t>(LV_PART_INDICATOR) | LV_STATE_CHECKED);
             bg();
             box();
+            emitOn(o, w, LV_EVENT_VALUE_CHANGED);
             focus();
         }
         else if (kind == "scrollbox")
@@ -719,6 +763,10 @@ private:
             lv_obj_t* bar = lv_tabview_get_tab_bar(o);
             for (std::uint32_t i = 0; i < lv_obj_get_child_count(bar); ++i)
                 lv_group_add_obj(m_l.group, lv_obj_get_child(bar, static_cast<std::int32_t>(i)));
+            std::vector<std::string> names;
+            for (const Json& t : tabs)
+                names.push_back(text(t));
+            emitOn(o, w, LV_EVENT_VALUE_CHANGED, 0, {}, std::move(names));
         }
 
         if (turned)
@@ -832,6 +880,7 @@ private:
             lv_obj_set_style_pad_ver(b, 4, 0);
             lv_obj_set_style_pad_hor(b, 6, 0);
             lv_obj_add_flag(b, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+            emitOn(b, w, LV_EVENT_CLICKED, static_cast<int>(i), text(items[i]));
             lv_group_add_obj(m_l.group, b);
         }
     }

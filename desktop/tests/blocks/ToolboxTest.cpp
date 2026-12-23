@@ -6,6 +6,7 @@
 #include "blocks/Rules.h"
 #include "blocks/Serialize.h"
 #include "blocks/Toolbox.h"
+#include "i18n/Translations.h"
 
 #include <doctest/doctest.h>
 
@@ -183,12 +184,62 @@ TEST_CASE("toolbox: NeoPixel blocks use a strip, scenes and remote show their hi
     items = flyoutContents(neopixel, ws, {true, nullptr, "zz"});
     CHECK(items[1].block["fields"]["STRIP"]["name"] == "zz");
 
-    for (const char* id : {"scenes", "remote"})
-    {
-        items = flyoutContents(category(*lib, id), ws, {});
-        REQUIRE(items.size() == 1);
-        CHECK(items[0].kind == FlyoutItem::Kind::Label);
-    }
+    items = flyoutContents(category(*lib, "remote"), ws, {});
+    REQUIRE(items.size() == 1);
+    CHECK(items[0].kind == FlyoutItem::Kind::Label);
+
+    // Scenes (src/blocks/toolbox.ts sceneFlyout()): "Create scene", then a hint without any.
+    items = flyoutContents(category(*lib, "scenes"), ws, {});
+    REQUIRE(items.size() == 2);
+    CHECK(items[0].kind == FlyoutItem::Kind::Button);
+    CHECK(items[0].action == kCreateScene);
+    CHECK(items[1].text == i18n::tr("toolbox.makeSceneHint"));
+    // With scenes: blocks set to the first scene and to the first widget each block takes.
+    ws.providers().scenes = [] {
+        return std::vector<SceneInfo>{{"menu", {{"title", "label"}, {"go", "button"}, {"level", "slider"}}}, {"other", {}}};
+    };
+    items = flyoutContents(category(*lib, "scenes"), ws, {});
+    const auto block = [&](const std::string& type) -> const Json* {
+        for (const FlyoutItem& item : items)
+            if (item.kind == FlyoutItem::Kind::Block && item.block.value("type", "") == type)
+                return &item.block;
+        return nullptr;
+    };
+    REQUIRE(block("scene_show"));
+    CHECK((*block("scene_show"))["fields"]["SCENE"] == "menu");
+    REQUIRE(block("scene_set_text"));
+    CHECK((*block("scene_set_text"))["fields"]["WIDGET"] == "menu.title");
+    CHECK((*block("scene_set_text"))["inputs"].contains("TEXT"));
+    REQUIRE(block("scene_set_value"));
+    CHECK((*block("scene_set_value"))["fields"]["WIDGET"] == "menu.level");
+    CHECK_FALSE(block("scene_chart_add"));
+    REQUIRE(block("scene_on_event"));
+    CHECK((*block("scene_on_event"))["fields"]["WIDGET"] == "menu.go");
+    CHECK(block("scene_event_index"));
+}
+
+TEST_CASE("scene and widget fields check what the project has")
+{
+    const auto lib = test::library();
+    Workspace ws(lib);
+    Block& b = ws.newBlock("scene_set_text");
+    const Field* widget = b.field("WIDGET");
+    REQUIRE(widget);
+    REQUIRE(widget->spec());
+    const std::vector<SceneInfo> scenes{{"menu", {{"title", "label"}, {"go", "button"}, {"bar0", "bar"}}}};
+    CHECK(sceneRefChoices(*lib, *widget->spec(), scenes) == std::vector<std::string>{"menu.title", "menu.go"});
+    CHECK(sceneRefProblem(*lib, *widget->spec(), "menu.title", scenes).empty());
+    CHECK(sceneRefProblem(*lib, *widget->spec(), "", scenes) == i18n::tr("blockFields.pickWidget"));
+    CHECK(sceneRefProblem(*lib, *widget->spec(), "gone.title", scenes) == i18n::tr("blockFields.noScene", {{"scene", "gone"}}));
+    CHECK(sceneRefProblem(*lib, *widget->spec(), "menu.nope", scenes) == i18n::tr("blockFields.noWidget", {{"scene", "menu"}, {"name", "nope"}}));
+    CHECK(sceneRefProblem(*lib, *widget->spec(), "menu.bar0", scenes) ==
+          i18n::tr("blockFields.wrongWidget", {{"name", "bar0"}, {"kind", i18n::tr("scene.kinds.bar")}}));
+    // A widget the project doesn't have says so, also as a warning.
+    ws.providers().scenes = [&] { return scenes; };
+    b.setFieldValue("WIDGET", "menu.nope");
+    CHECK(b.fieldText(*b.field("WIDGET")) == i18n::tr("blockFields.notDefined", {{"name", "menu.nope"}}));
+    updateWarnings(ws);
+    CHECK(b.warning() == i18n::tr("blockFields.noWidget", {{"scene", "menu"}, {"name", "nope"}}));
 }
 
 TEST_CASE("toolbox: the search finds blocks by their text, in English too")

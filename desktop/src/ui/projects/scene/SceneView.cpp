@@ -72,6 +72,23 @@ void SceneView::build(const preview::ImageLoader& images)
     m_lastTime = -1;
 }
 
+void SceneView::press(preview::LvglStage::Button button)
+{
+    if (m_stage)
+        m_stage->press(button);
+}
+
+void SceneView::release()
+{
+    if (m_stage)
+        m_stage->release();
+}
+
+std::vector<preview::LvglStage::Event> SceneView::takeEvents()
+{
+    return m_stage ? m_stage->takeEvents() : std::vector<preview::LvglStage::Event>{};
+}
+
 float SceneView::zoomControlsWidth()
 {
     return 3 * iconButtonWidth() + levelWidth() + 3 * ImGui::GetStyle().ItemSpacing.x;
@@ -149,9 +166,10 @@ void SceneView::draw(const Look& look)
     const int fit = std::clamp(static_cast<int>(std::min((room.x - 2 * margin) / (scene::kScreenWidth + around), (room.y - 2 * margin) / (scene::kScreenHeight + around))), 1, kMaxZoom);
     const int zoom = m_zoom > 0 ? std::clamp(m_zoom, 1, kMaxZoom) : fit;
 
-    // Animations (a spinner) move on with the real time while the scene is in view.
+    // Animations (a spinner) move on with the real time while the scene is in view; the
+    // simulation always runs.
     const double now = ImGui::GetTime();
-    if (m_stage->animating())
+    if (m_stage->animating() || look.live)
     {
         if (m_lastTime >= 0)
             m_stage->advance(static_cast<std::uint32_t>(std::clamp((now - m_lastTime) * 1000, 0.0, 100.0)));

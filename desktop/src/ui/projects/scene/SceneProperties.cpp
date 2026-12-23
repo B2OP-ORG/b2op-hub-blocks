@@ -8,13 +8,17 @@
 #include "projects/ProjectUi.h"
 
 #include "base/JsValue.h"
+#include "base/Files.h"
 #include "base/Strings.h"
 #include "i18n/Translations.h"
 #include "project/Workbench.h"
 #include "scene/Geometry.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
+#include "ui/Textures.h"
 #include "ui/Widgets.h"
+
+#include <fmt/format.h>
 
 #include <imgui_stdlib.h>
 
@@ -239,7 +243,7 @@ void SceneEditor::drawProperties()
             std::string name = w.name();
             if (textField(tr("props.name").c_str(), name,
                           {.validate = [&](const std::string& v) { return scene::nameProblem(base::trim(v), doc, w.uid(), k); }}))
-                commit(scene::updateWidget(doc, w.uid(), {{"name", std::string(base::trim(name))}}));
+                renameWidget(w.uid(), std::string(base::trim(name)));
         }
         // The container: never one of the selection or inside it.
         std::set<std::string> own;
@@ -419,42 +423,7 @@ void SceneEditor::drawProperties()
             num(tr("props.tabBarHeight"), [](const SceneWidget& s) { return s.numberOr("barSize", 20); },
                 [](const SceneWidget&, double v) { return Json{{"barSize", number(v)}}; }, 8);
         if (single && k == "image")
-        {
-            // A project image, or a path (step 9 brings the image editor and uploads).
-            std::vector<std::string> paths{""};
-            std::vector<std::string> names{tr("sceneEditor.choose")};
-            if (const project::OpenProject* open = m_ui.bench().find(m_project))
-                for (const project::ProjectFile& f : open->project().files)
-                    if (f.binary && project::binaryTypeOf(f.path).starts_with("image/"))
-                    {
-                        paths.push_back(f.path);
-                        names.push_back(f.path);
-                    }
-            if (paths.size() > 1)
-            {
-                std::vector<Option> options;
-                for (std::size_t i = 0; i < paths.size(); ++i)
-                    options.push_back({paths[i], names[i]});
-                std::string current = scene::resolveSceneSrc(m_path, w.text("src")).value_or("");
-                if (std::ranges::find(paths, current) == paths.end())
-                    current.clear();
-                if (selectField(tr("sceneEditor.projectImage").c_str(), current, options) && !current.empty())
-                    commit(scene::updateWidget(doc, w.uid(), {{"src", scene::sceneSrcFor(m_path, current)}}));
-            }
-            check(tr("sceneEditor.keepAspect"), [](const SceneWidget& s) { return s.at("keepAspect") != false; },
-                  [](bool v) { return Json{{"keepAspect", v ? Json() : Json(false)}}; });
-            std::string src = w.text("src");
-            if (textField(tr("sceneEditor.imagePath").c_str(), src))
-                commit(scene::updateWidget(doc, w.uid(), {{"src", std::string(base::trim(src))}}));
-            const auto target = scene::resolveSceneSrc(m_path, w.text("src"));
-            const project::OpenProject* open = m_ui.bench().find(m_project);
-            if (!w.text("src").empty() && !w.text("src").starts_with('/') && !(target && open && open->project().file(*target)))
-            {
-                ImGui::PushStyleColor(ImGuiCol_Text, palette().warnText);
-                ImGui::TextWrapped("%s", tr("sceneEditor.imageNotInProject").c_str());
-                ImGui::PopStyleColor();
-            }
-        }
+            drawImageField(w);
         if (single && k == "chart")
         {
             std::vector<Option> types{{"line", tr("props.chartLine")}, {"bar", tr("props.bars")}};
@@ -590,6 +559,7 @@ void SceneEditor::drawProperties()
             for (const ArcPreset& q : kArcPresets)
                 if (preset == q.id)
                     updateSelected([&](const SceneWidget&) { return Json{{"startAngle", q.start}, {"endAngle", q.end}, {"rotation", Json()}}; }, "arc:preset");
+        drawAngleDial(w);
         pair([&] {
             num(tr("props.start"), startOf, [](const SceneWidget&, double v) { return Json{{"startAngle", number(v)}}; }, 0, 360);
         },
@@ -615,6 +585,7 @@ void SceneEditor::drawProperties()
              });
         num(k == "arc" ? tr("props.arcWidth") : tr("props.lineWidth"), [](const SceneWidget& s) { return s.numberOr("width", s.kind() == "arc" ? scene::kLvArcWidth : 3); },
             [](const SceneWidget&, double v) { return Json{{"width", number(v)}}; }, 1);
+        helpText(tr("props.dialHint"));
         if (k == "arc")
         {
             check(tr("props.stretch"), [](const SceneWidget& s) { return s.truthy("stretch"); }, [](bool v) { return Json{{"stretch", v ? Json(true) : Json()}}; });
@@ -819,6 +790,80 @@ void SceneEditor::drawProperties()
     if (button(withContents ? tr("props.deleteWithContents") : tr("common.delete"), {.kind = ButtonKind::Danger}))
         deleteSelected();
     ImGui::EndDisabled();
+}
+
+void SceneEditor::drawImageField(const SceneWidget& w)
+{
+    // Upload (kept as the original, a PNG that fits the screen in the project), a project
+    // image, or a path; files dropped here go to this widget (src/ui/scene/ImageField.tsx).
+    const project::OpenProject* open = m_ui.bench().find(m_project);
+    if (!open)
+        return;
+    const std::string uid = w.uid();
+    if (button(tr("sceneEditor.uploadImage"), {.icon = icons::kUpload, .small = true, .tooltip = tr("sceneEditor.uploadImageTitle").c_str()}))
+        m_ui.pickImage([alive = m_alive, this, uid](const std::filesystem::path& file, std::string bytes) {
+            if (*alive)
+                uploadImage(base::pathToUtf8(file.filename()), std::move(bytes), std::nullopt, uid);
+        });
+    if (ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows) && !m_readOnly)
+        m_ui.claimImageDrop([alive = m_alive, this, uid](const std::vector<std::filesystem::path>& paths) {
+            if (!*alive || paths.empty())
+                return;
+            if (base::Result<std::string> bytes = base::readFile(paths.front()))
+                uploadImage(base::pathToUtf8(paths.front().filename()), std::move(*bytes), std::nullopt, uid);
+        });
+    const std::optional<std::string> target = scene::resolveSceneSrc(m_path, w.text("src"));
+    const project::ProjectFile* file = target ? open->project().file(*target) : nullptr;
+    if (file)
+    {
+        ImGui::SameLine();
+        if (button(tr("common.open"), {.icon = icons::kExternalLink, .small = true}))
+            m_ui.openFile(m_project, file->path);
+    }
+    std::vector<std::string> paths{""};
+    std::vector<std::string> names{file ? std::string("—") : tr("sceneEditor.choose")};
+    for (const project::ProjectFile& f : open->project().files)
+        if (f.binary && project::binaryTypeOf(f.path).starts_with("image/"))
+        {
+            paths.push_back(f.path);
+            names.push_back(f.path);
+        }
+    if (paths.size() > 1)
+    {
+        std::vector<Option> options;
+        for (std::size_t i = 0; i < paths.size(); ++i)
+            options.push_back({paths[i], names[i]});
+        std::string current = file ? file->path : std::string();
+        if (selectField(tr("sceneEditor.projectImage").c_str(), current, options) && !current.empty())
+            placeImage(current, std::nullopt, uid);
+    }
+    bool keep = w.at("keepAspect") != false;
+    if (checkField(tr("sceneEditor.keepAspect").c_str(), keep))
+        commit(scene::updateWidget(*m_doc, uid, {{"keepAspect", keep ? Json() : Json(false)}}));
+    std::string src = w.text("src");
+    if (textField(tr("sceneEditor.imagePath").c_str(), src))
+        commit(scene::updateWidget(*m_doc, uid, {{"src", std::string(base::trim(src))}}));
+    if (!w.text("src").empty() && !w.text("src").starts_with('/') && !file)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, palette().warnText);
+        ImGui::TextWrapped("%s", tr("sceneEditor.imageNotInProject").c_str());
+        ImGui::PopStyleColor();
+    }
+    if (file)
+    {
+        // Size and memory: the hub keeps the PNG and its pixels while the scene is shown.
+        const auto size = imageSize(file->content);
+        std::string info = (size ? std::to_string(size->first) + " × " + std::to_string(size->second) + " px · " : std::string()) +
+                           tr("desktop.scene.imageMemory", {{"file", fmt::format("{:.1f}", static_cast<double>(file->content.size()) / 1024)},
+                                                           {"pixels", fmt::format("{:.1f}", size ? size->first * size->second * 2 / 1024.0 : 0.0)}});
+        helpText(info);
+        if (size && (size->first > scene::kScreenWidth || size->second > scene::kScreenHeight))
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, palette().warnText);
+            ImGui::TextWrapped("%s", tr("desktop.scene.imageTooLarge").c_str());
+            ImGui::PopStyleColor();
+        }
+    }
 }
 
 void SceneEditor::drawSceneProperties()

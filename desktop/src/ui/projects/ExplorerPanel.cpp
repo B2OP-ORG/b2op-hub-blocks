@@ -259,6 +259,8 @@ void ExplorerPanel::drawFolderItems(int project, const std::string& folder)
         m_ui.newFile(project, folder, project::FileMode::Python);
     if (menuItem(icons::kBlocks, tr("explorer.newBlocks"), writable))
         m_ui.newFile(project, folder, project::FileMode::Blocks);
+    if (menuItem(icons::kMonitor, tr("explorer.newScene"), writable))
+        m_ui.newScene(project, folder, true);
     if (menuItem(icons::kFolderPlus, tr("explorer.newFolder"), writable))
         m_ui.newFolder(project, folder);
     if (menuItem(icons::kImport, tr("explorer.importFiles"), writable))

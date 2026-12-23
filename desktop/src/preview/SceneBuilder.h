@@ -26,6 +26,19 @@ struct Image
     lv_image_dsc_t dsc{};
 };
 
+/// A widget whose use reaches the program: what the generated module's _emit() gets.
+struct EventSource
+{
+    LvglStage::Lvgl* lvgl = nullptr;
+    std::string name;
+    std::string kind;
+    /// Menu list buttons: the item.
+    int index = 0;
+    std::string text;
+    /// Tab views: the tabs' names.
+    std::vector<std::string> items;
+};
+
 /// One stage's LVGL objects and what they point to.
 struct LvglStage::Lvgl
 {
@@ -35,6 +48,10 @@ struct LvglStage::Lvgl
     bool drawn = false;
     lv_indev_t* indev = nullptr;
     std::uint32_t lastKey = LV_KEY_ENTER;
+    /// A hub button held down; seen: LVGL has read it pressed.
+    bool keyDown = false;
+    bool keySeen = true;
+    std::vector<LvglStage::Event> events;
 
     /// The firmware's base group (the default while a module is imported) and the scene's group.
     lv_group_t* base = nullptr;
@@ -47,6 +64,7 @@ struct LvglStage::Lvgl
     std::deque<Image> images;
     /// set_qr()'s table: widget name → (qrcode, box).
     std::map<std::string, std::pair<lv_obj_t*, std::int32_t>> qrBoxes;
+    std::deque<EventSource> sources;
 
     void createInput();
     void clear();

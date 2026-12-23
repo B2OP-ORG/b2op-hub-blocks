@@ -62,10 +62,13 @@ b2op_add_module(ui
         projects/ProjectUi.cpp
         projects/ProjectUi.h
         projects/ProjectsPanel.cpp
+        projects/scene/ImageEditor.cpp
+        projects/scene/ImageEditor.h
         projects/scene/SceneEditor.cpp
         projects/scene/SceneEditor.h
         projects/scene/SceneEditorParts.cpp
         projects/scene/SceneEditorState.cpp
+        projects/scene/SceneEditorTools.cpp
         projects/scene/SceneEditorState.h
         projects/scene/SceneKinds.h
         projects/scene/SceneProperties.cpp

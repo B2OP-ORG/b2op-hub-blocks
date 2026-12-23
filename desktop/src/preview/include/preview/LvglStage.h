@@ -62,6 +62,33 @@ public:
     /// doesn't have, …
     const std::vector<base::Error>& problems() const { return m_problems; }
 
+    // ── The hub's buttons ────────────────────────────────────────────────────────────────
+
+    /// The hub's five buttons, fed to an encoder input as the firmware does (ports/b2op/hub/Lcd.cpp):
+    /// up = next / more, down = previous / less, centre and right = enter, left = leave editing.
+    enum class Button
+    {
+        Up,
+        Down,
+        Left,
+        Right,
+        Center,
+    };
+    /// Holds a button down until release(); LVGL sees it on its next input read, also when it is
+    /// let go sooner.
+    void press(Button button);
+    void release();
+
+    /// What the scene's module passes to `<module>.on(name, cb)`: the widget and cb's arguments as
+    /// Python writes them (e.g. `1, "Start"`).
+    struct Event
+    {
+        std::string widget;
+        std::string args;
+    };
+    /// The events since the last call.
+    std::vector<Event> takeEvents();
+
     /// Milliseconds LVGL's clock shows (the same for every stage).
     static std::uint32_t clock();
 

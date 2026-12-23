@@ -10,6 +10,7 @@
 #include "base/Process.h"
 #include "editor/LanguageUi.h"
 #include "projects/FileDocument.h"
+#include "projects/scene/SceneEditor.h"
 #include "projects/ProjectUi.h"
 #include "blocks/BlockCanvas.h"
 #include "lsp/Stubs.h"
@@ -451,7 +452,7 @@ int main(int argc, char** argv)
     for (const bool light : {false, true})
     {
         // A scene as the hub draws it, with a widget of a newer version.
-        MainUiHarness h({1280, 800});
+        MainUiHarness h({1440, 900});
         if (light)
             h.settings.settings().set(settings::kDarkMode, false);
         project::Workbench& bench = h.main.workbench();
@@ -475,7 +476,10 @@ int main(int argc, char** argv)
         h.waitFor([&] { return id != 0; });
         h.main.projects().openFile(id, "menu.py");
         h.ui.frames(10);
-        save(h, std::string("scene-view") + (light ? "-light" : ""));
+        if (auto* file = dynamic_cast<ui::FileDocument*>(h.main.editors().active()); file && file->sceneEditor())
+            file->sceneEditor()->select({file->sceneEditor()->doc()->widgets[2].uid()});
+        h.ui.frames(5);
+        save(h, std::string("scene-editor") + (light ? "-light" : ""));
     }
     {
         MainUiHarness h({1366, 768}, 2);

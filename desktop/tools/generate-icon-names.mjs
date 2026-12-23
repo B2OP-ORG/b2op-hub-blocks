@@ -21,6 +21,9 @@ const ICONS = `
   archive file-archive file-box file-braces file-cog file-digit file-down file-lock file-music file-play
   file-spreadsheet file-terminal file-type file-up folder-input folder-pen folder-x import refresh-ccw
   replace replace-all list-collapse chevrons-up-down list-x
+  type table battery-medium chart-line ruler mouse-pointer-click gallery-vertical-end square-chevron-down square-check
+  toggle-right layout-panel-top scroll-text qr-code slash rainbow spline pen-line lock-open copy-plus layers
+  bring-to-front send-to-back
 `.trim().split(/\s+/).sort();
 
 const source = process.argv[2];

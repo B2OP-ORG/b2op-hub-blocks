@@ -44,6 +44,8 @@ class ProjectUi
         FilePicker& picker;
         EditorHost& editors;
         PanelRegistry& panels;
+        /// Where the scene editor keeps its arrangement and what is hidden or locked in it.
+        std::filesystem::path sceneState;
     };
     explicit ProjectUi(Needs needs);
     ~ProjectUi();
@@ -55,6 +57,7 @@ class ProjectUi
     /// A switch is being worked out.
     bool switchingMode() const;
     run::Runner& runner() { return m_needs.runner; }
+    class SceneEditorState& sceneState();
     device::DeviceManager& devices() { return m_needs.devices; }
     Dialogs& dialogs() { return m_needs.dialogs; }
     Notices& notices() { return m_needs.notices; }
@@ -152,6 +155,7 @@ class ProjectUi
     };
     std::map<int, Programs> m_programs;
     std::unique_ptr<class ModeSwitch> m_modeSwitch;
+    std::unique_ptr<class SceneEditorState> m_sceneState;
 };
 
 /// Icon and colour of a kind of file, as in the web app's src/ui/sidebar/fileKind.ts.

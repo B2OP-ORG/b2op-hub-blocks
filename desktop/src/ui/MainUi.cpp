@@ -88,7 +88,8 @@ MainUi::MainUi(Needs needs)
                                                               .notices = m_notices,
                                                               .picker = m_picker,
                                                               .editors = m_editors,
-                                                              .panels = m_panels});
+                                                              .panels = m_panels,
+                                                              .sceneState = paths.state / "scene-editor.json"});
     m_projects->setLanguage(m_language.get());
     m_language->setProjectUi(m_projects.get());
     DeviceUi& devices = m_devices->ui;

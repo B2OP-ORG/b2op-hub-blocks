@@ -21,6 +21,7 @@ namespace b2op::ui
 class BlockCanvas;
 class CodeEditor;
 class EditorAssist;
+class SceneEditor;
 class SceneView;
 
 /// A file of an open project in an editor tab: Python in the code editor, or an image. Blocks
@@ -54,8 +55,10 @@ class FileDocument final : public Document
     BlockCanvas* blockCanvas() const { return m_blocks.get(); }
     /// Shows the Python beside the blocks of a blocks file.
     void showPythonBeside(bool beside) { m_pythonBeside = beside; }
-    /// The scene of a scene file, once shown.
+    /// The scene of a read-only scene file, once shown.
     SceneView* sceneView() const { return m_scene.get(); }
+    /// The editor of a scene file, once shown.
+    SceneEditor* sceneEditor() const { return m_sceneEditor.get(); }
     /// Shows the Python of a scene file instead of the scene.
     void showScenePython(bool python) { m_scenePython = python; }
     /// Why the last change of the blocks gave no Python, or empty.
@@ -143,6 +146,7 @@ class FileDocument final : public Document
 
     // Scene files
     std::unique_ptr<SceneView> m_scene;
+    std::unique_ptr<SceneEditor> m_sceneEditor;
     bool m_scenePython = false;
     /// The images the scene shows, from the project revision they were looked at.
     unsigned m_sceneImagesRevision = ~0u;

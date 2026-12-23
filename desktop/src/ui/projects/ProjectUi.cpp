@@ -1,4 +1,5 @@
 #include "ProjectUi.h"
+#include "projects/scene/SceneEditorState.h"
 #include "programs/Programs.h"
 
 #include "FileDocument.h"
@@ -135,6 +136,13 @@ ProjectUi::ProjectUi(Needs needs) : m_needs(needs)
     m_needs.bench.onConflict = [this](const Workbench::Conflict& conflict) { askConflict(conflict); };
     m_needs.bench.onNote = [this](int, const std::string& text) { m_needs.notices.show(NoticeKind::Warning, text); };
     wireRunner();
+}
+
+SceneEditorState& ProjectUi::sceneState()
+{
+    if (!m_sceneState)
+        m_sceneState = std::make_unique<SceneEditorState>(m_needs.sceneState);
+    return *m_sceneState;
 }
 
 ProjectUi::~ProjectUi()

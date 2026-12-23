@@ -8,7 +8,8 @@
 #include "i18n/Translations.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
-#include "projects/SceneView.h"
+#include "projects/scene/SceneEditor.h"
+#include "projects/scene/SceneView.h"
 #include "scene/Codegen.h"
 #include "settings/Schema.h"
 #include "ui/Textures.h"
@@ -240,7 +241,7 @@ TEST_CASE_FIXTURE(Setup, "Python beside the blocks keeps the whole height while 
     CHECK(editor->Scroll.y == 0);
 }
 
-TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it, or its Python")
+TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it in its editor, or its Python")
 {
     scene::SceneDoc doc = scene::emptyScene();
     doc.widgets.push_back(scene::makeWidget("label", 4, 4, doc));
@@ -255,19 +256,22 @@ TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it, or i
     h.ui.frames(3);
     auto* document = const_cast<ui::FileDocument*>(this->document());
     REQUIRE(document);
-    REQUIRE(document->sceneView());
-    const ui::SceneView& view = *document->sceneView();
+    REQUIRE(document->sceneEditor());
+    const ui::SceneView& view = document->sceneEditor()->view();
     REQUIRE(view.doc());
     CHECK(view.doc()->widgets.size() == 3);
     CHECK(view.problems().empty());
     CHECK(window("/scene_"));
-    // Fit: the largest whole zoom with room around it.
+    CHECK(window("###scene-outline-"));
+    CHECK(window("###scene-properties-"));
+    CHECK(window("###scene-palette-"));
+    // Fit: the largest whole zoom with the room around the screen.
     const ImGuiWindow* area = window("/scene_");
     REQUIRE(area);
     const int fit = view.zoom();
     CHECK(fit >= 1);
-    CHECK(static_cast<float>(160 * fit) <= area->Size.x);
-    CHECK(static_cast<float>(160 * (fit + 1)) + 32 > std::min(area->Size.x, area->Size.y * 160 / 128));
+    CHECK(static_cast<float>(192 * fit) <= area->Size.x);
+    CHECK(static_cast<float>(192 * (fit + 1)) + 32 > std::min(area->Size.x, area->Size.y * 192 / 160));
     // LVGL's picture, pixel for pixel: the black background, the button's blue.
     {
         const test::Picture shot = h.ui.picture();
@@ -314,6 +318,205 @@ TEST_CASE_FIXTURE(Setup, "A scene file shows the scene as the hub draws it, or i
     REQUIRE(this->document()->sceneView());
     CHECK_FALSE(this->document()->sceneView()->error().empty());
     CHECK_FALSE(window("/scene_"));
+}
+
+TEST_CASE_FIXTURE(Setup, "The scene editor selects, moves, resizes, copies and takes it back")
+{
+    scene::SceneDoc doc = scene::emptyScene();
+    doc.widgets.push_back(scene::makeWidget("label", 4, 4, doc));
+    scene::SceneWidget button = scene::makeWidget("button", 40, 40, doc);
+    button.json.update({{"w", 60}, {"h", 20}});
+    doc.widgets.push_back(button);
+    const std::string uid = button.uid();
+    REQUIRE(base::writeFile(folder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"))));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "menu.py");
+    h.ui.frames(4);
+    auto* document = const_cast<ui::FileDocument*>(this->document());
+    REQUIRE(document);
+    REQUIRE(document->sceneEditor());
+    ui::SceneEditor& editor = *document->sceneEditor();
+    const ImGuiWindow* area = window("/scene_");
+    REQUIRE(area);
+    const float zoom = static_cast<float>(editor.view().zoom());
+    const ImVec2 room = area->ContentRegionRect.GetSize();
+    const float left = std::floor(area->ContentRegionRect.Min.x + (room.x - 160 * zoom) / 2);
+    const float top = std::floor(area->ContentRegionRect.Min.y + (room.y - 128 * zoom) / 2);
+    const auto screen = [&](double x, double y) { return ImVec2{left + static_cast<float>(x) * zoom, top + static_cast<float>(y) * zoom}; };
+    const auto saved = [&] {
+        settle();
+        const project::ProjectFile* file = bench().find(id)->project().file("menu.py");
+        return *scene::splitSceneHeader(file->content).doc;
+    };
+    const auto at = [&](const scene::SceneDoc& d) { return std::pair{d.find(uid)->x(), d.find(uid)->y()}; };
+
+    // A click selects, a drag moves (Alt: without the alignment guides).
+    h.ui.click(screen(70, 50));
+    CHECK(editor.selection() == std::set<std::string>{uid});
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, true);
+    h.ui.drag(screen(70, 50), screen(75, 53));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, false);
+    h.ui.frames(2);
+    CHECK(at(saved()) == std::pair{45.0, 43.0});
+    // The Python follows.
+    CHECK(onDisk("menu.py").contains("button0.set_pos(45, 43)"));
+
+    // Arrows nudge; Ctrl+Z takes steps back, Ctrl+Y does them again.
+    h.ui.key(ImGuiKey_RightArrow);
+    h.ui.key(ImGuiMod_Shift | ImGuiKey_DownArrow);
+    CHECK(at(saved()) == std::pair{46.0, 47.0});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    CHECK(at(saved()) == std::pair{45.0, 43.0});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    CHECK(at(saved()) == std::pair{40.0, 40.0});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Y);
+    CHECK(at(saved()) == std::pair{45.0, 43.0});
+
+    // The bottom-right handle resizes; the top-left corner stays.
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, true);
+    h.ui.drag(screen(45 + 60, 43 + 20), screen(45 + 70, 43 + 24));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, false);
+    h.ui.frames(2);
+    {
+        const scene::SceneDoc d = saved();
+        CHECK(d.find(uid)->w() == 70);
+        CHECK(d.find(uid)->h() == 24);
+        CHECK(at(d) == std::pair{45.0, 43.0});
+    }
+
+    // Copy and paste: a second button beside it, selected.
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_C);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_V);
+    {
+        const scene::SceneDoc d = saved();
+        REQUIRE(d.widgets.size() == 3);
+        CHECK(d.widgets[2].name() == "button1");
+        CHECK(d.widgets[2].x() == 53);
+        CHECK(editor.selection() == std::set<std::string>{d.widgets[2].uid()});
+    }
+    // Delete takes it away again.
+    h.ui.key(ImGuiKey_Delete);
+    CHECK(saved().widgets.size() == 2);
+
+    // A band over the empty screen selects what it touches.
+    h.ui.drag(screen(150, 2), screen(2, 60));
+    CHECK(editor.selection().size() == 2);
+    // Several selected: properties change all of them.
+    editor.updateSelected([](const scene::SceneWidget&) { return base::Json{{"opacity", 50}}; }, "opacity");
+    for (const scene::SceneWidget& w : saved().widgets)
+        CHECK(w.numberOr("opacity", 100) == 50);
+
+    // The palette adds below the others; hidden in the editor, a widget can't be picked.
+    editor.select({});
+    editor.addFromPalette("led");
+    REQUIRE(editor.selection().size() == 1);
+    const std::string led = *editor.selection().begin();
+    CHECK(saved().find(led)->y() == 43 + 24 + 4);
+    projects().sceneState().setHidden(ui::SceneEditorState::key(folder, "menu.py"), uid, true);
+    editor.select({});
+    h.ui.click(screen(60, 50));
+    CHECK(editor.selection().empty());
+    projects().sceneState().setHidden(ui::SceneEditorState::key(folder, "menu.py"), uid, false);
+    h.ui.click(screen(60, 50));
+    CHECK(editor.selection() == std::set<std::string>{uid});
+}
+
+TEST_CASE_FIXTURE(Setup, "The scene outline selects, renames and moves widgets; the parts can be closed")
+{
+    scene::SceneDoc doc = scene::emptyScene();
+    doc.widgets.push_back(scene::makeWidget("label", 4, 4, doc));
+    scene::SceneWidget panel = scene::makeWidget("panel", 40, 30, doc);
+    panel.json.update({{"w", 80}, {"h", 60}});
+    doc.widgets.push_back(panel);
+    doc.widgets.push_back(scene::makeWidget("button", 10, 100, doc));
+    const std::string label = doc.widgets[0].uid(), panelUid = doc.widgets[1].uid(), button = doc.widgets[2].uid();
+    REQUIRE(base::writeFile(folder / "menu.py", scene::withSceneHeader(doc, scene::sceneToPython(doc, "menu"))));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "menu.py");
+    h.ui.frames(4);
+    auto* document = const_cast<ui::FileDocument*>(this->document());
+    REQUIRE(document->sceneEditor());
+    ui::SceneEditor& editor = *document->sceneEditor();
+    const ImGuiWindow* outline = window("###scene-outline-");
+    REQUIRE(outline);
+    const float step = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y;
+    const auto row = [&](int i, float frac = 0.5f) {
+        return ImVec2{outline->ContentRegionRect.Min.x + 80, outline->ContentRegionRect.Min.y + step * static_cast<float>(i) + ImGui::GetFrameHeight() * frac};
+    };
+    const auto saved = [&] {
+        settle();
+        return *scene::splitSceneHeader(bench().find(id)->project().file("menu.py")->content).doc;
+    };
+
+    // Ctrl adds, Shift takes a range.
+    h.ui.click(row(1));
+    CHECK(editor.selection() == std::set<std::string>{label});
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+    h.ui.click(row(3));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+    CHECK(editor.selection() == std::set<std::string>{label, button});
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Shift, true);
+    h.ui.click(row(1));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Shift, false);
+    CHECK(editor.selection().size() == 3);
+
+    // A double click renames.
+    h.ui.doubleClick(row(1));
+    h.ui.frames(2);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_A);
+    h.ui.type("title");
+    h.ui.key(ImGuiKey_Enter);
+    CHECK(saved().find(label)->name() == "title");
+    // A name that is taken is not.
+    h.ui.doubleClick(row(1));
+    h.ui.frames(2);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_A);
+    h.ui.type("panel0");
+    h.ui.key(ImGuiKey_Enter);
+    CHECK(saved().find(label)->name() == "title");
+
+    // Dragged onto the middle of the panel's row, the button goes into the panel.
+    h.ui.drag(row(3), row(2));
+    {
+        const scene::SceneDoc d = saved();
+        CHECK(d.find(button)->parent() == panelUid);
+    }
+    // Dragged onto the top edge of the label's row, back on the screen before it.
+    h.ui.frames(2);
+    h.ui.drag(row(3), row(1, 0.1f));
+    {
+        const scene::SceneDoc d = saved();
+        CHECK_FALSE(d.find(button)->parent().has_value());
+        CHECK(d.widgets[0].uid() == button);
+    }
+
+    // A part closed from the toolbar stays closed, also in the next scene tab.
+    ui::SceneEditorState& state = projects().sceneState();
+    state.setOpen("palette", false);
+    h.ui.frames(3);
+    CHECK_FALSE(window("###scene-palette-"));
+    CHECK(window("###scene-outline-"));
+    const base::Json file = base::readJsonFile(h.paths().state / "scene-editor.json").value();
+    CHECK(file["layout"]["closed"] == base::Json::array({"palette"}));
+    state.setOpen("palette", true);
+    h.ui.frames(3);
+    CHECK(window("###scene-palette-"));
+
+    // Another arrangement: every scene tab builds it.
+    ui::SceneEditorState::Layout layout = ui::SceneEditorState::defaultLayout();
+    layout.left.groups = {{"outline"}, {"palette"}, {"properties"}};
+    layout.left.shares = {0.3f, 0.3f, 0.4f};
+    layout.right = {};
+    state.setLayout(layout);
+    h.ui.frames(3);
+    const ImGuiWindow* properties = window("###scene-properties-");
+    const ImGuiWindow* stage = window("/scene_");
+    REQUIRE(properties);
+    REQUIRE(stage);
+    CHECK(properties->Pos.x < stage->Pos.x);
+    CHECK(state.layout() == layout);
 }
 
 TEST_CASE_FIXTURE(Setup, "Files switch between Python and blocks, and Ctrl+Z takes a switch back")

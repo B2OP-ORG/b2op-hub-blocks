@@ -242,10 +242,19 @@ two in step. Values that would make LVGL crash or hang never reach it; where the
 it lacks, an unknown icon) the call is left out and reported. LVGL's clock is ours: nothing runs while
 nothing moves.
 
+The editor (`ui/projects/scene/`) ports the web app's `SceneView.tsx`: the stage is LVGL's picture
+with frames and handles drawn over it by ImGui; several widgets can be selected (Ctrl / Shift, a band),
+moved (Shift: 4 px, guides to align, Alt without) and resized from any edge, also when turned. Edits are in
+`scene/Edit.cpp` (outline drag and drop, palette, nudging, the clipboard as scene widget JSON, finding
+widgets on the screen). The outline, the widget palette and the properties are dockable parts of each
+scene tab; `SceneEditorState` keeps their arrangement for all tabs, what is hidden or locked in the
+editor (never in the file) and each file's undo history (whole contents, as the web app's
+`editHistory.ts`). Every change writes the header and the Python.
+
 `tests/data/pictures/scenes/*.png` are pictures of the same scenes taken by a hub
 (`b2op_hardware_check <port> scenes`, which works in a folder of its own and checks that nothing else on
 the hub changed). `b2op_test_preview` compares the preview with them pixel by pixel; only a spinner's
-position and the fill of closed lines differ (the hub draws none, see the firmware).
+position differs.
 
 ## Python editor
 

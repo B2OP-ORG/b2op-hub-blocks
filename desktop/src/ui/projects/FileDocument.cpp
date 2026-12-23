@@ -1,7 +1,8 @@
 #include "FileDocument.h"
 #include "ModeSwitch.h"
 #include "ProjectPanels.h"
-#include "SceneView.h"
+#include "projects/scene/SceneEditor.h"
+#include "projects/scene/SceneView.h"
 #include "blocks/BlockCanvas.h"
 
 #include "editor/Assist.h"
@@ -915,13 +916,43 @@ void FileDocument::drawScene(const OpenProject& open, const ProjectFile& file)
 {
     if (!m_scene)
         m_scene = std::make_unique<SceneView>();
+    const project::Project& p = open.project();
+    const project::SplitContent split = project::splitSceneHeader(file.content);
+    const std::string_view header = split.header.substr(std::min(split.header.size(), project::kSceneHeaderPrefix.size()));
+    const base::Result<scene::SceneDoc> parsed = scene::parseScene(header);
+    // The Python in step with this version's generator (and the file's name), as the web app
+    // keeps it: a file from an older version gets fixed Python.
+    if (parsed && !open.isReadOnly() && open.revision() != m_sceneImagesRevision)
+    {
+        std::string want = scene::withSceneHeader(*parsed, scene::sceneToPython(*parsed, scene::moduleOfPath(m_path)));
+        if (want != file.content)
+        {
+            m_ui.bench().setContent(m_project, m_path, std::move(want));
+            return;
+        }
+    }
+    // Editable unless the project is read-only; a broken header is shown read-only (with why).
+    const bool editing = parsed && !open.isReadOnly();
+    if (editing && !m_sceneEditor)
+        m_sceneEditor = std::make_unique<SceneEditor>(m_ui, m_id);
+
     beginToolbar("scenebar");
     if (iconButton("scene", icons::kMonitor, tr("desktop.scene.showScene"), {.active = !m_scenePython}))
         m_scenePython = false;
     ImGui::SameLine();
     if (iconButton("python", icons::kCode, tr("desktop.scene.showPython"), {.active = m_scenePython}))
         m_scenePython = true;
-    if (!m_scenePython && m_scene->doc())
+    if (!m_scenePython && editing)
+    {
+        ImGui::SameLine();
+        toolbarSeparator();
+        ImGui::SameLine();
+        m_sceneEditor->drawToolbar(open, file);
+        ImGui::SameLine();
+        toolbarRight(SceneView::zoomControlsWidth());
+        m_sceneEditor->drawZoomControls();
+    }
+    else if (!m_scenePython && m_scene->doc())
     {
         ImGui::SameLine();
         toolbarRight(SceneView::zoomControlsWidth());
@@ -934,33 +965,42 @@ void FileDocument::drawScene(const OpenProject& open, const ProjectFile& file)
         return;
     }
 
-    const project::Project& p = open.project();
-    const project::SplitContent split = project::splitSceneHeader(file.content);
-    const std::string_view header = split.header.substr(std::min(split.header.size(), project::kSceneHeaderPrefix.size()));
     // The images it shows, by content: a changed picture builds the scene again.
     if (open.revision() != m_sceneImagesRevision)
     {
         m_sceneImagesRevision = open.revision();
         m_sceneImagesKey.clear();
-        if (const base::Result<scene::SceneDoc> doc = scene::parseScene(header))
-        {
-            for (const scene::SceneWidget& w : doc->widgets)
+        if (parsed)
+            for (const scene::SceneWidget& w : parsed->widgets)
                 if (w.kind() == "image")
                     if (const auto path = scene::resolveSceneSrc(m_path, w.text("src")))
                         if (const ProjectFile* image = p.file(*path))
                             m_sceneImagesKey += *path + "=" + project::contentHash(image->content) + "\n";
-            // The Python in step with this version's generator (and the file's name), as the
-            // web app keeps it: a file from an older version gets fixed Python.
-            if (!open.isReadOnly())
-            {
-                std::string want = scene::withSceneHeader(*doc, scene::sceneToPython(*doc, scene::moduleOfPath(m_path)));
-                if (want != file.content)
-                {
-                    m_ui.bench().setContent(m_project, m_path, std::move(want));
-                    return;
-                }
-            }
+    }
+    if (editing)
+    {
+        const SceneView& view = m_sceneEditor->view();
+        std::vector<std::string> unknown;
+        if (view.doc())
+            for (const scene::SceneWidget& w : view.doc()->widgets)
+                if (!scene::isKnownKind(w.kind()) && std::ranges::find(unknown, w.kind()) == unknown.end())
+                    unknown.push_back(w.kind());
+        if (!unknown.empty())
+        {
+            std::string kinds;
+            for (const std::string& k : unknown)
+                kinds += (kinds.empty() ? "" : ", ") + k;
+            warningBox(tr("desktop.scene.unknownKinds", {{"kinds", kinds}}));
         }
+        if (!view.problems().empty())
+        {
+            std::string text = tr("desktop.scene.hubTrouble");
+            for (const base::Error& problem : view.problems())
+                text += "\n• " + tr(problem);
+            warningBox(text);
+        }
+        m_sceneEditor->draw(open, file, m_path);
+        return;
     }
     m_scene->show(header, m_sceneImagesKey, [&p, this](const std::string& src) -> std::optional<std::vector<std::uint8_t>> {
         const auto path = scene::resolveSceneSrc(m_path, src);

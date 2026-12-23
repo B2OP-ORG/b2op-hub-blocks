@@ -60,7 +60,7 @@ b2op_add_test(python
 target_compile_definitions(b2op_test_python PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 b2op_add_test(scene
-    SOURCES scene/SceneTest.cpp
+    SOURCES scene/EditTest.cpp scene/SceneTest.cpp
     DEPENDS b2op_scene)
 target_compile_definitions(b2op_test_scene PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 

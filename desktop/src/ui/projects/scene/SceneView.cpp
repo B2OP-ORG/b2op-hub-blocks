@@ -1,7 +1,6 @@
 #include "SceneView.h"
 
 #include "i18n/Translations.h"
-#include "scene/Geometry.h"
 #include "ui/FramePacer.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
@@ -37,20 +36,36 @@ const std::vector<base::Error>& SceneView::problems() const
 
 void SceneView::show(std::string_view header, const std::string& imagesKey, const preview::ImageLoader& images)
 {
-    if (m_built && header == m_header && imagesKey == m_imagesKey)
+    // Parsed once: a header without uids gets new ones each time.
+    if ((m_doc || !m_error.empty()) && header == m_header && imagesKey == m_imagesKey)
         return;
-    m_built = true;
     m_header = std::string(header);
-    m_imagesKey = imagesKey;
     base::Result<scene::SceneDoc> doc = scene::parseScene(header);
     if (!doc)
     {
         m_doc.reset();
+        m_built.clear();
         m_error = tr("desktop.scene.broken", {{"error", tr(doc.error())}});
         return;
     }
     m_error.clear();
-    m_doc = std::move(*doc);
+    showDoc(*doc, imagesKey, images);
+}
+
+void SceneView::showDoc(const scene::SceneDoc& doc, const std::string& imagesKey, const preview::ImageLoader& images)
+{
+    std::string json = scene::sceneJson(doc);
+    if (m_doc && json == m_built && imagesKey == m_imagesKey)
+        return;
+    m_error.clear();
+    m_built = std::move(json);
+    m_imagesKey = imagesKey;
+    m_doc = doc;
+    build(images);
+}
+
+void SceneView::build(const preview::ImageLoader& images)
+{
     if (!m_stage)
         m_stage = std::make_unique<preview::LvglStage>();
     m_stage->build(*m_doc, images);
@@ -118,13 +133,20 @@ void SceneView::updateTexture(int zoom)
 
 void SceneView::draw()
 {
+    draw(Look{});
+}
+
+void SceneView::draw(const Look& look)
+{
     if (!m_doc || !m_stage)
         return;
     ImGui::BeginChild("scene", {0, 0}, ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     const ImVec2 room = ImGui::GetContentRegionAvail();
+    // Fit: the screen (and the room around it while editing) with a margin.
     const float margin = px(16);
-    const int fit = std::clamp(static_cast<int>(std::min((room.x - 2 * margin) / scene::kScreenWidth, (room.y - 2 * margin) / scene::kScreenHeight)), 1, kMaxZoom);
+    const float around = look.editing ? 2.0f * kMargin : 0.0f;
+    const int fit = std::clamp(static_cast<int>(std::min((room.x - 2 * margin) / (scene::kScreenWidth + around), (room.y - 2 * margin) / (scene::kScreenHeight + around))), 1, kMaxZoom);
     const int zoom = m_zoom > 0 ? std::clamp(m_zoom, 1, kMaxZoom) : fit;
 
     // Animations (a spinner) move on with the real time while the scene is in view.
@@ -138,18 +160,26 @@ void SceneView::draw()
     m_lastTime = now;
     updateTexture(zoom);
 
-    // Pan with the left or middle button, zoom with Ctrl and the wheel around the mouse.
-    ImGui::InvisibleButton("stage", {std::max(room.x, 1.0f), std::max(room.y, 1.0f)}, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
+    // The view: pan with the left button (not while editing), the middle one, or Space and the
+    // left; zoom with Ctrl and the wheel around the mouse.
+    ImGui::InvisibleButton("stage", {std::max(room.x, 1.0f), std::max(room.y, 1.0f)},
+                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight);
+    const bool hovered = ImGui::IsItemHovered();
+    const bool active = ImGui::IsItemActive();
     const ImGuiIO& io = ImGui::GetIO();
-    if (ImGui::IsItemActive() && (ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0) || ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0)))
+    const bool space = hovered && ImGui::IsKeyDown(ImGuiKey_Space) && !io.WantTextInput;
+    const bool panning = active && (ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0) ||
+                                    ((!look.editing || space) && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)));
+    if (panning)
     {
         m_pan.x += io.MouseDelta.x;
         m_pan.y += io.MouseDelta.y;
     }
-    if (ImGui::IsItemHovered())
+    if (hovered)
     {
-        ImGui::SetMouseCursor(ImGui::IsItemActive() ? ImGuiMouseCursor_ResizeAll : ImGuiMouseCursor_Arrow);
-        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        if (panning || space)
+            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+        if (!look.editing && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
             m_zoom = 0;
             m_pan = {0, 0};
@@ -161,7 +191,7 @@ void SceneView::draw()
         return ImVec2{std::floor(origin.x + (room.x - static_cast<float>(scene::kScreenWidth * z)) / 2 + pan.x),
                       std::floor(origin.y + (room.y - static_cast<float>(scene::kScreenHeight * z)) / 2 + pan.y)};
     };
-    if (ImGui::IsItemHovered() && io.KeyCtrl && io.MouseWheel != 0)
+    if (hovered && io.KeyCtrl && io.MouseWheel != 0)
     {
         const int next = std::clamp(zoom + (io.MouseWheel > 0 ? 1 : -1), 1, kMaxZoom);
         if (next != zoom)
@@ -179,17 +209,24 @@ void SceneView::draw()
 
     const ImVec2 at = topLeft(zoom, m_pan);
     ImDrawList& draw = *ImGui::GetWindowDrawList();
+    if (look.editing)
+    {
+        // The hub around its screen.
+        const float b = px(6);
+        draw.AddRectFilled({at.x - b, at.y - b}, {at.x + sw + b, at.y + sh + b}, IM_COL32(0x1F, 0x29, 0x33, 0xFF), px(6));
+    }
     draw.AddRect({at.x - 1, at.y - 1}, {at.x + sw + 1, at.y + sh + 1}, palette().border);
     draw.AddImage(m_texture->ref(), at, {at.x + sw, at.y + sh});
 
+    const Stage stage{at, static_cast<float>(zoom), origin, {origin.x + room.x, origin.y + room.y}, &draw};
     // Widgets of a newer version: a box where they are, with their kind.
     for (const scene::SceneWidget& w : m_doc->widgets)
     {
         if (scene::isKnownKind(w.kind()))
             continue;
         const scene::Vec p = scene::absolutePos(*m_doc, w);
-        const ImVec2 a{at.x + static_cast<float>(p.x) * static_cast<float>(zoom), at.y + static_cast<float>(p.y) * static_cast<float>(zoom)};
-        const ImVec2 b{a.x + static_cast<float>(std::max(1.0, w.w())) * static_cast<float>(zoom), a.y + static_cast<float>(std::max(1.0, w.h())) * static_cast<float>(zoom)};
+        const ImVec2 a = stage.toScreen(p);
+        const ImVec2 b = stage.toScreen({p.x + std::max(1.0, w.w()), p.y + std::max(1.0, w.h())});
         draw.AddRectFilled(a, b, withAlpha(palette().warnBg, 0.8f));
         draw.AddRect(a, b, palette().warnBorder, 0, px(1));
         draw.PushClipRect(a, b, true);
@@ -197,6 +234,8 @@ void SceneView::draw()
         draw.AddText({a.x + px(3), a.y + px(2)}, palette().warnText, label.c_str());
         draw.PopClipRect();
     }
+    if (look.overlay && !panning && !space)
+        look.overlay(stage);
     ImGui::EndChild();
 }
 

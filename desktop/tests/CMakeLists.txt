@@ -68,6 +68,11 @@ b2op_add_test(imaging
     SOURCES imaging/ImagingTest.cpp
     DEPENDS b2op_imaging b2op::stb_image_write)
 
+b2op_add_test(remote
+    SOURCES remote/EditTest.cpp remote/InputsTest.cpp remote/LayoutTest.cpp remote/SessionsTest.cpp
+    DEPENDS b2op_remote)
+target_compile_definitions(b2op_test_remote PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
 b2op_add_test(preview
     SOURCES preview/PreviewTest.cpp
     DEPENDS b2op_preview b2op_picture_test_support b2op::stb_image)

@@ -65,6 +65,8 @@ class CanvasView
     ImVec2 toContent(ImVec2 screen) const;
     /// Pixels per content unit.
     float factor() const { return m_transform.factor(); }
+    /// The visible part in pixels, as in the last begin() (none before).
+    ImVec2 viewSize() const { return m_viewSize; }
     float zoom() const { return m_transform.zoom; }
     void setZoom(float zoom) { m_transform.zoom = CanvasTransform::clampZoom(zoom); }
 

@@ -5,6 +5,7 @@
 
 #include "base/Files.h"
 #include "base/Process.h"
+#include "base/Sha256.h"
 #include "base/Strings.h"
 #include "TestSupport.h"
 
@@ -171,6 +172,25 @@ TEST_CASE("the remote stub gets the project's controls")
     CHECK(text.find("in a 'b'.json") != std::string::npos);
     CHECK(text.find("send:") == std::string::npos);
     CHECK(remoteStubText("base\n", {}) == "base\n");
+}
+
+TEST_CASE("a project's remote.pyi is written beside the stubs, and goes with its last control")
+{
+    test::TemporaryDirectory dir;
+    base::MainQueue queue;
+    LanguageService service(LanguageService::Needs{
+        .queue = queue,
+        .setup = []() -> base::Result<LanguageService::Setup> { return base::fail("desktop.errors.toolNotFound", "test"); },
+        .cache = dir.path() / "cache",
+        .restart = {},
+        .onChange = {},
+    });
+    const fs::path project = dir.path() / "robot";
+    const fs::path file = dir.path() / "cache" / "remote" / base::sha256Hex(base::pathToUtf8(project.lexically_normal())).substr(0, 16) / "remote.pyi";
+    service.setRemoteControls(project, "def get(name: str) -> Any: ...\n", {{"speed", "int", "Slider", 0, "controller.remote"}});
+    CHECK(base::readFile(file).value_or("") == remoteStubText("def get(name: str) -> Any: ...\n", {{"speed", "int", "Slider", 0, "controller.remote"}}));
+    service.setRemoteControls(project, "def get(name: str) -> Any: ...\n", {});
+    CHECK_FALSE(fs::exists(file));
 }
 
 TEST_CASE("ty: completion, hover, help, navigation and diagnostics" * doctest::timeout(120))

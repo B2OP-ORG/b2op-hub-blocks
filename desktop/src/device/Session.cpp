@@ -1,4 +1,5 @@
 #include "device/Session.h"
+#include "device/RemoteSender.h"
 
 #include "Connection.h"
 #include "Worker.h"
@@ -289,11 +290,20 @@ void Session::start(std::function<void(HubClient&, bool)> work, std::function<vo
     });
 }
 
+RemoteSender& Session::remoteSender()
+{
+    if (!m_remoteSender)
+        m_remoteSender = std::make_unique<RemoteSender>(m_connection);
+    return *m_remoteSender;
+}
+
 std::move_only_function<void()> Session::dismantle(HubClient::Closing closing)
 {
     m_closing = true;
     m_service->worker = nullptr;
-    return [connection = m_connection, commands = std::move(m_commands), urgent = std::move(m_urgent), closing] {
+    return [connection = m_connection, commands = std::move(m_commands), urgent = std::move(m_urgent), sender = std::move(m_remoteSender),
+            closing]() mutable {
+        sender.reset();
         commands->finish();
         urgent->finish();
         connection->client.close(closing);

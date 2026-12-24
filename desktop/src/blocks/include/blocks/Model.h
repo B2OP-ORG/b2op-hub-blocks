@@ -389,6 +389,26 @@ struct SceneInfo
     bool operator==(const SceneInfo&) const = default;
 };
 
+/// Value types of remote names, as the hub protocol numbers them.
+enum class RemoteType
+{
+    Int = 0,
+    Float = 1,
+    Bool = 2,
+    Str = 3,
+};
+
+/// A remote controller name a layout defines (src/remote/layout.ts RemoteSymbol).
+struct RemoteSymbol
+{
+    std::string name;
+    int id = 0;
+    RemoteType type = RemoteType::Int;
+    /// "control" or "indicator".
+    std::string role;
+    bool operator==(const RemoteSymbol&) const = default;
+};
+
 struct FieldProviders
 {
     /// The board's GPIOs with their labels ("BOOT"), or nothing for an unknown board.
@@ -400,6 +420,9 @@ struct FieldProviders
     /// The project's scenes with their widgets (scene and widget fields); none: what a field
     /// has is all it offers, and it gets no warning.
     std::function<std::vector<SceneInfo>()> scenes;
+    /// The project's remote controller names (remote name fields); none: what a field has is
+    /// all it offers, and it gets no warning.
+    std::function<std::vector<RemoteSymbol>()> remotes;
 };
 
 /// What is wrong with a scene or widget field's value (the web app's FieldSceneRef.problem()),
@@ -407,6 +430,15 @@ struct FieldProviders
 std::string sceneRefProblem(const Library& library, const FieldSpec& spec, std::string_view value, const std::vector<SceneInfo>& scenes);
 /// The values a scene or widget field offers: "menu", or "menu.label0" of the kinds it takes.
 std::vector<std::string> sceneRefChoices(const Library& library, const FieldSpec& spec, const std::vector<SceneInfo>& scenes);
+
+/// The names a remote name field lists (src/blocks/defs/remote.ts FieldRemoteName.symbols()).
+std::vector<RemoteSymbol> remoteFieldSymbols(const FieldSpec& spec, const std::vector<RemoteSymbol>& remotes);
+/// Whether a remote name field's value is one of them.
+bool remoteNameDefined(const FieldSpec& spec, std::string_view value, const std::vector<RemoteSymbol>& remotes);
+/// The warning of a block with a remote name field ("remote_name_warning"), or empty.
+std::string remoteNameProblem(const FieldSpec& spec, std::string_view value, const std::vector<RemoteSymbol>& remotes);
+/// "number", "bool" or "text" (src/blocks/remoteKinds.ts remoteValueKind()).
+std::string remoteValueKind(RemoteType type);
 
 class Workspace
 {

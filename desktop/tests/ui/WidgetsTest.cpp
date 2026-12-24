@@ -4,6 +4,7 @@
 #include "UiHarness.h"
 #include "ui/Look.h"
 #include "ui/RichText.h"
+#include "ui/Textures.h"
 
 #include <doctest/doctest.h>
 
@@ -258,4 +259,34 @@ TEST_CASE("Every widget draws in every theme and scale")
             CHECK_FALSE(h.ui.picture().pixels.empty());
         }
     }
+}
+
+TEST_CASE("A picture let go in the frame that drew it is rendered first, then released")
+{
+    // As when a document is closed by its tab's button after it was drawn.
+    const std::vector<unsigned char> red(4 * 4 * 4, 0xFF);
+    std::unique_ptr<ui::Texture> texture;
+    ImTextureData* data = nullptr;
+    bool drop = false;
+    Fixture f([&] {
+        ui::collectTextures(); // as MainUi does before drawing
+        if (!texture && !data)
+        {
+            texture = std::make_unique<ui::Texture>(red.data(), 4, 4);
+            data = texture->ref()._TexData;
+        }
+        if (texture)
+            ImGui::Image(texture->ref(), {4, 4});
+        if (drop)
+            texture.reset();
+    });
+    REQUIRE(data->Status == ImTextureStatus_OK);
+    drop = true;
+    f.ui.frames(1);
+    // Rendered with that frame; the renderer releases it later.
+    CHECK(data->Status == ImTextureStatus_OK);
+    CHECK(data->TexID != ImTextureID_Invalid);
+    drop = false;
+    f.ui.frames(3);
+    CHECK(std::ranges::none_of(ImGui::GetPlatformIO().Textures, [&](const ImTextureData* t) { return t == data; }));
 }

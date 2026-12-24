@@ -11,18 +11,23 @@
 namespace b2op::ui
 {
 
-/// What the scene editor keeps for all scene tabs: the arrangement of its parts, which widgets
-/// are hidden or locked in the editor (never in the file), and the undo history of each file.
+/// What a visual editor keeps for all its tabs: the arrangement of its parts, which widgets are
+/// hidden or locked in the editor (never in the file), and the undo history of each file. The
+/// scene editor and the remote controller editor each have one.
 class SceneEditorState
 {
   public:
-    /// Kept in `file` (JSON), except the histories, which last while the program runs.
+    struct Layout;
+    /// Kept in `file` (JSON), except the histories, which last while the program runs. Without
+    /// `parts`, those of the scene editor.
     explicit SceneEditorState(std::filesystem::path file);
+    SceneEditorState(std::filesystem::path file, std::vector<std::string> parts, Layout defaults);
 
     // ── Arrangement ──────────────────────────────────────────────────────────────────────
 
-    /// Parts of the editor, by id: "outline", "properties", "palette".
-    static const std::vector<std::string>& parts();
+    /// Parts of the editor, by id: "outline", "properties", "palette" for scenes.
+    const std::vector<std::string>& parts() const { return m_parts; }
+    static const std::vector<std::string>& sceneParts();
     struct Column
     {
         /// Groups from the top; each a stack of tabs.
@@ -40,6 +45,7 @@ class SceneEditorState
         std::set<std::string> closed;
         bool operator==(const Layout&) const = default;
     };
+    /// The scene editor's.
     static Layout defaultLayout();
     const Layout& layout() const { return m_layout; }
     /// Changes each time the arrangement does: editors with an older one build theirs again.
@@ -89,6 +95,8 @@ class SceneEditorState
     void save() const;
 
     std::filesystem::path m_file;
+    std::vector<std::string> m_parts;
+    Layout m_defaults;
     Layout m_layout;
     unsigned m_layoutVersion = 1;
     std::map<std::string, std::set<std::string>> m_hidden;

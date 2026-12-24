@@ -24,6 +24,8 @@ const ICONS = `
   type table battery-medium chart-line ruler mouse-pointer-click gallery-vertical-end square-chevron-down square-check
   toggle-right layout-panel-top scroll-text qr-code slash rainbow spline pen-line lock-open copy-plus layers
   bring-to-front send-to-back
+  joystick hash align-start-vertical align-center-vertical align-end-vertical align-start-horizontal
+  align-center-horizontal align-end-horizontal
 `.trim().split(/\s+/).sort();
 
 const source = process.argv[2];

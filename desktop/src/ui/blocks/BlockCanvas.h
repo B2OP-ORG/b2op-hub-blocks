@@ -112,6 +112,10 @@ class BlockCanvas
         std::vector<blocks::SceneInfo> scenes;
         /// "Create scene" in the Scenes category.
         std::function<void()> createScene;
+        /// The project's remote controller names, for remote name fields and the Remote category.
+        std::vector<blocks::RemoteSymbol> remotes;
+        /// "Create remote name…" in the Remote category.
+        std::function<void()> createRemoteName;
 
         bool sameAs(const Environment& other) const;
     };

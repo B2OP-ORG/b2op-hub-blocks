@@ -82,6 +82,7 @@ enum class Part
 };
 
 class Connection;
+class RemoteSender;
 class Worker;
 
 /// A connected hub. Belongs to the main thread; its requests run on threads of its own.
@@ -167,6 +168,9 @@ class Session
         return task;
     }
 
+    /// Sends remote controller values from a thread of its own. Made on first use.
+    RemoteSender& remoteSender();
+
     /// Reports of the hub, after the session itself has seen them. At most one of each; the
     /// console belongs to the DeviceManager.
     std::function<void(const RemoteEvent& event)> onRemote;
@@ -210,6 +214,7 @@ class Session
     std::shared_ptr<Service> m_service;
     std::unique_ptr<Worker> m_commands;
     std::unique_ptr<Worker> m_urgent;
+    std::unique_ptr<RemoteSender> m_remoteSender;
 };
 
 } // namespace b2op::device

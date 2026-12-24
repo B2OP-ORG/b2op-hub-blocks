@@ -1,5 +1,6 @@
 #pragma once
 
+#include "PartsDock.h"
 #include "SceneEditorState.h"
 #include "SceneView.h"
 
@@ -136,8 +137,6 @@ class SceneEditor
     void contextMenu();
     // SceneEditorParts.cpp: dock space, outline, palette.
     void drawParts(const std::string& id);
-    void buildDock(unsigned dockspace, ImVec2 size);
-    void readDock(unsigned dockspace);
     void drawOutline();
     void drawPalette();
     // SceneProperties.cpp
@@ -195,8 +194,7 @@ class SceneEditor
     bool m_menuOpen = false;
 
     // Parts.
-    unsigned m_dockBuilt = 0;
-    std::string m_dockSignature;
+    PartsDock m_dock;
     std::string m_renaming;
     std::string m_renameDraft;
     std::string m_renameError;

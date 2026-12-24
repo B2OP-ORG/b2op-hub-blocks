@@ -1,4 +1,8 @@
 #include "ProjectUi.h"
+#include "projects/remote/RemoteEditor.h"
+#include "projects/remote/RemoteWidgets.h"
+#include "remote/Edit.h"
+#include "remote/Inputs.h"
 #include "projects/scene/SceneEditorState.h"
 #include "scene/Codegen.h"
 #include "scene/Model.h"
@@ -146,6 +150,20 @@ SceneEditorState& ProjectUi::sceneState()
     if (!m_sceneState)
         m_sceneState = std::make_unique<SceneEditorState>(m_needs.sceneState);
     return *m_sceneState;
+}
+
+SceneEditorState& ProjectUi::remoteState()
+{
+    if (!m_remoteState)
+        m_remoteState = std::make_unique<SceneEditorState>(m_needs.remoteState, RemoteEditor::parts(), RemoteEditor::defaultLayout());
+    return *m_remoteState;
+}
+
+remote::InputStore& ProjectUi::remoteInputs()
+{
+    if (!m_remoteInputs)
+        m_remoteInputs = std::make_unique<remote::InputStore>(m_needs.remoteInputs);
+    return *m_remoteInputs;
 }
 
 ProjectUi::~ProjectUi()
@@ -817,6 +835,77 @@ void ProjectUi::newScene(int project, const std::string& folder, bool openIt)
                                else if (openIt)
                                    openFile(project, created);
                            });
+}
+
+void ProjectUi::createRemoteName(int project)
+{
+    std::vector<Dialogs::ListItem> kinds;
+    for (const bool indicators : {false, true})
+        for (const std::string& kind : remote::widgetKinds())
+            if (remote::isIndicator(kind) == indicators)
+                kinds.push_back({kind, remoteKindLabel(kind), tr("remote.hints." + kind)});
+    m_needs.dialogs.list(tr("remote.newNameTitle"), tr("remote.newNameBody"), std::move(kinds), [this, self = m_self, project](std::optional<std::string> kind) {
+        if (!*self || !kind)
+            return;
+        const OpenProject* open = m_needs.bench.find(project);
+        if (!open)
+            return;
+        // Controls and indicators share one set of names.
+        const auto taken = [this, project](const std::string& name) {
+            const OpenProject* o = m_needs.bench.find(project);
+            if (!o)
+                return false;
+            const std::vector<remote::Symbol> symbols = remote::projectSymbols(o->project().files);
+            return std::ranges::any_of(symbols, [&](const remote::Symbol& s) { return s.name == name; });
+        };
+        m_needs.dialogs.prompt(
+            {.title = tr("remote.newWidgetTitle", {{"kind", remoteKindLabel(*kind)}}),
+             .hint = "name",
+             .confirm = tr("sceneEditor.create"),
+             .validate =
+                 [kind = *kind, taken](const std::string& name) {
+                     if (std::string problem = remote::nameProblem(name, kind); !problem.empty())
+                         return problem;
+                     return taken(name) ? tr("remote.nameTaken", {{"name", name}}) : std::string();
+                 }},
+            [this, self, project, kind = *kind](std::optional<std::string> name) {
+                if (!*self || !name)
+                    return;
+                const OpenProject* o = m_needs.bench.find(project);
+                if (!o)
+                    return;
+                // The project's first layout, else a new one.
+                std::string path;
+                std::string content;
+                for (const project::ProjectFile& f : o->project().files)
+                    if (!f.binary && remote::isRemoteFile(f.path))
+                    {
+                        path = f.path;
+                        content = f.content;
+                        break;
+                    }
+                const std::vector<remote::Symbol> symbols = remote::projectSymbols(o->project().files);
+                if (path.empty())
+                {
+                    m_needs.bench.change(project, [&](project::Project& p) {
+                        path = project::createFile(p, "", remote::kDefaultFile, remote::serializeLayout(remote::emptyLayout()), std::nullopt);
+                        return project::Outcome{};
+                    });
+                    if (path.empty())
+                        return;
+                    content = remote::serializeLayout(remote::emptyLayout());
+                }
+                base::Result<remote::Layout> layout = remote::parseLayout(content);
+                if (!layout)
+                {
+                    m_needs.dialogs.message(tr("remote.changeFailed", {{"name", path}}), tr(layout.error()));
+                    return;
+                }
+                const auto [x, y] = remote::freeSpot(*layout);
+                layout->widgets.push_back(remote::makeWidget(kind, x, y, symbols, *name));
+                m_needs.bench.setContent(project, path, remote::serializeLayout(*layout));
+            });
+    });
 }
 
 void ProjectUi::newFolder(int project, const std::string& folder)

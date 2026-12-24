@@ -2,6 +2,7 @@
 #include "ModeSwitch.h"
 #include "ProjectPanels.h"
 #include "projects/scene/ImageEditor.h"
+#include "projects/remote/RemoteEditor.h"
 #include "projects/scene/SceneEditor.h"
 #include "projects/scene/SceneView.h"
 #include "blocks/BlockCanvas.h"
@@ -122,6 +123,8 @@ void FileDocument::draw()
         drawImage(*file);
     else if (project::isSceneFile(*file))
         drawScene(*open, *file);
+    else if (project::isRemoteFile(file->path))
+        drawRemote(*open, *file);
     else if (open->project().mode(*file) == project::FileMode::Blocks)
     {
         const project::SplitContent split = project::splitBlocksHeader(file->content);
@@ -234,6 +237,9 @@ BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open)
     // The project's scenes (src/scene/registry.ts); "Create scene" stays in the blocks.
     env.scenes = m_ui.codegenContext(m_project).scenes;
     env.createScene = [this] { m_ui.newScene(m_project, "", false); };
+    // The project's remote names (src/remote/registry.ts).
+    env.remotes = m_ui.codegenContext(m_project).remotes;
+    env.createRemoteName = [this] { m_ui.createRemoteName(m_project); };
     return env;
 }
 
@@ -913,6 +919,27 @@ void FileDocument::drawStatus()
 }
 
 // ── Images ───────────────────────────────────────────────────────────────────────────────
+
+// ── Remote controller layouts ────────────────────────────────────────────────────────────
+
+void FileDocument::hidden()
+{
+    if (m_remoteEditor)
+        m_remoteEditor->hidden();
+}
+
+void FileDocument::drawRemote(const OpenProject& open, const ProjectFile& file)
+{
+    if (!m_remoteEditor)
+        m_remoteEditor = std::make_unique<RemoteEditor>(m_ui, m_id);
+    beginToolbar("remotebar");
+    m_remoteEditor->drawToolbar();
+    ImGui::SameLine();
+    toolbarRight(RemoteEditor::zoomControlsWidth());
+    m_remoteEditor->drawZoomControls();
+    endToolbar();
+    m_remoteEditor->draw(open, file, m_path);
+}
 
 // ── Scenes ───────────────────────────────────────────────────────────────────────────────
 

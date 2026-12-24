@@ -22,6 +22,7 @@ class BlockCanvas;
 class CodeEditor;
 class EditorAssist;
 class ImageEditor;
+class RemoteEditor;
 class SceneEditor;
 class SceneView;
 
@@ -42,6 +43,7 @@ class FileDocument final : public Document
     bool isModified() const override;
     bool asksBeforeClosing() const override { return false; }
     void draw() override;
+    void hidden() override;
     bool hasTabMenu() const override;
     void drawTabMenu() override;
 
@@ -62,6 +64,8 @@ class FileDocument final : public Document
     ImageEditor* imageEditor() const { return m_imageEditor.get(); }
     /// The editor of a scene file, once shown.
     SceneEditor* sceneEditor() const { return m_sceneEditor.get(); }
+    /// The editor of a remote controller layout, once shown.
+    RemoteEditor* remoteEditor() const { return m_remoteEditor.get(); }
     /// Shows the Python of a scene file instead of the scene.
     void showScenePython(bool python) { m_scenePython = python; }
     /// Why the last change of the blocks gave no Python, or empty.
@@ -79,6 +83,7 @@ class FileDocument final : public Document
     BlockCanvas::Environment blockEnvironment(const project::OpenProject& open) const;
     void drawScene(const project::OpenProject& open, const project::ProjectFile& file);
     void drawImage(const project::ProjectFile& file);
+    void drawRemote(const project::OpenProject& open, const project::ProjectFile& file);
     void drawFindBar();
     void drawStatus();
     void handleKeys();
@@ -154,6 +159,9 @@ class FileDocument final : public Document
     /// The images the scene shows, from the project revision they were looked at.
     unsigned m_sceneImagesRevision = ~0u;
     std::string m_sceneImagesKey;
+
+    // Remote controller layouts
+    std::unique_ptr<RemoteEditor> m_remoteEditor;
 
     std::unique_ptr<Texture> m_image;
     std::unique_ptr<ImageEditor> m_imageEditor;

@@ -113,6 +113,7 @@ class LanguageUi
 
   private:
     void syncProjects();
+    void syncRemote(const project::OpenProject& open);
     void onServiceChange();
     void updateSearch();
 
@@ -122,6 +123,8 @@ class LanguageUi
     bool m_started = false;
     bool m_noticeShown = false;
     std::map<int, unsigned> m_synced;
+    /// The firmware's remote.pyi, read once; empty when there is none.
+    std::optional<std::string> m_remoteBase;
     std::map<int, std::filesystem::path> m_folders;
     /// Files seen on disk.
     std::set<std::filesystem::path> m_onDisk;

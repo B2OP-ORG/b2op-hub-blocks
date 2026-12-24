@@ -1,4 +1,5 @@
 #include "ui/MainWindow.h"
+#include "ui/Touch.h"
 
 #include "base/BuildInfo.h"
 #include "base/Files.h"
@@ -86,6 +87,9 @@ base::Result<> MainWindow::start()
     if (base::Result<> display = startDisplay(); !display)
         return display;
     m_hasSdl = true;
+    m_hasGamepads = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+    if (!m_hasGamepads)
+        base::log::warning("No gamepads: {}", SDL_GetError());
 
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -262,7 +266,9 @@ base::Result<> MainWindow::openWindow(std::string_view wanted)
     }
     base::log::info("Drawing with {} on {}", m_renderer->description(), SDL_GetCurrentVideoDriver());
     ImGui_ImplSDL3_InitForOther(m_window);
-    ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual); // none
+    // Every gamepad, merged, for the remote controller (ImGui's navigation leaves them alone:
+    // ImGuiConfigFlags_NavEnableGamepad is off).
+    ImGui_ImplSDL3_SetGamepadMode(m_hasGamepads ? ImGui_ImplSDL3_GamepadMode_AutoAll : ImGui_ImplSDL3_GamepadMode_Manual);
     SDL_ShowWindow(m_window);
     m_pacer.activity(Clock::now());
     return {};
@@ -297,6 +303,8 @@ void MainWindow::handleEvent(const SDL_Event& event)
     case SDL_EVENT_WINDOW_OCCLUDED:
         m_hidden = true;
         m_ui->panels().hideAll(); // nothing is drawn, so nobody needs live values
+        if (event.type != SDL_EVENT_WINDOW_OCCLUDED)
+            m_ui->windowHidden();
         break;
     case SDL_EVENT_WINDOW_RESTORED:
     case SDL_EVENT_WINDOW_SHOWN:
@@ -335,6 +343,25 @@ void MainWindow::handleEvent(const SDL_Event& event)
         }
         break;
 #endif
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+        // Each finger on its own, for controls held by several at once (ui/Touch.h). SDL gives
+        // the place as a fraction of the window.
+        if (m_window && event.tfinger.windowID == SDL_GetWindowID(m_window))
+        {
+            int width = 0;
+            int height = 0;
+            SDL_GetWindowSize(m_window, &width, &height);
+            const TouchPhase phase = event.type == SDL_EVENT_FINGER_DOWN     ? TouchPhase::Down
+                                     : event.type == SDL_EVENT_FINGER_MOTION ? TouchPhase::Move
+                                     : event.type == SDL_EVENT_FINGER_UP     ? TouchPhase::Up
+                                                                             : TouchPhase::Cancel;
+            addTouch(static_cast<std::uint64_t>(event.tfinger.fingerID), phase,
+                     {event.tfinger.x * static_cast<float>(width), event.tfinger.y * static_cast<float>(height)});
+        }
+        break;
     case SDL_EVENT_DROP_BEGIN:
         m_dropped.clear();
         break;

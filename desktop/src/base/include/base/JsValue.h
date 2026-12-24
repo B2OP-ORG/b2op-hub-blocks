@@ -18,6 +18,8 @@ std::optional<double> jsStringToNumber(std::string_view text);
 std::string jsString(const Json& value);
 /// JSON.stringify() of a string: escapes as JavaScript does, other characters as they are.
 std::string jsonQuote(std::string_view text);
+/// JSON.stringify(value, null, indent): numbers as JavaScript writes them, members in order.
+std::string jsonStringify(const Json& value, int indent = 0);
 /// A JSON number that JSON.stringify() would write the same way: whole numbers without ".0".
 Json jsonNumber(double value);
 

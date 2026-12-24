@@ -17,7 +17,7 @@ class Texture
   public:
     /// RGBA, 4 bytes per pixel, rows from the top.
     Texture(const unsigned char* rgba, int width, int height);
-    /// The renderer lets it go in a later frame.
+    /// The renderer lets it go after this frame (see collectTextures()).
     ~Texture();
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;
@@ -48,7 +48,8 @@ DecodedImage decodeImage(std::string_view bytes);
 /// Width and height without decoding all of it.
 std::optional<std::pair<int, int>> imageSize(std::string_view bytes);
 
-/// Lets textures go that the renderer has released. Once per frame.
+/// Once per frame, before anything is drawn: textures let go in earlier frames go to the
+/// renderer to be released, and those it has released are freed.
 void collectTextures();
 
 } // namespace b2op::ui

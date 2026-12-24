@@ -184,9 +184,11 @@ TEST_CASE("toolbox: NeoPixel blocks use a strip, scenes and remote show their hi
     items = flyoutContents(neopixel, ws, {true, nullptr, "zz"});
     CHECK(items[1].block["fields"]["STRIP"]["name"] == "zz");
 
+    // Remote (src/blocks/toolbox.ts remoteFlyout()): "Create remote name…", then a hint without any.
     items = flyoutContents(category(*lib, "remote"), ws, {});
-    REQUIRE(items.size() == 1);
-    CHECK(items[0].kind == FlyoutItem::Kind::Label);
+    REQUIRE(items.size() == 2);
+    CHECK(items[0].action == kCreateRemoteName);
+    CHECK(items[1].text == i18n::tr("toolbox.addControlsHint"));
 
     // Scenes (src/blocks/toolbox.ts sceneFlyout()): "Create scene", then a hint without any.
     items = flyoutContents(category(*lib, "scenes"), ws, {});
@@ -216,6 +218,81 @@ TEST_CASE("toolbox: NeoPixel blocks use a strip, scenes and remote show their hi
     REQUIRE(block("scene_on_event"));
     CHECK((*block("scene_on_event"))["fields"]["WIDGET"] == "menu.go");
     CHECK(block("scene_event_index"));
+}
+
+TEST_CASE("toolbox: the remote category lists the controller's names")
+{
+    const auto lib = test::library();
+    Workspace ws(lib);
+    ws.providers().remotes = [] {
+        return std::vector<RemoteSymbol>{{"speed", 0, RemoteType::Int, "control"},
+                                         {"light", 1, RemoteType::Bool, "control"},
+                                         {"say", 2, RemoteType::Str, "control"},
+                                         {"temp", 3, RemoteType::Float, "indicator"}};
+    };
+    const std::vector<FlyoutItem> items = flyoutContents(category(*lib, "remote"), ws, {});
+    std::vector<std::string> shown;
+    for (const FlyoutItem& item : items)
+        shown.push_back(item.kind == FlyoutItem::Kind::Block ? item.block["type"].get<std::string>() + ":" + item.block["fields"]["NAME"].get<std::string>()
+                        : item.kind == FlyoutItem::Kind::Label ? "label:" + item.text
+                                                               : "button:" + item.action);
+    CHECK(shown == std::vector<std::string>{"button:CREATE_REMOTE_NAME",
+                                            "label:" + i18n::tr("toolbox.numberControls"),
+                                            "remote_get_number:speed",
+                                            "label:" + i18n::tr("toolbox.boolControls"),
+                                            "remote_get_bool:light",
+                                            "label:" + i18n::tr("toolbox.textControls"),
+                                            "remote_get_text:say",
+                                            "label:" + i18n::tr("remote.indicators"),
+                                            "remote_set_indicator:temp",
+                                            "label:" + i18n::tr("toolbox.setControls"),
+                                            "remote_set_indicator:speed",
+                                            "remote_set_indicator:light",
+                                            "remote_set_indicator:say"});
+    // The set blocks get a shadow of the value's kind; they load as blocks.
+    CHECK(items[8].block["inputs"]["VALUE"]["shadow"]["type"] == "math_number");
+    CHECK(items[11].block["inputs"]["VALUE"]["shadow"]["type"] == "logic_boolean");
+    CHECK(items[12].block["inputs"]["VALUE"]["shadow"]["type"] == "text");
+}
+
+TEST_CASE("remote name fields check what the controller has")
+{
+    const auto lib = test::library();
+    Workspace ws(lib);
+    const std::vector<RemoteSymbol> remotes{{"speed", 0, RemoteType::Int, "control"},
+                                            {"light", 1, RemoteType::Bool, "control"},
+                                            {"temp", 2, RemoteType::Float, "indicator"}};
+    Block& get = ws.newBlock("remote_get_number");
+    Block& set = ws.newBlock("remote_set_indicator");
+    const FieldSpec& number = *get.field("NAME")->spec();
+    const FieldSpec& any = *set.field("NAME")->spec();
+    const auto names = [](const std::vector<RemoteSymbol>& list) {
+        std::vector<std::string> out;
+        for (const RemoteSymbol& s : list)
+            out.push_back(s.name);
+        return out;
+    };
+    CHECK(names(remoteFieldSymbols(number, remotes)) == std::vector<std::string>{"speed"});
+    CHECK(names(remoteFieldSymbols(any, remotes)) == std::vector<std::string>{"speed", "light", "temp"});
+    CHECK(remoteNameProblem(number, "speed", remotes).empty());
+    CHECK(remoteNameProblem(number, "", remotes) == i18n::tr("blockFields.remotePick.number"));
+    CHECK(remoteNameProblem(number, "light", remotes) == i18n::tr("blockFields.remoteWrongKind.bool", {{"name", "light"}}));
+    CHECK(remoteNameProblem(number, "gone", remotes) == i18n::tr("blockFields.remoteMissing.number", {{"name", "gone"}}));
+    CHECK(remoteNameProblem(any, "temp", remotes).empty());
+    CHECK(remoteNameProblem(any, "gone", remotes) == i18n::tr("blockFields.remoteMissing.any", {{"name", "gone"}}));
+    // Without the controller's names nothing is said; with them, a name it lacks says so.
+    get.setFieldValue("NAME", "gone");
+    updateWarnings(ws);
+    CHECK(get.warning().empty());
+    CHECK(get.fieldText(*get.field("NAME")) == "gone");
+    ws.providers().remotes = [&] { return remotes; };
+    updateWarnings(ws);
+    CHECK(get.warning() == i18n::tr("blockFields.remoteMissing.number", {{"name", "gone"}}));
+    CHECK(get.fieldText(*get.field("NAME")) == i18n::tr("blockFields.notDefined", {{"name", "gone"}}));
+    get.setFieldValue("NAME", "speed");
+    updateWarnings(ws);
+    CHECK(get.warning().empty());
+    CHECK(get.fieldText(*get.field("NAME")) == "speed");
 }
 
 TEST_CASE("scene and widget fields check what the project has")

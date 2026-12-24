@@ -13,6 +13,13 @@ namespace b2op::ui
 namespace
 {
 
+/// Let go during a frame: that frame may still draw them.
+std::vector<ImTextureData*>& released()
+{
+    static std::vector<ImTextureData*> textures;
+    return textures;
+}
+
 /// Textures that wait for the renderer to release them.
 std::vector<ImTextureData*>& graveyard()
 {
@@ -41,19 +48,31 @@ Texture::Texture(const unsigned char* rgba, int width, int height)
 
 Texture::~Texture()
 {
-    // Never handed to a renderer: nothing to wait for.
-    if (!ImGui::GetCurrentContext() || m_data->Status == ImTextureStatus_WantCreate ||
-        m_data->Status == ImTextureStatus_Destroyed)
+    if (!ImGui::GetCurrentContext())
     {
         release(m_data);
         return;
     }
-    m_data->SetStatus(ImTextureStatus_WantDestroy);
-    graveyard().push_back(m_data);
+    // What was drawn of it before, in this frame, is still to be rendered (a document closed by
+    // its tab's button, after it was drawn): the renderer lets it go only from the next frame on.
+    released().push_back(m_data);
 }
 
 void collectTextures()
 {
+    // A new frame: nothing draws the textures let go before.
+    for (ImTextureData* data : released())
+    {
+        // Never handed to a renderer: nothing to wait for.
+        if (data->Status == ImTextureStatus_WantCreate || data->Status == ImTextureStatus_Destroyed)
+            release(data);
+        else
+        {
+            data->SetStatus(ImTextureStatus_WantDestroy);
+            graveyard().push_back(data);
+        }
+    }
+    released().clear();
     std::erase_if(graveyard(), [](ImTextureData* data) {
         if (data->Status != ImTextureStatus_Destroyed && data->TexID != ImTextureID_Invalid)
             return false;

@@ -15,26 +15,6 @@
 namespace b2op::blocks
 {
 
-/// Value types of remote names, as the hub protocol numbers them.
-enum class RemoteType
-{
-    Int = 0,
-    Float = 1,
-    Bool = 2,
-    Str = 3,
-};
-
-/// A remote controller name a layout defines (src/remote/layout.ts RemoteSymbol).
-struct RemoteSymbol
-{
-    std::string name;
-    int id = 0;
-    RemoteType type = RemoteType::Int;
-    /// "control" or "indicator".
-    std::string role;
-    bool operator==(const RemoteSymbol&) const = default;
-};
-
 /// What the generator knows from outside the workspace.
 struct CodegenContext
 {

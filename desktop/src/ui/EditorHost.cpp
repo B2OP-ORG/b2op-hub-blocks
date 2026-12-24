@@ -162,6 +162,8 @@ void EditorHost::draw(unsigned node)
             editor.used = ++m_clock;
         if (visible)
             document.draw();
+        else
+            document.hidden();
         ImGui::End();
         if (!open)
             closing = document.id();

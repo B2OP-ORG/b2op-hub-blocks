@@ -9,6 +9,7 @@ b2op_add_module(device
         HubClient.cpp
         KnownDevices.cpp
         Reconnect.cpp
+        RemoteSender.cpp
         Session.cpp
         Worker.h
         link/Links.cpp

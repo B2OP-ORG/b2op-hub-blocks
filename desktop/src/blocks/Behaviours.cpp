@@ -1202,6 +1202,10 @@ std::string fieldText(const Block& b, const Field& field)
     case FieldKind::RemoteName:
         if (field.value().empty())
             return i18n::tr("blockFields.none");
+        // A name the layouts don't define says so (FieldRemoteName.getText_()).
+        if (const auto& remotes = b.workspace().providers().remotes; remotes && field.spec())
+            if (!remoteNameDefined(*field.spec(), field.value(), remotes()))
+                return i18n::tr("blockFields.notDefined", {{"name", field.value()}});
         return field.value();
     case FieldKind::SceneRef:
         if (field.value().empty())

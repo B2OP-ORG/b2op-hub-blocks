@@ -26,7 +26,7 @@ Json columnJson(const SceneEditorState::Column& c)
 }
 
 /// A column from the file, with only known parts, each once.
-SceneEditorState::Column readColumn(const Json& j, std::set<std::string>& seen)
+SceneEditorState::Column readColumn(const Json& j, const std::vector<std::string>& parts, std::set<std::string>& seen)
 {
     SceneEditorState::Column c;
     if (!j.is_object())
@@ -39,7 +39,7 @@ SceneEditorState::Column readColumn(const Json& j, std::set<std::string>& seen)
         std::vector<std::string> group;
         if (groups[i].is_array())
             for (const Json& part : groups[i])
-                if (part.is_string() && std::ranges::find(SceneEditorState::parts(), part.get<std::string>()) != SceneEditorState::parts().end() &&
+                if (part.is_string() && std::ranges::find(parts, part.get<std::string>()) != parts.end() &&
                     seen.insert(part.get<std::string>()).second)
                     group.push_back(part.get<std::string>());
         if (group.empty())
@@ -52,12 +52,15 @@ SceneEditorState::Column readColumn(const Json& j, std::set<std::string>& seen)
 
 } // namespace
 
-SceneEditorState::SceneEditorState(std::filesystem::path file) : m_file(std::move(file)), m_layout(defaultLayout())
+SceneEditorState::SceneEditorState(std::filesystem::path file) : SceneEditorState(std::move(file), sceneParts(), defaultLayout()) {}
+
+SceneEditorState::SceneEditorState(std::filesystem::path file, std::vector<std::string> parts, Layout defaults)
+    : m_file(std::move(file)), m_parts(std::move(parts)), m_defaults(std::move(defaults)), m_layout(m_defaults)
 {
     load();
 }
 
-const std::vector<std::string>& SceneEditorState::parts()
+const std::vector<std::string>& SceneEditorState::sceneParts()
 {
     static const std::vector<std::string> ids = {"outline", "palette", "properties"};
     return ids;
@@ -136,16 +139,17 @@ void SceneEditorState::load()
     {
         std::set<std::string> seen;
         Layout l;
-        l.left = readColumn(layout.value("left", Json()), seen);
-        l.right = readColumn(layout.value("right", Json()), seen);
+        l.left = readColumn(layout.value("left", Json()), m_parts, seen);
+        l.right = readColumn(layout.value("right", Json()), m_parts, seen);
         for (const Json& c : layout.value("closed", Json::array()))
             if (c.is_string())
                 l.closed.insert(c.get<std::string>());
         // A part the file doesn't place goes where it is by default.
-        for (const std::string& part : parts())
+        for (const std::string& part : m_parts)
             if (!seen.contains(part))
             {
-                Column& column = part == "properties" ? l.right : l.left;
+                const bool right = std::ranges::any_of(m_defaults.right.groups, [&](const auto& g) { return std::ranges::find(g, part) != g.end(); });
+                Column& column = right ? l.right : l.left;
                 column.groups.push_back({part});
                 column.shares.push_back(0.5f);
             }

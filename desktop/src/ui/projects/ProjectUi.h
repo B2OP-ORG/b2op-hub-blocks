@@ -24,6 +24,12 @@
 #include <string>
 #include <vector>
 
+namespace b2op::remote
+{
+class InputStore;
+class Sessions;
+} // namespace b2op::remote
+
 namespace b2op::ui
 {
 
@@ -39,6 +45,8 @@ class ProjectUi
         run::Runner& runner;
         run::UploadRecords& records;
         device::DeviceManager& devices;
+        /// The remote controller of each hub while programs run.
+        remote::Sessions& remote;
         base::MainQueue& queue;
         settings::Settings& settings;
         Dialogs& dialogs;
@@ -48,6 +56,10 @@ class ProjectUi
         PanelRegistry& panels;
         /// Where the scene editor keeps its arrangement and what is hidden or locked in it.
         std::filesystem::path sceneState;
+        /// Where the remote controller editor keeps its arrangement.
+        std::filesystem::path remoteState;
+        /// Where the keys and gamepad inputs of remote controllers are kept.
+        std::filesystem::path remoteInputs;
     };
     explicit ProjectUi(Needs needs);
     ~ProjectUi();
@@ -60,7 +72,12 @@ class ProjectUi
     bool switchingMode() const;
     run::Runner& runner() { return m_needs.runner; }
     class SceneEditorState& sceneState();
+    /// The remote controller editor's arrangement and undo histories.
+    class SceneEditorState& remoteState();
+    /// Keys and gamepad inputs assigned to remote controls, by layout.
+    remote::InputStore& remoteInputs();
     device::DeviceManager& devices() { return m_needs.devices; }
+    remote::Sessions& remoteSessions() { return m_needs.remote; }
     Dialogs& dialogs() { return m_needs.dialogs; }
     Notices& notices() { return m_needs.notices; }
     const settings::Settings& settings() const { return m_needs.settings; }
@@ -119,6 +136,10 @@ class ProjectUi
     void claimImageDrop(std::function<void(const std::vector<std::filesystem::path>&)> handler);
     /// Asks for a name and adds an empty scene `<name>.py` (src/ui/scene/actions.ts newSceneFlow()).
     void newScene(int project, const std::string& folder, bool open);
+    /// "Create remote name…" from the blocks: asks for a widget kind and a name and adds that
+    /// widget to the project's remote controller (made when there is none), so the name is
+    /// defined everywhere (src/ui/remote/actions.ts createRemoteNameFlow()).
+    void createRemoteName(int project);
     void newFolder(int project, const std::string& folder);
     void renameEntry(int project, const std::string& path, const std::string& newPath, bool folder);
     /// The same without asking about the uses of a scene.
@@ -182,6 +203,8 @@ class ProjectUi
     std::map<int, Programs> m_programs;
     std::unique_ptr<class ModeSwitch> m_modeSwitch;
     std::unique_ptr<class SceneEditorState> m_sceneState;
+    std::unique_ptr<class SceneEditorState> m_remoteState;
+    std::unique_ptr<remote::InputStore> m_remoteInputs;
     std::function<void(const std::vector<std::filesystem::path>&)> m_imageDrop;
     int m_imageDropFrame = -10;
 };

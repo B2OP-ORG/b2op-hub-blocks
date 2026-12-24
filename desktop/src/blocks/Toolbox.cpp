@@ -191,6 +191,57 @@ std::vector<FlyoutItem> neopixelFlyout(const ToolboxCategory& category, const Wo
     return out;
 }
 
+/// src/blocks/toolbox.ts remoteFlyout(): a reporter per control, by kind of value, then a block
+/// that sets each indicator and each control.
+std::vector<FlyoutItem> remoteFlyout(const Workspace& workspace)
+{
+    std::vector<FlyoutItem> out{button(i18n::tr("toolbox.createRemoteName"), kCreateRemoteName)};
+    const std::vector<RemoteSymbol> all = workspace.providers().remotes ? workspace.providers().remotes() : std::vector<RemoteSymbol>{};
+    std::vector<RemoteSymbol> controls;
+    std::vector<RemoteSymbol> indicators;
+    for (const RemoteSymbol& s : all)
+        (s.role == "control" ? controls : indicators).push_back(s);
+    if (controls.empty() && indicators.empty())
+    {
+        out.push_back(label(i18n::tr("toolbox.addControlsHint")));
+        return out;
+    }
+    const struct
+    {
+        const char* kind;
+        const char* title;
+    } groups[] = {{"number", "toolbox.numberControls"}, {"bool", "toolbox.boolControls"}, {"text", "toolbox.textControls"}};
+    for (const auto& group : groups)
+    {
+        bool labelled = false;
+        for (const RemoteSymbol& s : controls)
+        {
+            if (remoteValueKind(s.type) != group.kind)
+                continue;
+            if (!labelled)
+                out.push_back(label(i18n::tr(group.title)));
+            labelled = true;
+            out.push_back(blockItem(Json{{"type", std::string("remote_get_") + group.kind}, {"fields", {{"NAME", s.name}}}}));
+        }
+    }
+    const auto setBlock = [](const RemoteSymbol& s) {
+        Json shadow = s.type == RemoteType::Bool  ? Json{{"type", "logic_boolean"}, {"fields", {{"BOOL", "TRUE"}}}}
+                      : s.type == RemoteType::Str ? Json{{"type", "text"}, {"fields", {{"TEXT", ""}}}}
+                                                  : Json{{"type", "math_number"}, {"fields", {{"NUM", 0}}}};
+        return blockItem(Json{{"type", "remote_set_indicator"}, {"fields", {{"NAME", s.name}}}, {"inputs", {{"VALUE", {{"shadow", std::move(shadow)}}}}}});
+    };
+    if (!indicators.empty())
+        out.push_back(label(i18n::tr("remote.indicators")));
+    for (const RemoteSymbol& s : indicators)
+        out.push_back(setBlock(s));
+    // Controls share the ids with indicators: the program may set them too.
+    if (!controls.empty())
+        out.push_back(label(i18n::tr("toolbox.setControls")));
+    for (const RemoteSymbol& s : controls)
+        out.push_back(setBlock(s));
+    return out;
+}
+
 /// src/blocks/toolbox.ts sceneFlyout(): the blocks set to the first scene and to the first widget
 /// each block takes. The blocks with their shadows come from the web app (toolbox.json).
 std::vector<FlyoutItem> sceneFlyout(const ToolboxCategory& category, const Workspace& workspace)
@@ -434,10 +485,8 @@ std::vector<FlyoutItem> flyoutContents(const ToolboxCategory& category, const Wo
         return neopixelFlyout(category, workspace, options);
     if (category.custom == "SCENES")
         return sceneFlyout(category, workspace);
-    // Remote names come from the remote controller: until the app can read them, the hint
-    // the web app shows without any.
     if (category.custom == "REMOTE_CONTROLLER")
-        return {label(i18n::tr("toolbox.addControlsHint"))};
+        return remoteFlyout(workspace);
     std::vector<FlyoutItem> out;
     for (const Json& state : category.contents)
         if (blockShown(library, state.value("type", ""), options))

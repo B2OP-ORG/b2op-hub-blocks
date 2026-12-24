@@ -20,6 +20,7 @@ namespace b2op::blocks
 inline constexpr std::string_view kCreateVariable = "CREATE_VARIABLE";
 inline constexpr std::string_view kCreateStrip = "CREATE_NEOPIXEL_STRIP";
 inline constexpr std::string_view kCreateScene = "CREATE_SCENE";
+inline constexpr std::string_view kCreateRemoteName = "CREATE_REMOTE_NAME";
 /// Variable type of NeoPixel strips.
 inline constexpr std::string_view kStripType = "NeoPixel";
 
@@ -43,7 +44,7 @@ struct FlyoutItem
     Json block;
     /// Of a label or a button.
     std::string text;
-    /// Of a button: kCreateVariable, kCreateStrip, kCreateScene.
+    /// Of a button: kCreateVariable, kCreateStrip, kCreateScene, kCreateRemoteName.
     std::string action;
     /// Space below it in workspace units (Blockly's gap), the flyout's default when negative.
     double gap = -1;

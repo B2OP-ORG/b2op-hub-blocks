@@ -10,6 +10,7 @@
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
 #include "project/Paths.h"
+#include "remote/Edit.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
 
@@ -233,7 +234,35 @@ void LanguageUi::syncProjects()
             files.push_back({path, file.content, m_onDisk.contains(path)});
         }
         m_service->syncFiles(open->folder(), files);
+        syncRemote(*open);
     }
+}
+
+void LanguageUi::syncRemote(const project::OpenProject& open)
+{
+    // src/remote/sync.ts: the firmware's remote.pyi with the project's controls as typed
+    // attributes, so `remote.speed` completes and is checked.
+    if (!m_remoteBase)
+    {
+        m_remoteBase = std::string();
+        if (m_needs.paths.resources)
+            if (base::Result<std::string> text = base::readFile(*m_needs.paths.resources / "stubs" / "remote.pyi"))
+                m_remoteBase = std::move(*text);
+    }
+    if (m_remoteBase->empty())
+        return;
+    std::vector<lsp::RemoteControl> controls;
+    for (const remote::Symbol& s : remote::projectSymbols(open.project().files))
+    {
+        if (s.role != "control")
+            continue;
+        const char* type = s.type == remote::ValueType::Float  ? "float"
+                           : s.type == remote::ValueType::Bool ? "bool"
+                           : s.type == remote::ValueType::Str  ? "str"
+                                                               : "int";
+        controls.push_back({s.name, type, i18n::tr("remote.kinds." + s.kind), s.id, s.file});
+    }
+    m_service->setRemoteControls(open.folder(), *m_remoteBase, controls);
 }
 
 void LanguageUi::update()

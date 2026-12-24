@@ -160,6 +160,58 @@ std::string sceneRefProblem(const Library& library, const FieldSpec& spec, std::
     return {};
 }
 
+std::string remoteValueKind(RemoteType type)
+{
+    return type == RemoteType::Bool ? "bool" : type == RemoteType::Str ? "text" : "number";
+}
+
+namespace
+{
+
+/// FieldRemoteName.fromJson(): "indicator" and "any" as given, anything else a control.
+std::string remoteRole(const FieldSpec& spec)
+{
+    return spec.role == "indicator" || spec.role == "any" ? spec.role : "control";
+}
+
+} // namespace
+
+std::vector<RemoteSymbol> remoteFieldSymbols(const FieldSpec& spec, const std::vector<RemoteSymbol>& remotes)
+{
+    const std::string role = remoteRole(spec);
+    std::vector<RemoteSymbol> out;
+    for (const RemoteSymbol& s : remotes)
+        if ((role == "any" || s.role == role) && (spec.valueKind.empty() || remoteValueKind(s.type) == spec.valueKind))
+            out.push_back(s);
+    return out;
+}
+
+bool remoteNameDefined(const FieldSpec& spec, std::string_view value, const std::vector<RemoteSymbol>& remotes)
+{
+    if (value.empty())
+        return false;
+    const std::vector<RemoteSymbol> symbols = remoteFieldSymbols(spec, remotes);
+    return std::ranges::any_of(symbols, [&](const RemoteSymbol& s) { return s.name == value; });
+}
+
+std::string remoteNameProblem(const FieldSpec& spec, std::string_view value, const std::vector<RemoteSymbol>& remotes)
+{
+    const std::string role = remoteRole(spec);
+    const std::string what = role == "any" ? "any" : role == "indicator" ? "indicator" : spec.valueKind.empty() ? "control" : spec.valueKind;
+    if (value.empty())
+        return i18n::tr("blockFields.remotePick." + what);
+    if (remoteNameDefined(spec, value, remotes))
+        return {};
+    // A control of that name with another kind of value: the wrong reporter block.
+    if (!spec.valueKind.empty())
+    {
+        const auto other = std::ranges::find_if(remotes, [&](const RemoteSymbol& s) { return (role == "any" || s.role == role) && s.name == value; });
+        if (other != remotes.end() && remoteValueKind(other->type) != spec.valueKind)
+            return i18n::tr("blockFields.remoteWrongKind." + remoteValueKind(other->type), {{"name", std::string(value)}});
+    }
+    return i18n::tr("blockFields.remoteMissing." + what, {{"name", std::string(value)}});
+}
+
 void updateWarnings(Workspace& workspace)
 {
     const FieldProviders& providers = workspace.providers();
@@ -191,6 +243,10 @@ void updateWarnings(Workspace& workspace)
                 if (std::string problem = sceneRefProblem(workspace.library(), *f->spec(), f->value(), providers.scenes()); !problem.empty())
                     warnings.push_back(std::move(problem));
         }
+        if (type->hasExtension("remote_name_warning") && providers.remotes)
+            if (const Field* f = block->field("NAME"); f && f->kind() == FieldKind::RemoteName && f->spec())
+                if (std::string problem = remoteNameProblem(*f->spec(), f->value(), providers.remotes()); !problem.empty())
+                    warnings.push_back(std::move(problem));
         if (type->hasExtension("pin_on_board_warning"))
         {
             if (const Field* pin = block->field("PIN"))

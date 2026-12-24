@@ -37,11 +37,6 @@ std::string partWindow(const std::string& part, const std::string& documentId)
     return tr("desktop.scene.parts." + part) + "###scene-" + part + "-" + documentId;
 }
 
-float rounded(float v, float step)
-{
-    return std::round(v / step) * step;
-}
-
 } // namespace
 
 // ── Kinds ────────────────────────────────────────────────────────────────────────────────────
@@ -101,19 +96,13 @@ const std::vector<PaletteCategory>& paletteCategories()
 void SceneEditor::drawParts(const std::string& id)
 {
     SceneEditorState& state = m_ui.sceneState();
-    const ImGuiID dockspace = ImGui::GetID(("scenedock-" + id).c_str());
-    ImGuiWindowClass parts;
-    parts.ClassId = dockspace;
-    parts.DockingAllowUnclassed = false;
-    parts.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
+    const PartsDock::Name name = [&id](const std::string& part) { return partWindow(part, id); };
     const ImVec2 size{std::max(ImGui::GetContentRegionAvail().x, 1.0f), std::max(ImGui::GetContentRegionAvail().y, 1.0f)};
-    if (!ImGui::DockBuilderGetNode(dockspace) || m_dockBuilt != state.layoutVersion())
-        buildDock(dockspace, size);
     const ImVec2 start = ImGui::GetCursorScreenPos();
-    ImGui::DockSpace(dockspace, size, ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode, &parts);
+    const ImGuiWindowClass& parts = m_dock.draw(state, "scenedock-" + id, size, name);
 
     // The stage where nothing is docked.
-    if (const ImGuiDockNode* central = ImGui::DockBuilderGetCentralNode(dockspace))
+    if (const ImGuiDockNode* central = m_dock.central())
     {
         ImGui::SetCursorScreenPos(central->Pos);
         // The simulation has the hub's buttons and the events below the stage.
@@ -137,16 +126,16 @@ void SceneEditor::drawParts(const std::string& id)
     ImGui::Dummy({0, 0});
 
     bool focused = m_stageFocused;
-    for (const std::string& part : SceneEditorState::parts())
+    for (const std::string& part : state.parts())
     {
         if (!state.isOpen(part))
             continue;
         ImGui::SetNextWindowClass(&parts);
         bool open = true;
-        const std::string name = partWindow(part, id);
+        const std::string window = name(part);
         // The outline's arrow keys move widgets, not the keyboard focus.
         const ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing | (part == "outline" ? ImGuiWindowFlags_NoNavInputs : 0);
-        if (ImGui::Begin(name.c_str(), &open, flags))
+        if (ImGui::Begin(window.c_str(), &open, flags))
         {
             focused = focused || ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
             if (m_preview)
@@ -163,152 +152,8 @@ void SceneEditor::drawParts(const std::string& id)
             state.setOpen(part, false);
     }
     m_focused = focused;
-    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
-        readDock(dockspace);
+    m_dock.read(state, name);
     handleKeys();
-}
-
-void SceneEditor::buildDock(unsigned dockspace, ImVec2 size)
-{
-    SceneEditorState& state = m_ui.sceneState();
-    const SceneEditorState::Layout& layout = state.layout();
-    ImGui::DockBuilderRemoveNode(dockspace);
-    ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
-    ImGui::DockBuilderSetNodeSize(dockspace, size);
-    ImGuiID centre = dockspace;
-    float room = size.x;
-    const auto column = [&](const SceneEditorState::Column& c, ImGuiDir side) {
-        std::vector<std::vector<std::string>> groups;
-        std::vector<float> shares;
-        for (std::size_t i = 0; i < c.groups.size(); ++i)
-        {
-            std::vector<std::string> open;
-            for (const std::string& part : c.groups[i])
-                if (!layout.closed.contains(part))
-                    open.push_back(part);
-            if (!open.empty())
-            {
-                groups.push_back(std::move(open));
-                shares.push_back(i < c.shares.size() ? c.shares[i] : 1.0f);
-            }
-        }
-        if (groups.empty())
-            return;
-        const float ratio = std::clamp(px(c.width) / std::max(room, 1.0f), 0.1f, 0.45f);
-        ImGuiID node = ImGui::DockBuilderSplitNode(centre, side, ratio, nullptr, &centre);
-        room *= 1 - ratio;
-        float rest = 0;
-        for (const float s : shares)
-            rest += s;
-        for (std::size_t i = 0; i < groups.size(); ++i)
-        {
-            ImGuiID here = node;
-            if (i + 1 < groups.size())
-            {
-                here = ImGui::DockBuilderSplitNode(node, ImGuiDir_Up, std::clamp(shares[i] / std::max(rest, 0.01f), 0.05f, 0.95f), nullptr, &node);
-                rest -= shares[i];
-            }
-            for (const std::string& part : groups[i])
-                ImGui::DockBuilderDockWindow(partWindow(part, m_documentId).c_str(), here);
-        }
-    };
-    column(layout.left, ImGuiDir_Left);
-    column(layout.right, ImGuiDir_Right);
-    ImGui::DockBuilderFinish(dockspace);
-    m_dockBuilt = state.layoutVersion();
-    // The arrangement just built is not a change of the user's.
-    m_dockSignature.clear();
-}
-
-void SceneEditor::readDock(unsigned dockspace)
-{
-    const ImGuiDockNode* root = ImGui::DockBuilderGetNode(dockspace);
-    const ImGuiDockNode* central = ImGui::DockBuilderGetCentralNode(dockspace);
-    if (!root || !central)
-        return;
-    SceneEditorState& state = m_ui.sceneState();
-    struct Placed
-    {
-        std::string part;
-        const ImGuiDockNode* node;
-    };
-    std::vector<Placed> placed;
-    std::string signature;
-    for (const std::string& part : SceneEditorState::parts())
-    {
-        if (!state.isOpen(part))
-            continue;
-        const ImGuiWindow* window = ImGui::FindWindowByName(partWindow(part, m_documentId).c_str());
-        if (!window || !window->DockNode || window->DockNode->HostWindow == nullptr)
-            continue;
-        placed.push_back({part, window->DockNode});
-        const ImGuiDockNode* n = window->DockNode;
-        signature += part + ":" + std::to_string(n->ID) + ":" + std::to_string(static_cast<int>(n->Pos.x)) + "," + std::to_string(static_cast<int>(n->Pos.y)) +
-                     "," + std::to_string(static_cast<int>(n->Size.x)) + "," + std::to_string(static_cast<int>(n->Size.y)) + ";";
-    }
-    if (placed.empty() || signature == m_dockSignature)
-        return;
-    const bool first = m_dockSignature.empty();
-    m_dockSignature = signature;
-    if (first)
-        return; // just built
-
-    SceneEditorState::Layout layout;
-    layout.closed = state.layout().closed;
-    const float scaleBy = std::max(scale(), 0.01f);
-    std::map<const ImGuiDockNode*, std::vector<std::string>> byNode;
-    for (const Placed& p : placed)
-        byNode[p.node].push_back(p.part);
-    struct Group
-    {
-        float y;
-        float height;
-        std::vector<std::string> parts;
-    };
-    std::vector<Group> left, right;
-    for (auto& [node, partsHere] : byNode)
-    {
-        // Tabs in the order the node shows them.
-        std::vector<std::string> ordered;
-        for (const ImGuiWindow* w : node->Windows)
-            for (const std::string& part : partsHere)
-                if (w->Name == partWindow(part, m_documentId))
-                    ordered.push_back(part);
-        const bool isLeft = node->Pos.x + node->Size.x / 2 < central->Pos.x;
-        (isLeft ? left : right).push_back({node->Pos.y, node->Size.y, std::move(ordered)});
-    }
-    const auto column = [&](std::vector<Group>& groups, float width) {
-        SceneEditorState::Column c;
-        c.width = rounded(width / scaleBy, 1);
-        std::ranges::sort(groups, {}, &Group::y);
-        float total = 0;
-        for (const Group& g : groups)
-            total += g.height;
-        for (Group& g : groups)
-        {
-            c.groups.push_back(std::move(g.parts));
-            c.shares.push_back(rounded(g.height / std::max(total, 1.0f), 0.01f));
-        }
-        return c;
-    };
-    layout.left = column(left, central->Pos.x - root->Pos.x);
-    layout.right = column(right, root->Pos.x + root->Size.x - central->Pos.x - central->Size.x);
-    // Closed parts come back where they were.
-    for (const std::string& part : layout.closed)
-        for (const auto* old : {&state.layout().left, &state.layout().right})
-            for (const auto& group : old->groups)
-                if (std::ranges::find(group, part) != group.end())
-                {
-                    SceneEditorState::Column& c = old == &state.layout().left ? layout.left : layout.right;
-                    c.groups.push_back({part});
-                    c.shares.push_back(0.3f);
-                }
-    if (layout.left.groups.empty())
-        layout.left.width = state.layout().left.width;
-    if (layout.right.groups.empty())
-        layout.right.width = state.layout().right.width;
-    state.setLayout(std::move(layout));
-    m_dockBuilt = state.layoutVersion();
 }
 
 // ── Outline ──────────────────────────────────────────────────────────────────────────────────

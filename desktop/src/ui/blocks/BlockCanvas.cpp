@@ -1196,8 +1196,28 @@ void BlockCanvas::drawMenu()
         }
         option(block->fieldText(*field), field->value());
         break;
+    case FieldKind::RemoteName:
+        if (m_workspace->providers().remotes && field->spec())
+        {
+            // src/blocks/defs/remote.ts FieldRemoteName.menuOptions().
+            const std::vector<blocks::RemoteSymbol> symbols = blocks::remoteFieldSymbols(*field->spec(), m_workspace->providers().remotes());
+            const bool listed = std::ranges::any_of(symbols, [&](const blocks::RemoteSymbol& s) { return s.name == field->value(); });
+            const std::string current = field->value();
+            bool chosen = false;
+            for (const blocks::RemoteSymbol& s : symbols)
+                if (!chosen)
+                    chosen = option(s.name, s.name);
+            if (chosen)
+                break;
+            if (!current.empty() && !listed)
+                option(i18n::tr("blockFields.notDefined", {{"name", current}}), current);
+            else if (symbols.empty())
+                option(i18n::tr("blockFields.none"), "");
+            break;
+        }
+        option(block->fieldText(*field), field->value());
+        break;
     default:
-        // Remote names come from the remote controller; until then only what the block has.
         option(block->fieldText(*field), field->value());
         break;
     }
@@ -2090,7 +2110,7 @@ bool BlockCanvas::Environment::sameAs(const Environment& other) const
     };
     return boardKey(board) == boardKey(other.board) && pins == other.pins && analogPins == other.analogPins && hubNames == other.hubNames &&
            showAdvanced == other.showAdvanced && toolboxScale == other.toolboxScale && boardLabel == other.boardLabel && boardTag == other.boardTag &&
-           boardTooltip == other.boardTooltip && boardKnown == other.boardKnown && scenes == other.scenes;
+           boardTooltip == other.boardTooltip && boardKnown == other.boardKnown && scenes == other.scenes && remotes == other.remotes;
 }
 
 void BlockCanvas::setEnvironment(Environment environment)
@@ -2099,6 +2119,7 @@ void BlockCanvas::setEnvironment(Environment environment)
     {
         m_environment.chooseBoard = std::move(environment.chooseBoard);
         m_environment.createScene = std::move(environment.createScene);
+        m_environment.createRemoteName = std::move(environment.createRemoteName);
         return;
     }
     m_environment = std::move(environment);
@@ -2117,6 +2138,7 @@ void BlockCanvas::applyEnvironment()
         providers.pins = [pins = m_environment.pins, analog = m_environment.analogPins](bool adc) { return adc ? analog : pins; };
     providers.hubNames = [names = m_environment.hubNames] { return names; };
     providers.scenes = [scenes = m_environment.scenes] { return scenes; };
+    providers.remotes = [remotes = m_environment.remotes] { return remotes; };
     // Field texts (pins, hub names) and warnings follow.
     m_layouts->clear();
     m_painter.clear();
@@ -2208,6 +2230,11 @@ void BlockCanvas::toolboxButton(const blocks::FlyoutItem& item)
     {
         if (m_environment.createScene)
             m_environment.createScene();
+    }
+    else if (item.action == blocks::kCreateRemoteName)
+    {
+        if (m_environment.createRemoteName)
+            m_environment.createRemoteName();
     }
     else if (item.action == blocks::kCreateStrip)
     {

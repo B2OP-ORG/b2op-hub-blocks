@@ -104,6 +104,7 @@ src/blocks/     blocks without a window: definitions, workspace, Blockly's JSON,
 src/programs/   blocks programs in projects: scenes and remote names they use, files made again
 src/scene/      scenes without a window: the model shared with the web app, geometry, Python; see below
 src/preview/    the scene preview, drawn by LVGL as on the hub (LvglStage)
+src/remote/     remote controller layouts without a window: the format shared with the web app, editing; see below
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
 src/hwtest/     tests of a connected hub, for the app and the command line
@@ -274,6 +275,74 @@ the file manager or the explorer onto the stage or an image widget's properties.
 (`b2op_hardware_check <port> scenes`, which works in a folder of its own and checks that nothing else on
 the hub changed). `b2op_test_preview` compares the preview with them pixel by pixel; only a spinner's
 position differs.
+
+## Remote controller
+
+A `.remote` file (`controller.remote` by default) is a layout of controls (slider, switch, button,
+joystick, text input) and indicators (display, LED, gauge) as JSON. `remote/Layout.cpp` ports the web
+app's `src/remote/layout.ts`: a widget keeps its JSON as the web app holds it after reading (defaults
+first, then the file's members, unknown ones kept), so a layout written again is the web app's, byte for
+byte. Names and ids of controls and indicators share one space across the project's `.remote` files
+(`projectSymbols()`, `symbolConflicts()`). `tests/data/golden/remote.json` (`scripts/desktop-remote.mjs`)
+holds files as the web app reads and writes them, their names and conflicts, widgets made one after
+another, name checks and preview values.
+
+The editor (`ui/projects/remote/`) ports `RemoteView.tsx` in edit mode. Widgets are drawn with ImGui draw
+lists in the web app's look (`RemoteWidgets.cpp`, sizes in CSS pixels at 100 %); a turned card keeps its
+contents upright to the nearest quarter turn and turns the rest by moving the vertices it drew. Pointer
+positions go into the turned widget's own frame (`remote::toLocal()`). The canvas follows
+`bounds.ts` / `useCanvasBounds.ts`: positions may be negative, the area grows past widgets that stick out
+and scrolls along when it grows on the left or top, *Fit* moves everything to the top-left corner and
+zooms to show it. Moving and resizing snap to the 8 px grid; the rotate handle snaps by the rotate
+settings. Several widgets (Ctrl / Shift, a band), aligning, copy and paste (`b2op-remote-widgets`
+clipboard JSON, new uids, names and ids where taken) and the multi-selection are the desktop app's own
+(`remote/Edit.cpp`). The palette and the properties are dockable parts with their own arrangement
+(`SceneEditorState` with the remote editor's parts, `PartsDock` shared with the scene editor); undo is
+the whole file per step. Nothing is written until something is edited.
+
+Preview (`RemoteEditorLive.cpp`) shows the finished controller: controls react, indicators show
+sample values, nothing is sent and nothing is written. Pointer positions go into the widget's upright
+frame (`toUpright()`), where `remoteParts()` says where its track, pad, field and button are, the same
+boxes the drawing uses. Focused widgets take the web app's keys; a text input gets an ImGui field over
+its own (upright at the middle of a turned card). A left drag on the background pans.
+
+While programs run, `remote::Sessions` (`Sessions.cpp`, a port of `session.ts`, owned by `MainUi`,
+ticked by the main loop) follows each hub: before the editor starts a program (`Runner::beforeRun`)
+it clears, defines the controls of the layouts that apply to the file the hub runs and sets their start
+values with answers; a program started otherwise gets the same when it is seen running; on the end,
+a stop or a lost hub it clears and goes back to edit mode; a reload keeps the values. The sending
+itself is `device::RemoteSender`, a thread per session: slider and joystick changes merged about 60
+times a second, other changes at once and each on its own (a quick press and release both arrive),
+every value again every 250 ms, never waiting for answers. Tests run against `MockHub`
+(`tests/remote/SessionsTest.cpp`).
+
+Run mode needs no switch: the editor follows `Sessions::liveOn()` each frame. While a program with
+this layout runs on a hub, the canvas shows that hub's values and program messages, and controls
+set them there (`Sessions::setControl()`); edit and preview are off until it ends. With several hubs
+live, buttons after the parts pick whose controller is shown; leaving one lets go of what was held
+on it. Safety: when the window loses the focus or is minimised, `Sessions::releaseAll()` puts
+spring-back sliders, buttons and joysticks of every live hub back to rest (`remote::restValues()`),
+whether a controller is shown or not.
+
+Blocks and the language server get the names from the layouts too: remote name fields list them
+and warn about names they lack (`remoteNameProblem()`, the web app's `remote_name_warning`), the
+Remote category lists a block per name and has "Create remote name…" (`ProjectUi::createRemoteName()`
+adds the widget to the project's first layout, `controller.remote` when there is none), and
+`LanguageUi` writes each project's `remote.pyi` with its controls as typed attributes beside the stubs.
+
+Keyboard, gamepad and touch are desktop additions. A control's keys and gamepad inputs are set in
+its properties ("Keyboard and gamepad": click a key field, press the key; gamepad buttons, axes and
+sticks from lists) and kept in `remote-inputs.json` of the app's data, by layout and widget uid, never
+in the `.remote` file (`remote::InputStore`). `remote::InputMapper` (`remote/Inputs.cpp`, no ImGui)
+turns them into changes each frame: buttons follow their inputs, switches toggle on a press, slider
+keys step and repeat while held (spring-back on release), a slider's axis or trigger moves it from its
+start value towards max or min, joysticks take four keys, two of one axis, or a stick. They act in
+preview and run mode, only while the controller has the focus and no text field takes the keys; a
+hidden tab (`Document::hidden()`), focus elsewhere or a new mode lets go. Assigned keys are not used
+by the focused widget. Gamepads come through ImGui's SDL3 backend (all of them merged, ImGui's
+gamepad navigation stays off). Fingers: `MainWindow` hands SDL's finger events to `ui/Touch.h`, and
+the canvas gives each finger its own control (two joysticks at once); the mouse SDL makes of a touch
+is left alone there.
 
 ## Python editor
 

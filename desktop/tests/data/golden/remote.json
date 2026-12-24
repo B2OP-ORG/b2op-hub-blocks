@@ -1,0 +1,4050 @@
+{
+  "cases": [
+    {
+      "name": "made kind slider",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "speed",
+          0,
+          0,
+          "slider"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind switch",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u0\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "light",
+          0,
+          2,
+          "switch"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind button",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u0\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "go",
+          0,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind joystick",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 1\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"u0\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"idY\": 1\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "stick_x",
+          0,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_y",
+          1,
+          0,
+          "joystick"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind text_input",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 64\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"u0\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "text",
+          0,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind display",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"u0\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "value",
+          0,
+          1,
+          "display"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind led",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"u0\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "lamp",
+          0,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made kind gauge",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"u0\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "level",
+          0,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made every kind",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u1\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u2\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 4\n    },\n    {\n      \"uid\": \"u4\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"w\": 240,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u5\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 24,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 48,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u7\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 8,\n      \"x\": 56,\n      \"y\": 32,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u1\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u2\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"idY\": 4\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"u4\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"u5\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 24\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 48,\n      \"y\": 24\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"u7\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 8,\n      \"x\": 56,\n      \"y\": 32\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "speed",
+          0,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "light",
+          1,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "go",
+          2,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "stick_x",
+          3,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_y",
+          4,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "text",
+          5,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "value",
+          6,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "lamp",
+          7,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "level",
+          8,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "made several of a kind",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u1\",\n      \"kind\": \"slider\",\n      \"name\": \"speed2\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u2\",\n      \"kind\": \"slider\",\n      \"name\": \"speed3\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 4\n    },\n    {\n      \"uid\": \"u4\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 6\n    },\n    {\n      \"uid\": \"u5\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 8,\n      \"x\": 48,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u7\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 9,\n      \"x\": 56,\n      \"y\": 32,\n      \"w\": 128,\n      \"h\": 64\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u1\",\n      \"kind\": \"slider\",\n      \"name\": \"speed2\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u2\",\n      \"kind\": \"slider\",\n      \"name\": \"speed3\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"idY\": 4\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"u4\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"idY\": 6\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"u5\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 24\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 8,\n      \"x\": 48,\n      \"y\": 24\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u7\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 9,\n      \"x\": 56,\n      \"y\": 32\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "speed",
+          0,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "speed2",
+          1,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "speed3",
+          2,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "stick_x",
+          3,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_y",
+          4,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_x",
+          5,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_y",
+          6,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "lamp",
+          7,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "lamp2",
+          8,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "go",
+          9,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "stick_x",
+          "stick_y"
+        ],
+        "ids": []
+      }
+    },
+    {
+      "name": "made all again",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u1\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u2\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 4\n    },\n    {\n      \"uid\": \"u4\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"w\": 240,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u5\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 24,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 48,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u7\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 8,\n      \"x\": 56,\n      \"y\": 32,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    },\n    {\n      \"uid\": \"u8\",\n      \"kind\": \"slider\",\n      \"name\": \"speed2\",\n      \"id\": 9,\n      \"x\": 64,\n      \"y\": 40,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u9\",\n      \"kind\": \"switch\",\n      \"name\": \"light2\",\n      \"id\": 10,\n      \"x\": 72,\n      \"y\": 40,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u10\",\n      \"kind\": \"button\",\n      \"name\": \"go2\",\n      \"id\": 11,\n      \"x\": 80,\n      \"y\": 48,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u11\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 12,\n      \"x\": 88,\n      \"y\": 48,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 13\n    },\n    {\n      \"uid\": \"u12\",\n      \"kind\": \"text_input\",\n      \"name\": \"text2\",\n      \"id\": 14,\n      \"x\": 96,\n      \"y\": 56,\n      \"w\": 240,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u13\",\n      \"kind\": \"display\",\n      \"name\": \"value2\",\n      \"id\": 15,\n      \"x\": 104,\n      \"y\": 64,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"u14\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 16,\n      \"x\": 112,\n      \"y\": 64,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u15\",\n      \"kind\": \"gauge\",\n      \"name\": \"level2\",\n      \"id\": 17,\n      \"x\": 120,\n      \"y\": 72,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u1\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u2\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"idY\": 4\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"u4\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"u5\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 24\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 48,\n      \"y\": 24\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"u7\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 8,\n      \"x\": 56,\n      \"y\": 32\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"u8\",\n      \"kind\": \"slider\",\n      \"name\": \"speed2\",\n      \"id\": 9,\n      \"x\": 64,\n      \"y\": 40\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u9\",\n      \"kind\": \"switch\",\n      \"name\": \"light2\",\n      \"id\": 10,\n      \"x\": 72,\n      \"y\": 40\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"u10\",\n      \"kind\": \"button\",\n      \"name\": \"go2\",\n      \"id\": 11,\n      \"x\": 80,\n      \"y\": 48\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"u11\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 12,\n      \"x\": 88,\n      \"y\": 48,\n      \"idY\": 13\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"u12\",\n      \"kind\": \"text_input\",\n      \"name\": \"text2\",\n      \"id\": 14,\n      \"x\": 96,\n      \"y\": 56\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"u13\",\n      \"kind\": \"display\",\n      \"name\": \"value2\",\n      \"id\": 15,\n      \"x\": 104,\n      \"y\": 64\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"u14\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 16,\n      \"x\": 112,\n      \"y\": 64\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"u15\",\n      \"kind\": \"gauge\",\n      \"name\": \"level2\",\n      \"id\": 17,\n      \"x\": 120,\n      \"y\": 72\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "speed",
+          0,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "light",
+          1,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "go",
+          2,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "stick_x",
+          3,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_y",
+          4,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "text",
+          5,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "value",
+          6,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "lamp",
+          7,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "level",
+          8,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "speed2",
+          9,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "light2",
+          10,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "go2",
+          11,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "stick_x",
+          12,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "stick_y",
+          13,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "text2",
+          14,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "value2",
+          15,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "lamp2",
+          16,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "level2",
+          17,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "stick_x",
+          "stick_y"
+        ],
+        "ids": []
+      }
+    },
+    {
+      "name": "empty content",
+      "content": "",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "only spaces",
+      "content": "  \n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "empty layout",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "missing defaults",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"kind\": \"slider\",\n      \"name\": \"s\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"kind\": \"gauge\",\n      \"name\": \"g\",\n      \"id\": 4,\n      \"x\": 8,\n      \"y\": 8,\n      \"style\": \"dial\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"kind\": \"slider\",\n      \"name\": \"s\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 0,\n      \"uid\": \"<new>\"\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"dial\",\n      \"kind\": \"gauge\",\n      \"name\": \"g\",\n      \"id\": 4,\n      \"x\": 8,\n      \"y\": 8,\n      \"uid\": \"<new>\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "s",
+          3,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "g",
+          4,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "keys in another order",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"a\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 1,\n      \"x\": 16,\n      \"y\": 24,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"kind\": \"slider\",\n      \"x\": -8,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"uid\": \"b\",\n      \"min\": 0,\n      \"max\": 255,\n      \"initial\": 10,\n      \"springBack\": true\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"a\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 1,\n      \"x\": 16,\n      \"y\": 24\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": 0,\n      \"max\": 255,\n      \"step\": 1,\n      \"initial\": 10,\n      \"springBack\": true,\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"kind\": \"slider\",\n      \"x\": -8,\n      \"y\": 0,\n      \"uid\": \"b\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "go",
+          1,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "speed",
+          0,
+          0,
+          "slider"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "unknown widget properties",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"a\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 2,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 104,\n      \"h\": 72,\n      \"glow\": 3,\n      \"future\": {\n        \"x\": [\n          1,\n          2\n        ]\n      }\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"a\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 2,\n      \"x\": 0,\n      \"y\": 0,\n      \"glow\": 3,\n      \"future\": {\n        \"x\": [\n          1,\n          2\n        ]\n      }\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "lamp",
+          2,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "unknown layout properties",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [],\n  \"title\": \"dropped\",\n  \"files\": [\n    \"main.py\",\n    7,\n    \"lib/a.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [],\n  \"files\": [\n    \"main.py\",\n    \"lib/a.py\"\n  ]\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "files",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "empty files",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [],\n  \"files\": []\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "bad widgets",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    null,\n    5,\n    \"x\",\n    {\n      \"kind\": \"nope\",\n      \"name\": \"a\",\n      \"id\": 1\n    },\n    {\n      \"kind\": \"slider\",\n      \"id\": 2\n    },\n    {\n      \"kind\": \"slider\",\n      \"name\": 7\n    },\n    {\n      \"uid\": \"\",\n      \"kind\": \"switch\",\n      \"name\": \"ok\",\n      \"id\": 9,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"uid\": \"k\",\n      \"kind\": \"led\",\n      \"name\": \"kept\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"<new>\",\n      \"kind\": \"switch\",\n      \"name\": \"ok\",\n      \"id\": 9,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"k\",\n      \"kind\": \"led\",\n      \"name\": \"kept\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "ok",
+          9,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "kept",
+          3,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "duplicates",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"a\",\n      \"kind\": \"slider\",\n      \"name\": \"x\",\n      \"id\": 1,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"uid\": \"b\",\n      \"kind\": \"display\",\n      \"name\": \"x\",\n      \"id\": 1,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"uid\": \"c\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 1,\n      \"idY\": 2,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"uid\": \"d\",\n      \"kind\": \"led\",\n      \"name\": \"j_x\",\n      \"id\": 5,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"a\",\n      \"kind\": \"slider\",\n      \"name\": \"x\",\n      \"id\": 1,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"b\",\n      \"kind\": \"display\",\n      \"name\": \"x\",\n      \"id\": 1,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"c\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 1,\n      \"idY\": 2,\n      \"x\": 0,\n      \"y\": 0\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"d\",\n      \"kind\": \"led\",\n      \"name\": \"j_x\",\n      \"id\": 5,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x",
+          1,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "x",
+          1,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "j_x",
+          1,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "j_y",
+          2,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "j_x",
+          5,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "j_x",
+          "x"
+        ],
+        "ids": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "joystick without idY",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"a\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 7,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"a\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 7,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "j_x",
+          7,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "j_y",
+          8,
+          0,
+          "joystick"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "numbers",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"a\",\n      \"kind\": \"slider\",\n      \"name\": \"s\",\n      \"id\": 1,\n      \"x\": 1,\n      \"y\": 2.5,\n      \"w\": 100,\n      \"h\": 72,\n      \"min\": 0,\n      \"max\": 1e+21,\n      \"step\": 0.1,\n      \"initial\": 1e-7\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 100,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": 0,\n      \"max\": 1e+21,\n      \"step\": 0.1,\n      \"initial\": 1e-7,\n      \"springBack\": false,\n      \"uid\": \"a\",\n      \"kind\": \"slider\",\n      \"name\": \"s\",\n      \"id\": 1,\n      \"x\": 1,\n      \"y\": 2.5\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "s",
+          1,
+          0,
+          "slider"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "texts",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"a\",\n      \"kind\": \"display\",\n      \"name\": \"Árvíz \\\"x\\\" \\\\ \\n\\t\\u0001\",\n      \"id\": 1,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"a\",\n      \"kind\": \"display\",\n      \"name\": \"Árvíz \\\"x\\\" \\\\ \\n\\t\\u0001\",\n      \"id\": 1,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "Árvíz \"x\" \\ \n\t\u0001",
+          1,
+          1,
+          "display"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "compact JSON",
+      "content": "{\"format\":\"b2op-remote\",\"version\":1,\"widgets\":[{\"uid\":\"a\",\"kind\":\"button\",\"name\":\"b\",\"id\":0,\"x\":0,\"y\":0,\"w\":128,\"h\":64}]}",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"a\",\n      \"kind\": \"button\",\n      \"name\": \"b\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "b",
+          0,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "not json",
+      "content": "{",
+      "layout": null,
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "not a layout",
+      "content": "{\"format\":\"b2op-scene\",\"widgets\":[]}",
+      "layout": null,
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "no widgets",
+      "content": "{\"format\":\"b2op-remote\",\"version\":1}",
+      "layout": null,
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "newer",
+      "content": "{\"format\":\"b2op-remote\",\"version\":2,\"widgets\":[]}",
+      "layout": null,
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "older",
+      "content": "{\"format\":\"b2op-remote\",\"version\":0,\"widgets\":[]}",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "no version",
+      "content": "{\"format\":\"b2op-remote\",\"widgets\":[]}",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": []\n}\n",
+      "symbols": [],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 0",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r0_1\",\n      \"kind\": \"button\",\n      \"name\": \"j1\",\n      \"id\": 8,\n      \"x\": 184,\n      \"y\": 32\n    },\n    {\n      \"uid\": \"r0_0\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 4,\n      \"x\": 184,\n      \"y\": 72,\n      \"max\": 1e+21,\n      \"initial\": -3.25\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r0_1\",\n      \"kind\": \"button\",\n      \"name\": \"j1\",\n      \"id\": 8,\n      \"x\": 184,\n      \"y\": 32\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r0_0\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 4,\n      \"x\": 184,\n      \"y\": 72,\n      \"max\": 1e+21,\n      \"initial\": -3.25\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "j1",
+          8,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "a",
+          4,
+          1,
+          "display"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 1",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r1_3\",\n      \"kind\": \"button\",\n      \"name\": \"speed\",\n      \"id\": 11,\n      \"x\": 16,\n      \"y\": 64,\n      \"color\": \"red\",\n      \"step\": 0.5,\n      \"initial\": 50,\n      \"h\": 8\n    },\n    {\n      \"uid\": \"r1_2\",\n      \"kind\": \"switch\",\n      \"name\": \"a2\",\n      \"id\": 4,\n      \"x\": 96,\n      \"y\": 16,\n      \"w\": 333\n    },\n    {\n      \"uid\": \"r1_1\",\n      \"kind\": \"text_input\",\n      \"name\": \"j\",\n      \"id\": 6,\n      \"x\": 64,\n      \"y\": 112,\n      \"min\": 2.5\n    },\n    {\n      \"uid\": \"r1_0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed0\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"valueType\": \"bool\",\n      \"w\": 333,\n      \"color\": \"#22c55e\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 8,\n      \"uid\": \"r1_3\",\n      \"kind\": \"button\",\n      \"name\": \"speed\",\n      \"id\": 11,\n      \"x\": 16,\n      \"y\": 64,\n      \"color\": \"red\",\n      \"step\": 0.5,\n      \"initial\": 50\n    },\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"uid\": \"r1_2\",\n      \"kind\": \"switch\",\n      \"name\": \"a2\",\n      \"id\": 4,\n      \"x\": 96,\n      \"y\": 16\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r1_1\",\n      \"kind\": \"text_input\",\n      \"name\": \"j\",\n      \"id\": 6,\n      \"x\": 64,\n      \"y\": 112,\n      \"min\": 2.5\n    },\n    {\n      \"w\": 333,\n      \"h\": 72,\n      \"valueType\": \"bool\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r1_0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed0\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"color\": \"#22c55e\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "speed",
+          11,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "a2",
+          4,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "j",
+          6,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "speed0",
+          0,
+          0,
+          "slider"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 2",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r2_7\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y7\",\n      \"id\": 11,\n      \"x\": 144,\n      \"y\": 72,\n      \"initial\": 50,\n      \"extra\": \"kept\"\n    },\n    {\n      \"uid\": \"r2_6\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 8,\n      \"idY\": 200,\n      \"min\": 2.5,\n      \"angle\": 30,\n      \"h\": 1.5\n    },\n    {\n      \"uid\": \"r2_5\",\n      \"kind\": \"led\",\n      \"name\": \"speed\",\n      \"id\": 4,\n      \"x\": -24,\n      \"y\": 136\n    },\n    {\n      \"uid\": \"r2_4\",\n      \"kind\": \"led\",\n      \"name\": \"lamp4\",\n      \"id\": 1,\n      \"x\": 160,\n      \"y\": 40,\n      \"max\": 0.1,\n      \"color\": \"#ff0000\",\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"uid\": \"r2_3\",\n      \"kind\": \"led\",\n      \"name\": \"speed3\",\n      \"id\": 8,\n      \"x\": 80,\n      \"y\": 0,\n      \"h\": 8,\n      \"style\": \"bar\",\n      \"angle\": 0,\n      \"max\": 1e+21\n    },\n    {\n      \"uid\": \"r2_2\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y2\",\n      \"id\": 5,\n      \"x\": 88,\n      \"y\": 136,\n      \"h\": 1.5,\n      \"idY\": 7,\n      \"valueType\": \"float\",\n      \"min\": -100\n    },\n    {\n      \"uid\": \"r2_1\",\n      \"kind\": \"text_input\",\n      \"name\": \"j1\",\n      \"id\": 10,\n      \"x\": 24,\n      \"y\": 40,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"r2_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"j\",\n      \"id\": 10,\n      \"x\": -16,\n      \"y\": 64,\n      \"w\": 8,\n      \"color\": \"#22c55e\",\n      \"max\": 100,\n      \"valueType\": \"int\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r2_7\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y7\",\n      \"id\": 11,\n      \"x\": 144,\n      \"y\": 72,\n      \"initial\": 50,\n      \"extra\": \"kept\"\n    },\n    {\n      \"w\": 168,\n      \"h\": 1.5,\n      \"max\": 100,\n      \"uid\": \"r2_6\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 8,\n      \"idY\": 200,\n      \"min\": 2.5,\n      \"angle\": 30\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r2_5\",\n      \"kind\": \"led\",\n      \"name\": \"speed\",\n      \"id\": 4,\n      \"x\": -24,\n      \"y\": 136\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#ff0000\",\n      \"uid\": \"r2_4\",\n      \"kind\": \"led\",\n      \"name\": \"lamp4\",\n      \"id\": 1,\n      \"x\": 160,\n      \"y\": 40,\n      \"max\": 0.1,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"w\": 104,\n      \"h\": 8,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r2_3\",\n      \"kind\": \"led\",\n      \"name\": \"speed3\",\n      \"id\": 8,\n      \"x\": 80,\n      \"y\": 0,\n      \"style\": \"bar\",\n      \"angle\": 0,\n      \"max\": 1e+21\n    },\n    {\n      \"w\": 128,\n      \"h\": 1.5,\n      \"uid\": \"r2_2\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y2\",\n      \"id\": 5,\n      \"x\": 88,\n      \"y\": 136,\n      \"idY\": 7,\n      \"valueType\": \"float\",\n      \"min\": -100\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r2_1\",\n      \"kind\": \"text_input\",\n      \"name\": \"j1\",\n      \"id\": 10,\n      \"x\": 24,\n      \"y\": 40,\n      \"valueType\": \"float\"\n    },\n    {\n      \"w\": 8,\n      \"h\": 64,\n      \"uid\": \"r2_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"j\",\n      \"id\": 10,\n      \"x\": -16,\n      \"y\": 64,\n      \"color\": \"#22c55e\",\n      \"max\": 100,\n      \"valueType\": \"int\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "x_y7",
+          11,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "j_x",
+          0,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "j_y",
+          200,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "speed",
+          4,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "lamp4",
+          1,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "speed3",
+          8,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "x_y2",
+          5,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "j1",
+          10,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "j",
+          10,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          10
+        ]
+      }
+    },
+    {
+      "name": "random 3",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r3_4\",\n      \"kind\": \"slider\",\n      \"name\": \"x_y4\",\n      \"id\": 9,\n      \"x\": 184,\n      \"y\": 64,\n      \"h\": 8,\n      \"color\": \"#ff0000\",\n      \"initial\": -3.25,\n      \"step\": 0\n    },\n    {\n      \"uid\": \"r3_3\",\n      \"kind\": \"display\",\n      \"name\": \"lamp\",\n      \"id\": 11,\n      \"x\": -8,\n      \"y\": 80\n    },\n    {\n      \"uid\": \"r3_2\",\n      \"kind\": \"slider\",\n      \"name\": \"j2\",\n      \"id\": 7,\n      \"x\": 3.5,\n      \"y\": 24,\n      \"springBack\": true\n    },\n    {\n      \"uid\": \"r3_1\",\n      \"kind\": \"gauge\",\n      \"name\": \"speed\",\n      \"id\": 4,\n      \"x\": 144,\n      \"y\": 144\n    },\n    {\n      \"uid\": \"r3_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 4,\n      \"x\": 3.5,\n      \"y\": 120,\n      \"valueType\": \"int\",\n      \"angle\": 30,\n      \"w\": 240\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 8,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 0,\n      \"initial\": -3.25,\n      \"springBack\": false,\n      \"uid\": \"r3_4\",\n      \"kind\": \"slider\",\n      \"name\": \"x_y4\",\n      \"id\": 9,\n      \"x\": 184,\n      \"y\": 64,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r3_3\",\n      \"kind\": \"display\",\n      \"name\": \"lamp\",\n      \"id\": 11,\n      \"x\": -8,\n      \"y\": 80\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": true,\n      \"uid\": \"r3_2\",\n      \"kind\": \"slider\",\n      \"name\": \"j2\",\n      \"id\": 7,\n      \"x\": 3.5,\n      \"y\": 24\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r3_1\",\n      \"kind\": \"gauge\",\n      \"name\": \"speed\",\n      \"id\": 4,\n      \"x\": 144,\n      \"y\": 144\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r3_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 4,\n      \"x\": 3.5,\n      \"y\": 120,\n      \"valueType\": \"int\",\n      \"angle\": 30\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x_y4",
+          9,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "lamp",
+          11,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "j2",
+          7,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "speed",
+          4,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "lamp",
+          4,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "lamp"
+        ],
+        "ids": [
+          4
+        ]
+      }
+    },
+    {
+      "name": "random 4",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r4_8\",\n      \"kind\": \"button\",\n      \"name\": \"x_y\",\n      \"id\": 2,\n      \"x\": -16,\n      \"y\": 32,\n      \"step\": 0,\n      \"w\": 8,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"r4_7\",\n      \"kind\": \"joystick\",\n      \"name\": \"j7\",\n      \"id\": 1,\n      \"x\": 176,\n      \"y\": 0,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"uid\": \"r4_6\",\n      \"kind\": \"switch\",\n      \"name\": \"a6\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 136,\n      \"step\": 0\n    },\n    {\n      \"uid\": \"r4_5\",\n      \"kind\": \"led\",\n      \"name\": \"x_y5\",\n      \"id\": 5,\n      \"x\": 48,\n      \"y\": 152\n    },\n    {\n      \"uid\": \"r4_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"lamp4\",\n      \"id\": 8,\n      \"x\": -16,\n      \"y\": -8,\n      \"w\": 333,\n      \"max\": 100\n    },\n    {\n      \"uid\": \"r4_3\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y3\",\n      \"id\": 4,\n      \"x\": 48,\n      \"y\": 152,\n      \"step\": 0,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"r4_2\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp2\",\n      \"id\": 5,\n      \"x\": 16,\n      \"y\": 80,\n      \"angle\": 30,\n      \"h\": 8,\n      \"max\": 0.1,\n      \"w\": 240\n    },\n    {\n      \"uid\": \"r4_1\",\n      \"kind\": \"slider\",\n      \"name\": \"a\",\n      \"id\": 4,\n      \"x\": 32,\n      \"y\": -8,\n      \"max\": 1e+21,\n      \"initial\": 0,\n      \"step\": 0\n    },\n    {\n      \"uid\": \"r4_0\",\n      \"kind\": \"switch\",\n      \"name\": \"speed0\",\n      \"id\": 7,\n      \"x\": 32,\n      \"y\": 8,\n      \"w\": 333,\n      \"step\": 0.5,\n      \"extra\": \"kept\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 8,\n      \"h\": 64,\n      \"uid\": \"r4_8\",\n      \"kind\": \"button\",\n      \"name\": \"x_y\",\n      \"id\": 2,\n      \"x\": -16,\n      \"y\": 32,\n      \"step\": 0\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r4_7\",\n      \"kind\": \"joystick\",\n      \"name\": \"j7\",\n      \"id\": 1,\n      \"x\": 176,\n      \"y\": 0,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r4_6\",\n      \"kind\": \"switch\",\n      \"name\": \"a6\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 136,\n      \"step\": 0\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r4_5\",\n      \"kind\": \"led\",\n      \"name\": \"x_y5\",\n      \"id\": 5,\n      \"x\": 48,\n      \"y\": 152\n    },\n    {\n      \"w\": 333,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r4_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"lamp4\",\n      \"id\": 8,\n      \"x\": -16,\n      \"y\": -8\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r4_3\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y3\",\n      \"id\": 4,\n      \"x\": 48,\n      \"y\": 152,\n      \"step\": 0\n    },\n    {\n      \"w\": 240,\n      \"h\": 8,\n      \"uid\": \"r4_2\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp2\",\n      \"id\": 5,\n      \"x\": 16,\n      \"y\": 80,\n      \"angle\": 30,\n      \"max\": 0.1\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 1e+21,\n      \"step\": 0,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r4_1\",\n      \"kind\": \"slider\",\n      \"name\": \"a\",\n      \"id\": 4,\n      \"x\": 32,\n      \"y\": -8\n    },\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"uid\": \"r4_0\",\n      \"kind\": \"switch\",\n      \"name\": \"speed0\",\n      \"id\": 7,\n      \"x\": 32,\n      \"y\": 8,\n      \"step\": 0.5,\n      \"extra\": \"kept\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x_y",
+          2,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "j7_x",
+          1,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "j7_y",
+          2,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "a6",
+          6,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "x_y5",
+          5,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "lamp4_x",
+          8,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "lamp4_y",
+          9,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "x_y3",
+          4,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "lamp2",
+          5,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "a",
+          4,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "speed0",
+          7,
+          2,
+          "switch"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          2,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "name": "random 5",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r5_2\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 8,\n      \"x\": -32,\n      \"y\": 96,\n      \"step\": 0,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"r5_1\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed1\",\n      \"id\": 9,\n      \"x\": -40,\n      \"y\": 120\n    },\n    {\n      \"uid\": \"r5_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": 128,\n      \"y\": 72\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 64,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r5_2\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 8,\n      \"x\": -32,\n      \"y\": 96,\n      \"step\": 0\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r5_1\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed1\",\n      \"id\": 9,\n      \"x\": -40,\n      \"y\": 120\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r5_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": 128,\n      \"y\": 72\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "lamp2",
+          8,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "speed1_x",
+          9,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "speed1_y",
+          10,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "j",
+          0,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 6",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r6_6\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y6\",\n      \"id\": 7,\n      \"x\": 3.5,\n      \"y\": 8,\n      \"w\": 333,\n      \"valueType\": \"int\",\n      \"min\": 0,\n      \"extra\": 1e-7\n    },\n    {\n      \"uid\": \"r6_5\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed\",\n      \"id\": 4,\n      \"x\": 184,\n      \"y\": 80\n    },\n    {\n      \"uid\": \"r6_4\",\n      \"kind\": \"switch\",\n      \"name\": \"a4\",\n      \"id\": 1,\n      \"x\": 80,\n      \"y\": 0\n    },\n    {\n      \"uid\": \"r6_3\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": 40,\n      \"y\": 0,\n      \"max\": 1e+21,\n      \"w\": 240\n    },\n    {\n      \"uid\": \"r6_2\",\n      \"kind\": \"switch\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 8\n    },\n    {\n      \"uid\": \"r6_1\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y1\",\n      \"id\": 7,\n      \"x\": 128,\n      \"y\": 104\n    },\n    {\n      \"uid\": \"r6_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"a0\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 144,\n      \"idY\": 200,\n      \"step\": 0,\n      \"valueType\": \"bool\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"uid\": \"r6_6\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y6\",\n      \"id\": 7,\n      \"x\": 3.5,\n      \"y\": 8,\n      \"valueType\": \"int\",\n      \"min\": 0,\n      \"extra\": 1e-7\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r6_5\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed\",\n      \"id\": 4,\n      \"x\": 184,\n      \"y\": 80\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r6_4\",\n      \"kind\": \"switch\",\n      \"name\": \"a4\",\n      \"id\": 1,\n      \"x\": 80,\n      \"y\": 0\n    },\n    {\n      \"w\": 240,\n      \"h\": 192,\n      \"max\": 1e+21,\n      \"uid\": \"r6_3\",\n      \"kind\": \"joystick\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": 40,\n      \"y\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r6_2\",\n      \"kind\": \"switch\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 8\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r6_1\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y1\",\n      \"id\": 7,\n      \"x\": 128,\n      \"y\": 104\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r6_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"a0\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 144,\n      \"idY\": 200,\n      \"step\": 0,\n      \"valueType\": \"bool\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x_y6",
+          7,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "speed_x",
+          4,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "speed_y",
+          5,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "a4",
+          1,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "j_x",
+          0,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "j_y",
+          1,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "j",
+          0,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "x_y1",
+          7,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "a0",
+          0,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          0,
+          1,
+          7
+        ]
+      }
+    },
+    {
+      "name": "random 7",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r7_8\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 3,\n      \"x\": -16,\n      \"y\": 136,\n      \"color\": \"red\",\n      \"springBack\": true\n    },\n    {\n      \"uid\": \"r7_7\",\n      \"kind\": \"button\",\n      \"name\": \"x_y\",\n      \"id\": 10,\n      \"x\": 0,\n      \"y\": 120,\n      \"step\": 0,\n      \"angle\": 0\n    },\n    {\n      \"uid\": \"r7_6\",\n      \"kind\": \"led\",\n      \"name\": \"a\",\n      \"id\": 6,\n      \"x\": 32,\n      \"y\": 72\n    },\n    {\n      \"uid\": \"r7_5\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp5\",\n      \"id\": 10,\n      \"x\": -24,\n      \"y\": 136,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"r7_4\",\n      \"kind\": \"switch\",\n      \"name\": \"j4\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 80,\n      \"angle\": 90,\n      \"w\": 8\n    },\n    {\n      \"uid\": \"r7_3\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y3\",\n      \"id\": 11,\n      \"x\": 96,\n      \"y\": 72,\n      \"valueType\": \"str\",\n      \"w\": 333\n    },\n    {\n      \"uid\": \"r7_2\",\n      \"kind\": \"gauge\",\n      \"name\": \"lamp\",\n      \"id\": 8,\n      \"x\": 168,\n      \"y\": 32,\n      \"h\": 64,\n      \"w\": 240,\n      \"initial\": 50,\n      \"valueType\": \"str\"\n    },\n    {\n      \"uid\": \"r7_1\",\n      \"kind\": \"joystick\",\n      \"name\": \"x_y1\",\n      \"id\": 7,\n      \"x\": -16,\n      \"y\": 8,\n      \"idY\": 1,\n      \"angle\": 12.5,\n      \"springBack\": true\n    },\n    {\n      \"uid\": \"r7_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"j0\",\n      \"id\": 3,\n      \"x\": 8,\n      \"y\": 72\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r7_8\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 3,\n      \"x\": -16,\n      \"y\": 136,\n      \"color\": \"red\",\n      \"springBack\": true\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r7_7\",\n      \"kind\": \"button\",\n      \"name\": \"x_y\",\n      \"id\": 10,\n      \"x\": 0,\n      \"y\": 120,\n      \"step\": 0,\n      \"angle\": 0\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r7_6\",\n      \"kind\": \"led\",\n      \"name\": \"a\",\n      \"id\": 6,\n      \"x\": 32,\n      \"y\": 72\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r7_5\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp5\",\n      \"id\": 10,\n      \"x\": -24,\n      \"y\": 136,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"w\": 8,\n      \"h\": 64,\n      \"uid\": \"r7_4\",\n      \"kind\": \"switch\",\n      \"name\": \"j4\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 80,\n      \"angle\": 90\n    },\n    {\n      \"w\": 333,\n      \"h\": 88,\n      \"valueType\": \"str\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r7_3\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y3\",\n      \"id\": 11,\n      \"x\": 96,\n      \"y\": 72\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"valueType\": \"str\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r7_2\",\n      \"kind\": \"gauge\",\n      \"name\": \"lamp\",\n      \"id\": 8,\n      \"x\": 168,\n      \"y\": 32,\n      \"initial\": 50\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r7_1\",\n      \"kind\": \"joystick\",\n      \"name\": \"x_y1\",\n      \"id\": 7,\n      \"x\": -16,\n      \"y\": 8,\n      \"idY\": 1,\n      \"angle\": 12.5,\n      \"springBack\": true\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r7_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"j0\",\n      \"id\": 3,\n      \"x\": 8,\n      \"y\": 72\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "lamp",
+          3,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "x_y",
+          10,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "a",
+          6,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "lamp5",
+          10,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "j4",
+          3,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "x_y3",
+          11,
+          1,
+          "gauge"
+        ],
+        [
+          "indicator",
+          "lamp",
+          8,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "x_y1_x",
+          7,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "x_y1_y",
+          1,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "j0",
+          3,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "lamp"
+        ],
+        "ids": [
+          3,
+          10
+        ]
+      }
+    },
+    {
+      "name": "random 8",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r8_1\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 1,\n      \"x\": 64,\n      \"y\": 64,\n      \"h\": 64,\n      \"step\": 0,\n      \"initial\": -3.25\n    },\n    {\n      \"uid\": \"r8_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": 144,\n      \"y\": 80,\n      \"valueType\": \"bool\",\n      \"springBack\": false\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 216,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r8_1\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 1,\n      \"x\": 64,\n      \"y\": 64,\n      \"step\": 0,\n      \"initial\": -3.25\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"bool\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r8_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 0,\n      \"x\": 144,\n      \"y\": 80,\n      \"springBack\": false\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "j",
+          1,
+          1,
+          "gauge"
+        ],
+        [
+          "indicator",
+          "j",
+          0,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "j"
+        ],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 9",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r9_4\",\n      \"kind\": \"led\",\n      \"name\": \"a4\",\n      \"id\": 4,\n      \"x\": 104,\n      \"y\": 32\n    },\n    {\n      \"uid\": \"r9_3\",\n      \"kind\": \"text_input\",\n      \"name\": \"j3\",\n      \"id\": 1,\n      \"x\": 128,\n      \"y\": 96,\n      \"initial\": -3.25,\n      \"max\": 100,\n      \"w\": 240\n    },\n    {\n      \"uid\": \"r9_2\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y\",\n      \"id\": 6,\n      \"x\": 72,\n      \"y\": 24\n    },\n    {\n      \"uid\": \"r9_1\",\n      \"kind\": \"switch\",\n      \"name\": \"j1\",\n      \"id\": 2,\n      \"x\": 88,\n      \"y\": 144,\n      \"style\": \"dial\"\n    },\n    {\n      \"uid\": \"r9_0\",\n      \"kind\": \"button\",\n      \"name\": \"speed\",\n      \"id\": 1,\n      \"x\": 80,\n      \"y\": 56\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r9_4\",\n      \"kind\": \"led\",\n      \"name\": \"a4\",\n      \"id\": 4,\n      \"x\": 104,\n      \"y\": 32\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r9_3\",\n      \"kind\": \"text_input\",\n      \"name\": \"j3\",\n      \"id\": 1,\n      \"x\": 128,\n      \"y\": 96,\n      \"initial\": -3.25,\n      \"max\": 100\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r9_2\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y\",\n      \"id\": 6,\n      \"x\": 72,\n      \"y\": 24\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r9_1\",\n      \"kind\": \"switch\",\n      \"name\": \"j1\",\n      \"id\": 2,\n      \"x\": 88,\n      \"y\": 144,\n      \"style\": \"dial\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r9_0\",\n      \"kind\": \"button\",\n      \"name\": \"speed\",\n      \"id\": 1,\n      \"x\": 80,\n      \"y\": 56\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "a4",
+          4,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "j3",
+          1,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "x_y",
+          6,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "j1",
+          2,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "speed",
+          1,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "random 10",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r10_2\",\n      \"kind\": \"button\",\n      \"name\": \"a2\",\n      \"id\": 11,\n      \"x\": -24,\n      \"y\": 104,\n      \"style\": \"dial\"\n    },\n    {\n      \"uid\": \"r10_1\",\n      \"kind\": \"button\",\n      \"name\": \"x_y\",\n      \"id\": 8,\n      \"x\": 144,\n      \"y\": 144,\n      \"angle\": 30,\n      \"step\": 1,\n      \"idY\": 1,\n      \"springBack\": true\n    },\n    {\n      \"uid\": \"r10_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"a\",\n      \"id\": 8,\n      \"x\": 128,\n      \"y\": 136,\n      \"h\": 1.5,\n      \"max\": 0.1,\n      \"step\": 1,\n      \"style\": \"bar\",\n      \"extra\": \"kept\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r10_2\",\n      \"kind\": \"button\",\n      \"name\": \"a2\",\n      \"id\": 11,\n      \"x\": -24,\n      \"y\": 104,\n      \"style\": \"dial\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r10_1\",\n      \"kind\": \"button\",\n      \"name\": \"x_y\",\n      \"id\": 8,\n      \"x\": 144,\n      \"y\": 144,\n      \"angle\": 30,\n      \"step\": 1,\n      \"idY\": 1,\n      \"springBack\": true\n    },\n    {\n      \"w\": 216,\n      \"h\": 1.5,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 0.1,\n      \"style\": \"bar\",\n      \"uid\": \"r10_0\",\n      \"kind\": \"gauge\",\n      \"name\": \"a\",\n      \"id\": 8,\n      \"x\": 128,\n      \"y\": 136,\n      \"step\": 1,\n      \"extra\": \"kept\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "a2",
+          11,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "x_y",
+          8,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "a",
+          8,
+          1,
+          "gauge"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          8
+        ]
+      }
+    },
+    {
+      "name": "random 11",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r11_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"lamp\",\n      \"id\": 9,\n      \"x\": -24,\n      \"y\": 152,\n      \"min\": -100\n    },\n    {\n      \"uid\": \"r11_3\",\n      \"kind\": \"switch\",\n      \"name\": \"speed3\",\n      \"id\": 5,\n      \"x\": 96,\n      \"y\": 72,\n      \"min\": -100,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"uid\": \"r11_2\",\n      \"kind\": \"button\",\n      \"name\": \"speed2\",\n      \"id\": 11,\n      \"x\": 0,\n      \"y\": 16,\n      \"springBack\": true\n    },\n    {\n      \"uid\": \"r11_1\",\n      \"kind\": \"led\",\n      \"name\": \"speed1\",\n      \"id\": 11,\n      \"x\": -24,\n      \"y\": 96,\n      \"idY\": 1\n    },\n    {\n      \"uid\": \"r11_0\",\n      \"kind\": \"button\",\n      \"name\": \"j0\",\n      \"id\": 3,\n      \"x\": 176,\n      \"y\": 24\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r11_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"lamp\",\n      \"id\": 9,\n      \"x\": -24,\n      \"y\": 152,\n      \"min\": -100\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r11_3\",\n      \"kind\": \"switch\",\n      \"name\": \"speed3\",\n      \"id\": 5,\n      \"x\": 96,\n      \"y\": 72,\n      \"min\": -100,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r11_2\",\n      \"kind\": \"button\",\n      \"name\": \"speed2\",\n      \"id\": 11,\n      \"x\": 0,\n      \"y\": 16,\n      \"springBack\": true\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r11_1\",\n      \"kind\": \"led\",\n      \"name\": \"speed1\",\n      \"id\": 11,\n      \"x\": -24,\n      \"y\": 96,\n      \"idY\": 1\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r11_0\",\n      \"kind\": \"button\",\n      \"name\": \"j0\",\n      \"id\": 3,\n      \"x\": 176,\n      \"y\": 24\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "lamp_x",
+          9,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "lamp_y",
+          10,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "speed3",
+          5,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "speed2",
+          11,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "speed1",
+          11,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "j0",
+          3,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          11
+        ]
+      }
+    },
+    {
+      "name": "random 12",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r12_1\",\n      \"kind\": \"display\",\n      \"name\": \"lamp1\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 128,\n      \"extra\": \"kept\"\n    },\n    {\n      \"uid\": \"r12_0\",\n      \"kind\": \"switch\",\n      \"name\": \"speed\",\n      \"id\": 5,\n      \"x\": 136,\n      \"y\": 104\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r12_1\",\n      \"kind\": \"display\",\n      \"name\": \"lamp1\",\n      \"id\": 0,\n      \"x\": -16,\n      \"y\": 128,\n      \"extra\": \"kept\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r12_0\",\n      \"kind\": \"switch\",\n      \"name\": \"speed\",\n      \"id\": 5,\n      \"x\": 136,\n      \"y\": 104\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "lamp1",
+          0,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "speed",
+          5,
+          2,
+          "switch"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 13",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r13_1\",\n      \"kind\": \"button\",\n      \"name\": \"j1\",\n      \"id\": 0,\n      \"x\": 88,\n      \"y\": 32\n    },\n    {\n      \"uid\": \"r13_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y0\",\n      \"id\": 9,\n      \"x\": 160,\n      \"y\": 72,\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r13_1\",\n      \"kind\": \"button\",\n      \"name\": \"j1\",\n      \"id\": 0,\n      \"x\": 88,\n      \"y\": 32\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r13_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y0\",\n      \"id\": 9,\n      \"x\": 160,\n      \"y\": 72,\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "j1",
+          0,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "x_y0",
+          9,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 14",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r14_4\",\n      \"kind\": \"button\",\n      \"name\": \"j4\",\n      \"id\": 1,\n      \"x\": 168,\n      \"y\": 136\n    },\n    {\n      \"uid\": \"r14_3\",\n      \"kind\": \"switch\",\n      \"name\": \"j3\",\n      \"id\": 10,\n      \"x\": 144,\n      \"y\": 40,\n      \"initial\": 0\n    },\n    {\n      \"uid\": \"r14_2\",\n      \"kind\": \"button\",\n      \"name\": \"a\",\n      \"id\": 3,\n      \"x\": -16,\n      \"y\": 104,\n      \"springBack\": false,\n      \"style\": \"bar\"\n    },\n    {\n      \"uid\": \"r14_1\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 4,\n      \"x\": 136,\n      \"y\": 32,\n      \"angle\": 90\n    },\n    {\n      \"uid\": \"r14_0\",\n      \"kind\": \"display\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 104,\n      \"y\": 88\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r14_4\",\n      \"kind\": \"button\",\n      \"name\": \"j4\",\n      \"id\": 1,\n      \"x\": 168,\n      \"y\": 136\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r14_3\",\n      \"kind\": \"switch\",\n      \"name\": \"j3\",\n      \"id\": 10,\n      \"x\": 144,\n      \"y\": 40,\n      \"initial\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r14_2\",\n      \"kind\": \"button\",\n      \"name\": \"a\",\n      \"id\": 3,\n      \"x\": -16,\n      \"y\": 104,\n      \"springBack\": false,\n      \"style\": \"bar\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r14_1\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 4,\n      \"x\": 136,\n      \"y\": 32,\n      \"angle\": 90\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r14_0\",\n      \"kind\": \"display\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 104,\n      \"y\": 88\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "j4",
+          1,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "j3",
+          10,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "a",
+          3,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "lamp",
+          4,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "speed",
+          0,
+          1,
+          "display"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 15",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r15_0\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y0\",\n      \"id\": 6,\n      \"x\": 192,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r15_0\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y0\",\n      \"id\": 6,\n      \"x\": 192,\n      \"y\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x_y0",
+          6,
+          2,
+          "switch"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 16",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r16_9\",\n      \"kind\": \"display\",\n      \"name\": \"speed\",\n      \"id\": 10,\n      \"x\": 72,\n      \"y\": 0,\n      \"w\": 333,\n      \"max\": 100,\n      \"step\": 1\n    },\n    {\n      \"uid\": \"r16_8\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 4,\n      \"x\": 120,\n      \"y\": 32,\n      \"initial\": -3.25\n    },\n    {\n      \"uid\": \"r16_7\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp7\",\n      \"id\": 1,\n      \"x\": 80,\n      \"y\": 136\n    },\n    {\n      \"uid\": \"r16_6\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y\",\n      \"id\": 6,\n      \"x\": -16,\n      \"y\": 48\n    },\n    {\n      \"uid\": \"r16_5\",\n      \"kind\": \"joystick\",\n      \"name\": \"x_y\",\n      \"id\": 11,\n      \"x\": 136,\n      \"y\": 0,\n      \"min\": -1000000,\n      \"initial\": 50,\n      \"springBack\": true\n    },\n    {\n      \"uid\": \"r16_4\",\n      \"kind\": \"text_input\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 16,\n      \"y\": 120,\n      \"min\": -1000000\n    },\n    {\n      \"uid\": \"r16_3\",\n      \"kind\": \"switch\",\n      \"name\": \"j\",\n      \"id\": 8,\n      \"x\": -40,\n      \"y\": 0,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      },\n      \"step\": 1\n    },\n    {\n      \"uid\": \"r16_2\",\n      \"kind\": \"led\",\n      \"name\": \"a2\",\n      \"id\": 4,\n      \"x\": -32,\n      \"y\": 32,\n      \"min\": 2.5,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      },\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"uid\": \"r16_1\",\n      \"kind\": \"text_input\",\n      \"name\": \"a\",\n      \"id\": 8,\n      \"x\": 112,\n      \"y\": 8,\n      \"extra\": 1e-7,\n      \"valueType\": \"str\",\n      \"max\": 100\n    },\n    {\n      \"uid\": \"r16_0\",\n      \"kind\": \"led\",\n      \"name\": \"a\",\n      \"id\": 7,\n      \"x\": -24,\n      \"y\": 56\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r16_9\",\n      \"kind\": \"display\",\n      \"name\": \"speed\",\n      \"id\": 10,\n      \"x\": 72,\n      \"y\": 0,\n      \"max\": 100,\n      \"step\": 1\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r16_8\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 4,\n      \"x\": 120,\n      \"y\": 32,\n      \"initial\": -3.25\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r16_7\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp7\",\n      \"id\": 1,\n      \"x\": 80,\n      \"y\": 136\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r16_6\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y\",\n      \"id\": 6,\n      \"x\": -16,\n      \"y\": 48\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r16_5\",\n      \"kind\": \"joystick\",\n      \"name\": \"x_y\",\n      \"id\": 11,\n      \"x\": 136,\n      \"y\": 0,\n      \"min\": -1000000,\n      \"initial\": 50,\n      \"springBack\": true\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r16_4\",\n      \"kind\": \"text_input\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 16,\n      \"y\": 120,\n      \"min\": -1000000\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r16_3\",\n      \"kind\": \"switch\",\n      \"name\": \"j\",\n      \"id\": 8,\n      \"x\": -40,\n      \"y\": 0,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      },\n      \"step\": 1\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#ff0000\",\n      \"uid\": \"r16_2\",\n      \"kind\": \"led\",\n      \"name\": \"a2\",\n      \"id\": 4,\n      \"x\": -32,\n      \"y\": 32,\n      \"min\": 2.5,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r16_1\",\n      \"kind\": \"text_input\",\n      \"name\": \"a\",\n      \"id\": 8,\n      \"x\": 112,\n      \"y\": 8,\n      \"extra\": 1e-7,\n      \"valueType\": \"str\",\n      \"max\": 100\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r16_0\",\n      \"kind\": \"led\",\n      \"name\": \"a\",\n      \"id\": 7,\n      \"x\": -24,\n      \"y\": 56\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "speed",
+          10,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "j",
+          4,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "lamp7",
+          1,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "x_y",
+          6,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "x_y_x",
+          11,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "x_y_y",
+          12,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "speed",
+          0,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "j",
+          8,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "a2",
+          4,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "a",
+          8,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "a",
+          7,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "a",
+          "j",
+          "speed"
+        ],
+        "ids": [
+          4,
+          8
+        ]
+      }
+    },
+    {
+      "name": "random 17",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r17_0\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 3,\n      \"x\": 80,\n      \"y\": 32,\n      \"step\": 0.5,\n      \"min\": 0\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r17_0\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 3,\n      \"x\": 80,\n      \"y\": 32,\n      \"step\": 0.5,\n      \"min\": 0\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "a",
+          3,
+          1,
+          "display"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 18",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r18_7\",\n      \"kind\": \"switch\",\n      \"name\": \"j7\",\n      \"id\": 8,\n      \"x\": -16,\n      \"y\": 104,\n      \"h\": 1.5,\n      \"initial\": 50,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"r18_6\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp\",\n      \"id\": 11,\n      \"x\": 24,\n      \"y\": -8,\n      \"extra\": 1e-7,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"r18_5\",\n      \"kind\": \"button\",\n      \"name\": \"lamp5\",\n      \"id\": 1,\n      \"x\": 48,\n      \"y\": -8,\n      \"initial\": -3.25\n    },\n    {\n      \"uid\": \"r18_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y4\",\n      \"id\": 6,\n      \"x\": 8,\n      \"y\": 136\n    },\n    {\n      \"uid\": \"r18_3\",\n      \"kind\": \"led\",\n      \"name\": \"x_y3\",\n      \"id\": 7,\n      \"x\": 152,\n      \"y\": 24,\n      \"angle\": 12.5,\n      \"color\": \"#22c55e\",\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"uid\": \"r18_2\",\n      \"kind\": \"display\",\n      \"name\": \"x_y2\",\n      \"id\": 9,\n      \"x\": 144,\n      \"y\": 88,\n      \"valueType\": \"int\",\n      \"max\": 255,\n      \"w\": 333\n    },\n    {\n      \"uid\": \"r18_1\",\n      \"kind\": \"button\",\n      \"name\": \"j1\",\n      \"id\": 10,\n      \"x\": 0,\n      \"y\": -8,\n      \"extra\": \"kept\",\n      \"idY\": 1,\n      \"step\": 0.5\n    },\n    {\n      \"uid\": \"r18_0\",\n      \"kind\": \"display\",\n      \"name\": \"j0\",\n      \"id\": 6,\n      \"x\": 136,\n      \"y\": 72,\n      \"valueType\": \"bool\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 1.5,\n      \"uid\": \"r18_7\",\n      \"kind\": \"switch\",\n      \"name\": \"j7\",\n      \"id\": 8,\n      \"x\": -16,\n      \"y\": 104,\n      \"initial\": 50,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r18_6\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp\",\n      \"id\": 11,\n      \"x\": 24,\n      \"y\": -8,\n      \"extra\": 1e-7\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r18_5\",\n      \"kind\": \"button\",\n      \"name\": \"lamp5\",\n      \"id\": 1,\n      \"x\": 48,\n      \"y\": -8,\n      \"initial\": -3.25\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r18_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y4\",\n      \"id\": 6,\n      \"x\": 8,\n      \"y\": 136\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r18_3\",\n      \"kind\": \"led\",\n      \"name\": \"x_y3\",\n      \"id\": 7,\n      \"x\": 152,\n      \"y\": 24,\n      \"angle\": 12.5,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      }\n    },\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"valueType\": \"int\",\n      \"uid\": \"r18_2\",\n      \"kind\": \"display\",\n      \"name\": \"x_y2\",\n      \"id\": 9,\n      \"x\": 144,\n      \"y\": 88,\n      \"max\": 255\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r18_1\",\n      \"kind\": \"button\",\n      \"name\": \"j1\",\n      \"id\": 10,\n      \"x\": 0,\n      \"y\": -8,\n      \"extra\": \"kept\",\n      \"idY\": 1,\n      \"step\": 0.5\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"bool\",\n      \"uid\": \"r18_0\",\n      \"kind\": \"display\",\n      \"name\": \"j0\",\n      \"id\": 6,\n      \"x\": 136,\n      \"y\": 72\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "j7",
+          8,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "lamp",
+          11,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "lamp5",
+          1,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "x_y4",
+          6,
+          1,
+          "gauge"
+        ],
+        [
+          "indicator",
+          "x_y3",
+          7,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "x_y2",
+          9,
+          0,
+          "display"
+        ],
+        [
+          "control",
+          "j1",
+          10,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "j0",
+          6,
+          2,
+          "display"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          6
+        ]
+      }
+    },
+    {
+      "name": "random 19",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r19_1\",\n      \"kind\": \"button\",\n      \"name\": \"x_y1\",\n      \"id\": 11,\n      \"x\": -32,\n      \"y\": 88,\n      \"valueType\": \"int\",\n      \"step\": 0.5,\n      \"min\": -100\n    },\n    {\n      \"uid\": \"r19_0\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp0\",\n      \"id\": 11,\n      \"x\": -8,\n      \"y\": 8,\n      \"angle\": 12.5\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r19_1\",\n      \"kind\": \"button\",\n      \"name\": \"x_y1\",\n      \"id\": 11,\n      \"x\": -32,\n      \"y\": 88,\n      \"valueType\": \"int\",\n      \"step\": 0.5,\n      \"min\": -100\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r19_0\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp0\",\n      \"id\": 11,\n      \"x\": -8,\n      \"y\": 8,\n      \"angle\": 12.5\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x_y1",
+          11,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "lamp0",
+          11,
+          2,
+          "switch"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          11
+        ]
+      }
+    },
+    {
+      "name": "random 20",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r20_6\",\n      \"kind\": \"gauge\",\n      \"name\": \"j6\",\n      \"id\": 9,\n      \"x\": 0,\n      \"y\": 96,\n      \"initial\": 50,\n      \"angle\": 12.5,\n      \"extra\": 1e-7,\n      \"color\": \"red\"\n    },\n    {\n      \"uid\": \"r20_5\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 48,\n      \"valueType\": \"bool\"\n    },\n    {\n      \"uid\": \"r20_4\",\n      \"kind\": \"switch\",\n      \"name\": \"a4\",\n      \"id\": 7,\n      \"x\": 24,\n      \"y\": 128,\n      \"w\": 333\n    },\n    {\n      \"uid\": \"r20_3\",\n      \"kind\": \"display\",\n      \"name\": \"speed3\",\n      \"id\": 5,\n      \"x\": 3.5,\n      \"y\": 64\n    },\n    {\n      \"uid\": \"r20_2\",\n      \"kind\": \"button\",\n      \"name\": \"j\",\n      \"id\": 9,\n      \"x\": 3.5,\n      \"y\": 96,\n      \"max\": 1e+21,\n      \"w\": 240,\n      \"color\": \"red\",\n      \"initial\": 50\n    },\n    {\n      \"uid\": \"r20_1\",\n      \"kind\": \"slider\",\n      \"name\": \"x_y\",\n      \"id\": 4,\n      \"x\": 96,\n      \"y\": 400,\n      \"color\": \"#ff0000\",\n      \"idY\": 7,\n      \"min\": 2.5\n    },\n    {\n      \"uid\": \"r20_0\",\n      \"kind\": \"button\",\n      \"name\": \"speed\",\n      \"id\": 11,\n      \"x\": 136,\n      \"y\": 88,\n      \"springBack\": false,\n      \"max\": 100,\n      \"extra\": \"kept\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r20_6\",\n      \"kind\": \"gauge\",\n      \"name\": \"j6\",\n      \"id\": 9,\n      \"x\": 0,\n      \"y\": 96,\n      \"initial\": 50,\n      \"angle\": 12.5,\n      \"extra\": 1e-7,\n      \"color\": \"red\"\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r20_5\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 48,\n      \"valueType\": \"bool\"\n    },\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"uid\": \"r20_4\",\n      \"kind\": \"switch\",\n      \"name\": \"a4\",\n      \"id\": 7,\n      \"x\": 24,\n      \"y\": 128\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r20_3\",\n      \"kind\": \"display\",\n      \"name\": \"speed3\",\n      \"id\": 5,\n      \"x\": 3.5,\n      \"y\": 64\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r20_2\",\n      \"kind\": \"button\",\n      \"name\": \"j\",\n      \"id\": 9,\n      \"x\": 3.5,\n      \"y\": 96,\n      \"max\": 1e+21,\n      \"color\": \"red\",\n      \"initial\": 50\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": 2.5,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r20_1\",\n      \"kind\": \"slider\",\n      \"name\": \"x_y\",\n      \"id\": 4,\n      \"x\": 96,\n      \"y\": 400,\n      \"color\": \"#ff0000\",\n      \"idY\": 7\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r20_0\",\n      \"kind\": \"button\",\n      \"name\": \"speed\",\n      \"id\": 11,\n      \"x\": 136,\n      \"y\": 88,\n      \"springBack\": false,\n      \"max\": 100,\n      \"extra\": \"kept\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "j6",
+          9,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "speed_x",
+          7,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "speed_y",
+          8,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "a4",
+          7,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "speed3",
+          5,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "j",
+          9,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "x_y",
+          4,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "speed",
+          11,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          7,
+          9
+        ]
+      }
+    },
+    {
+      "name": "random 21",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r21_3\",\n      \"kind\": \"display\",\n      \"name\": \"j\",\n      \"id\": 2,\n      \"x\": 104,\n      \"y\": 104,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"uid\": \"r21_2\",\n      \"kind\": \"led\",\n      \"name\": \"j\",\n      \"id\": 5,\n      \"x\": -16,\n      \"y\": 120,\n      \"valueType\": \"str\",\n      \"min\": 0\n    },\n    {\n      \"uid\": \"r21_1\",\n      \"kind\": \"switch\",\n      \"name\": \"j1\",\n      \"id\": 3,\n      \"x\": 160,\n      \"y\": 32\n    },\n    {\n      \"uid\": \"r21_0\",\n      \"kind\": \"slider\",\n      \"name\": \"a0\",\n      \"id\": 3,\n      \"x\": 104,\n      \"y\": 16\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r21_3\",\n      \"kind\": \"display\",\n      \"name\": \"j\",\n      \"id\": 2,\n      \"x\": 104,\n      \"y\": 104,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r21_2\",\n      \"kind\": \"led\",\n      \"name\": \"j\",\n      \"id\": 5,\n      \"x\": -16,\n      \"y\": 120,\n      \"valueType\": \"str\",\n      \"min\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r21_1\",\n      \"kind\": \"switch\",\n      \"name\": \"j1\",\n      \"id\": 3,\n      \"x\": 160,\n      \"y\": 32\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r21_0\",\n      \"kind\": \"slider\",\n      \"name\": \"a0\",\n      \"id\": 3,\n      \"x\": 104,\n      \"y\": 16\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "j",
+          2,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "j",
+          5,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "j1",
+          3,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "a0",
+          3,
+          0,
+          "slider"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "j"
+        ],
+        "ids": [
+          3
+        ]
+      }
+    },
+    {
+      "name": "random 22",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r22_9\",\n      \"kind\": \"display\",\n      \"name\": \"speed9\",\n      \"id\": 8,\n      \"x\": 120,\n      \"y\": 128,\n      \"w\": 333,\n      \"min\": 0,\n      \"style\": \"bar\"\n    },\n    {\n      \"uid\": \"r22_8\",\n      \"kind\": \"gauge\",\n      \"name\": \"speed\",\n      \"id\": 2,\n      \"x\": 112,\n      \"y\": -8,\n      \"springBack\": false,\n      \"max\": 0.1,\n      \"valueType\": \"int\"\n    },\n    {\n      \"uid\": \"r22_7\",\n      \"kind\": \"display\",\n      \"name\": \"j7\",\n      \"id\": 4,\n      \"x\": 112,\n      \"y\": 64,\n      \"idY\": 1\n    },\n    {\n      \"uid\": \"r22_6\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 88,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"r22_5\",\n      \"kind\": \"text_input\",\n      \"name\": \"j5\",\n      \"id\": 1,\n      \"x\": 32,\n      \"y\": 32,\n      \"step\": 1,\n      \"max\": 255\n    },\n    {\n      \"uid\": \"r22_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"j4\",\n      \"id\": 6,\n      \"x\": 96,\n      \"y\": 128,\n      \"initial\": -3.25,\n      \"color\": \"red\",\n      \"valueType\": \"str\",\n      \"step\": 0\n    },\n    {\n      \"uid\": \"r22_3\",\n      \"kind\": \"slider\",\n      \"name\": \"a\",\n      \"id\": 1,\n      \"x\": 160,\n      \"y\": 96\n    },\n    {\n      \"uid\": \"r22_2\",\n      \"kind\": \"joystick\",\n      \"name\": \"lamp\",\n      \"id\": 11,\n      \"x\": -16,\n      \"y\": 40,\n      \"max\": 255\n    },\n    {\n      \"uid\": \"r22_1\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 3,\n      \"x\": 96,\n      \"y\": 136\n    },\n    {\n      \"uid\": \"r22_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 10,\n      \"x\": 32,\n      \"y\": 32,\n      \"min\": -100,\n      \"springBack\": false\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 333,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r22_9\",\n      \"kind\": \"display\",\n      \"name\": \"speed9\",\n      \"id\": 8,\n      \"x\": 120,\n      \"y\": 128,\n      \"min\": 0,\n      \"style\": \"bar\"\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"int\",\n      \"min\": 0,\n      \"max\": 0.1,\n      \"style\": \"bar\",\n      \"uid\": \"r22_8\",\n      \"kind\": \"gauge\",\n      \"name\": \"speed\",\n      \"id\": 2,\n      \"x\": 112,\n      \"y\": -8,\n      \"springBack\": false\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r22_7\",\n      \"kind\": \"display\",\n      \"name\": \"j7\",\n      \"id\": 4,\n      \"x\": 112,\n      \"y\": 64,\n      \"idY\": 1\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r22_6\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 88,\n      \"springBack\": false\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r22_5\",\n      \"kind\": \"text_input\",\n      \"name\": \"j5\",\n      \"id\": 1,\n      \"x\": 32,\n      \"y\": 32,\n      \"step\": 1,\n      \"max\": 255\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"str\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r22_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"j4\",\n      \"id\": 6,\n      \"x\": 96,\n      \"y\": 128,\n      \"initial\": -3.25,\n      \"color\": \"red\",\n      \"step\": 0\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r22_3\",\n      \"kind\": \"slider\",\n      \"name\": \"a\",\n      \"id\": 1,\n      \"x\": 160,\n      \"y\": 96\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 255,\n      \"uid\": \"r22_2\",\n      \"kind\": \"joystick\",\n      \"name\": \"lamp\",\n      \"id\": 11,\n      \"x\": -16,\n      \"y\": 40\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r22_1\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 3,\n      \"x\": 96,\n      \"y\": 136\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r22_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 10,\n      \"x\": 32,\n      \"y\": 32,\n      \"min\": -100,\n      \"springBack\": false\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "speed9",
+          8,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "speed",
+          2,
+          0,
+          "gauge"
+        ],
+        [
+          "indicator",
+          "j7",
+          4,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "lamp",
+          7,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "j5",
+          1,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "j4",
+          6,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "a",
+          1,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "lamp_x",
+          11,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "lamp_y",
+          12,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "a",
+          3,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "lamp",
+          10,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "a",
+          "lamp"
+        ],
+        "ids": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "random 23",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r23_3\",\n      \"kind\": \"led\",\n      \"name\": \"j3\",\n      \"id\": 0,\n      \"x\": 3.5,\n      \"y\": 88,\n      \"style\": \"dial\",\n      \"max\": 0.1,\n      \"min\": -1000000\n    },\n    {\n      \"uid\": \"r23_2\",\n      \"kind\": \"switch\",\n      \"name\": \"a2\",\n      \"id\": 11,\n      \"x\": 40,\n      \"y\": 88,\n      \"initial\": -3.25\n    },\n    {\n      \"uid\": \"r23_1\",\n      \"kind\": \"display\",\n      \"name\": \"x_y\",\n      \"id\": 9,\n      \"x\": 88,\n      \"y\": 112\n    },\n    {\n      \"uid\": \"r23_0\",\n      \"kind\": \"led\",\n      \"name\": \"a0\",\n      \"id\": 7,\n      \"x\": 128,\n      \"y\": -8,\n      \"idY\": 200,\n      \"max\": 1e+21,\n      \"angle\": 0\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r23_3\",\n      \"kind\": \"led\",\n      \"name\": \"j3\",\n      \"id\": 0,\n      \"x\": 3.5,\n      \"y\": 88,\n      \"style\": \"dial\",\n      \"max\": 0.1,\n      \"min\": -1000000\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r23_2\",\n      \"kind\": \"switch\",\n      \"name\": \"a2\",\n      \"id\": 11,\n      \"x\": 40,\n      \"y\": 88,\n      \"initial\": -3.25\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r23_1\",\n      \"kind\": \"display\",\n      \"name\": \"x_y\",\n      \"id\": 9,\n      \"x\": 88,\n      \"y\": 112\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r23_0\",\n      \"kind\": \"led\",\n      \"name\": \"a0\",\n      \"id\": 7,\n      \"x\": 128,\n      \"y\": -8,\n      \"idY\": 200,\n      \"max\": 1e+21,\n      \"angle\": 0\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "j3",
+          0,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "a2",
+          11,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "x_y",
+          9,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "a0",
+          7,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": []
+      }
+    },
+    {
+      "name": "random 24",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r24_6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 1,\n      \"x\": 144,\n      \"y\": 96,\n      \"springBack\": false,\n      \"initial\": 0\n    },\n    {\n      \"uid\": \"r24_5\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 5,\n      \"x\": 16,\n      \"y\": 96,\n      \"idY\": 200\n    },\n    {\n      \"uid\": \"r24_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed4\",\n      \"id\": 5,\n      \"x\": 8,\n      \"y\": 0,\n      \"min\": 0,\n      \"idY\": 7,\n      \"valueType\": \"nope\"\n    },\n    {\n      \"uid\": \"r24_3\",\n      \"kind\": \"switch\",\n      \"name\": \"a\",\n      \"id\": 5,\n      \"x\": 176,\n      \"y\": 56,\n      \"springBack\": false,\n      \"initial\": -3.25,\n      \"style\": \"bar\"\n    },\n    {\n      \"uid\": \"r24_2\",\n      \"kind\": \"button\",\n      \"name\": \"a2\",\n      \"id\": 5,\n      \"x\": 112,\n      \"y\": 136,\n      \"extra\": \"kept\",\n      \"angle\": 30\n    },\n    {\n      \"uid\": \"r24_1\",\n      \"kind\": \"display\",\n      \"name\": \"speed1\",\n      \"id\": 7,\n      \"x\": -16,\n      \"y\": 0,\n      \"min\": -100,\n      \"step\": 1\n    },\n    {\n      \"uid\": \"r24_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y\",\n      \"id\": 3,\n      \"x\": -16,\n      \"y\": 128,\n      \"springBack\": false,\n      \"initial\": 50,\n      \"valueType\": \"str\"\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r24_6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 1,\n      \"x\": 144,\n      \"y\": 96,\n      \"springBack\": false,\n      \"initial\": 0\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r24_5\",\n      \"kind\": \"display\",\n      \"name\": \"a\",\n      \"id\": 5,\n      \"x\": 16,\n      \"y\": 96,\n      \"idY\": 200\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r24_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"speed4\",\n      \"id\": 5,\n      \"x\": 8,\n      \"y\": 0,\n      \"min\": 0,\n      \"idY\": 7,\n      \"valueType\": \"nope\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r24_3\",\n      \"kind\": \"switch\",\n      \"name\": \"a\",\n      \"id\": 5,\n      \"x\": 176,\n      \"y\": 56,\n      \"springBack\": false,\n      \"initial\": -3.25,\n      \"style\": \"bar\"\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r24_2\",\n      \"kind\": \"button\",\n      \"name\": \"a2\",\n      \"id\": 5,\n      \"x\": 112,\n      \"y\": 136,\n      \"extra\": \"kept\",\n      \"angle\": 30\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r24_1\",\n      \"kind\": \"display\",\n      \"name\": \"speed1\",\n      \"id\": 7,\n      \"x\": -16,\n      \"y\": 0,\n      \"min\": -100,\n      \"step\": 1\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r24_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y\",\n      \"id\": 3,\n      \"x\": -16,\n      \"y\": 128,\n      \"springBack\": false,\n      \"initial\": 50,\n      \"valueType\": \"str\"\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "lamp",
+          1,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "a",
+          5,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "speed4_x",
+          5,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "speed4_y",
+          7,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "a",
+          5,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "a2",
+          5,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "speed1",
+          7,
+          1,
+          "display"
+        ],
+        [
+          "control",
+          "x_y",
+          3,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "a"
+        ],
+        "ids": [
+          5,
+          7
+        ]
+      }
+    },
+    {
+      "name": "random 25",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r25_6\",\n      \"kind\": \"gauge\",\n      \"name\": \"a\",\n      \"id\": 11,\n      \"x\": 32,\n      \"y\": 400,\n      \"extra\": 1e-7,\n      \"initial\": -3.25,\n      \"idY\": 7\n    },\n    {\n      \"uid\": \"r25_5\",\n      \"kind\": \"switch\",\n      \"name\": \"a\",\n      \"id\": 2,\n      \"x\": 0,\n      \"y\": 144\n    },\n    {\n      \"uid\": \"r25_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"x_y4\",\n      \"id\": 10,\n      \"x\": 144,\n      \"y\": 0,\n      \"w\": 240,\n      \"min\": 0\n    },\n    {\n      \"uid\": \"r25_3\",\n      \"kind\": \"text_input\",\n      \"name\": \"a\",\n      \"id\": 8,\n      \"x\": 72,\n      \"y\": 16\n    },\n    {\n      \"uid\": \"r25_2\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y2\",\n      \"id\": 0,\n      \"x\": 136,\n      \"y\": -8,\n      \"style\": \"bar\"\n    },\n    {\n      \"uid\": \"r25_1\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp1\",\n      \"id\": 5,\n      \"x\": -32,\n      \"y\": 8,\n      \"color\": \"#22c55e\",\n      \"angle\": 12.5\n    },\n    {\n      \"uid\": \"r25_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y\",\n      \"id\": 5,\n      \"x\": -16,\n      \"y\": 24,\n      \"idY\": 7,\n      \"angle\": 12.5\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r25_6\",\n      \"kind\": \"gauge\",\n      \"name\": \"a\",\n      \"id\": 11,\n      \"x\": 32,\n      \"y\": 400,\n      \"extra\": 1e-7,\n      \"initial\": -3.25,\n      \"idY\": 7\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r25_5\",\n      \"kind\": \"switch\",\n      \"name\": \"a\",\n      \"id\": 2,\n      \"x\": 0,\n      \"y\": 144\n    },\n    {\n      \"w\": 240,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r25_4\",\n      \"kind\": \"joystick\",\n      \"name\": \"x_y4\",\n      \"id\": 10,\n      \"x\": 144,\n      \"y\": 0,\n      \"min\": 0\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r25_3\",\n      \"kind\": \"text_input\",\n      \"name\": \"a\",\n      \"id\": 8,\n      \"x\": 72,\n      \"y\": 16\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r25_2\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y2\",\n      \"id\": 0,\n      \"x\": 136,\n      \"y\": -8\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r25_1\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp1\",\n      \"id\": 5,\n      \"x\": -32,\n      \"y\": 8,\n      \"color\": \"#22c55e\",\n      \"angle\": 12.5\n    },\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r25_0\",\n      \"kind\": \"text_input\",\n      \"name\": \"x_y\",\n      \"id\": 5,\n      \"x\": -16,\n      \"y\": 24,\n      \"idY\": 7,\n      \"angle\": 12.5\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "a",
+          11,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "a",
+          2,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "x_y4_x",
+          10,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "x_y4_y",
+          11,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "a",
+          8,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "x_y2",
+          0,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "lamp1",
+          5,
+          0,
+          "slider"
+        ],
+        [
+          "control",
+          "x_y",
+          5,
+          3,
+          "text_input"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "a"
+        ],
+        "ids": [
+          5,
+          11
+        ]
+      }
+    },
+    {
+      "name": "random 26",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r26_7\",\n      \"kind\": \"button\",\n      \"name\": \"j\",\n      \"id\": 8,\n      \"x\": 176,\n      \"y\": 112,\n      \"h\": 8\n    },\n    {\n      \"uid\": \"r26_6\",\n      \"kind\": \"text_input\",\n      \"name\": \"a6\",\n      \"id\": 8,\n      \"x\": 96,\n      \"y\": 24,\n      \"w\": 8,\n      \"h\": 8,\n      \"step\": 1\n    },\n    {\n      \"uid\": \"r26_5\",\n      \"kind\": \"led\",\n      \"name\": \"a5\",\n      \"id\": 0,\n      \"x\": 112,\n      \"y\": 88\n    },\n    {\n      \"uid\": \"r26_4\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 128,\n      \"h\": 8\n    },\n    {\n      \"uid\": \"r26_3\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp3\",\n      \"id\": 8,\n      \"x\": -16,\n      \"y\": 80,\n      \"color\": \"red\",\n      \"h\": 64\n    },\n    {\n      \"uid\": \"r26_2\",\n      \"kind\": \"display\",\n      \"name\": \"lamp2\",\n      \"id\": 2,\n      \"x\": -16,\n      \"y\": 8,\n      \"min\": 0\n    },\n    {\n      \"uid\": \"r26_1\",\n      \"kind\": \"led\",\n      \"name\": \"x_y1\",\n      \"id\": 0,\n      \"x\": 184,\n      \"y\": 0,\n      \"valueType\": \"nope\",\n      \"angle\": 90,\n      \"max\": 1e+21,\n      \"step\": 1\n    },\n    {\n      \"uid\": \"r26_0\",\n      \"kind\": \"button\",\n      \"name\": \"x_y0\",\n      \"id\": 9,\n      \"x\": 32,\n      \"y\": 0,\n      \"style\": \"bar\"\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 128,\n      \"h\": 8,\n      \"uid\": \"r26_7\",\n      \"kind\": \"button\",\n      \"name\": \"j\",\n      \"id\": 8,\n      \"x\": 176,\n      \"y\": 112\n    },\n    {\n      \"w\": 8,\n      \"h\": 8,\n      \"uid\": \"r26_6\",\n      \"kind\": \"text_input\",\n      \"name\": \"a6\",\n      \"id\": 8,\n      \"x\": 96,\n      \"y\": 24,\n      \"step\": 1\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r26_5\",\n      \"kind\": \"led\",\n      \"name\": \"a5\",\n      \"id\": 0,\n      \"x\": 112,\n      \"y\": 88\n    },\n    {\n      \"w\": 240,\n      \"h\": 8,\n      \"uid\": \"r26_4\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp\",\n      \"id\": 3,\n      \"x\": 0,\n      \"y\": 128\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r26_3\",\n      \"kind\": \"switch\",\n      \"name\": \"lamp3\",\n      \"id\": 8,\n      \"x\": -16,\n      \"y\": 80,\n      \"color\": \"red\"\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\",\n      \"uid\": \"r26_2\",\n      \"kind\": \"display\",\n      \"name\": \"lamp2\",\n      \"id\": 2,\n      \"x\": -16,\n      \"y\": 8,\n      \"min\": 0\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r26_1\",\n      \"kind\": \"led\",\n      \"name\": \"x_y1\",\n      \"id\": 0,\n      \"x\": 184,\n      \"y\": 0,\n      \"valueType\": \"nope\",\n      \"angle\": 90,\n      \"max\": 1e+21,\n      \"step\": 1\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r26_0\",\n      \"kind\": \"button\",\n      \"name\": \"x_y0\",\n      \"id\": 9,\n      \"x\": 32,\n      \"y\": 0,\n      \"style\": \"bar\"\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "j",
+          8,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "a6",
+          8,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "a5",
+          0,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "lamp",
+          3,
+          3,
+          "text_input"
+        ],
+        [
+          "control",
+          "lamp3",
+          8,
+          2,
+          "switch"
+        ],
+        [
+          "indicator",
+          "lamp2",
+          2,
+          1,
+          "display"
+        ],
+        [
+          "indicator",
+          "x_y1",
+          0,
+          2,
+          "led"
+        ],
+        [
+          "control",
+          "x_y0",
+          9,
+          2,
+          "button"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          0,
+          8
+        ]
+      }
+    },
+    {
+      "name": "random 27",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r27_5\",\n      \"kind\": \"slider\",\n      \"name\": \"x_y\",\n      \"id\": 11,\n      \"x\": 152,\n      \"y\": 104\n    },\n    {\n      \"uid\": \"r27_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y4\",\n      \"id\": 11,\n      \"x\": 96,\n      \"y\": 24,\n      \"max\": 100,\n      \"valueType\": \"float\",\n      \"color\": \"red\"\n    },\n    {\n      \"uid\": \"r27_3\",\n      \"kind\": \"joystick\",\n      \"name\": \"a\",\n      \"id\": 10,\n      \"x\": 32,\n      \"y\": 104,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      },\n      \"initial\": 50\n    },\n    {\n      \"uid\": \"r27_2\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 8,\n      \"x\": 184,\n      \"y\": 136,\n      \"initial\": 50,\n      \"style\": \"dial\"\n    },\n    {\n      \"uid\": \"r27_1\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp1\",\n      \"id\": 3,\n      \"x\": 40,\n      \"y\": 40,\n      \"min\": -100,\n      \"valueType\": \"bool\",\n      \"step\": 1\n    },\n    {\n      \"uid\": \"r27_0\",\n      \"kind\": \"led\",\n      \"name\": \"a\",\n      \"id\": 6,\n      \"x\": 3.5,\n      \"y\": 80,\n      \"extra\": 1e-7,\n      \"angle\": 30,\n      \"color\": \"#22c55e\",\n      \"valueType\": \"str\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r27_5\",\n      \"kind\": \"slider\",\n      \"name\": \"x_y\",\n      \"id\": 11,\n      \"x\": 152,\n      \"y\": 104\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r27_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y4\",\n      \"id\": 11,\n      \"x\": 96,\n      \"y\": 24,\n      \"color\": \"red\"\n    },\n    {\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"uid\": \"r27_3\",\n      \"kind\": \"joystick\",\n      \"name\": \"a\",\n      \"id\": 10,\n      \"x\": 32,\n      \"y\": 104,\n      \"extra\": {\n        \"nested\": [\n          1,\n          \"two\",\n          null\n        ]\n      },\n      \"initial\": 50\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"dial\",\n      \"uid\": \"r27_2\",\n      \"kind\": \"gauge\",\n      \"name\": \"j\",\n      \"id\": 8,\n      \"x\": 184,\n      \"y\": 136,\n      \"initial\": 50\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"bool\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false,\n      \"uid\": \"r27_1\",\n      \"kind\": \"slider\",\n      \"name\": \"lamp1\",\n      \"id\": 3,\n      \"x\": 40,\n      \"y\": 40\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r27_0\",\n      \"kind\": \"led\",\n      \"name\": \"a\",\n      \"id\": 6,\n      \"x\": 3.5,\n      \"y\": 80,\n      \"extra\": 1e-7,\n      \"angle\": 30,\n      \"valueType\": \"str\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "x_y",
+          11,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "x_y4",
+          11,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "a_x",
+          10,
+          0,
+          "joystick"
+        ],
+        [
+          "control",
+          "a_y",
+          11,
+          0,
+          "joystick"
+        ],
+        [
+          "indicator",
+          "j",
+          8,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "lamp1",
+          3,
+          0,
+          "slider"
+        ],
+        [
+          "indicator",
+          "a",
+          6,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          11
+        ]
+      }
+    },
+    {
+      "name": "random 28",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r28_6\",\n      \"kind\": \"led\",\n      \"name\": \"j\",\n      \"id\": 9,\n      \"x\": -24,\n      \"y\": 120,\n      \"valueType\": \"int\",\n      \"step\": 0.5\n    },\n    {\n      \"uid\": \"r28_5\",\n      \"kind\": \"led\",\n      \"name\": \"x_y\",\n      \"id\": 0,\n      \"x\": -32,\n      \"y\": 152,\n      \"h\": 1.5\n    },\n    {\n      \"uid\": \"r28_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"j4\",\n      \"id\": 0,\n      \"x\": -24,\n      \"y\": 128,\n      \"max\": 100\n    },\n    {\n      \"uid\": \"r28_3\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 9,\n      \"x\": -32,\n      \"y\": 8,\n      \"angle\": 30,\n      \"max\": 255,\n      \"min\": 0,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"r28_2\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y2\",\n      \"id\": 1,\n      \"x\": 152,\n      \"y\": 152,\n      \"style\": \"bar\",\n      \"min\": -1000000\n    },\n    {\n      \"uid\": \"r28_1\",\n      \"kind\": \"button\",\n      \"name\": \"j\",\n      \"id\": 4,\n      \"x\": 96,\n      \"y\": 136,\n      \"min\": 0,\n      \"springBack\": true,\n      \"idY\": 7\n    },\n    {\n      \"uid\": \"r28_0\",\n      \"kind\": \"led\",\n      \"name\": \"x_y0\",\n      \"id\": 9,\n      \"x\": 104,\n      \"y\": 400,\n      \"initial\": 0,\n      \"angle\": 12.5,\n      \"min\": -1000000,\n      \"style\": \"bar\"\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r28_6\",\n      \"kind\": \"led\",\n      \"name\": \"j\",\n      \"id\": 9,\n      \"x\": -24,\n      \"y\": 120,\n      \"valueType\": \"int\",\n      \"step\": 0.5\n    },\n    {\n      \"w\": 104,\n      \"h\": 1.5,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r28_5\",\n      \"kind\": \"led\",\n      \"name\": \"x_y\",\n      \"id\": 0,\n      \"x\": -32,\n      \"y\": 152\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r28_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"j4\",\n      \"id\": 0,\n      \"x\": -24,\n      \"y\": 128\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r28_3\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 9,\n      \"x\": -32,\n      \"y\": 8,\n      \"angle\": 30,\n      \"max\": 255,\n      \"min\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r28_2\",\n      \"kind\": \"switch\",\n      \"name\": \"x_y2\",\n      \"id\": 1,\n      \"x\": 152,\n      \"y\": 152,\n      \"style\": \"bar\",\n      \"min\": -1000000\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r28_1\",\n      \"kind\": \"button\",\n      \"name\": \"j\",\n      \"id\": 4,\n      \"x\": 96,\n      \"y\": 136,\n      \"min\": 0,\n      \"springBack\": true,\n      \"idY\": 7\n    },\n    {\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\",\n      \"uid\": \"r28_0\",\n      \"kind\": \"led\",\n      \"name\": \"x_y0\",\n      \"id\": 9,\n      \"x\": 104,\n      \"y\": 400,\n      \"initial\": 0,\n      \"angle\": 12.5,\n      \"min\": -1000000,\n      \"style\": \"bar\"\n    }\n  ],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n",
+      "symbols": [
+        [
+          "indicator",
+          "j",
+          9,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "x_y",
+          0,
+          2,
+          "led"
+        ],
+        [
+          "indicator",
+          "j4",
+          0,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "lamp",
+          9,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "x_y2",
+          1,
+          2,
+          "switch"
+        ],
+        [
+          "control",
+          "j",
+          4,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "x_y0",
+          9,
+          2,
+          "led"
+        ]
+      ],
+      "conflicts": {
+        "names": [
+          "j"
+        ],
+        "ids": [
+          0,
+          9
+        ]
+      }
+    },
+    {
+      "name": "random 29",
+      "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"r29_6\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp6\",\n      \"id\": 9,\n      \"x\": -40,\n      \"y\": 120,\n      \"idY\": 1,\n      \"max\": 0.1,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"uid\": \"r29_5\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y\",\n      \"id\": 9,\n      \"x\": 144,\n      \"y\": 152,\n      \"max\": 1e+21\n    },\n    {\n      \"uid\": \"r29_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"lamp4\",\n      \"id\": 7,\n      \"x\": 192,\n      \"y\": 0,\n      \"valueType\": \"float\",\n      \"extra\": 1e-7,\n      \"idY\": 1\n    },\n    {\n      \"uid\": \"r29_3\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 10,\n      \"x\": 152,\n      \"y\": 48\n    },\n    {\n      \"uid\": \"r29_2\",\n      \"kind\": \"display\",\n      \"name\": \"a2\",\n      \"id\": 1,\n      \"x\": 152,\n      \"y\": 152,\n      \"step\": 0,\n      \"initial\": 0,\n      \"valueType\": \"nope\",\n      \"angle\": 0\n    },\n    {\n      \"uid\": \"r29_1\",\n      \"kind\": \"button\",\n      \"name\": \"x_y1\",\n      \"id\": 5,\n      \"x\": 136,\n      \"y\": 88,\n      \"angle\": 30,\n      \"valueType\": \"nope\",\n      \"step\": 0.5,\n      \"style\": \"dial\"\n    },\n    {\n      \"uid\": \"r29_0\",\n      \"kind\": \"slider\",\n      \"name\": \"j0\",\n      \"id\": 8,\n      \"x\": 192,\n      \"y\": 96,\n      \"extra\": \"kept\",\n      \"valueType\": \"str\",\n      \"initial\": -3.25,\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"w\": 240,\n      \"h\": 64,\n      \"uid\": \"r29_6\",\n      \"kind\": \"text_input\",\n      \"name\": \"lamp6\",\n      \"id\": 9,\n      \"x\": -40,\n      \"y\": 120,\n      \"idY\": 1,\n      \"max\": 0.1,\n      \"color\": \"#ff0000\"\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 1e+21,\n      \"style\": \"bar\",\n      \"uid\": \"r29_5\",\n      \"kind\": \"gauge\",\n      \"name\": \"x_y\",\n      \"id\": 9,\n      \"x\": 144,\n      \"y\": 152\n    },\n    {\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\",\n      \"uid\": \"r29_4\",\n      \"kind\": \"gauge\",\n      \"name\": \"lamp4\",\n      \"id\": 7,\n      \"x\": 192,\n      \"y\": 0,\n      \"extra\": 1e-7,\n      \"idY\": 1\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r29_3\",\n      \"kind\": \"button\",\n      \"name\": \"lamp\",\n      \"id\": 10,\n      \"x\": 152,\n      \"y\": 48\n    },\n    {\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"nope\",\n      \"uid\": \"r29_2\",\n      \"kind\": \"display\",\n      \"name\": \"a2\",\n      \"id\": 1,\n      \"x\": 152,\n      \"y\": 152,\n      \"step\": 0,\n      \"initial\": 0,\n      \"angle\": 0\n    },\n    {\n      \"w\": 128,\n      \"h\": 64,\n      \"uid\": \"r29_1\",\n      \"kind\": \"button\",\n      \"name\": \"x_y1\",\n      \"id\": 5,\n      \"x\": 136,\n      \"y\": 88,\n      \"angle\": 30,\n      \"valueType\": \"nope\",\n      \"step\": 0.5,\n      \"style\": \"dial\"\n    },\n    {\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"str\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": -3.25,\n      \"springBack\": false,\n      \"uid\": \"r29_0\",\n      \"kind\": \"slider\",\n      \"name\": \"j0\",\n      \"id\": 8,\n      \"x\": 192,\n      \"y\": 96,\n      \"extra\": \"kept\",\n      \"style\": \"bar\"\n    }\n  ]\n}\n",
+      "symbols": [
+        [
+          "control",
+          "lamp6",
+          9,
+          3,
+          "text_input"
+        ],
+        [
+          "indicator",
+          "x_y",
+          9,
+          1,
+          "gauge"
+        ],
+        [
+          "indicator",
+          "lamp4",
+          7,
+          1,
+          "gauge"
+        ],
+        [
+          "control",
+          "lamp",
+          10,
+          2,
+          "button"
+        ],
+        [
+          "indicator",
+          "a2",
+          1,
+          3,
+          "display"
+        ],
+        [
+          "control",
+          "x_y1",
+          5,
+          2,
+          "button"
+        ],
+        [
+          "control",
+          "j0",
+          8,
+          0,
+          "slider"
+        ]
+      ],
+      "conflicts": {
+        "names": [],
+        "ids": [
+          9
+        ]
+      }
+    }
+  ],
+  "made": [
+    {
+      "name": "kind slider",
+      "kinds": [
+        "slider"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind switch",
+      "kinds": [
+        "switch"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind button",
+      "kinds": [
+        "button"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind joystick",
+      "kinds": [
+        "joystick"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 1\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind text_input",
+      "kinds": [
+        "text_input"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 64\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind display",
+      "kinds": [
+        "display"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind led",
+      "kinds": [
+        "led"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "kind gauge",
+      "kinds": [
+        "gauge"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "every kind",
+      "kinds": [
+        "slider",
+        "switch",
+        "button",
+        "joystick",
+        "text_input",
+        "display",
+        "led",
+        "gauge"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u1\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u2\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 4\n    },\n    {\n      \"uid\": \"u4\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"w\": 240,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u5\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 24,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 48,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u7\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 8,\n      \"x\": 56,\n      \"y\": 32,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "several of a kind",
+      "kinds": [
+        "slider",
+        "slider",
+        "slider",
+        "joystick",
+        "joystick",
+        "led",
+        "led",
+        "button"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u1\",\n      \"kind\": \"slider\",\n      \"name\": \"speed2\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u2\",\n      \"kind\": \"slider\",\n      \"name\": \"speed3\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 4\n    },\n    {\n      \"uid\": \"u4\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 6\n    },\n    {\n      \"uid\": \"u5\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 40,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 8,\n      \"x\": 48,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u7\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 9,\n      \"x\": 56,\n      \"y\": 32,\n      \"w\": 128,\n      \"h\": 64\n    }\n  ]\n}\n"
+    },
+    {
+      "name": "all again",
+      "kinds": [
+        "slider",
+        "switch",
+        "button",
+        "joystick",
+        "text_input",
+        "display",
+        "led",
+        "gauge",
+        "slider",
+        "switch",
+        "button",
+        "joystick",
+        "text_input",
+        "display",
+        "led",
+        "gauge"
+      ],
+      "layout": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"uid\": \"u0\",\n      \"kind\": \"slider\",\n      \"name\": \"speed\",\n      \"id\": 0,\n      \"x\": 0,\n      \"y\": 0,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u1\",\n      \"kind\": \"switch\",\n      \"name\": \"light\",\n      \"id\": 1,\n      \"x\": 8,\n      \"y\": 0,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u2\",\n      \"kind\": \"button\",\n      \"name\": \"go\",\n      \"id\": 2,\n      \"x\": 16,\n      \"y\": 8,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u3\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 3,\n      \"x\": 24,\n      \"y\": 8,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 4\n    },\n    {\n      \"uid\": \"u4\",\n      \"kind\": \"text_input\",\n      \"name\": \"text\",\n      \"id\": 5,\n      \"x\": 32,\n      \"y\": 16,\n      \"w\": 240,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u5\",\n      \"kind\": \"display\",\n      \"name\": \"value\",\n      \"id\": 6,\n      \"x\": 40,\n      \"y\": 24,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"u6\",\n      \"kind\": \"led\",\n      \"name\": \"lamp\",\n      \"id\": 7,\n      \"x\": 48,\n      \"y\": 24,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u7\",\n      \"kind\": \"gauge\",\n      \"name\": \"level\",\n      \"id\": 8,\n      \"x\": 56,\n      \"y\": 32,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    },\n    {\n      \"uid\": \"u8\",\n      \"kind\": \"slider\",\n      \"name\": \"speed2\",\n      \"id\": 9,\n      \"x\": 64,\n      \"y\": 40,\n      \"w\": 240,\n      \"h\": 72,\n      \"valueType\": \"int\",\n      \"min\": -100,\n      \"max\": 100,\n      \"step\": 1,\n      \"initial\": 0,\n      \"springBack\": false\n    },\n    {\n      \"uid\": \"u9\",\n      \"kind\": \"switch\",\n      \"name\": \"light2\",\n      \"id\": 10,\n      \"x\": 72,\n      \"y\": 40,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u10\",\n      \"kind\": \"button\",\n      \"name\": \"go2\",\n      \"id\": 11,\n      \"x\": 80,\n      \"y\": 48,\n      \"w\": 128,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u11\",\n      \"kind\": \"joystick\",\n      \"name\": \"stick\",\n      \"id\": 12,\n      \"x\": 88,\n      \"y\": 48,\n      \"w\": 168,\n      \"h\": 192,\n      \"max\": 100,\n      \"idY\": 13\n    },\n    {\n      \"uid\": \"u12\",\n      \"kind\": \"text_input\",\n      \"name\": \"text2\",\n      \"id\": 14,\n      \"x\": 96,\n      \"y\": 56,\n      \"w\": 240,\n      \"h\": 64\n    },\n    {\n      \"uid\": \"u13\",\n      \"kind\": \"display\",\n      \"name\": \"value2\",\n      \"id\": 15,\n      \"x\": 104,\n      \"y\": 64,\n      \"w\": 160,\n      \"h\": 64,\n      \"valueType\": \"float\"\n    },\n    {\n      \"uid\": \"u14\",\n      \"kind\": \"led\",\n      \"name\": \"lamp2\",\n      \"id\": 16,\n      \"x\": 112,\n      \"y\": 64,\n      \"w\": 104,\n      \"h\": 72,\n      \"color\": \"#22c55e\"\n    },\n    {\n      \"uid\": \"u15\",\n      \"kind\": \"gauge\",\n      \"name\": \"level2\",\n      \"id\": 17,\n      \"x\": 120,\n      \"y\": 72,\n      \"w\": 216,\n      \"h\": 88,\n      \"valueType\": \"float\",\n      \"min\": 0,\n      \"max\": 100,\n      \"style\": \"bar\"\n    }\n  ]\n}\n"
+    }
+  ],
+  "names": [
+    {
+      "name": "speed",
+      "kind": "slider",
+      "problem": null
+    },
+    {
+      "name": "",
+      "kind": "slider",
+      "problem": "Name is empty."
+    },
+    {
+      "name": "2x",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "_x",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "x y",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "get",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "items",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "while",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "None",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "slider",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "slider",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "slider",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "slider",
+      "problem": "Name is too long (max 32 bytes)."
+    },
+    {
+      "name": "Ünő",
+      "kind": "slider",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "ab_cd1",
+      "kind": "slider",
+      "problem": null
+    },
+    {
+      "name": "speed",
+      "kind": "joystick",
+      "problem": null
+    },
+    {
+      "name": "",
+      "kind": "joystick",
+      "problem": "Name is empty."
+    },
+    {
+      "name": "2x",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "_x",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "x y",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "get",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "items",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "while",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "None",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "joystick",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "joystick",
+      "problem": "Name is too long (max 32 bytes with _x / _y)."
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "joystick",
+      "problem": "Name is too long (max 32 bytes with _x / _y)."
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "joystick",
+      "problem": "Name is too long (max 32 bytes with _x / _y)."
+    },
+    {
+      "name": "Ünő",
+      "kind": "joystick",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "ab_cd1",
+      "kind": "joystick",
+      "problem": null
+    },
+    {
+      "name": "speed",
+      "kind": "display",
+      "problem": null
+    },
+    {
+      "name": "",
+      "kind": "display",
+      "problem": "Name is empty."
+    },
+    {
+      "name": "2x",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "_x",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "x y",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "get",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "items",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "while",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "None",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "display",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "display",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "display",
+      "problem": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "display",
+      "problem": "Name is too long (max 32 bytes)."
+    },
+    {
+      "name": "Ünő",
+      "kind": "display",
+      "problem": "Use letters, digits and _ (not starting with a digit or _, not a Python keyword or a remote function name)."
+    },
+    {
+      "name": "ab_cd1",
+      "kind": "display",
+      "problem": null
+    }
+  ],
+  "previews": [
+    {
+      "widget": {
+        "uid": "u0",
+        "kind": "slider",
+        "name": "speed",
+        "id": 0,
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 72,
+        "valueType": "int",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u0",
+        "kind": "slider",
+        "name": "speed",
+        "id": 0,
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 72,
+        "valueType": "int",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u0",
+        "kind": "slider",
+        "name": "speed",
+        "id": 0,
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 72,
+        "valueType": "float",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u0",
+        "kind": "slider",
+        "name": "speed",
+        "id": 0,
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 72,
+        "valueType": "bool",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u0",
+        "kind": "slider",
+        "name": "speed",
+        "id": 0,
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 72,
+        "valueType": "str",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u1",
+        "kind": "switch",
+        "name": "light",
+        "id": 1,
+        "x": 8,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u1",
+        "kind": "switch",
+        "name": "light",
+        "id": 1,
+        "x": 8,
+        "y": 0,
+        "w": 128,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u1",
+        "kind": "switch",
+        "name": "light",
+        "id": 1,
+        "x": 8,
+        "y": 0,
+        "w": 128,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u1",
+        "kind": "switch",
+        "name": "light",
+        "id": 1,
+        "x": 8,
+        "y": 0,
+        "w": 128,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u1",
+        "kind": "switch",
+        "name": "light",
+        "id": 1,
+        "x": 8,
+        "y": 0,
+        "w": 128,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u2",
+        "kind": "button",
+        "name": "go",
+        "id": 2,
+        "x": 16,
+        "y": 8,
+        "w": 128,
+        "h": 64
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u2",
+        "kind": "button",
+        "name": "go",
+        "id": 2,
+        "x": 16,
+        "y": 8,
+        "w": 128,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u2",
+        "kind": "button",
+        "name": "go",
+        "id": 2,
+        "x": 16,
+        "y": 8,
+        "w": 128,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u2",
+        "kind": "button",
+        "name": "go",
+        "id": 2,
+        "x": 16,
+        "y": 8,
+        "w": 128,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u2",
+        "kind": "button",
+        "name": "go",
+        "id": 2,
+        "x": 16,
+        "y": 8,
+        "w": 128,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u3",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 3,
+        "x": 24,
+        "y": 8,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 4
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u3",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 3,
+        "x": 24,
+        "y": 8,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 4,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u3",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 3,
+        "x": 24,
+        "y": 8,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 4,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u3",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 3,
+        "x": 24,
+        "y": 8,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 4,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u3",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 3,
+        "x": 24,
+        "y": 8,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 4,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u4",
+        "kind": "text_input",
+        "name": "text",
+        "id": 5,
+        "x": 32,
+        "y": 16,
+        "w": 240,
+        "h": 64
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u4",
+        "kind": "text_input",
+        "name": "text",
+        "id": 5,
+        "x": 32,
+        "y": 16,
+        "w": 240,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u4",
+        "kind": "text_input",
+        "name": "text",
+        "id": 5,
+        "x": 32,
+        "y": 16,
+        "w": 240,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u4",
+        "kind": "text_input",
+        "name": "text",
+        "id": 5,
+        "x": 32,
+        "y": 16,
+        "w": 240,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u4",
+        "kind": "text_input",
+        "name": "text",
+        "id": 5,
+        "x": 32,
+        "y": 16,
+        "w": 240,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u5",
+        "kind": "display",
+        "name": "value",
+        "id": 6,
+        "x": 40,
+        "y": 24,
+        "w": 160,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": 12.5
+    },
+    {
+      "widget": {
+        "uid": "u5",
+        "kind": "display",
+        "name": "value",
+        "id": 6,
+        "x": 40,
+        "y": 24,
+        "w": 160,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": 42
+    },
+    {
+      "widget": {
+        "uid": "u5",
+        "kind": "display",
+        "name": "value",
+        "id": 6,
+        "x": 40,
+        "y": 24,
+        "w": 160,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": 12.5
+    },
+    {
+      "widget": {
+        "uid": "u5",
+        "kind": "display",
+        "name": "value",
+        "id": 6,
+        "x": 40,
+        "y": 24,
+        "w": 160,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u5",
+        "kind": "display",
+        "name": "value",
+        "id": 6,
+        "x": 40,
+        "y": 24,
+        "w": 160,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": "Hello"
+    },
+    {
+      "widget": {
+        "uid": "u6",
+        "kind": "led",
+        "name": "lamp",
+        "id": 7,
+        "x": 48,
+        "y": 24,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u6",
+        "kind": "led",
+        "name": "lamp",
+        "id": 7,
+        "x": 48,
+        "y": 24,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "int"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u6",
+        "kind": "led",
+        "name": "lamp",
+        "id": 7,
+        "x": 48,
+        "y": 24,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "float"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u6",
+        "kind": "led",
+        "name": "lamp",
+        "id": 7,
+        "x": 48,
+        "y": 24,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "bool"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u6",
+        "kind": "led",
+        "name": "lamp",
+        "id": 7,
+        "x": 48,
+        "y": 24,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "str"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u7",
+        "kind": "gauge",
+        "name": "level",
+        "id": 8,
+        "x": 56,
+        "y": 32,
+        "w": 216,
+        "h": 88,
+        "valueType": "float",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u7",
+        "kind": "gauge",
+        "name": "level",
+        "id": 8,
+        "x": 56,
+        "y": 32,
+        "w": 216,
+        "h": 88,
+        "valueType": "int",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u7",
+        "kind": "gauge",
+        "name": "level",
+        "id": 8,
+        "x": 56,
+        "y": 32,
+        "w": 216,
+        "h": 88,
+        "valueType": "float",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u7",
+        "kind": "gauge",
+        "name": "level",
+        "id": 8,
+        "x": 56,
+        "y": 32,
+        "w": 216,
+        "h": 88,
+        "valueType": "bool",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u7",
+        "kind": "gauge",
+        "name": "level",
+        "id": 8,
+        "x": 56,
+        "y": 32,
+        "w": 216,
+        "h": 88,
+        "valueType": "str",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u8",
+        "kind": "slider",
+        "name": "speed2",
+        "id": 9,
+        "x": 64,
+        "y": 40,
+        "w": 240,
+        "h": 72,
+        "valueType": "int",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u8",
+        "kind": "slider",
+        "name": "speed2",
+        "id": 9,
+        "x": 64,
+        "y": 40,
+        "w": 240,
+        "h": 72,
+        "valueType": "int",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u8",
+        "kind": "slider",
+        "name": "speed2",
+        "id": 9,
+        "x": 64,
+        "y": 40,
+        "w": 240,
+        "h": 72,
+        "valueType": "float",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u8",
+        "kind": "slider",
+        "name": "speed2",
+        "id": 9,
+        "x": 64,
+        "y": 40,
+        "w": 240,
+        "h": 72,
+        "valueType": "bool",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u8",
+        "kind": "slider",
+        "name": "speed2",
+        "id": 9,
+        "x": 64,
+        "y": 40,
+        "w": 240,
+        "h": 72,
+        "valueType": "str",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "springBack": false
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u9",
+        "kind": "switch",
+        "name": "light2",
+        "id": 10,
+        "x": 72,
+        "y": 40,
+        "w": 128,
+        "h": 64
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u9",
+        "kind": "switch",
+        "name": "light2",
+        "id": 10,
+        "x": 72,
+        "y": 40,
+        "w": 128,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u9",
+        "kind": "switch",
+        "name": "light2",
+        "id": 10,
+        "x": 72,
+        "y": 40,
+        "w": 128,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u9",
+        "kind": "switch",
+        "name": "light2",
+        "id": 10,
+        "x": 72,
+        "y": 40,
+        "w": 128,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u9",
+        "kind": "switch",
+        "name": "light2",
+        "id": 10,
+        "x": 72,
+        "y": 40,
+        "w": 128,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u10",
+        "kind": "button",
+        "name": "go2",
+        "id": 11,
+        "x": 80,
+        "y": 48,
+        "w": 128,
+        "h": 64
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u10",
+        "kind": "button",
+        "name": "go2",
+        "id": 11,
+        "x": 80,
+        "y": 48,
+        "w": 128,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u10",
+        "kind": "button",
+        "name": "go2",
+        "id": 11,
+        "x": 80,
+        "y": 48,
+        "w": 128,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u10",
+        "kind": "button",
+        "name": "go2",
+        "id": 11,
+        "x": 80,
+        "y": 48,
+        "w": 128,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u10",
+        "kind": "button",
+        "name": "go2",
+        "id": 11,
+        "x": 80,
+        "y": 48,
+        "w": 128,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u11",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 12,
+        "x": 88,
+        "y": 48,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 13
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u11",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 12,
+        "x": 88,
+        "y": 48,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 13,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u11",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 12,
+        "x": 88,
+        "y": 48,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 13,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u11",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 12,
+        "x": 88,
+        "y": 48,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 13,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u11",
+        "kind": "joystick",
+        "name": "stick",
+        "id": 12,
+        "x": 88,
+        "y": 48,
+        "w": 168,
+        "h": 192,
+        "max": 100,
+        "idY": 13,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u12",
+        "kind": "text_input",
+        "name": "text2",
+        "id": 14,
+        "x": 96,
+        "y": 56,
+        "w": 240,
+        "h": 64
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u12",
+        "kind": "text_input",
+        "name": "text2",
+        "id": 14,
+        "x": 96,
+        "y": 56,
+        "w": 240,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u12",
+        "kind": "text_input",
+        "name": "text2",
+        "id": 14,
+        "x": 96,
+        "y": 56,
+        "w": 240,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u12",
+        "kind": "text_input",
+        "name": "text2",
+        "id": 14,
+        "x": 96,
+        "y": 56,
+        "w": 240,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u12",
+        "kind": "text_input",
+        "name": "text2",
+        "id": 14,
+        "x": 96,
+        "y": 56,
+        "w": 240,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": null
+    },
+    {
+      "widget": {
+        "uid": "u13",
+        "kind": "display",
+        "name": "value2",
+        "id": 15,
+        "x": 104,
+        "y": 64,
+        "w": 160,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": 12.5
+    },
+    {
+      "widget": {
+        "uid": "u13",
+        "kind": "display",
+        "name": "value2",
+        "id": 15,
+        "x": 104,
+        "y": 64,
+        "w": 160,
+        "h": 64,
+        "valueType": "int"
+      },
+      "value": 42
+    },
+    {
+      "widget": {
+        "uid": "u13",
+        "kind": "display",
+        "name": "value2",
+        "id": 15,
+        "x": 104,
+        "y": 64,
+        "w": 160,
+        "h": 64,
+        "valueType": "float"
+      },
+      "value": 12.5
+    },
+    {
+      "widget": {
+        "uid": "u13",
+        "kind": "display",
+        "name": "value2",
+        "id": 15,
+        "x": 104,
+        "y": 64,
+        "w": 160,
+        "h": 64,
+        "valueType": "bool"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u13",
+        "kind": "display",
+        "name": "value2",
+        "id": 15,
+        "x": 104,
+        "y": 64,
+        "w": 160,
+        "h": 64,
+        "valueType": "str"
+      },
+      "value": "Hello"
+    },
+    {
+      "widget": {
+        "uid": "u14",
+        "kind": "led",
+        "name": "lamp2",
+        "id": 16,
+        "x": 112,
+        "y": 64,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u14",
+        "kind": "led",
+        "name": "lamp2",
+        "id": 16,
+        "x": 112,
+        "y": 64,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "int"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u14",
+        "kind": "led",
+        "name": "lamp2",
+        "id": 16,
+        "x": 112,
+        "y": 64,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "float"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u14",
+        "kind": "led",
+        "name": "lamp2",
+        "id": 16,
+        "x": 112,
+        "y": 64,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "bool"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u14",
+        "kind": "led",
+        "name": "lamp2",
+        "id": 16,
+        "x": 112,
+        "y": 64,
+        "w": 104,
+        "h": 72,
+        "color": "#22c55e",
+        "valueType": "str"
+      },
+      "value": true
+    },
+    {
+      "widget": {
+        "uid": "u15",
+        "kind": "gauge",
+        "name": "level2",
+        "id": 17,
+        "x": 120,
+        "y": 72,
+        "w": 216,
+        "h": 88,
+        "valueType": "float",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u15",
+        "kind": "gauge",
+        "name": "level2",
+        "id": 17,
+        "x": 120,
+        "y": 72,
+        "w": 216,
+        "h": 88,
+        "valueType": "int",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u15",
+        "kind": "gauge",
+        "name": "level2",
+        "id": 17,
+        "x": 120,
+        "y": 72,
+        "w": 216,
+        "h": 88,
+        "valueType": "float",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u15",
+        "kind": "gauge",
+        "name": "level2",
+        "id": 17,
+        "x": 120,
+        "y": 72,
+        "w": 216,
+        "h": 88,
+        "valueType": "bool",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    },
+    {
+      "widget": {
+        "uid": "u15",
+        "kind": "gauge",
+        "name": "level2",
+        "id": 17,
+        "x": 120,
+        "y": 72,
+        "w": 216,
+        "h": 88,
+        "valueType": "str",
+        "min": 0,
+        "max": 100,
+        "style": "bar"
+      },
+      "value": 65
+    }
+  ],
+  "applies": [
+    {
+      "files": null,
+      "entry": null,
+      "applies": true
+    },
+    {
+      "files": null,
+      "entry": "a.py",
+      "applies": true
+    },
+    {
+      "files": null,
+      "entry": "b.py",
+      "applies": true
+    },
+    {
+      "files": [],
+      "entry": null,
+      "applies": true
+    },
+    {
+      "files": [],
+      "entry": "a.py",
+      "applies": true
+    },
+    {
+      "files": [],
+      "entry": "b.py",
+      "applies": true
+    },
+    {
+      "files": [
+        "a.py"
+      ],
+      "entry": null,
+      "applies": false
+    },
+    {
+      "files": [
+        "a.py"
+      ],
+      "entry": "a.py",
+      "applies": true
+    },
+    {
+      "files": [
+        "a.py"
+      ],
+      "entry": "b.py",
+      "applies": false
+    },
+    {
+      "files": [
+        "a.py",
+        "b.py"
+      ],
+      "entry": null,
+      "applies": false
+    },
+    {
+      "files": [
+        "a.py",
+        "b.py"
+      ],
+      "entry": "a.py",
+      "applies": true
+    },
+    {
+      "files": [
+        "a.py",
+        "b.py"
+      ],
+      "entry": "b.py",
+      "applies": true
+    }
+  ]
+}

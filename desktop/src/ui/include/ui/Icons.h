@@ -5,6 +5,12 @@
 namespace b2op::ui::icons
 {
 
+inline constexpr const char* kAlignCenterHorizontal = "\ue26c";
+inline constexpr const char* kAlignCenterVertical = "\ue26d";
+inline constexpr const char* kAlignEndHorizontal = "\ue26e";
+inline constexpr const char* kAlignEndVertical = "\ue26f";
+inline constexpr const char* kAlignStartHorizontal = "\ue270";
+inline constexpr const char* kAlignStartVertical = "\ue271";
 inline constexpr const char* kArchive = "\ue041";
 inline constexpr const char* kArrowDown = "\ue042";
 inline constexpr const char* kArrowLeft = "\ue048";
@@ -83,11 +89,13 @@ inline constexpr const char* kGauge = "\ue1bf";
 inline constexpr const char* kGrid3x3 = "\ue0e9";
 inline constexpr const char* kGripVertical = "\ue0eb";
 inline constexpr const char* kHardDrive = "\ue0ed";
+inline constexpr const char* kHash = "\ue0ef";
 inline constexpr const char* kHistory = "\ue1f5";
 inline constexpr const char* kHouse = "\ue0f5";
 inline constexpr const char* kImage = "\ue0f6";
 inline constexpr const char* kImport = "\ue22f";
 inline constexpr const char* kInfo = "\ue0f9";
+inline constexpr const char* kJoystick = "\ue355";
 inline constexpr const char* kKeyboard = "\ue284";
 inline constexpr const char* kLanguages = "\ue0fe";
 inline constexpr const char* kLayers = "\ue529";

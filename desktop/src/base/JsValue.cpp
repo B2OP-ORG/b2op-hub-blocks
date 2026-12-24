@@ -157,4 +157,93 @@ std::string jsonQuote(std::string_view text)
     return out + "\"";
 }
 
+namespace
+{
+
+void stringify(const Json& v, int indent, int depth, std::string& out)
+{
+    const auto newline = [&](int level) {
+        if (indent <= 0)
+            return;
+        out += '\n';
+        out.append(static_cast<std::size_t>(indent * level), ' ');
+    };
+    switch (v.type())
+    {
+    case Json::value_t::object:
+    {
+        if (v.empty())
+        {
+            out += "{}";
+            return;
+        }
+        out += '{';
+        bool first = true;
+        for (const auto& [key, member] : v.items())
+        {
+            if (!first)
+                out += ',';
+            first = false;
+            newline(depth + 1);
+            out += jsonQuote(key);
+            out += indent > 0 ? ": " : ":";
+            stringify(member, indent, depth + 1, out);
+        }
+        newline(depth);
+        out += '}';
+        return;
+    }
+    case Json::value_t::array:
+    {
+        if (v.empty())
+        {
+            out += "[]";
+            return;
+        }
+        out += '[';
+        for (std::size_t i = 0; i < v.size(); ++i)
+        {
+            if (i)
+                out += ',';
+            newline(depth + 1);
+            stringify(v[i], indent, depth + 1, out);
+        }
+        newline(depth);
+        out += ']';
+        return;
+    }
+    case Json::value_t::string:
+        out += jsonQuote(v.get_ref<const std::string&>());
+        return;
+    case Json::value_t::boolean:
+        out += v.get<bool>() ? "true" : "false";
+        return;
+    case Json::value_t::number_integer:
+        out += std::to_string(v.get<std::int64_t>());
+        return;
+    case Json::value_t::number_unsigned:
+        out += std::to_string(v.get<std::uint64_t>());
+        return;
+    case Json::value_t::number_float:
+    {
+        // Infinity and NaN are null in JSON.
+        const double d = v.get<double>();
+        out += std::isfinite(d) ? jsNumberToString(d) : "null";
+        return;
+    }
+    default:
+        out += "null";
+        return;
+    }
+}
+
+} // namespace
+
+std::string jsonStringify(const Json& value, int indent)
+{
+    std::string out;
+    stringify(value, indent, 0, out);
+    return out;
+}
+
 } // namespace b2op::base

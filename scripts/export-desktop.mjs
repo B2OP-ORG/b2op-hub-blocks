@@ -17,6 +17,7 @@ import { createServer } from "vite";
 import { blockExporters, blockGoldenExporters, blocklyNodePlugin } from "./desktop-blocks.mjs";
 import { codegenExporters, codegenGoldenExporters } from "./desktop-codegen.mjs";
 import { sceneGoldenExporters } from "./desktop-scenes.mjs";
+import { remoteGoldenExporters } from "./desktop-remote.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEST = path.join(REPO_ROOT, "desktop/data/generated");
@@ -84,6 +85,7 @@ export const goldenExporters = [
   ...blockGoldenExporters,
   ...codegenGoldenExporters,
   ...sceneGoldenExporters,
+  ...remoteGoldenExporters,
 ];
 
 // ── Code editor colours ──────────────────────────────────────────────────────────────────────

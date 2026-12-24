@@ -71,6 +71,7 @@ class MainWindow
 
     Needs m_needs;
     bool m_hasSdl = false;
+    bool m_hasGamepads = false;
     SDL_Window* m_window = nullptr;
     std::unique_ptr<Renderer> m_renderer;
     std::unique_ptr<MainUi> m_ui;

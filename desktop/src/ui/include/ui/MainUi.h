@@ -5,6 +5,7 @@
 #include "device/DeviceManager.h"
 #include "lsp/LanguageService.h"
 #include "project/Workbench.h"
+#include "remote/Sessions.h"
 #include "run/Runner.h"
 #include "run/UploadRecords.h"
 #include "settings/SettingsFile.h"
@@ -94,11 +95,14 @@ class MainUi
     void tick(std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());
     /// The window got or lost the focus of the system.
     void windowFocus(bool focused);
+    /// The window was minimised or hidden.
+    void windowHidden();
     /// Files dropped from the system's file manager.
     void dropped(const std::vector<std::filesystem::path>& paths);
 
     project::Workbench& workbench() { return *m_workbench; }
     run::Runner& runner() { return *m_runner; }
+    remote::Sessions& remoteSessions() { return *m_remote; }
     ProjectUi& projects() { return *m_projects; }
     LanguageUi& language() { return *m_language; }
 
@@ -161,6 +165,8 @@ class MainUi
     std::unique_ptr<project::Workbench> m_workbench;
     std::unique_ptr<run::UploadRecords> m_records;
     std::unique_ptr<run::Runner> m_runner;
+    /// The remote controllers of running programs.
+    std::unique_ptr<remote::Sessions> m_remote;
     std::unique_ptr<LanguageUi> m_language;
     std::unique_ptr<ProjectUi> m_projects;
     /// Owned by m_panels.

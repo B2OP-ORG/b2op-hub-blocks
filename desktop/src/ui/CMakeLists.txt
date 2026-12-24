@@ -22,6 +22,7 @@ b2op_add_module(ui
         Shortcut.cpp
         SystemFilePicker.cpp
         Textures.cpp
+        Touch.cpp
         WidgetGallery.cpp
         Widgets.cpp
         devices/ConnectDialog.cpp
@@ -62,7 +63,15 @@ b2op_add_module(ui
         projects/ProjectUi.cpp
         projects/ProjectUi.h
         projects/ProjectsPanel.cpp
+        projects/remote/RemoteEditor.cpp
+        projects/remote/RemoteEditor.h
+        projects/remote/RemoteEditorLive.cpp
+        projects/remote/RemoteEditorParts.cpp
+        projects/remote/RemoteWidgets.cpp
+        projects/remote/RemoteWidgets.h
         projects/scene/ImageEditor.cpp
+        projects/scene/PartsDock.cpp
+        projects/scene/PartsDock.h
         projects/scene/ImageEditor.h
         projects/scene/SceneEditor.cpp
         projects/scene/SceneEditor.h
@@ -77,7 +86,7 @@ b2op_add_module(ui
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_blocks b2op_device b2op_hwtest b2op_i18n b2op_lsp b2op_preview b2op_programs b2op_project b2op_python b2op_run b2op_scene b2op_settings b2op::imgui
+    DEPENDS b2op_base b2op_blocks b2op_device b2op_hwtest b2op_i18n b2op_lsp b2op_preview b2op_programs b2op_project b2op_python b2op_remote b2op_run b2op_scene b2op_settings b2op::imgui
     PRIVATE_DEPENDS b2op::sdl b2op::stb_image b2op::texteditor)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)

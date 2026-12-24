@@ -1,4 +1,5 @@
 #include "ui/MainUi.h"
+#include "ui/Touch.h"
 
 #include "base/BuildInfo.h"
 #include "base/Strings.h"
@@ -70,6 +71,8 @@ MainUi::MainUi(Needs needs)
                                                                        .defaultWorkspace = projectsFolder()});
     m_records = std::make_unique<run::UploadRecords>(paths.data / "uploads.json");
     m_runner = std::make_unique<run::Runner>(run::Runner::Needs{m_needs.devices, *m_workbench, *m_records, m_needs.queue});
+    m_remote = std::make_unique<remote::Sessions>(remote::Sessions::Needs{
+        .devices = m_needs.devices, .runner = *m_runner, .bench = *m_workbench, .activeProject = [this] { return m_projects ? m_projects->activeProject() : 0; }});
     m_language = std::make_unique<LanguageUi>(LanguageUi::Needs{.bench = *m_workbench,
                                                                 .queue = m_needs.queue,
                                                                 .settings = m_needs.settings.settings(),
@@ -82,6 +85,7 @@ MainUi::MainUi(Needs needs)
                                                               .runner = *m_runner,
                                                               .records = *m_records,
                                                               .devices = m_needs.devices,
+                                                              .remote = *m_remote,
                                                               .queue = m_needs.queue,
                                                               .settings = m_needs.settings.settings(),
                                                               .dialogs = m_dialogs,
@@ -89,7 +93,9 @@ MainUi::MainUi(Needs needs)
                                                               .picker = m_picker,
                                                               .editors = m_editors,
                                                               .panels = m_panels,
-                                                              .sceneState = paths.state / "scene-editor.json"});
+                                                              .sceneState = paths.state / "scene-editor.json",
+                                                              .remoteState = paths.state / "remote-editor.json",
+                                                              .remoteInputs = paths.data / "remote-inputs.json"});
     m_projects->setLanguage(m_language.get());
     m_language->setProjectUi(m_projects.get());
     DeviceUi& devices = m_devices->ui;
@@ -450,6 +456,7 @@ void MainUi::applySettings()
 
 void MainUi::prepareFrame(float displayScale)
 {
+    beginTouchFrame();
     applySettings();
     const settings::Settings& s = m_needs.settings.settings();
     applyLook(s.get(settings::kDarkMode), displayScale * static_cast<float>(s.get(settings::kZoom)));
@@ -496,6 +503,7 @@ void MainUi::tick(std::chrono::steady_clock::time_point now)
 {
     m_workbench->tick(now);
     m_runner->tick(now);
+    m_remote->tick();
     m_language->tick(now);
 }
 
@@ -508,6 +516,13 @@ void MainUi::windowFocus(bool focused)
     }
     m_workbench->saveSoon();
     m_runner->editorLeft();
+    // Safety: a robot must not keep driving because a release never came.
+    m_remote->releaseAll();
+}
+
+void MainUi::windowHidden()
+{
+    m_remote->releaseAll();
 }
 
 void MainUi::dropped(const std::vector<std::filesystem::path>& paths)

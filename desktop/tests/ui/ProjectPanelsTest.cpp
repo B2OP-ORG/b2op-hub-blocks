@@ -2,12 +2,16 @@
 #include "Picture.h"
 #include "base/Files.h"
 #include "base/Strings.h"
+#include "device/MockHub.h"
 #include "editor/CodeEditor.h"
 #include "editor/LanguageUi.h"
 #include "editor/ProjectSearch.h"
 #include "i18n/Translations.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
+#include "projects/remote/RemoteEditor.h"
+#include "projects/remote/RemoteWidgets.h"
+#include "remote/Edit.h"
 #include "projects/scene/ImageEditor.h"
 #include "projects/scene/SceneEditor.h"
 #include "imaging/Imaging.h"
@@ -16,6 +20,7 @@
 #include "scene/Codegen.h"
 #include "settings/Schema.h"
 #include "ui/Textures.h"
+#include "ui/Touch.h"
 
 #include <imgui_internal.h>
 
@@ -718,6 +723,572 @@ TEST_CASE_FIXTURE(Setup, "The scene outline selects, renames and moves widgets; 
     REQUIRE(stage);
     CHECK(properties->Pos.x < stage->Pos.x);
     CHECK(state.layout() == layout);
+}
+
+TEST_CASE_FIXTURE(Setup, "The remote controller editor places, moves, resizes, turns, copies and takes it back")
+{
+    remote::Layout start = remote::emptyLayout();
+    start.widgets.push_back(remote::makeWidget("slider", 16, 16, {}));
+    start.widgets.push_back(remote::makeWidget("button", 16, 112, remote::layoutSymbols(start, "controller.remote")));
+    const std::string slider = start.widgets[0].uid();
+    const std::string push = start.widgets[1].uid();
+    REQUIRE(base::writeFile(folder / "controller.remote", remote::serializeLayout(start)));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "controller.remote");
+    h.ui.frames(4);
+    auto* document = const_cast<ui::FileDocument*>(this->document());
+    REQUIRE(document);
+    REQUIRE(document->remoteEditor());
+    ui::RemoteEditor& editor = *document->remoteEditor();
+    REQUIRE(editor.layout());
+    if (const char* shot = std::getenv("B2OP_REMOTE_SHOT"))
+    {
+        h.ui.frames(2);
+        test::writeQoi(shot, h.ui.picture());
+    }
+    const auto saved = [&] {
+        settle();
+        return remote::parseLayout(onDisk("controller.remote")).value();
+    };
+    const auto at = [&](const remote::Layout& l, const std::string& uid) { return std::pair{l.find(uid)->x(), l.find(uid)->y()}; };
+    const auto centre = [&](const std::string& uid) {
+        const remote::Widget& w = *editor.layout()->find(uid);
+        return editor.toScreen({w.x() + w.w() / 2, w.y() + w.h() / 2});
+    };
+
+    // A click selects, a drag moves on the grid.
+    h.ui.click(centre(push));
+    CHECK(editor.selection() == std::set<std::string>{push});
+    const ImVec2 c = centre(push);
+    h.ui.drag(c, {c.x + 21, c.y + 3});
+    h.ui.frames(2);
+    CHECK(at(saved(), push) == std::pair{40.0, 112.0});
+
+    // Arrows move by the grid (Shift: four steps); Ctrl+Z takes steps back, Ctrl+Y does them again.
+    h.ui.key(ImGuiKey_DownArrow);
+    h.ui.key(ImGuiMod_Shift | ImGuiKey_RightArrow);
+    CHECK(at(saved(), push) == std::pair{72.0, 120.0});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    CHECK(at(saved(), push) == std::pair{40.0, 112.0});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    CHECK(at(saved(), push) == std::pair{16.0, 112.0});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Y);
+    CHECK(at(saved(), push) == std::pair{40.0, 112.0});
+
+    // The handle at the bottom-right corner resizes on the grid.
+    {
+        const remote::Widget& w = *editor.layout()->find(push);
+        const ImVec2 corner = editor.toScreen({w.x() + w.w(), w.y() + w.h()});
+        h.ui.drag(corner, {corner.x + 30, corner.y + 13});
+        h.ui.frames(2);
+        const remote::Layout l = saved();
+        CHECK(l.find(push)->w() == 160);
+        CHECK(l.find(push)->h() == 80);
+        CHECK(at(l, push) == std::pair{40.0, 112.0});
+    }
+
+    // The handle beyond the top-right corner turns it, by 15° steps near the widget.
+    {
+        const remote::Widget w = *editor.layout()->find(push);
+        const ImVec2 mid = editor.toScreen({w.x() + w.w() / 2, w.y() + w.h() / 2});
+        const ImVec2 corner = editor.toScreen({w.x() + w.w(), w.y()});
+        const float dx = corner.x - mid.x;
+        const float dy = corner.y - mid.y;
+        const float len = std::hypot(dx, dy);
+        const ImVec2 handle{corner.x + dx / len * 14, corner.y + dy / len * 14};
+        // A quarter turn clockwise about the middle.
+        const ImVec2 to{mid.x - (handle.y - mid.y), mid.y + (handle.x - mid.x)};
+        h.ui.drag(handle, to);
+        h.ui.frames(2);
+        CHECK(saved().find(push)->angle() == 90);
+        editor.update(push, {{"angle", nullptr}});
+        CHECK_FALSE(saved().find(push)->has("angle"));
+    }
+
+    // Copy and paste: a copy beside it with a new name and id, selected.
+    h.ui.click(centre(push));
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_C);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_V);
+    {
+        const remote::Layout l = saved();
+        REQUIRE(l.widgets.size() == 3);
+        CHECK(l.widgets[2].name() == "go2");
+        CHECK(l.widgets[2].id() == 2);
+        CHECK(l.widgets[2].x() == 56);
+        CHECK(editor.selection() == std::set<std::string>{l.widgets[2].uid()});
+    }
+    h.ui.key(ImGuiKey_Delete);
+    CHECK(saved().widgets.size() == 2);
+
+    // A band over the empty canvas selects what it touches; several line up.
+    h.ui.drag(editor.toScreen({500, 4}), editor.toScreen({4, 300}));
+    CHECK(editor.selection() == std::set<std::string>{slider, push});
+    editor.alignSelected(remote::Align::Left);
+    CHECK(at(saved(), push) == std::pair{16.0, 112.0});
+
+    // The palette adds below the others with a free name; Fit moves everything to the corner.
+    editor.select({});
+    editor.addFromPalette("joystick");
+    REQUIRE(editor.selection().size() == 1);
+    const std::string stick = *editor.selection().begin();
+    CHECK(saved().find(stick)->y() == 112 + 80 + 16);
+    CHECK(saved().find(stick)->name() == "stick");
+    editor.update(slider, {{"x", -40}});
+    editor.fit();
+    h.ui.frames(2);
+    CHECK(saved().find(slider)->x() == remote::kMargin);
+
+    // A name used twice is marked in the properties and in the layout.
+    editor.update(stick, {{"name", "speed"}});
+    h.ui.frames(2);
+    CHECK(saved().find(stick)->name() == "speed");
+}
+
+TEST_CASE_FIXTURE(Setup, "Remote preview: controls react to the pointer and keys, indicators show samples, nothing is written")
+{
+    remote::Layout start = remote::emptyLayout();
+    const auto add = [&](const char* kind, double x, double y, base::Json extra = base::Json::object()) {
+        remote::Widget w = remote::makeWidget(kind, x, y, remote::layoutSymbols(start, "controller.remote"));
+        w.json.update(extra);
+        start.widgets.push_back(w);
+        return w;
+    };
+    const remote::Widget slider = add("slider", 16, 16, {{"springBack", false}});
+    const remote::Widget toggle = add("switch", 272, 16);
+    const remote::Widget push = add("button", 16, 104);
+    const remote::Widget stick = add("joystick", 160, 104);
+    const remote::Widget text = add("text_input", 16, 320);
+    const remote::Widget lamp = add("led", 352, 104);
+    const remote::Widget turned = add("slider", 352, 200, {{"angle", 90}, {"name", "up"}});
+    REQUIRE(base::writeFile(folder / "controller.remote", remote::serializeLayout(start)));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "controller.remote");
+    h.ui.frames(4);
+    ui::RemoteEditor& editor = *const_cast<ui::FileDocument*>(this->document())->remoteEditor();
+    editor.setPreview(true);
+    h.ui.frames(2);
+    const auto value = [&](const std::string& name) { return editor.values()->at(name); };
+    // A point of a widget's control (fractions of its box) on the screen.
+    const auto on = [&](const remote::Widget& w, double fx, double fy, bool send = false) {
+        ui::RemoteWidgetLook look;
+        look.showing = true;
+        look.values = editor.values();
+        const ui::RemoteParts parts = ui::remoteParts(w, look, editor.canvas().factor());
+        const remote::Box b = send ? parts.send : parts.control;
+        return editor.toScreen(ui::fromUpright(w, {b.x + b.w * fx, b.y + b.h * fy}));
+    };
+    CHECK(value("speed") == 0);
+    CHECK(editor.indicatorValue(lamp) == base::Json(true));
+
+    // Sliders follow the pointer along the track; a quarter-turned one stands upright, bottom to top.
+    h.ui.drag(on(slider, 0.5, 0.5), on(slider, 1.0, 0.5));
+    CHECK(value("speed") == 100);
+    h.ui.drag(on(turned, 0.5, 0.5), on(turned, 0.5, 0.99));
+    CHECK(value("up") == -100);
+    // Keys on the focused slider.
+    h.ui.click(on(slider, 0.5, 0.5));
+    CHECK(editor.focusedWidget() == slider.uid());
+    h.ui.key(ImGuiKey_Home);
+    CHECK(value("speed") == -100);
+    h.ui.key(ImGuiKey_RightArrow);
+    CHECK(value("speed") == -99);
+
+    // A click toggles a switch; a button is true while held.
+    h.ui.click(on(toggle, 0.5, 0.5));
+    CHECK(value("light") == true);
+    h.ui.moveMouse(on(push, 0.5, 0.5));
+    h.ui.press();
+    h.ui.frames(2);
+    CHECK(value("go") == true);
+    h.ui.release();
+    h.ui.frames(2);
+    CHECK(value("go") == false);
+
+    // A joystick follows the pointer within its circle and goes back to the middle.
+    h.ui.moveMouse(on(stick, 0.5, 0.5));
+    h.ui.press();
+    // (A pixel is a little more than one step of the range.)
+    const auto near = [&](const std::string& name, int expected) { return std::abs(value(name).get<int>() - expected) <= 1; };
+    h.ui.moveMouse(on(stick, 1.0, 0.5));
+    h.ui.frames(2);
+    CHECK(value("stick_x") == 100);
+    CHECK(near("stick_y", 0));
+    h.ui.moveMouse(on(stick, 0.5, 0.0));
+    h.ui.frames(2);
+    CHECK(near("stick_x", 0));
+    CHECK(value("stick_y") == 100);
+    h.ui.release();
+    h.ui.frames(2);
+    CHECK(value("stick_y") == 0);
+
+    // A text input takes typing in a field over it; Enter and Send send.
+    h.ui.click(on(text, 0.5, 0.5));
+    CHECK(editor.editingText() == text.uid());
+    h.ui.type("hello");
+    h.ui.key(ImGuiKey_Enter);
+    CHECK(value("text") == "hello");
+    h.ui.type("!");
+    h.ui.click(on(text, 0.5, 0.5, true));
+    CHECK(value("text") == "hello!");
+    // Send keeps the typing going; Esc ends it.
+    h.ui.type("?");
+    h.ui.key(ImGuiKey_Enter);
+    CHECK(value("text") == "hello!?");
+    h.ui.key(ImGuiKey_Escape);
+    CHECK(editor.editingText().empty());
+
+    // Nothing of this is written; edit mode forgets the values.
+    settle();
+    CHECK(onDisk("controller.remote") == remote::serializeLayout(start));
+    editor.setPreview(false);
+    CHECK(editor.values() == nullptr);
+}
+
+TEST_CASE_FIXTURE(Setup, "Remote run mode: live while the program runs, one hub or several; held controls let go when the window does")
+{
+    remote::Layout start = remote::emptyLayout();
+    const auto add = [&](const char* kind, double x, double y, base::Json extra = base::Json::object()) {
+        remote::Widget w = remote::makeWidget(kind, x, y, remote::layoutSymbols(start, "controller.remote"));
+        w.json.update(extra);
+        start.widgets.push_back(w);
+        return w;
+    };
+    const remote::Widget push = add("button", 16, 16);
+    const remote::Widget lamp = add("led", 160, 16, {{"name", "lamp"}});
+    REQUIRE(base::writeFile(folder / "controller.remote", remote::serializeLayout(start)));
+    REQUIRE(base::writeFile(folder / "main.py", "import remote\nwhile True:\n    pass\n"));
+    // Two hubs.
+    std::vector<std::shared_ptr<device::MockHub>> hubs;
+    std::vector<std::string> keys;
+    for (const char* chip : {"0000000000AA", "0000000000BB"})
+    {
+        device::MockHub::Options options;
+        options.chipId = chip;
+        options.name = std::string("Hub ") + chip[11];
+        hubs.push_back(std::make_shared<device::MockHub>(std::move(options)));
+        const std::string port = std::string("/dev/ttyACM") + std::to_string(keys.size());
+        h.world->plug(port, hubs.back());
+        REQUIRE(h.waitFor([&] { return std::ranges::any_of(h.devices.found(), [&](const auto& f) { return f.address == port; }); }));
+        std::optional<base::Result<std::string>> key;
+        const std::vector<device::DeviceManager::Found> found = h.devices.found();
+        h.devices.connect(*std::ranges::find(found, port, &device::DeviceManager::Found::address), [&](base::Result<std::string> r) { key = std::move(r); });
+        REQUIRE(h.waitFor([&] { return key.has_value(); }));
+        REQUIRE(*key);
+        keys.push_back(**key);
+    }
+    const auto slot = [&](std::size_t hub, const std::string& name) -> std::optional<device::RemoteValue> {
+        for (const auto& [id, s] : hubs[hub]->remoteSlots())
+            if (s.name == name)
+                return s.value;
+        return std::nullopt;
+    };
+    const auto pressed = [&](std::size_t hub) {
+        const auto v = slot(hub, "go");
+        return v && std::get<bool>(*v);
+    };
+
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "controller.remote");
+    h.ui.frames(4);
+    ui::RemoteEditor& editor = *const_cast<ui::FileDocument*>(this->document())->remoteEditor();
+    CHECK_FALSE(editor.isLive());
+    editor.select({push.uid()});
+    const auto middle = [&](const remote::Widget& w) {
+        ui::RemoteWidgetLook look;
+        look.showing = true;
+        look.values = editor.values();
+        const remote::Box b = ui::remoteParts(w, look, editor.canvas().factor()).control;
+        return editor.toScreen(ui::fromUpright(w, {b.x + b.w / 2, b.y + b.h / 2}));
+    };
+
+    // A program with this layout starts: run mode, the editor's tools are gone.
+    h.main.runner().runFile(id, "main.py", keys[0]);
+    REQUIRE(h.waitFor([&] { return editor.takesInput(); }));
+    CHECK(editor.shownHub() == keys[0]);
+    CHECK(editor.selection().empty());
+    editor.setPreview(true);
+    CHECK_FALSE(editor.isPreview());
+    CHECK(editor.values()->at("go") == false);
+
+    // The button is pressed on the hub while held.
+    h.ui.moveMouse(middle(push));
+    h.ui.press();
+    REQUIRE(h.waitFor([&] { return pressed(0); }));
+    h.ui.release();
+    REQUIRE(h.waitFor([&] { return !pressed(0); }));
+    // Held while the window loses the focus: let go at once.
+    h.ui.press();
+    REQUIRE(h.waitFor([&] { return pressed(0); }));
+    h.main.windowFocus(false);
+    CHECK(editor.values()->at("go") == false);
+    REQUIRE(h.waitFor([&] { return !pressed(0); }));
+    h.ui.release();
+    h.main.windowFocus(true);
+    h.ui.frames(2);
+
+    // An assigned key presses it too, once the controller has the focus.
+    editor.assign(push.uid(), "key", "Space");
+    h.ui.click(editor.toScreen({300, 300}));
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Space, true);
+    REQUIRE(h.waitFor([&] { return pressed(0); }));
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Space, false);
+    REQUIRE(h.waitFor([&] { return !pressed(0); }));
+
+    // Indicators show what the program sends.
+    CHECK_FALSE(editor.indicatorValue(lamp).has_value());
+    REQUIRE(hubs[0]->programCreates(60, "lamp", device::RemoteType::Bool));
+    REQUIRE(hubs[0]->programSends(60, true));
+    REQUIRE(h.waitFor([&] { return editor.indicatorValue(lamp) == base::Json(true); }));
+
+    // A second hub: the switch picks whose controller is shown and used.
+    h.main.runner().runFile(id, "main.py", keys[1]);
+    REQUIRE(h.waitFor([&] { return editor.liveHubs().size() == 2; }));
+    CHECK(editor.shownHub() == keys[0]);
+    editor.showHub(keys[1]);
+    REQUIRE(h.waitFor([&] { return editor.takesInput() && editor.shownHub() == keys[1]; }));
+    CHECK_FALSE(editor.indicatorValue(lamp).has_value());
+    h.ui.moveMouse(middle(push));
+    h.ui.press();
+    REQUIRE(h.waitFor([&] { return pressed(1); }));
+    CHECK_FALSE(pressed(0));
+    // Minimised: every live hub lets go.
+    h.main.windowHidden();
+    REQUIRE(h.waitFor([&] { return !pressed(1); }));
+    h.ui.release();
+    h.ui.frames(2);
+
+    // The shown hub's program ends: back to the other one; the last end: edit mode.
+    hubs[1]->programEnds();
+    REQUIRE(h.waitFor([&] { return editor.liveHubs().size() == 1; }));
+    CHECK(editor.shownHub() == keys[0]);
+    h.main.runner().stop(id);
+    REQUIRE(h.waitFor([&] { return !editor.isLive(); }));
+    CHECK(editor.values() == nullptr);
+    CHECK_FALSE(editor.isShowing());
+    settle();
+    CHECK(onDisk("controller.remote") == remote::serializeLayout(start));
+}
+
+TEST_CASE_FIXTURE(Setup, "Remote keys, gamepad and fingers steer the controls; assignments stay out of the file")
+{
+    remote::Layout start = remote::emptyLayout();
+    const auto add = [&](const char* kind, double x, double y, base::Json extra = base::Json::object()) {
+        remote::Widget w = remote::makeWidget(kind, x, y, remote::layoutSymbols(start, "controller.remote"));
+        w.json.update(extra);
+        start.widgets.push_back(w);
+        return w;
+    };
+    const remote::Widget push = add("button", 16, 16);
+    const remote::Widget slider = add("slider", 16, 104, {{"springBack", true}});
+    const remote::Widget stick = add("joystick", 16, 200);
+    const remote::Widget stick2 = add("joystick", 200, 200, {{"name", "aim"}});
+    REQUIRE(base::writeFile(folder / "controller.remote", remote::serializeLayout(start)));
+    h.ui.resize({1600, 1000});
+    const int id = open();
+    projects().openFile(id, "controller.remote");
+    h.ui.frames(4);
+    ui::RemoteEditor& editor = *const_cast<ui::FileDocument*>(this->document())->remoteEditor();
+
+    // A key is assigned by pressing it, in the widget's properties; Delete does nothing else then.
+    editor.select({push.uid()});
+    h.ui.frames(2);
+    editor.captureKey(push.uid(), "key");
+    h.ui.frames(1);
+    h.ui.key(ImGuiKey_Delete);
+    CHECK(editor.capturingSlot().empty());
+    CHECK(editor.assignment(push.uid()).at("key") == "Delete");
+    REQUIRE(editor.layout()->find(push.uid()));
+    editor.captureKey(push.uid(), "key");
+    h.ui.frames(1);
+    h.ui.key(ImGuiKey_Space);
+    CHECK(editor.assignment(push.uid()).at("key") == "Space");
+    editor.assign(push.uid(), "pad", "GamepadFaceDown");
+    editor.assign(slider.uid(), "more", "W");
+    editor.assign(slider.uid(), "axis", "GamepadR2");
+    editor.assign(stick.uid(), "keys", "xy");
+    editor.assign(stick.uid(), "up", "UpArrow");
+    editor.assign(stick.uid(), "stick", "left");
+    editor.select({});
+    h.ui.frames(2);
+
+    // Preview: keys act once the controller has the focus (a click on its background).
+    editor.setPreview(true);
+    const auto value = [&](const std::string& name) { return editor.values()->at(name); };
+    ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetWindowFocus(nullptr);
+    h.ui.frames(2);
+    io.AddKeyEvent(ImGuiKey_Space, true);
+    h.ui.frames(2);
+    CHECK(value("go") == false);
+    io.AddKeyEvent(ImGuiKey_Space, false);
+    h.ui.frames(2);
+    h.ui.click(editor.toScreen({200, 400}));
+    io.AddKeyEvent(ImGuiKey_Space, true);
+    h.ui.frames(2);
+    CHECK(value("go") == true);
+    io.AddKeyEvent(ImGuiKey_Space, false);
+    h.ui.frames(2);
+    CHECK(value("go") == false);
+    // A slider key steps and repeats while held; a spring-back slider returns.
+    io.AddKeyEvent(ImGuiKey_W, true);
+    h.ui.frames(2);
+    CHECK(value("speed") == 1);
+    h.ui.frames(30); // half a second
+    CHECK(value("speed").get<double>() > 2);
+    io.AddKeyEvent(ImGuiKey_W, false);
+    h.ui.frames(2);
+    CHECK(value("speed") == 0);
+    // The arrow is the joystick's now, not the focused widget's.
+    io.AddKeyEvent(ImGuiKey_UpArrow, true);
+    h.ui.frames(2);
+    CHECK(value("stick_y") == 100);
+    io.AddKeyEvent(ImGuiKey_UpArrow, false);
+    h.ui.frames(2);
+    CHECK(value("stick_y") == 0);
+
+    // The gamepad: a button, a trigger, a stick.
+    io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+    io.AddKeyEvent(ImGuiKey_GamepadFaceDown, true);
+    io.AddKeyAnalogEvent(ImGuiKey_GamepadR2, true, 0.5f);
+    io.AddKeyAnalogEvent(ImGuiKey_GamepadLStickLeft, true, 1.0f);
+    h.ui.frames(2);
+    CHECK(value("go") == true);
+    CHECK(value("speed") == 50);
+    CHECK(value("stick_x") == -100);
+    // A hidden tab lets go of everything.
+    projects().openFile(id, "main.py");
+    h.ui.frames(3);
+    CHECK(value("go") == false);
+    CHECK(value("speed") == 0);
+    CHECK(value("stick_x") == 0);
+    io.AddKeyEvent(ImGuiKey_GamepadFaceDown, false);
+    io.AddKeyAnalogEvent(ImGuiKey_GamepadR2, false, 0);
+    io.AddKeyAnalogEvent(ImGuiKey_GamepadLStickLeft, false, 0);
+    io.BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
+    projects().openFile(id, "controller.remote");
+    h.ui.frames(3);
+
+    // Fingers: one on the button, one on each joystick, all at once.
+    const auto middle = [&](const remote::Widget& w, double fx = 0.5, double fy = 0.5) {
+        ui::RemoteWidgetLook look;
+        look.showing = true;
+        look.values = editor.values();
+        const remote::Box b = ui::remoteParts(w, look, editor.canvas().factor()).control;
+        return editor.toScreen(ui::fromUpright(w, {b.x + b.w * fx, b.y + b.h * fy}));
+    };
+    ui::addTouch(1, ui::TouchPhase::Down, middle(push));
+    ui::addTouch(2, ui::TouchPhase::Down, middle(stick));
+    ui::addTouch(3, ui::TouchPhase::Down, middle(stick2));
+    h.ui.frames(2);
+    CHECK(value("go") == true);
+    ui::addTouch(2, ui::TouchPhase::Move, middle(stick, 1.0, 0.5));
+    ui::addTouch(3, ui::TouchPhase::Move, middle(stick2, 0.5, 0.0));
+    h.ui.frames(2);
+    CHECK(value("stick_x") == 100);
+    CHECK(value("aim_y") == 100);
+    CHECK(value("go") == true);
+    ui::addTouch(1, ui::TouchPhase::Up, middle(push));
+    ui::addTouch(2, ui::TouchPhase::Cancel, middle(stick, 1.0, 0.5));
+    h.ui.frames(2);
+    CHECK(value("go") == false);
+    CHECK(value("stick_x") == 0);
+    CHECK(value("aim_y") == 100);
+    ui::addTouch(3, ui::TouchPhase::Up, middle(stick2, 0.5, 0.0));
+    h.ui.frames(2);
+    CHECK(value("aim_y") == 0);
+    // Off the canvas (on a part): no control.
+    const ImGuiWindow* properties = window("###remote-properties-");
+    REQUIRE(properties);
+    ui::addTouch(4, ui::TouchPhase::Down, {properties->Pos.x + 40, properties->Pos.y + 80});
+    ui::addTouch(4, ui::TouchPhase::Up, {properties->Pos.x + 40, properties->Pos.y + 80});
+    h.ui.frames(2);
+    CHECK(value("go") == false);
+
+    // None of it is in the file.
+    settle();
+    CHECK(onDisk("controller.remote") == remote::serializeLayout(start));
+}
+
+TEST_CASE_FIXTURE(Setup, "Create remote name adds a widget to the controller, and blocks offer the name")
+{
+    const int id = open();
+    projects().openFile(id, "lib/blocks.py");
+    h.ui.frames(4);
+    CHECK(projects().codegenContext(id).remotes.empty());
+    const auto pickKind = [&](int row) {
+        projects().createRemoteName(id);
+        h.ui.frames(4);
+        REQUIRE(h.main.dialogs().isOpen());
+        const ImGuiWindow* items = window("/items_");
+        REQUIRE(items);
+        // Eight kinds, one row each; the list keeps its scroll from the last time.
+        const float rowHeight = items->ContentSize.y / 8;
+        h.ui.click({items->Pos.x + 60, items->Pos.y + rowHeight * (static_cast<float>(row) + 0.5f) - items->Scroll.y});
+        h.ui.frames(4);
+    };
+    // A button (the third kind) called honk: no layout yet, so controller.remote is made.
+    pickKind(2);
+    REQUIRE(h.main.dialogs().isOpen());
+    h.ui.type("honk");
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    const project::OpenProject& project = *bench().find(id);
+    const project::ProjectFile* layoutFile = project.project().file("controller.remote");
+    REQUIRE(layoutFile);
+    const remote::Layout layout = remote::parseLayout(layoutFile->content).value();
+    REQUIRE(layout.widgets.size() == 1);
+    CHECK(layout.widgets[0].kind() == "button");
+    CHECK(layout.widgets[0].name() == "honk");
+    const std::vector<blocks::RemoteSymbol> names = projects().codegenContext(id).remotes;
+    REQUIRE(names.size() == 1);
+    CHECK(names[0].name == "honk");
+    CHECK(names[0].role == "control");
+
+    // The same name again is refused; an LED goes into the same layout, below.
+    pickKind(6);
+    h.ui.type("honk");
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(2);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK(remote::parseLayout(bench().find(id)->project().file("controller.remote")->content).value().widgets.size() == 1);
+    pickKind(6);
+    h.ui.type("lamp");
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    const remote::Layout after = remote::parseLayout(bench().find(id)->project().file("controller.remote")->content).value();
+    REQUIRE(after.widgets.size() == 2);
+    CHECK(after.widgets[1].kind() == "led");
+    CHECK(after.widgets[1].y() > after.widgets[0].y());
+    CHECK(projects().codegenContext(id).remotes.size() == 2);
+}
+
+TEST_CASE_FIXTURE(Setup, "A remote layout from the web app stays as it is until edited; a broken one can be replaced")
+{
+    const std::string web = "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [\n    {\n      \"name\": \"speed\",\n      \"id\": 0,\n"
+                            "      \"kind\": \"slider\",\n      \"x\": -8,\n      \"y\": 0,\n      \"uid\": \"b\",\n      \"future\": [1, 2]\n    }\n  ]\n}\n";
+    REQUIRE(base::writeFile(folder / "controller.remote", web));
+    REQUIRE(base::writeFile(folder / "broken.remote", "{"));
+    const int id = open();
+    projects().openFile(id, "controller.remote");
+    h.ui.frames(6);
+    settle();
+    CHECK(onDisk("controller.remote") == web);
+    ui::RemoteEditor& editor = *const_cast<ui::FileDocument*>(this->document())->remoteEditor();
+    REQUIRE(editor.layout());
+    CHECK(editor.layout()->widgets[0].at("future") == base::Json::array({1, 2}));
+    projects().openFile(id, "broken.remote");
+    h.ui.frames(4);
+    ui::RemoteEditor& broken = *const_cast<ui::FileDocument*>(this->document())->remoteEditor();
+    CHECK_FALSE(broken.layout());
+    CHECK_FALSE(broken.error().empty());
 }
 
 TEST_CASE_FIXTURE(Setup, "Files switch between Python and blocks, and Ctrl+Z takes a switch back")

@@ -107,6 +107,7 @@ src/preview/    the scene preview, drawn by LVGL as on the hub (LvglStage)
 src/remote/     remote controller layouts without a window: the format shared with the web app, editing; see below
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
+src/live/       live mode: programs on this computer in an external Python, driving a hub; see below
 src/hwtest/     tests of a connected hub, for the app and the command line
 src/python/     Python as text: the highlighting tokenizer
 src/lsp/        the language server: protocol, client, stubs for ty, the service the editors use
@@ -343,6 +344,46 @@ by the focused widget. Gamepads come through ImGui's SDL3 backend (all of them m
 gamepad navigation stays off). Fingers: `MainWindow` hands SDL's finger events to `ui/Touch.h`, and
 the canvas gives each finger its own control (two joysticks at once); the mouse SDL makes of a touch
 is left alone there.
+
+## Live mode
+
+With the Live switch beside Run on (the project's `liveMode`, as in the web app), Run starts the
+program on this computer instead of uploading it: `live::LiveRuns` (a port of
+`src/run/live/liveRun.ts`, owned by `MainUi`, hooked in as `Runner::runLive`) begins the hub's live
+session (tried again for a moment while the hub is busy), watches the hub's state, and starts an
+external Python 3.10+ (`ToolLocator`, never bundled) as `python -I -u -B -X utf8 _live_main.py`.
+The program runs from the project folder, which is saved first. Stdout and stderr go to the console;
+a typed line goes to its `input()`.
+
+The Python side is the web app's shims (`src/run/live/py`, exported to `data/generated/live`): the
+common `_live.py` talks to a host module, `_host_pyodide.py` in the browser, `_host_pipe.py` here.
+`base::Process` gives the program two more pipes (descriptors 3 and 4 on Linux, handle numbers on
+Windows) for messages (`live/Bridge.h`: length, type, request number, JSON, raw bytes): hub calls
+wait for their answer, a reader thread keeps the hub's state (`live/Mirror.cpp`, from the live
+stream) and starts button and message callbacks in threads, as on the hub.
+
+A run ends when the program does (the session ends with its result), when the hub ends the session
+(Stop, the hub's button, hub.exit()), or when the link breaks: Python is asked to stop (SystemExit at
+its next hub call or sleep) and killed with everything it started a second later. Tests:
+`tests/live/` with a real Python against `MockHub`.
+
+The program has the user's full rights on the computer; there is no sandbox. So a project that
+was not made here asks once before its first live run (`live::TrustStore`, `live-trust.json` in the
+app's state, by folder): New project trusts its folder, a copy takes the original's trust, a rename or
+move takes it along, an import, a project from a hub and a deleted folder lose it.
+
+More of it, as in the web app: the remote controller's controls go to the program (with every
+change and every 250 ms, `remote.age_ms()`), and its messages to the indicators
+(`remote::Sessions::liveControls()` and `programEvent()`); `Runner::beforeRun` still prepares the
+controls; a project using `hub.net` uploads its manifest first, only it. While a project has live
+mode on, a Python with the shims loaded waits for each hub (at most four, five minutes unused), so
+Run starts at once. Tracebacks in the console are links: `File "…", line N` opens that place
+(`ConsoleView::sourceLink`, `MainUi::openSource`, also for a hub's own `/sd/…` paths).
+
+`tests/live/ShimsTest.cpp` runs the web app's `liveRuntime.spec.ts` programs on the pipe host. On a
+real hub: `b2op_hardware_check <port|address> liverun tests/hardware/live/state.py [--stop-first]`
+(also `stop.py --stop-after=2`, `error.py`); measured 2026-12-27: about 7 ms per hub call over USB,
+30 ms over Bluetooth, the first output 0.3 s after Run.
 
 ## Python editor
 

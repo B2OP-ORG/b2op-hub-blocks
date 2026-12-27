@@ -60,6 +60,7 @@ void ConsolePanel::draw()
     else
     {
         ConsoleView::Options options{.device = m_ui.consoleDevice, .times = m_ui.consoleTimes};
+        options.openSource = m_ui.openSource;
         if (manager.sessions().size() > 1 && m_ui.consoleDevice.empty())
             options.name = [&manager](const std::string& key) { return manager.label(key); };
         if (m_view.draw(options))
@@ -167,11 +168,15 @@ void ConsolePanel::drawInput()
     Session* session = manager.find(m_ui.consoleDevice);
     if (!session)
         session = manager.active();
-    const bool running = session && session->isRunning() && !m_running;
+    // A live program reads typed lines with input().
+    const bool live = session && m_ui.isLive && m_ui.isLive(session->key());
+    const bool running = session && session->isRunning() && !m_running && !live;
     const bool possible = session && !running && !session->isClosing();
     std::string hint;
     if (!session)
         hint = tr("console.connectHub");
+    else if (live)
+        hint = tr("desktop.live.inputHint");
     else if (running)
         hint = tr("console.programRunning");
     else if (manager.sessions().size() > 1)
@@ -185,7 +190,7 @@ void ConsolePanel::drawInput()
     const float buttonSize = std::max(buttonWidth(send, {.small = true}), buttonWidth(stop, {.small = true}));
     ImGui::PushFont(fonts().code, kSmallTextSize);
     ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette().dimText), ">>>");
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(palette().dimText), live ? " > " : ">>>");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - buttonSize - px(16));
     ImGui::BeginDisabled(!possible);
@@ -211,7 +216,15 @@ void ConsolePanel::drawInput()
     else
     {
         const bool pressed = button(send + "##input", {.small = true, .enabled = possible && !m_input.empty()});
-        if ((entered || pressed) && possible)
+        if ((entered || pressed) && possible && live)
+        {
+            // As typed, spaces too: a line for the program.
+            m_focusInput = true;
+            m_ui.manager.console().append(ConsoleKind::Input, m_input + "\n", session->key());
+            m_ui.liveInput(session->key(), m_input);
+            m_input.clear();
+        }
+        else if ((entered || pressed) && possible)
             submit(*session);
     }
 }

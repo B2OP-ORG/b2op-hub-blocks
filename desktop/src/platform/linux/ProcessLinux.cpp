@@ -118,6 +118,7 @@ struct LinuxProcess final : Process::Impl
     void moveData();
     void readFrom(Stream stream, FileDescriptor& fd);
     void writeInput();
+    void writeMessages();
     void readExitCode();
 
     const pid_t pid;
@@ -126,8 +127,12 @@ struct LinuxProcess final : Process::Impl
     FileDescriptor stdinFd;
     FileDescriptor stdoutFd;
     FileDescriptor stderrFd;
+    FileDescriptor messagesInFd;  // ours: the program reads it
+    FileDescriptor messagesOutFd; // ours: the program writes it
     std::string writing; // only used by the thread
     std::size_t written = 0;
+    std::string writingMessages;
+    std::size_t writtenMessages = 0;
     std::thread thread;
 };
 
@@ -139,7 +144,7 @@ void LinuxProcess::moveData()
     sigfillset(&all);
     pthread_sigmask(SIG_BLOCK, &all, nullptr);
 
-    while (stdoutFd || stderrFd || pidFd)
+    while (stdoutFd || stderrFd || pidFd || messagesOutFd)
     {
         {
             const std::lock_guard lock(mutex);
@@ -150,6 +155,11 @@ void LinuxProcess::moveData()
                 writing = std::exchange(input, {});
                 written = 0;
             }
+            if (writtenMessages == writingMessages.size())
+            {
+                writingMessages = std::exchange(messageInput, {});
+                writtenMessages = 0;
+            }
             if (writing.empty() && closeInput && stdinFd)
             {
                 stdinFd.close();
@@ -159,12 +169,14 @@ void LinuxProcess::moveData()
 
         // Negative descriptors are skipped. Errors are reported even without any event asked
         // for, which is how a closed stdin is noticed while there is nothing to write.
-        std::array<pollfd, 5> polled{{
+        std::array<pollfd, 7> polled{{
             {wakeEvent.get(), POLLIN, 0},
             {pidFd.get(), POLLIN, 0},
             {stdoutFd.get(), POLLIN, 0},
             {stderrFd.get(), POLLIN, 0},
             {stdinFd.get(), static_cast<short>(writing.empty() ? 0 : POLLOUT), 0},
+            {messagesOutFd.get(), POLLIN, 0},
+            {messagesInFd.get(), static_cast<short>(writingMessages.empty() ? 0 : POLLOUT), 0},
         }};
         if (poll(polled.data(), polled.size(), -1) < 0)
         {
@@ -188,6 +200,17 @@ void LinuxProcess::moveData()
         {
             stdinFd.close();
             dropInput();
+        }
+        if (polled[5].revents)
+            readFrom(Stream::Messages, messagesOutFd);
+        if (polled[6].revents & POLLOUT)
+            writeMessages();
+        else if (polled[6].revents)
+        {
+            messagesInFd.close();
+            writingMessages.clear();
+            writtenMessages = 0;
+            dropMessages();
         }
         if (polled[1].revents)
             readExitCode();
@@ -222,6 +245,22 @@ void LinuxProcess::writeInput()
         writing.clear();
         written = 0;
         dropInput();
+    }
+}
+
+void LinuxProcess::writeMessages()
+{
+    const ssize_t size = ::write(messagesInFd.get(), writingMessages.data() + writtenMessages, writingMessages.size() - writtenMessages);
+    if (size >= 0)
+    {
+        writtenMessages += static_cast<std::size_t>(size);
+    }
+    else if (errno != EAGAIN && errno != EINTR)
+    {
+        messagesInFd.close();
+        writingMessages.clear();
+        writtenMessages = 0;
+        dropMessages();
     }
 }
 
@@ -279,10 +318,42 @@ Result<std::unique_ptr<Process::Impl>> startProcess(ProcessOptions options)
     setNonBlocking(out.read);
     setNonBlocking(err.read);
 
+    // The message pipes become the program's descriptors 3 and 4. Their own copies get numbers
+    // above every target first, so no dup2 below overwrites a source still needed.
+    Pipe toProgram;
+    Pipe fromProgram;
+    FileDescriptor theirIn;
+    FileDescriptor theirOut;
+    if (options.messages)
+    {
+        if (!toProgram.open() || !fromProgram.open())
+            return startError(options, errorText(errno));
+        theirIn = FileDescriptor(fcntl(toProgram.read.get(), F_DUPFD_CLOEXEC, 100));
+        theirOut = FileDescriptor(fcntl(fromProgram.write.get(), F_DUPFD_CLOEXEC, 100));
+        if (!theirIn || !theirOut)
+            return startError(options, errorText(errno));
+        toProgram.read.close();
+        fromProgram.write.close();
+        setNonBlocking(toProgram.write);
+        setNonBlocking(fromProgram.read);
+        for (std::string& argument : options.arguments)
+        {
+            for (std::size_t at = argument.find(kMessagesInArgument); at != std::string::npos; at = argument.find(kMessagesInArgument))
+                argument.replace(at, kMessagesInArgument.size(), "3");
+            for (std::size_t at = argument.find(kMessagesOutArgument); at != std::string::npos; at = argument.find(kMessagesOutArgument))
+                argument.replace(at, kMessagesOutArgument.size(), "4");
+        }
+    }
+
     SpawnSettings settings;
     posix_spawn_file_actions_adddup2(&settings.actions, in.read.get(), STDIN_FILENO);
     posix_spawn_file_actions_adddup2(&settings.actions, out.write.get(), STDOUT_FILENO);
     posix_spawn_file_actions_adddup2(&settings.actions, err.write.get(), STDERR_FILENO);
+    if (options.messages)
+    {
+        posix_spawn_file_actions_adddup2(&settings.actions, theirIn.get(), 3);
+        posix_spawn_file_actions_adddup2(&settings.actions, theirOut.get(), 4);
+    }
     if (!options.workingDirectory.empty())
         posix_spawn_file_actions_addchdir_np(&settings.actions, options.workingDirectory.c_str());
 
@@ -326,6 +397,13 @@ Result<std::unique_ptr<Process::Impl>> startProcess(ProcessOptions options)
     process->stdinFd = std::move(in.write);
     process->stdoutFd = std::move(out.read);
     process->stderrFd = std::move(err.read);
+    process->messagesInFd = std::move(toProgram.write);
+    process->messagesOutFd = std::move(fromProgram.read);
+    if (!options.messages)
+    {
+        process->messagesClosed = true;
+        process->messages.ended = true;
+    }
     if (!process->pidFd)
         return startError(options, "pidfd_open: " + errorText(pidFdError));
     process->onActivity = std::move(options.onActivity);

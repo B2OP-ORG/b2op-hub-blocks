@@ -193,7 +193,11 @@ void MockHub::programEnds(bool ok, std::string_view message)
 {
     {
         const std::lock_guard lock(m_mutex);
-        endProgram(ok, message);
+        // A live session ends the same way (the hub's own stop button).
+        if (m_session)
+            endSession(ok);
+        else
+            endProgram(ok, message);
     }
     m_changed.notify_all();
 }

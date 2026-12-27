@@ -39,6 +39,9 @@
 #include "device/Links.h"
 #include "hwtest/HardwareTests.h"
 #include "i18n/Translations.h"
+#include "live/LiveRuns.h"
+#include "base/ToolLocator.h"
+#include "project/Folder.h"
 #include "project/Paths.h"
 #include "project/Workbench.h"
 #include "run/FirmwareFiles.h"
@@ -908,6 +911,174 @@ int captureScenes(std::unique_ptr<Transport> link, const std::filesystem::path& 
     return failures != 0;
 }
 
+/// Runs a file live (on this computer, the hub runs a live session) on one or more hubs, as the
+/// app does; `stopAfter` seconds > 0: then the hub is told to stop, as with the Stop button.
+int liveRun(const std::vector<std::string>& addresses, const std::filesystem::path& file, int stopAfter, bool stopFirst)
+{
+    namespace fs = std::filesystem;
+    const base::Result<std::string> code = base::readFile(file);
+    if (!check("read the file", code, Clock::now()))
+        return 1;
+    const fs::path folder = fs::temp_directory_path() / fmt::format("b2op-live-check-{}", Clock::now().time_since_epoch().count());
+    base::MainQueue queue;
+    DeviceManager manager({.queue = queue, .serial = systemSerialPorts(), .bluetooth = systemBluetooth()});
+    project::Workbench bench(project::Workbench::Needs{
+        .queue = queue, .stateFile = folder / "state.json", .locks = folder / "locks", .defaultWorkspace = folder / "B2OP", .saveDelay = 100ms});
+    project::Project p = project::newProject("Live Check", project::FileMode::Python);
+    p.files[0].content = *code;
+    p.tidy();
+    project::DiskState state;
+    if (!check("write the project", project::writeProjectFolder(folder / "live_check", p, state), Clock::now()))
+        return 1;
+    std::optional<base::Result<std::shared_ptr<project::Workbench::Opening>>> read;
+    bench.read(folder / "live_check", [&](auto result) { read = std::move(result); });
+    live::LiveRuns lives({.devices = manager,
+                          .bench = bench,
+                          .queue = queue,
+                          .shims = base::locatePaths().value().resources.value() / "generated" / "live",
+                          .findPython =
+                              [] {
+                                  return [](std::stop_token stop) -> base::Result<fs::path> {
+                                      base::ToolLookup found = base::ToolLocator({}).locate(base::Tool::Python, stop);
+                                      if (!found.tool)
+                                          return base::fail(std::move(found.tool.error()));
+                                      return found.tool->program;
+                                  };
+                              },
+                          .message = [](const std::string& title, const std::string& body) { say("        message: {}: {}", title, body); }});
+    const auto until = [&](const std::function<bool()>& condition, std::chrono::milliseconds limit) {
+        const auto end = Clock::now() + limit;
+        while (!condition() && Clock::now() < end)
+        {
+            queue.run();
+            lives.tick();
+            bench.tick();
+            std::this_thread::sleep_for(2ms);
+        }
+        return condition();
+    };
+    if (!until([&] { return read.has_value(); }, 10s) || !*read)
+    {
+        expect("open the project", false);
+        return 1;
+    }
+    const int id = bench.adopt(*read->value(), false).id();
+
+    auto start = Clock::now();
+    if (std::ranges::any_of(addresses, [](const std::string& a) { return a.size() == 17 && a[2] == ':'; }))
+        manager.startScan();
+    std::set<std::string> asked;
+    until([&] {
+        for (const DeviceManager::Found& device : manager.found())
+            if (std::ranges::find(addresses, device.address) != addresses.end() && !asked.contains(device.address) && manager.connecting() == 0)
+            {
+                asked.insert(device.address);
+                manager.connect(device);
+            }
+        return manager.sessions().size() == addresses.size();
+    }, 60s);
+    manager.stopScan();
+    if (!expect("connected", manager.sessions().size() == addresses.size()))
+        return 1;
+    say("        connected in {} ms", std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
+
+    std::vector<std::string> keys;
+    for (const auto& session : manager.sessions())
+        keys.push_back(session->key());
+    // The user's program is stopped meanwhile and started again at the end.
+    const auto onHub = [&](const std::string& key, std::function<base::Result<std::string>(HubClient&)> work) {
+        std::optional<base::Result<std::string>> result;
+        manager.find(key)->run<std::string>([&](HubClient& client, const std::stop_token&) { return work(client); },
+                                            [&](base::Result<std::string> done) { result = std::move(done); });
+        until([&] { return result.has_value(); }, 30s);
+        return result ? std::move(*result) : base::Result<std::string>(base::fail("desktop.deviceErrors.noAnswer", "no answer"));
+    };
+    std::map<std::string, std::string> userPrograms;
+    for (const std::string& key : keys)
+    {
+        const std::string running = onHub(key, [](HubClient& client) -> base::Result<std::string> {
+                                        return client.isProgramRunning() ? client.program() + "|" : std::string();
+                                    }).value_or("");
+        if (running.empty())
+            continue;
+        userPrograms[key] = onHub(key, [](HubClient& client) -> base::Result<std::string> {
+                                const std::string program = client.program();
+                                if (auto stopped = client.stopProgram(); !stopped)
+                                    return base::fail(stopped.error());
+                                return program;
+                            }).value_or("");
+        until([&] { return !manager.find(key)->isRunning(); }, 10s);
+        say("        stopped {}", userPrograms[key]);
+    }
+    // A program the hub ran before we came (its boot program): only when the user said so.
+    if (stopFirst)
+        for (const std::string& key : keys)
+            if (!userPrograms.contains(key))
+            {
+                check("stop what the hub runs", onHub(key, [](HubClient& client) -> base::Result<std::string> {
+                                                     if (auto stopped = client.stopProgram(); !stopped)
+                                                         return base::fail(stopped.error());
+                                                     return std::string();
+                                                 }),
+                      Clock::now());
+                until([] { return false; }, 1s);
+            }
+    const auto restore = [&] {
+        for (const auto& [key, program] : userPrograms)
+            if (!program.empty() && manager.find(key))
+            {
+                check("start the user's program again", onHub(key, [program](HubClient& client) -> base::Result<std::string> {
+                                                           if (auto run = client.run(program); !run)
+                                                               return base::fail(run.error());
+                                                           return std::string();
+                                                       }),
+                      Clock::now());
+                say("        started {} again", program);
+            }
+    };
+    std::map<std::string, std::optional<bool>> started;
+    start = Clock::now();
+    for (const std::string& key : keys)
+        lives.start(key, id, "main.py", "/sd/live_check/main.py", [&started, key](bool ok) { started[key] = ok; });
+    if (!expect("sessions began", until([&] { return started.size() == keys.size() && std::ranges::all_of(started, [](const auto& s) { return s.second.has_value(); }); }, 30s) &&
+                                       std::ranges::all_of(started, [](const auto& s) { return *s.second; })))
+    {
+        for (const ConsoleLine& line : manager.console().lines())
+            say("        | {}", line.text);
+        restore();
+        return 1;
+    }
+    say("        began in {} ms", std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
+    const auto output = [&] {
+        return std::ranges::any_of(manager.console().lines(), [](const ConsoleLine& l) { return l.kind == device::ConsoleKind::Output; });
+    };
+    until(output, 30s);
+    say("        first output after {} ms", std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
+    if (stopAfter > 0)
+    {
+        until([] { return false; }, std::chrono::seconds(stopAfter));
+        const auto stopped = Clock::now();
+        for (const std::string& key : keys)
+            manager.stopProgram(key);
+        until([&] { return lives.processCount() == 0; }, 10s);
+        say("        Python gone {} ms after Stop", std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - stopped).count());
+    }
+    const bool over = until([&] {
+        return lives.processCount() == 0 && std::ranges::none_of(keys, [&](const std::string& k) { return lives.isLive(k) || (manager.find(k) && manager.find(k)->isRunning()); });
+    }, 120s);
+    for (const ConsoleLine& line : manager.console().lines())
+        say("        | {}{}", keys.size() > 1 ? manager.label(line.device) + ": " : "", line.text);
+    expect("no Python left and no session", over);
+    restore();
+    if (failures == 0)
+        say("Everything works.");
+    else
+        say("{} FAILED", failures);
+    std::error_code ec;
+    fs::remove_all(folder, ec);
+    return failures != 0;
+}
+
 int list()
 {
     for (const SerialPort& port : systemSerialPorts()->list())
@@ -964,6 +1135,24 @@ int main(int argc, char** argv)
         return failures != 0;
     }
 
+    if (argc > 3 && std::string_view(argv[2]) == "liverun")
+    {
+        // liverun <file.py> [--stop-after=N] [more addresses]
+        std::vector<std::string> addresses{address};
+        int stopAfter = 0;
+        bool stopFirst = false;
+        for (int i = 4; i < argc; ++i)
+        {
+            const std::string_view a = argv[i];
+            if (a.starts_with("--stop-after="))
+                stopAfter = std::atoi(argv[i] + 13);
+            else if (a == "--stop-first")
+                stopFirst = true;
+            else
+                addresses.emplace_back(a);
+        }
+        return liveRun(addresses, argv[3], stopAfter, stopFirst);
+    }
     if (argc > 2 && std::string_view(argv[2]) == "project")
     {
         std::vector<std::string> addresses{address};

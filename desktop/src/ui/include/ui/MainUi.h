@@ -5,6 +5,8 @@
 #include "device/DeviceManager.h"
 #include "lsp/LanguageService.h"
 #include "project/Workbench.h"
+#include "live/LiveRuns.h"
+#include "live/Trust.h"
 #include "remote/Sessions.h"
 #include "run/Runner.h"
 #include "run/UploadRecords.h"
@@ -119,6 +121,8 @@ class MainUi
     SettingsWindow& settingsWindow() { return m_settingsWindow; }
 
   private:
+    /// A traceback's place in a project's file, opened in its editor.
+    bool openSource(const std::string& key, const std::string& file, int line);
     void addCommands();
     void addPanels();
     void applySettings();
@@ -167,6 +171,10 @@ class MainUi
     std::unique_ptr<run::Runner> m_runner;
     /// The remote controllers of running programs.
     std::unique_ptr<remote::Sessions> m_remote;
+    /// Programs that run on this computer in live mode.
+    std::unique_ptr<live::LiveRuns> m_live;
+    /// Projects that may run live without asking.
+    std::unique_ptr<live::TrustStore> m_trust;
     std::unique_ptr<LanguageUi> m_language;
     std::unique_ptr<ProjectUi> m_projects;
     /// Owned by m_panels.

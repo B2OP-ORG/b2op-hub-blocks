@@ -160,3 +160,8 @@ b2op_add_test(blocks
     DEPENDS b2op_blocks)
 target_include_directories(b2op_test_blocks PRIVATE "${CMAKE_SOURCE_DIR}/src/blocks" "${CMAKE_CURRENT_SOURCE_DIR}/blocks")
 target_compile_definitions(b2op_test_blocks PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+b2op_add_test(live
+    SOURCES live/BridgeTest.cpp live/LiveRunsTest.cpp live/LiveSetup.h live/ShimsTest.cpp
+    DEPENDS b2op_live b2op_run)
+target_compile_definitions(b2op_test_live PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

@@ -46,6 +46,11 @@ struct DeviceUi
     std::function<std::string(const std::string& key)> runsFile;
     /// Progress of a transfer to the hub, 0 to 1, or nothing.
     std::function<std::optional<float>(const std::string& key)> transfer;
+    /// A program runs on this computer for the hub (live mode); its input() reads the console.
+    std::function<bool(const std::string& key)> isLive;
+    std::function<void(const std::string& key, const std::string& line)> liveInput;
+    /// A traceback's `File "…", line N` was clicked: shows that place; false if there is none.
+    std::function<bool(const std::string& key, const std::string& file, int line)> openSource;
 
     /// Hub that the inspector and the file browser stay with; empty: they follow the active
     /// one.

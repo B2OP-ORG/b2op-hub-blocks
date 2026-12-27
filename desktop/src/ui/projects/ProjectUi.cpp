@@ -2,6 +2,7 @@
 #include "projects/remote/RemoteEditor.h"
 #include "projects/remote/RemoteWidgets.h"
 #include "remote/Edit.h"
+#include "live/Trust.h"
 #include "remote/Inputs.h"
 #include "projects/scene/SceneEditorState.h"
 #include "scene/Codegen.h"
@@ -417,7 +418,11 @@ void ProjectUi::newProject(const fs::path& workspace)
             if (!folder)
                 error(tr("projects.createFailed"), folder.error());
             else
+            {
+                // Made here: it may run live without asking.
+                m_needs.trust.trust(*folder);
                 openFolder(*folder);
+            }
             return false;
         }
         return true;
@@ -533,7 +538,11 @@ void ProjectUi::importZip(const fs::path& workspace)
             if (!folder)
                 error(tr("projects.importFailed"), folder.error());
             else
+            {
+                // Code from elsewhere: live mode asks before it runs on this computer.
+                m_needs.trust.forget(*folder);
                 openFolder(*folder);
+            }
         });
 }
 
@@ -618,7 +627,10 @@ void ProjectUi::openFromHub()
                                 if (!created)
                                     error(tr("projects.importFailed"), created.error());
                                 else
+                                {
+                                    m_needs.trust.forget(*created);
                                     openFolder(*created);
+                                }
                             });
                     });
                 });
@@ -655,6 +667,8 @@ void ProjectUi::renameProject(const fs::path& folder)
                 error(tr("projects.renameFailed"), renamed.error());
                 return;
             }
+            if (*renamed != folder)
+                m_needs.trust.moved(folder, *renamed);
             // The next upload goes to a folder of the new name.
             if (!id.empty())
                 m_needs.records.forgetProject(id);
@@ -666,6 +680,8 @@ void ProjectUi::duplicateProject(const fs::path& folder)
     const fs::path workspace = m_needs.bench.workspaceOf(folder).value_or(folder.parent_path());
     if (base::Result<fs::path> copy = m_needs.bench.copyProject(folder, workspace, false); !copy)
         error(tr("storage.copyFailed"), copy.error());
+    else
+        m_needs.trust.copied(folder, *copy);
 }
 
 void ProjectUi::copyOrMove(const fs::path& folder, const fs::path& workspace, bool copy)
@@ -677,6 +693,10 @@ void ProjectUi::copyOrMove(const fs::path& folder, const fs::path& workspace, bo
         error(tr(copy ? "storage.copyFailed" : "storage.moveFailed"), done.error());
         return;
     }
+    if (copy)
+        m_needs.trust.copied(folder, *done);
+    else
+        m_needs.trust.moved(folder, *done);
     const std::string title = project::describeProject(*done).title;
     m_needs.devices.console().note(tr(copy ? "storage.log.copied" : "storage.log.moved",
                                       {{"title", title}, {"workspace", base::pathToUtf8(workspace.filename())}}));
@@ -695,7 +715,10 @@ void ProjectUi::deleteProject(const fs::path& folder)
                 return;
             base::Result<> trashed = m_needs.bench.deleteProject(folder, false);
             if (trashed)
+            {
+                m_needs.trust.forget(folder);
                 return;
+            }
             base::log::warning("Not moved to the trash: {}", trashed.error().detail);
             m_needs.dialogs.confirm({.title = tr("desktop.project.noTrashTitle"),
                                      .body = tr("desktop.project.noTrashBody", {{"title", title}}),
@@ -706,6 +729,8 @@ void ProjectUi::deleteProject(const fs::path& folder)
                                             return;
                                         if (base::Result<> deleted = m_needs.bench.deleteProject(folder, true); !deleted)
                                             error(tr("projects.deleteFailed"), deleted.error());
+                                        else
+                                            m_needs.trust.forget(folder);
                                     });
         });
 }

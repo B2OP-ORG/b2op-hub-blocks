@@ -1,7 +1,6 @@
 # `remote` in live mode: the controls are the editor's remote controller
 # (no round trip to the hub), and program messages go straight to it.
 
-import _b2op
 import _live
 
 INT = 0
@@ -14,8 +13,7 @@ _messages = {}  # id -> [name, type, value]
 
 
 def _controls():
-    m = _live.mirror()
-    return [c.to_py() for c in m.remote] if m.remote is not None else []
+    return _live.remote_controls()
 
 
 def _default(t):
@@ -53,7 +51,7 @@ def get(name, default=0):
 def age_ms(name):
     for c in _controls():
         if c["name"] == name:
-            return max(0, int(_b2op.wallNow() - c["at"]))
+            return max(0, int(_live.wall_now() - c["at"]))
     return None
 
 
@@ -66,7 +64,7 @@ def items():
 
 def _host(ev):
     # The editor applies it before answering (its controls update here first).
-    _live.wait(_b2op.remote(_live.js_obj(ev)))
+    _live.remote_event(ev)
 
 
 def create_message(id, name, type):

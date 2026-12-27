@@ -2,13 +2,12 @@
 # Same names as on the hub (see the hub stubs); readings come from the hub's
 # state stream, commands go to the hub.
 
-import _b2op
 import _live
 from lpf2 import devices as _devices
 from . import ports, buttons, battery, imu, board  # noqa: F401
 from . import log, lcd, video, audio, net  # noqa: F401
 
-fw_version = str(_b2op.fwVersion)
+fw_version = _live.fw_version()
 
 led = _devices.hub_led(ports.LED, "hub.led")
 accelerometer = _devices.accelerometer(ports.accelerometer, "hub.accelerometer")

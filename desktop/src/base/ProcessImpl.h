@@ -27,13 +27,14 @@ struct Process::Impl
     virtual void wake() = 0;
     virtual void killAll() = 0;
 
-    Output& output(Stream stream) { return stream == Stream::Output ? out : err; }
+    Output& output(Stream stream) { return stream == Stream::Output ? out : stream == Stream::Error ? err : messages; }
 
     // For the thread: each changes the state, wakes waiting threads and reports activity.
     void addOutput(Stream stream, std::string_view data);
     void endOutput(Stream stream);
     void setExitCode(int code);
     void dropInput();
+    void dropMessages();
 
     mutable std::mutex mutex;
     std::condition_variable changed;
@@ -43,6 +44,10 @@ struct Process::Impl
     bool stopping = false;
     Output out;
     Output err;
+    Output messages;
+    /// For the message pipe; never closed before the end.
+    std::string messageInput;
+    bool messagesClosed = false;
     std::optional<int> exitCode;
     std::function<void()> onActivity;
 

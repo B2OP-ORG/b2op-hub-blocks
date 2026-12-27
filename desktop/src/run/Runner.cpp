@@ -8,6 +8,7 @@
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <regex>
 
 namespace b2op::run
 {
@@ -339,6 +340,11 @@ void Runner::runEntry(const std::string& key, int project, const std::string& en
     if (!m_reloading.contains(key))
         m_stopped.erase(key);
     m_starting.insert(key);
+    if (o->project().liveMode() && runLive)
+    {
+        runEntryLive(key, project, entry, target, finish);
+        return;
+    }
     if (o->project().liveMode())
         note(key, tr("desktop.run.liveLater"));
     sync(key, project, {}, [this, self = m_self, key, project, entry, target, finish](base::Result<SyncResult> synced) {
@@ -363,6 +369,71 @@ void Runner::runEntry(const std::string& key, int project, const std::string& en
         started.path = devicePathOn(isSingleProject(*now), still->project().title, entry);
         m_lastRun[key] = started;
         startProgram(key, started.path, started, finish);
+    });
+}
+
+bool usesHubNet(std::string_view source)
+{
+    static const std::regex pattern(R"(\bhub\.net\b|from\s+hub\s+import\s+[^\n]*\bnet\b|import\s+hub\.net\b)");
+    return std::regex_search(source.begin(), source.end(), pattern);
+}
+
+void Runner::runEntryLive(const std::string& key, int project, const std::string& entry, const RunTarget& target, Done finish)
+{
+    // Runs on this computer from the project folder: only the manifest may go to the hub.
+    const Session* s = session(key);
+    const project::OpenProject* o = open(project);
+    RunTarget started = target;
+    started.path = devicePathOn(isSingleProject(*s), o->project().title, entry);
+    m_lastRun[key] = started;
+    const auto go = [this, self = m_self, key, started, finish] {
+        if (!*self)
+            return;
+        // As before an upload's start: the remote controller defines its controls.
+        const auto live = [this, self, key, started, finish](base::Result<> prepared) {
+            if (!*self)
+                return;
+            if (!prepared)
+            {
+                report("run", prepared.error(), key);
+                finish(false);
+                return;
+            }
+            if (m_stopped.contains(key))
+            {
+                finish(false);
+                return;
+            }
+            runLive(key, started, [this, self, key, finish](bool ok) {
+                // Stop came while the session began.
+                if (*self && ok && m_stopped.contains(key))
+                    m_needs.devices.stopProgram(key);
+                finish(ok);
+            });
+        };
+        if (beforeRun)
+            beforeRun(key, started, live);
+        else
+            live({});
+    };
+    // hub.net reaches only hubs running the same project: the hub finds its project by the
+    // manifest next to the program, so that goes up (only it).
+    const bool net = std::ranges::any_of(o->project().files, [](const project::ProjectFile& f) { return !f.binary && usesHubNet(f.content); });
+    if (!net)
+    {
+        go();
+        return;
+    }
+    sync(key, project, {.manifestOnly = true}, [this, self = m_self, key, go, finish](base::Result<SyncResult> synced) {
+        if (!*self)
+            return;
+        if (!synced)
+        {
+            report("run", synced.error(), key);
+            finish(false);
+            return;
+        }
+        go();
     });
 }
 

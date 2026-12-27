@@ -108,6 +108,14 @@ class Sessions
     /// Safety: springy sliders, buttons and joysticks of every live hub go back to rest at once
     /// (the window lost the focus or was minimised: a release may never come).
     void releaseAll();
+
+    // ── Live mode: the program runs on this computer and uses the controls directly ───────
+
+    /// The controls a hub's program sees: [{id, name, type, value}]; none in edit mode.
+    std::optional<Json> liveControls(const std::string& key) const;
+    /// What the program did (remote.py: {"op": "define" | "set" | "clear", …}), as if the hub
+    /// had reported it.
+    void programEvent(const std::string& key, const Json& event);
     /// Changes whenever something shown changes.
     unsigned revision() const { return m_revision; }
 

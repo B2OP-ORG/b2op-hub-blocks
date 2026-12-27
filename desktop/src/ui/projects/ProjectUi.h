@@ -24,6 +24,11 @@
 #include <string>
 #include <vector>
 
+namespace b2op::live
+{
+class TrustStore;
+} // namespace b2op::live
+
 namespace b2op::remote
 {
 class InputStore;
@@ -47,6 +52,8 @@ class ProjectUi
         device::DeviceManager& devices;
         /// The remote controller of each hub while programs run.
         remote::Sessions& remote;
+        /// Projects that may run live without asking.
+        live::TrustStore& trust;
         base::MainQueue& queue;
         settings::Settings& settings;
         Dialogs& dialogs;

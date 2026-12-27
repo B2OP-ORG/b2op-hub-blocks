@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,7 +28,19 @@ class ConsoleView
         bool times = false;
         /// Name in front of each line, if several devices are mixed.
         std::function<std::string(const std::string& device)> name;
+        /// `File "main.py", line 4` in a traceback opens that place; false if there is none.
+        std::function<bool(const std::string& device, const std::string& file, int line)> openSource;
     };
+
+    /// A traceback's place in a line: `File "…", line N`, in characters of the line.
+    struct SourceLink
+    {
+        int begin = 0;
+        int end = 0;
+        std::string file;
+        int line = 0;
+    };
+    static std::optional<SourceLink> sourceLink(std::string_view text);
     /// Fills the rest of the window. True when it was clicked without selecting anything.
     bool draw(const Options& options);
 
@@ -83,6 +96,8 @@ class ConsoleView
     void drawRow(const Item& item, int row, ImVec2 at, float advance, float height);
     Place placeAt(ImVec2 position, ImVec2 origin, float advance, float height) const;
     void handleMouse(ImVec2 origin, float advance, float height, bool& clicked);
+    /// The link at a place of the text, if any.
+    std::optional<std::pair<const device::ConsoleLine*, SourceLink>> linkAt(const Place& place) const;
     std::pair<Place, Place> selected() const;
 
     const device::ConsoleLog& m_log;

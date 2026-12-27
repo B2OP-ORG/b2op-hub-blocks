@@ -29,16 +29,14 @@ def _hub_vec(name):
 
 
 def __getattr__(name):
-    m = _live.mirror()
     if name in _ANGLES:
-        o = m.orientation
+        o = _live.orientation()
         if o is not None:
             return float(o[_ANGLES[name]])
         return float(_live.hub_eval("hub.imu." + name))
     if name in ("acceleration", "gyro_rate", "calibrated"):
-        mo = m.motion
-        if mo is not None:
-            v = mo.to_py()
+        v = _live.motion()
+        if v is not None:
             if name == "acceleration":
                 return _vec3(v[0], v[1], v[2])
             if name == "gyro_rate":

@@ -16,6 +16,12 @@
 namespace b2op::base
 {
 
+/// In ProcessOptions::arguments with `messages`: replaced by the program's end of the message
+/// pipe it reads from and of the one it writes to (descriptor 3 and 4 on Linux, handle numbers on
+/// Windows), also inside a longer argument.
+inline constexpr std::string_view kMessagesInArgument = "{messages-in}";
+inline constexpr std::string_view kMessagesOutArgument = "{messages-out}";
+
 struct ProcessOptions
 {
     /// A path, or just a name to look up in the PATH of `environment`.
@@ -28,6 +34,9 @@ struct ProcessOptions
     /// Called from an internal thread when output arrived, an output ended or the program
     /// ended. Post to the MainQueue from here; do not destroy the Process.
     std::function<void()> onActivity;
+    /// Two more pipes besides stdin, stdout and stderr, for messages between the app and the
+    /// program: send() and Stream::Messages. See kMessagesInArgument.
+    bool messages = false;
 };
 
 /// A running program with separate pipes for stdin, stdout and stderr.
@@ -42,6 +51,8 @@ class Process
     {
         Output,
         Error,
+        /// What the program writes to its message pipe (ProcessOptions::messages).
+        Messages,
     };
 
     static Result<Process> start(ProcessOptions options);
@@ -54,6 +65,9 @@ class Process
     void write(std::string_view data);
     /// Closes stdin after everything queued has been written.
     void closeInput();
+    /// Queues data for the program's message pipe (ProcessOptions::messages). Ignored once the
+    /// program closed it.
+    void send(std::string_view data);
 
     /// Everything received since the last call.
     std::string take(Stream stream);

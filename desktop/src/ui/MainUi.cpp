@@ -2,6 +2,7 @@
 #include "ui/Touch.h"
 
 #include "base/BuildInfo.h"
+#include "base/ToolLocator.h"
 #include "base/Strings.h"
 #include "devices/DevicePanels.h"
 #include "devices/HardwareTestDialog.h"
@@ -81,11 +82,13 @@ MainUi::MainUi(Needs needs)
                                                                 .editors = m_editors,
                                                                 .panels = m_panels,
                                                                 .setup = m_needs.languageServer});
+    m_trust = std::make_unique<live::TrustStore>(paths.state / "live-trust.json");
     m_projects = std::make_unique<ProjectUi>(ProjectUi::Needs{.bench = *m_workbench,
                                                               .runner = *m_runner,
                                                               .records = *m_records,
                                                               .devices = m_needs.devices,
                                                               .remote = *m_remote,
+                                                              .trust = *m_trust,
                                                               .queue = m_needs.queue,
                                                               .settings = m_needs.settings.settings(),
                                                               .dialogs = m_dialogs,
@@ -97,8 +100,60 @@ MainUi::MainUi(Needs needs)
                                                               .remoteState = paths.state / "remote-editor.json",
                                                               .remoteInputs = paths.data / "remote-inputs.json"});
     m_projects->setLanguage(m_language.get());
+    m_live = std::make_unique<live::LiveRuns>(live::LiveRuns::Needs{
+        .devices = m_needs.devices,
+        .bench = *m_workbench,
+        .queue = m_needs.queue,
+        .shims = paths.resources ? *paths.resources / "generated" / "live" : std::filesystem::path(),
+        .findPython =
+            [this] {
+                base::ToolLocator::Options options;
+                options.settings = m_needs.settings.settings().tools();
+                options.bundledTools = m_needs.paths.tools;
+                return [options](std::stop_token stop) -> base::Result<std::filesystem::path> {
+                    base::ToolLookup found = base::ToolLocator(options).locate(base::Tool::Python, stop);
+                    if (!found.tool)
+                        return base::fail(std::move(found.tool.error()));
+                    return found.tool->program;
+                };
+            },
+        .message = [this](const std::string& title, const std::string& body) { m_dialogs.message(title, body); },
+        .remote = {.controls = [this](const std::string& key) { return m_remote->liveControls(key); },
+                   .revision = [this] { return m_remote->revision(); },
+                   .apply = [this](const std::string& key, const base::Json& event) { m_remote->programEvent(key, event); }}});
+    m_runner->runLive = [this](const std::string& key, const run::RunTarget& target, std::function<void(bool)> done) {
+        const project::OpenProject* open = m_workbench->find(target.project);
+        if (!open)
+        {
+            done(false);
+            return;
+        }
+        if (m_trust->isTrusted(open->folder()))
+        {
+            m_live->start(key, target.project, target.entry, target.path, std::move(done));
+            return;
+        }
+        // Code from elsewhere gets the user's full rights here: once per project, ask first.
+        const std::filesystem::path folder = open->folder();
+        m_dialogs.confirm({.title = tr("desktop.live.trustTitle"),
+                           .body = tr("desktop.live.trustBody", {{"title", open->project().title}}),
+                           .confirm = tr("desktop.live.trustConfirm"),
+                           .danger = true},
+                          [this, key, target, folder, done = std::move(done)](bool yes) {
+                              if (!yes)
+                              {
+                                  done(false);
+                                  return;
+                              }
+                              m_trust->trust(folder);
+                              m_live->start(key, target.project, target.entry, target.path, done);
+                          });
+    };
     m_language->setProjectUi(m_projects.get());
     DeviceUi& devices = m_devices->ui;
+    devices.isLive = [this](const std::string& key) { return m_live && m_live->isLive(key); };
+    devices.openSource = [this](const std::string& key, const std::string& file, int line) { return openSource(key, file, line); };
+    devices.liveInput = [this](const std::string& key, const std::string& line) { m_live->input(key, line); };
     devices.runProject = [this](const std::string& key) {
         if (const int project = m_projects->activeProject())
             m_runner->runOn(project, key);
@@ -496,6 +551,8 @@ std::optional<std::chrono::steady_clock::time_point> MainUi::nextWake() const
         wake = wake ? std::min(*wake, *reload) : *reload;
     if (const auto language = m_language->nextWake())
         wake = wake ? std::min(*wake, *language) : *language;
+    if (const auto live = m_live->nextWake())
+        wake = wake ? std::min(*wake, *live) : *live;
     return wake;
 }
 
@@ -504,6 +561,9 @@ void MainUi::tick(std::chrono::steady_clock::time_point now)
     m_workbench->tick(now);
     m_runner->tick(now);
     m_remote->tick();
+    // A Python waits for each hub while a project has live mode on.
+    m_live->setPrepared(std::ranges::any_of(m_workbench->projects(), [](const auto& open) { return open->project().liveMode(); }));
+    m_live->tick(now);
     m_language->tick(now);
 }
 
@@ -518,6 +578,54 @@ void MainUi::windowFocus(bool focused)
     m_runner->editorLeft();
     // Safety: a robot must not keep driving because a release never came.
     m_remote->releaseAll();
+}
+
+bool MainUi::openSource(const std::string& key, const std::string& file, int line)
+{
+    // The project the hub ran last, else the one in front, else any: the file as it is in the
+    // project ("lib/x.py", live mode), in its folder, or on the hub ("/sd/robot/lib/x.py").
+    std::vector<int> projects;
+    if (const std::optional<run::RunTarget> last = m_runner->lastRun(key); last && last->project > 0)
+        projects.push_back(last->project);
+    if (const int active = m_projects->activeProject(); active > 0)
+        projects.push_back(active);
+    for (const auto& open : m_workbench->projects())
+        projects.push_back(open->id());
+    const std::string wanted = [&] {
+        std::string f = file;
+        std::ranges::replace(f, '\\', '/');
+        return f;
+    }();
+    for (const int id : projects)
+    {
+        const project::OpenProject* open = m_workbench->find(id);
+        if (!open)
+            continue;
+        std::string folder = base::pathToUtf8(open->folder());
+        std::ranges::replace(folder, '\\', '/');
+        std::string relative = wanted;
+        if (relative.starts_with(folder + "/"))
+            relative = relative.substr(folder.size() + 1);
+        std::string best;
+        for (const project::ProjectFile& f : open->project().files)
+        {
+            if (f.binary)
+                continue;
+            if (f.path == relative)
+            {
+                best = f.path;
+                break;
+            }
+            if (relative.ends_with("/" + f.path) && f.path.size() > best.size())
+                best = f.path;
+        }
+        if (best.empty())
+            continue;
+        const std::size_t row = line > 0 ? static_cast<std::size_t>(line - 1) : 0;
+        m_language->reveal({open->folder() / base::pathFromUtf8(best), {{row, 0}, {row, 0}}});
+        return true;
+    }
+    return false;
 }
 
 void MainUi::windowHidden()
@@ -627,7 +735,17 @@ void MainUi::drawRunButtons(int project)
         m_commands.run("run.stop");
     if (tabButton("reload", icons::kRotateCw, title("run.reload"), hubs))
         m_commands.run("run.reload");
-    if (tabButton("run", icons::kPlay, title("run.run"), hubs, palette().okText))
+    // Live mode, per project (its manifest's settings, as in the web app).
+    const project::OpenProject* open = m_workbench->find(project);
+    const bool live = open && open->project().liveMode();
+    if (tabButton("live", icons::kZap, tr(live ? "desktop.live.onTitle" : "desktop.live.offTitle"), open && !open->isReadOnly(),
+                  live ? palette().warnText : palette().dimText) &&
+        open)
+        m_workbench->change(project, [live](project::Project& p) {
+            p.settings["liveMode"] = !live;
+            return project::Outcome{};
+        });
+    if (tabButton("run", icons::kPlay, live ? title("run.run") + "\n" + tr("desktop.live.runTitle") : title("run.run"), hubs, palette().okText))
         m_commands.run("run.run");
     ImGui::PopStyleColor(2);
 }

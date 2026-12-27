@@ -280,6 +280,29 @@ int main(int argc, char** argv)
             std::fwrite(buffer, 1, size, stdout);
         return 0;
     }
+    if (command == "echo-messages") // <in> <out>: "got " and what came, until the end
+    {
+#ifdef _WIN32
+        const int in = _open_osfhandle(static_cast<intptr_t>(std::stoull(args.at(2))), _O_RDONLY | _O_BINARY);
+        const int out = _open_osfhandle(static_cast<intptr_t>(std::stoull(args.at(3))), _O_WRONLY | _O_BINARY);
+        const auto readSome = [](int fd, char* b, unsigned n) { return _read(fd, b, n); };
+        const auto writeAll = [](int fd, const char* b, unsigned n) { return _write(fd, b, n); };
+#else
+        const int in = std::atoi(args.at(2).c_str());
+        const int out = std::atoi(args.at(3).c_str());
+        const auto readSome = [](int fd, char* b, unsigned n) { return static_cast<int>(::read(fd, b, n)); };
+        const auto writeAll = [](int fd, const char* b, unsigned n) { return static_cast<int>(::write(fd, b, n)); };
+#endif
+        std::cout << "ready\n" << std::flush;
+        char buffer[4096];
+        for (int size; (size = readSome(in, buffer, sizeof buffer)) > 0;)
+        {
+            const std::string reply = "got " + std::string(buffer, static_cast<std::size_t>(size));
+            writeAll(out, reply.data(), static_cast<unsigned>(reply.size()));
+        }
+        std::cout << "end\n" << std::flush;
+        return 0;
+    }
     if (command == "answer-lines")
     {
         std::cout << "ready\n" << std::flush;

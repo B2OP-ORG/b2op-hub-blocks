@@ -106,6 +106,35 @@ TEST_CASE("A conversation over open pipes")
     CHECK(process.atEnd(Stream::Output));
 }
 
+TEST_CASE("Messages go over pipes of their own, stdout stays free")
+{
+    ProcessOptions options = helper({"echo-messages", std::string(kMessagesInArgument), std::string(kMessagesOutArgument)});
+    options.messages = true;
+    Process process = Process::start(std::move(options)).value();
+    CHECK(readSome(process, Stream::Output, 6) == "ready\n");
+    process.send("one");
+    CHECK(readSome(process, Stream::Messages, 7) == "got one");
+    // Large ones too, in pieces.
+    const std::string big(200000, 'x');
+    process.send(big);
+    std::string back;
+    while (back.size() < big.size() && process.waitForData(Stream::Messages, 30s))
+        back += process.take(Stream::Messages);
+    CHECK(back.size() >= big.size());
+    CHECK(back.find("got ") == 0);
+    // Only the messages are ours here: the program is ended by killing it.
+    process.kill();
+    CHECK(process.waitForExit(30s).has_value());
+}
+
+TEST_CASE("Without messages, the stream is at its end and sending is ignored")
+{
+    Process process = Process::start(helper({"exit", "0"})).value();
+    process.send("nobody");
+    CHECK(process.waitForExit(30s) == 0);
+    CHECK(process.atEnd(Stream::Messages));
+}
+
 TEST_CASE("onActivity announces output and the end")
 {
     std::atomic<int> calls = 0;

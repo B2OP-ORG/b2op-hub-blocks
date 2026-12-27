@@ -1212,6 +1212,89 @@ TEST_CASE_FIXTURE(Setup, "Remote keys, gamepad and fingers steer the controls; a
     CHECK(onDisk("controller.remote") == remote::serializeLayout(start));
 }
 
+TEST_CASE_FIXTURE(Setup, "Live mode: a project from elsewhere asks once; input() reads the console; tracebacks open their place")
+{
+    REQUIRE(base::writeFile(folder / "main.py", "name = input('name? ')\nprint('hi', name)\ninput('go? ')\nraise ValueError('x')\n"));
+    device::MockHub::Options options;
+    options.chipId = "0000000000AA";
+    auto hub = std::make_shared<device::MockHub>(std::move(options));
+    h.world->plug("/dev/ttyACM0", hub);
+    REQUIRE(h.waitFor([&] { return !h.devices.found().empty(); }));
+    h.devices.connect(h.devices.found().front());
+    REQUIRE(h.waitFor([&] { return h.devices.active() != nullptr; }));
+    const std::string key = h.devices.active()->key();
+    const int id = open();
+    bench().change(id, [](project::Project& p) {
+        p.settings["liveMode"] = true;
+        return project::Outcome{};
+    });
+    h.ui.frames(2);
+
+    // Opened from a folder, not made here: Run asks first; No runs nothing.
+    h.main.commands().run("run.run");
+    h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK_FALSE(hub->session().has_value());
+    if (base::findPrograms("python3", base::Environment::current()).empty() && base::findPrograms("python", base::Environment::current()).empty())
+    {
+        MESSAGE("no Python here: the rest is skipped");
+        return;
+    }
+    h.main.commands().run("run.run");
+    h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Enter);
+    const auto consoleHas = [&](std::string_view text) {
+        return std::ranges::any_of(h.devices.console().lines(), [&](const device::ConsoleLine& l) { return l.text.find(text) != std::string::npos; });
+    };
+    REQUIRE(h.waitFor([&] { return consoleHas("name? "); }));
+
+    // The console's line goes to input().
+    h.main.panels().show("console");
+    h.ui.frames(3);
+    const ImGuiWindow* console = ImGui::FindWindowByID(ImHashStr("###panel:console"));
+    REQUIRE(console);
+    h.ui.click({console->Pos.x + 200, console->Pos.y + console->Size.y - 14});
+    h.ui.type("Ábel");
+    h.ui.key(ImGuiKey_Enter);
+    REQUIRE(h.waitFor([&] { return consoleHas("hi Ábel"); }));
+    REQUIRE(h.waitFor([&] { return consoleHas("go? "); }));
+
+    // The traceback's place opens main.py at its line.
+    projects().openFile(id, "lib/blocks.py");
+    h.ui.frames(3);
+    h.devices.console().clear();
+    h.ui.click({console->Pos.x + 200, console->Pos.y + console->Size.y - 14});
+    h.ui.key(ImGuiKey_Enter);
+    REQUIRE(h.waitFor([&] { return consoleHas("ValueError: x"); }));
+    REQUIRE(h.waitFor([&] { return !hub->session().has_value(); }));
+    const auto& lines = h.devices.console().lines();
+    const auto at = std::ranges::find(lines, std::string("  File \"main.py\", line 4, in <module>"), &device::ConsoleLine::text);
+    REQUIRE(at != lines.end());
+    const float row = static_cast<float>(at - lines.begin()); // short lines: one row each
+    h.ui.frames(3);
+    const ImGuiWindow* log = nullptr;
+    for (const ImGuiWindow* w : ImGui::GetCurrentContext()->Windows)
+        if (w->Active && std::string_view(w->Name).contains("###panel:console") && std::string_view(w->Name).contains("/log_"))
+            log = w;
+    REQUIRE(log);
+    REQUIRE(document()->path() == "lib/blocks.py");
+    h.ui.click({log->Pos.x + 8 + 6 * 9, log->Pos.y + 4 + 19 * (row + 0.5f)});
+    h.ui.frames(3);
+    CHECK(document()->path() == "main.py");
+
+    // Asked once: the next run starts at once.
+    h.main.commands().run("run.run");
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    REQUIRE(h.waitFor([&] { return hub->session().has_value(); }));
+    h.main.runner().stop(id);
+    REQUIRE(h.waitFor([&] { return !hub->session().has_value(); }));
+}
+
 TEST_CASE_FIXTURE(Setup, "Create remote name adds a widget to the controller, and blocks offer the name")
 {
     const int id = open();
@@ -1477,12 +1560,31 @@ TEST_CASE_FIXTURE(Setup, "Run buttons sit next to the editor tabs")
             buttons += trailing && !(tab.Flags & ImGuiTabItemFlags_Invisible);
             gaps += trailing && (tab.Flags & ImGuiTabItemFlags_Invisible);
         }
-        CHECK(buttons == 4);
+        CHECK(buttons == 5); // upload, stop, reload, live, run
         CHECK(gaps == 1); // apart from the tabs
     };
     const int id = open();
     h.ui.frames(3);
     check();
+    // The Live switch (left of Run) turns live mode on for the project, and off again.
+    const auto liveSwitch = [&]() -> ImVec2 {
+        const ImGuiWindow* editor = window("###doc:" + document()->id());
+        const ImGuiTabBar& bar = *editor->DockNode->TabBar;
+        std::vector<const ImGuiTabItem*> trailing;
+        for (const ImGuiTabItem& tab : bar.Tabs)
+            if ((tab.Flags & ImGuiTabItemFlags_Trailing) && !(tab.Flags & ImGuiTabItemFlags_Invisible))
+                trailing.push_back(&tab);
+        std::ranges::sort(trailing, {}, &ImGuiTabItem::Offset);
+        const ImGuiTabItem& tab = *trailing.at(3);
+        return {bar.BarRect.Min.x + tab.Offset + tab.Width / 2, (bar.BarRect.Min.y + bar.BarRect.Max.y) / 2};
+    };
+    CHECK_FALSE(bench().find(id)->project().liveMode());
+    h.ui.click(liveSwitch());
+    h.ui.frames(2);
+    CHECK(bench().find(id)->project().liveMode());
+    h.ui.click(liveSwitch());
+    h.ui.frames(2);
+    CHECK_FALSE(bench().find(id)->project().liveMode());
     // Also when the editor in use is not the first of its tab bar.
     projects().openFile(id, "lib/blocks.py");
     h.ui.frames(5);

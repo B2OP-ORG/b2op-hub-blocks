@@ -682,6 +682,8 @@ void DeviceManager::handleNews(const std::string& key, const HubNews& news)
     for (const HubEvent& event : news.events)
         handleEvent(*session, event);
     session->m_live.merge(news.live);
+    if (session->onNews)
+        session->onNews(news);
     if (news.lost && !session->isClosing())
         linkLost(key);
 }

@@ -658,6 +658,23 @@ export const desktop = {
     previewNote: "{{w}} × {{h}} pixels, from the screen's top-left corner, as the hub shows it.",
   },
 
+  live: {
+    unknownCall: "unknown request from the program: {{op}}",
+    trustTitle: "Run this project on your computer?",
+    trustBody: "In live mode, “{{title}}” runs here on this computer with all your rights: it can read, change and delete your files. It was not made on this computer. Run it only if you trust where it came from.\n\nYou are asked once for this project.",
+    trustConfirm: "Run on this computer",
+    inputHint: "A line for the program running live (its input())",
+    onTitle: "Live mode is on: Run runs the program here on this computer (Python) and the hub does what it says; nothing is uploaded. Click to run programs on the hub again.",
+    offTitle: "Live mode is off: Run uploads the program and runs it on the hub. Click to run it here on this computer instead (live mode).",
+    runTitle: "Live mode: the program runs here; the hub does what it says.",
+    run: "run live (on this computer) → {{path}}",
+    noPythonTitle: "Live mode needs Python",
+    noPythonBody: "Live mode runs the program on this computer with Python 3.10 or newer, and none was found: {{error}}\n\nInstall Python (from python.org, or the package python3 on Linux), or set its path in Settings, then try again. Or turn live mode off to run the program on the hub.",
+    saveFailed: "the project could not be saved, so it can't run live",
+    startFailed: "Python could not be started: {{error}}",
+    pythonEnded: "Python ended unexpectedly (exit code {{code}})",
+  },
+
   imaging: {
     webp: "WebP pictures can't be read here: convert it to PNG or JPEG first.",
     unreadable: "This file is not a picture this program can read (PNG, JPEG, GIF or BMP).",

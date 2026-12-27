@@ -3,7 +3,6 @@
 # methods run there. Motor commands and readings the state stream already has
 # skip the round trip.
 
-import _b2op
 import _live
 
 
@@ -36,8 +35,7 @@ class _device:
         """The value from the state stream when `mode` is active, else None."""
         if self._port is None:
             return None
-        _live.fresh()
-        vals = _b2op.portValues(self._port._idx, mode)
+        vals = _live.port_values(self._port._idx, mode)
         return float(vals[dataset]) if vals is not None and dataset < len(vals) else None
 
 

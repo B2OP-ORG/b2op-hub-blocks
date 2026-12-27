@@ -174,6 +174,8 @@ class Session
     /// Reports of the hub, after the session itself has seen them. At most one of each; the
     /// console belongs to the DeviceManager.
     std::function<void(const RemoteEvent& event)> onRemote;
+    /// Everything the hub reported, after the session has seen it (a program in live mode).
+    std::function<void(const HubNews& news)> onNews;
 
   private:
     friend class DeviceManager;

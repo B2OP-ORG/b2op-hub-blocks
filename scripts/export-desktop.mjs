@@ -28,9 +28,13 @@ export const GOLDEN_DEST = path.join(REPO_ROOT, "desktop/tests/data/golden");
  * returns what goes into the file. The result must depend on the sources only: no
  * timestamps, no random order.
  *
- * @type {{ file: string, data: (load: (module: string) => Promise<any>) => Promise<unknown> }[]}
+ * An entry with `tree` instead copies the .py files below `from` into that folder.
+ *
+ * @type {({ file: string, data: (load: (module: string) => Promise<any>) => Promise<unknown> } | { tree: string, from: string })[]}
  */
 export const exporters = [
+  // Live mode's Python shims, shared with the web app (src/run/live/py): plain files.
+  { tree: "live", from: "src/run/live/py" },
   {
     file: "version.json",
     data: async (load) => ({ version: (await load("/src/version/versions.ts")).APP_VERSION }),
@@ -395,7 +399,14 @@ export async function buildFiles(list = exporters, root = REPO_ROOT) {
   });
   try {
     const files = new Map();
-    for (const { file, data } of list) {
+    for (const { file, data, tree, from } of list) {
+      // A folder copied as it is (the live-mode shims).
+      if (tree) {
+        for (const name of await listFiles(path.join(root, from))) {
+          if (name.endsWith(".py")) files.set(`${tree}/${name}`, await fs.readFile(path.join(root, from, name), "utf8"));
+        }
+        continue;
+      }
       files.set(file, JSON.stringify(await data((module) => server.ssrLoadModule(module)), null, 2) + "\n");
     }
     return files;

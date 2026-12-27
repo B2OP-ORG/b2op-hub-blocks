@@ -658,6 +658,23 @@ export const desktop: Section<"desktop"> = {
     previewNote: "{{w}} × {{h}} pixel, a képernyő bal felső sarkától, ahogy a hub mutatja.",
   },
 
+  live: {
+    unknownCall: "ismeretlen kérés a programtól: {{op}}",
+    trustTitle: "Futhat ez a projekt a gépeden?",
+    trustBody: "Élő módban a(z) „{{title}}” itt, ezen a gépen fut, a te jogaiddal: olvashatja, módosíthatja és törölheti a fájljaidat. Nem ezen a gépen készült. Csak akkor futtasd, ha megbízol a forrásában.\n\nEzt a projektenként egyszer kérdezzük meg.",
+    trustConfirm: "Futtatás ezen a gépen",
+    inputHint: "Egy sor az élőben futó programnak (az input() kapja meg)",
+    onTitle: "Az élő mód be van kapcsolva: a Futtatás itt, ezen a gépen futtatja a programot (Pythonnal), a hub azt teszi, amit mond; semmi sem töltődik fel. Kattints, hogy a programok ismét a hubon fussanak.",
+    offTitle: "Az élő mód ki van kapcsolva: a Futtatás feltölti a programot, és a hubon futtatja. Kattints, hogy inkább itt, ezen a gépen fusson (élő mód).",
+    runTitle: "Élő mód: a program itt fut, a hub azt teszi, amit mond.",
+    run: "futtatás élőben (ezen a gépen) → {{path}}",
+    noPythonTitle: "Az élő módhoz Python kell",
+    noPythonBody: "Élő módban a program ezen a gépen fut, Python 3.10 vagy újabb alatt, de nem található ilyen: {{error}}\n\nTelepítsd a Pythont (a python.org oldalról, Linuxon a python3 csomagot), vagy add meg az elérési útját a Beállításokban, aztán próbáld újra. Vagy kapcsold ki az élő módot, és a program a hubon fut.",
+    saveFailed: "a projektet nem sikerült menteni, így nem futhat élőben",
+    startFailed: "a Pythont nem sikerült elindítani: {{error}}",
+    pythonEnded: "a Python váratlanul leállt (kilépési kód: {{code}})",
+  },
+
   imaging: {
     webp: "A WebP-képeket itt nem lehet beolvasni: előbb alakítsd PNG-re vagy JPEG-re.",
     unreadable: "Ez a fájl nem olyan kép, amelyet a program be tud olvasni (PNG, JPEG, GIF vagy BMP).",

@@ -21,6 +21,9 @@
 namespace b2op::run
 {
 
+/// Whether Python source uses hub.net (live mode then uploads the project's manifest).
+bool usesHubNet(std::string_view source);
+
 /// What a hub was last started with; Reload starts it again.
 struct RunTarget
 {
@@ -73,6 +76,9 @@ class Runner
     std::function<void(const std::string& deviceKey, const RunTarget& target,
                        std::function<void(base::Result<>)> done)>
         beforeRun;
+    /// Live mode: a project whose live switch is on runs here instead of being uploaded. Gets
+    /// the target with the file's path on the hub (the session's name); `done(started)`.
+    std::function<void(const std::string& deviceKey, const RunTarget& target, std::function<void(bool started)> done)> runLive;
 
     // ── Commands ─────────────────────────────────────────────────────────────────────────
 
@@ -143,6 +149,7 @@ class Runner
     void pick(int project, std::function<void(std::optional<std::string>)> answer);
 
     void runEntry(const std::string& key, int project, const std::string& entry, Done done = {});
+    void runEntryLive(const std::string& key, int project, const std::string& entry, const RunTarget& target, Done done);
     void sync(const std::string& key, int project, SyncOptions options, std::function<void(base::Result<SyncResult>)> done);
     void syncNow(const std::string& key, const project::Project& snapshot,
                  const SyncOptions& options, std::function<void(base::Result<SyncResult>)> done);

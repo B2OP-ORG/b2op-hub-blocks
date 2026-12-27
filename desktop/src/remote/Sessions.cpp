@@ -492,6 +492,60 @@ void Sessions::setControl(const std::string& key, const std::string& name, Json 
     session->remoteSender().change({static_cast<std::uint8_t>(control->second.id), remoteValueOf(value, type)}, merge);
 }
 
+std::optional<Json> Sessions::liveControls(const std::string& key) const
+{
+    const DeviceRemote& d = of(key);
+    const auto r = m_runtimes.find(key);
+    if (d.phase == Phase::Idle || r == m_runtimes.end())
+        return std::nullopt;
+    Json out = Json::array();
+    for (const auto& [name, s] : r->second->controls)
+    {
+        const RemoteType type = protocolType(s.type);
+        const auto v = d.values.find(name);
+        out.push_back({{"id", s.id}, {"name", name}, {"type", static_cast<int>(type)},
+                       {"value", v == d.values.end() ? jsonOf(device::remoteDefault(type)) : v->second}});
+    }
+    return out;
+}
+
+void Sessions::programEvent(const std::string& key, const Json& event)
+{
+    const std::string op = event.value("op", "");
+    const auto valueOf = [](const Json& v) -> device::RemoteValue {
+        if (v.is_boolean())
+            return v.get<bool>();
+        if (v.is_number_integer())
+            return static_cast<std::int32_t>(v.get<std::int64_t>());
+        if (v.is_number())
+            return static_cast<float>(v.get<double>());
+        return v.is_string() ? v.get<std::string>() : std::string();
+    };
+    if (op == "define" && event.contains("defs"))
+    {
+        device::RemoteDefined defined;
+        for (const Json& d : event["defs"])
+            defined.definitions.push_back(
+                {static_cast<std::uint8_t>(d.value("id", 0)), static_cast<RemoteType>(d.value("type", 0)), d.value("name", "")});
+        apply(key, defined);
+    }
+    else if (op == "set" && event.contains("values"))
+    {
+        device::RemoteChanged changed;
+        for (const Json& v : event["values"])
+            changed.values.push_back({static_cast<std::uint8_t>(v.value("id", 0)), valueOf(v.contains("value") ? v["value"] : Json())});
+        apply(key, changed);
+    }
+    else if (op == "clear")
+    {
+        device::RemoteCleared cleared;
+        for (const Json& id : event.value("ids", Json::array()))
+            if (id.is_number_integer())
+                cleared.ids.push_back(static_cast<std::uint8_t>(id.get<int>()));
+        apply(key, cleared);
+    }
+}
+
 void Sessions::releaseAll()
 {
     std::vector<std::string> keys;

@@ -10,6 +10,7 @@
 #include <cmath>
 #include <ctime>
 #include <optional>
+#include <regex>
 
 namespace b2op::ui
 {
@@ -314,6 +315,16 @@ void ConsoleView::drawRow(const Item& item, int row, ImVec2 at, float advance, f
         draw.AddText({at.x, textY}, p.dimText, before.data() + begin, before.data() + end);
     }
 
+    // A traceback's place, underlined: a click opens it.
+    if (m_options.openSource)
+        if (const std::optional<SourceLink> link = sourceLink(line.text))
+        {
+            const int begin = std::max(link->begin, std::max(from, 0));
+            const int end = std::min(link->end, to);
+            if (begin < end)
+                draw.AddLine({x(begin), at.y + height - px(2)}, {x(end), at.y + height - px(2)}, withAlpha(p.accent, 0.8f), px(1));
+        }
+
     const auto [selectedFrom, selectedTo] = selected();
     if (selectedFrom != selectedTo && item.number >= selectedFrom.line && item.number <= selectedTo.line)
         mark(item.number == selectedFrom.line ? selectedFrom.column : 0,
@@ -380,11 +391,44 @@ ConsoleView::Place ConsoleView::placeAt(ImVec2 position, ImVec2 origin, float ad
     return {item->number, std::clamp(column, 0, item->columns)};
 }
 
+std::optional<ConsoleView::SourceLink> ConsoleView::sourceLink(std::string_view text)
+{
+    static const std::regex pattern(R"re(File "([^"]+)", line (\d+))re");
+    std::match_results<std::string_view::const_iterator> m;
+    if (!std::regex_search(text.begin(), text.end(), m, pattern))
+        return std::nullopt;
+    const auto offset = static_cast<std::size_t>(m.position(0));
+    SourceLink link;
+    link.begin = countColumns(text.substr(0, offset));
+    link.end = link.begin + countColumns(text.substr(offset, static_cast<std::size_t>(m.length(0))));
+    link.file = m[1].str();
+    link.line = std::atoi(m[2].str().c_str());
+    return link;
+}
+
+std::optional<std::pair<const device::ConsoleLine*, ConsoleView::SourceLink>> ConsoleView::linkAt(const Place& place) const
+{
+    if (!m_options.openSource)
+        return std::nullopt;
+    const auto item = std::ranges::find(m_items, place.line, &Item::number);
+    if (item == m_items.end())
+        return std::nullopt;
+    const ConsoleLine& line = m_log.lines()[item->line];
+    const std::optional<SourceLink> link = sourceLink(line.text);
+    if (!link || place.column < link->begin || place.column >= link->end)
+        return std::nullopt;
+    return std::pair{&line, *link};
+}
+
 void ConsoleView::handleMouse(ImVec2 origin, float advance, float height, bool& clicked)
 {
     const ImGuiIO& io = ImGui::GetIO();
     if (ImGui::IsItemHovered())
-        ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
+    {
+        // The place of a column is its left edge: a link takes the character under the mouse.
+        Place under = placeAt({io.MousePos.x - advance / 2, io.MousePos.y}, origin, advance, height);
+        ImGui::SetMouseCursor(linkAt(under) ? ImGuiMouseCursor_Hand : ImGuiMouseCursor_TextInput);
+    }
     if (ImGui::IsItemActivated() && io.MouseClicked[0])
     {
         const Place place = placeAt(io.MousePos, origin, advance, height);
@@ -432,6 +476,12 @@ void ConsoleView::handleMouse(ImVec2 origin, float advance, float height, bool& 
     {
         clicked = m_selecting && m_anchor == m_caret;
         m_selecting = false;
+        if (clicked)
+        {
+            const Place under = placeAt({io.MousePos.x - advance / 2, io.MousePos.y}, origin, advance, height);
+            if (const auto link = linkAt(under); link && m_options.openSource(link->first->device, link->second.file, link->second.line))
+                clicked = false;
+        }
     }
     if (ImGui::IsWindowFocused() && !io.WantTextInput)
     {

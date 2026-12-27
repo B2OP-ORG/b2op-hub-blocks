@@ -52,6 +52,13 @@ void Process::Impl::dropInput()
     input.clear();
 }
 
+void Process::Impl::dropMessages()
+{
+    const std::lock_guard lock(mutex);
+    messagesClosed = true;
+    messageInput.clear();
+}
+
 std::unexpected<Error> startError(const ProcessOptions& options, const std::string& reason)
 {
     const std::string program = pathToUtf8(options.program);
@@ -95,6 +102,17 @@ void Process::write(std::string_view data)
         if (m_impl->inputClosed || m_impl->closeInput)
             return;
         m_impl->input += data;
+    }
+    m_impl->wake();
+}
+
+void Process::send(std::string_view data)
+{
+    {
+        const std::lock_guard lock(m_impl->mutex);
+        if (m_impl->messagesClosed)
+            return;
+        m_impl->messageInput += data;
     }
     m_impl->wake();
 }

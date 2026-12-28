@@ -5,7 +5,6 @@ b2op_add_module(project
         Manifest.cpp
         Paths.cpp
         Project.cpp
-        Undo.cpp
         Versions.cpp
         Workbench.cpp
         Workspace.cpp
@@ -15,5 +14,5 @@ b2op_add_module(project
         ../platform/linux/WorkspaceLinux.cpp
     WINDOWS_SOURCES
         ../platform/windows/WorkspaceWindows.cpp
-    DEPENDS b2op_base b2op_i18n
+    DEPENDS b2op_base b2op_i18n b2op_undo
     PRIVATE_DEPENDS b2op::miniz)

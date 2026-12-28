@@ -25,4 +25,4 @@ b2op_add_module(blocks
         ToBlocksTemplates.cpp
         ToBlocksTranslate.cpp
         Toolbox.cpp
-    DEPENDS b2op_base b2op_i18n b2op_python)
+    DEPENDS b2op_base b2op_i18n b2op_python b2op_undo)

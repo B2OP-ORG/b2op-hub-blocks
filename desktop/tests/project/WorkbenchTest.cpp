@@ -104,25 +104,13 @@ TEST_CASE_FIXTURE(Setup, "A new project in the default workspace opens, and edit
     CHECK_FALSE(open.isReadOnly());
     CHECK_FALSE(open.isDirty());
     CHECK(bench->active() == &open);
-    bench->setText(open.id(), "main.py", "print(1)\n");
+    bench->setContent(open.id(), "main.py", "print(1)\n");
     CHECK(open.isDirty());
     CHECK(open.isFileDirty("main.py"));
     settle();
     CHECK_FALSE(open.isDirty());
     CHECK(read(*folder / "main.py") == "print(1)\n");
 
-    SUBCASE("undo and redo")
-    {
-        // Typing goes together; after a pause, or sealed, it is a step of its own.
-        open.history("main.py").seal();
-        bench->setText(open.id(), "main.py", "print(12)\n");
-        CHECK(bench->undo(open.id(), "main.py") == 7);
-        CHECK(open.project().file("main.py")->content == "print(1)\n");
-        CHECK(bench->undo(open.id(), "main.py").has_value());
-        CHECK(open.project().file("main.py")->content.empty());
-        CHECK(bench->redo(open.id(), "main.py").has_value());
-        CHECK(open.project().file("main.py")->content == "print(1)\n");
-    }
     SUBCASE("a switch between Python and blocks is one step to undo, also after a rename")
     {
         const std::string blocksContent = std::string(project::kBlocksHeaderPrefix) + "{}\nprint(1)\n";
@@ -133,15 +121,16 @@ TEST_CASE_FIXTURE(Setup, "A new project in the default workspace opens, and edit
         // What the block editor writes after the switch is kept for redo.
         bench->setContent(open.id(), "main.py", blocksContent + "# more\n");
         REQUIRE_FALSE(bench->renameFile(open.id(), "main.py", "robot.py"));
-        CHECK(bench->undoSwitch(open.id(), "robot.py"));
+        CHECK(bench->history(open.id(), "robot.py")->undo());
         CHECK(open.project().file("robot.py")->content == "print(1)\n");
         CHECK(open.project().mode(*open.project().file("robot.py")) == FileMode::Python);
         CHECK(open.project().explicitMode("robot.py") == modeBefore);
-        CHECK_FALSE(bench->undoSwitch(open.id(), "robot.py"));
-        CHECK(bench->redoSwitch(open.id(), "robot.py"));
+        CHECK_FALSE(bench->history(open.id(), "robot.py")->undo());
+        CHECK(bench->history(open.id(), "robot.py")->redo());
         CHECK(open.project().file("robot.py")->content == blocksContent + "# more\n");
         CHECK(open.project().explicitMode("robot.py") == FileMode::Blocks);
-        CHECK_FALSE(bench->redoSwitch(open.id(), "robot.py"));
+        CHECK_FALSE(bench->history(open.id(), "robot.py")->redo());
+        CHECK(bench->modeSwitches(open.id(), "robot.py") == 3);
     }
     SUBCASE("a renamed file keeps its history, and its binding")
     {
@@ -149,9 +138,11 @@ TEST_CASE_FIXTURE(Setup, "A new project in the default workspace opens, and edit
             p.bind("00000000000A", std::string("main.py"));
             return Outcome{};
         }));
+        const auto history = bench->history(open.id(), "main.py");
         REQUIRE_FALSE(bench->renameFile(open.id(), "main.py", "lib/robot.py"));
         CHECK(open.project().hubs[0].entry == "lib/robot.py");
-        CHECK(open.history("lib/robot.py").canUndo());
+        CHECK(bench->history(open.id(), "lib/robot.py") == history);
+        CHECK_FALSE(bench->undoStore().find("file:" + std::to_string(open.id()) + ":main.py"));
         settle();
         CHECK_FALSE(fs::exists(*folder / "main.py"));
         CHECK(read(*folder / "lib/robot.py") == "print(1)\n");
@@ -176,7 +167,7 @@ TEST_CASE_FIXTURE(Setup, "A new project in the default workspace opens, and edit
         // Edited here while another program writes the same file: the save does not overwrite
         // it, and asks.
         put(*folder / "main.py", "print('disk')\n");
-        bench->setText(open.id(), "main.py", "print('mine')\n");
+        bench->setContent(open.id(), "main.py", "print('mine')\n");
         bench->checkDisk();
         REQUIRE(until([&] { return !asked.empty(); }));
         CHECK(asked[0].path == "main.py");
@@ -192,9 +183,6 @@ TEST_CASE_FIXTURE(Setup, "A new project in the default workspace opens, and edit
         {
             bench->resolve(asked[0], Workbench::Resolution::TakeDisk);
             CHECK(open.project().file("main.py")->content == "print('disk')\n");
-            // It can be undone.
-            CHECK(bench->undo(open.id(), "main.py").has_value());
-            CHECK(open.project().file("main.py")->content == "print('mine')\n");
         }
         SUBCASE("keep both")
         {
@@ -212,7 +200,7 @@ TEST_CASE_FIXTURE(Setup, "Saving waits until changes stop, and goes on after a f
 {
     const fs::path folder = *bench->createProject(bench->defaultWorkspace(), "Robot", FileMode::Python);
     OpenProject& open = Setup::open(folder);
-    bench->setText(open.id(), "main.py", "a");
+    bench->setContent(open.id(), "main.py", "a");
     REQUIRE(bench->nextWake());
 #ifndef _WIN32
     fs::permissions(folder, fs::perms::owner_read | fs::perms::owner_exec);
@@ -253,7 +241,7 @@ TEST_CASE_FIXTURE(Setup, "Versions and locks decide whether a project may be cha
         OpenProject& open = Setup::open(folder);
         CHECK(opening->compat == Compat::Newer);
         CHECK(open.isReadOnly());
-        bench->setText(open.id(), "main.py", "changed");
+        bench->setContent(open.id(), "main.py", "changed");
         CHECK(open.project().file("main.py")->content.empty());
         CHECK(bench->change(open.id(), [](Project&) { return Outcome{}; }));
     }
@@ -311,7 +299,7 @@ TEST_CASE_FIXTURE(Setup, "Whole projects: rename, copy, move, delete")
     const fs::path folder = *bench->createProject(workspace, "Robot", FileMode::Blocks);
     OpenProject& open = Setup::open(folder);
     const std::string id = open.project().id;
-    bench->setText(open.id(), "main.py", "edited");
+    bench->setContent(open.id(), "main.py", "edited");
 
     SUBCASE("the folder follows the title, and the open project goes along")
     {
@@ -362,7 +350,7 @@ TEST_CASE_FIXTURE(Setup, "What was open and where comes back next time")
     bench->addWorkspace(other);
     const fs::path folder = *bench->createProject(other, "Robot", FileMode::Python);
     OpenProject& open = Setup::open(folder);
-    bench->setText(open.id(), "main.py", "unsaved");
+    bench->setContent(open.id(), "main.py", "unsaved");
     bench.reset(); // saves on the way out
     CHECK(read(folder / "main.py") == "unsaved");
 
@@ -413,31 +401,4 @@ TEST_CASE_FIXTURE(Setup, "The default workspace can change, and leave the list")
         bench->removeWorkspace(first);
         CHECK(bench->workspaces() == std::vector<fs::path>{realPath(second)});
     }
-}
-
-TEST_CASE("Undo history")
-{
-    UndoHistory history;
-    const auto start = UndoHistory::Clock::now();
-    std::string text = "ab";
-    history.record("a", "ab", true, start);
-    history.record("ab", "abc", true, start + 100ms);
-    history.record("abc", "abcd", true, start + 5s); // a pause: a step of its own
-    text = "abcd";
-    CHECK(history.undo(text) == 3);
-    CHECK(text == "abc");
-    CHECK(history.undo(text) == 1);
-    CHECK(text == "a");
-    CHECK_FALSE(history.undo(text));
-    CHECK(history.redo(text));
-    CHECK(text == "abc");
-    // Something new after undoing drops what could be redone.
-    history.record("abc", "abX", false, start + 10s);
-    CHECK_FALSE(history.canRedo());
-
-    const std::optional<TextEdit> edit = diffText("x é y", "x è y");
-    REQUIRE(edit);
-    CHECK(edit->at == 2);
-    CHECK(edit->removed == "é");
-    CHECK(edit->inserted == "è");
 }

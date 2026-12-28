@@ -197,6 +197,8 @@ void PanelRegistry::draw()
         ImGui::PopStyleVar();
         drawTabExtras(panel, iconOnly);
         setVisible(entry, visible);
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows))
+            m_undo.focus(entry.panel->undoScope());
         if (visible)
             entry.panel->draw();
         ImGui::End();

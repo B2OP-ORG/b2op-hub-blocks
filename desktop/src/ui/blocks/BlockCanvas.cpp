@@ -298,7 +298,7 @@ ImRect BlockFlyout::itemRect(std::size_t index) const
 
 // ── Canvas ───────────────────────────────────────────────────────────────────────────────────
 
-BlockCanvas::BlockCanvas()
+BlockCanvas::BlockCanvas(std::shared_ptr<undo::Scope> scope) : m_history(std::move(scope))
 {
     m_view.setWheel(CanvasView::Wheel::Zooms);
     // The arrow keys move the cursor among the blocks, not ImGui's focus.
@@ -1784,9 +1784,11 @@ void BlockCanvas::cancelDrag()
         return;
     removeMarker();
     m_drag.reset();
+    const std::uint64_t before = m_history.revision();
     m_history.end();
-    // Back where it came from.
-    m_edits->undo();
+    // Back where it came from, if it moved at all.
+    if (m_history.revision() != before)
+        m_edits->undo();
 }
 
 void BlockCanvas::endDrag()

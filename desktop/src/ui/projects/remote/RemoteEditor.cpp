@@ -109,6 +109,8 @@ void RemoteEditor::sync(const project::OpenProject& open, const project::Project
         m_content = file.content + "\n"; // never equal: read below
         m_haveBounds = false;
     }
+    m_history.setScope(m_ui.bench().history(m_project, m_path));
+    m_history.setHeld(isShowing() || !m_captureSlot.empty());
     if (file.content != m_content)
     {
         m_content = file.content;
@@ -144,7 +146,7 @@ void RemoteEditor::commit(Layout next, const std::optional<std::string>& coalesc
     std::string content = remote::serializeLayout(next);
     if (content == m_content)
         return;
-    m_ui.remoteState().history(m_stateKey).record({m_content, m_selection}, coalesce);
+    m_history.record({m_content, m_selection}, coalesce);
     m_ui.bench().setContent(m_project, m_path, content);
     m_content = std::move(content);
     m_layout = std::move(next);
@@ -172,34 +174,21 @@ void RemoteEditor::update(const std::string& uid, const Json& patch)
 
 bool RemoteEditor::canUndo() const
 {
-    return !m_readOnly && m_ui.remoteState().history(m_stateKey).canUndo();
+    return !m_readOnly && m_history.canUndo();
 }
 
 bool RemoteEditor::canRedo() const
 {
-    return !m_readOnly && m_ui.remoteState().history(m_stateKey).canRedo();
+    return !m_readOnly && m_history.canRedo();
 }
 
-void RemoteEditor::undo()
+bool RemoteEditor::restore(SnapshotHistory::Snapshot snapshot)
 {
     if (m_readOnly || m_drag != Drag::None)
-        return;
-    if (auto snapshot = m_ui.remoteState().history(m_stateKey).undo({m_content, m_selection}))
-    {
-        m_ui.bench().setContent(m_project, m_path, snapshot->content);
-        m_selection = std::move(snapshot->selection);
-    }
-}
-
-void RemoteEditor::redo()
-{
-    if (m_readOnly || m_drag != Drag::None)
-        return;
-    if (auto snapshot = m_ui.remoteState().history(m_stateKey).redo({m_content, m_selection}))
-    {
-        m_ui.bench().setContent(m_project, m_path, snapshot->content);
-        m_selection = std::move(snapshot->selection);
-    }
+        return false;
+    m_ui.bench().setContent(m_project, m_path, snapshot.content);
+    m_selection = std::move(snapshot.selection);
+    return true;
 }
 
 void RemoteEditor::deleteSelected()
@@ -798,10 +787,6 @@ void RemoteEditor::handleKeys()
     if (!m_focused || io.WantTextInput || !m_layout || m_drag != Drag::None)
         return;
     const auto chord = [](ImGuiKeyChord c) { return ImGui::IsKeyChordPressed(c, ImGuiInputFlags_Repeat, ImGuiKeyOwner_Any); };
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_Z))
-        undo();
-    else if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z))
-        redo();
     if (m_readOnly)
         return;
     if (chord(ImGuiMod_Ctrl | ImGuiKey_C))

@@ -3,6 +3,7 @@
 #include "lsp/Protocol.h"
 #include "lsp/Text.h"
 #include "python/Tokenizer.h"
+#include "undo/Store.h"
 
 #include <imgui.h>
 
@@ -22,7 +23,8 @@ namespace b2op::ui
 
 /// A Python code editor: our own wrapper around ImGuiColorTextEdit, so that the rest of the
 /// program never uses the library and it could be replaced. Positions are lsp::Position: line
-/// and column in code points. The editor owns its text and its undo.
+/// and column in code points. The editor owns its text; each change is a
+/// step of an undo scope.
 class CodeEditor
 {
   public:
@@ -56,7 +58,9 @@ class CodeEditor
         bool operator==(const Options&) const = default;
     };
 
-    CodeEditor();
+    /// Its changes are steps of `scope`, which may hold others of the same file. They go when the
+    /// editor does. While it is read-only, changes are not recorded.
+    explicit CodeEditor(std::shared_ptr<undo::Scope> scope = undo::Scope::create());
     ~CodeEditor();
     CodeEditor(const CodeEditor&) = delete;
     CodeEditor& operator=(const CodeEditor&) = delete;
@@ -69,8 +73,9 @@ class CodeEditor
     int tabSize() const;
     bool insertsSpaces() const;
 
-    /// New text: undo starts again, the cursor goes to the top.
-    void setText(std::string_view text);
+    /// New text; the cursor goes to the top. Undo starts again, unless `keepSteps`: for a text
+    /// that another step of the scope brought back, which the steps before it fit.
+    void setText(std::string_view text, bool keepSteps = false);
     /// Text changed elsewhere (on disk, by a rename in another file): replaced as one change
     /// that can be undone; the cursor stays where it can.
     void updateText(std::string_view text);
@@ -102,10 +107,10 @@ class CodeEditor
 
     /// Several edits as one change that can be undone; positions refer to the text before.
     void applyEdits(std::vector<lsp::TextEdit> edits);
-    void undo();
-    void redo();
-    bool canUndo() const;
-    bool canRedo() const;
+    void undo() { m_scope->undo(); }
+    void redo() { m_scope->redo(); }
+    bool canUndo() const { return m_scope->canUndo(); }
+    bool canRedo() const { return m_scope->canRedo(); }
 
     // ── Marks ────────────────────────────────────────────────────────────────────────────
 
@@ -157,12 +162,19 @@ class CodeEditor
     std::function<void()> onChange;
 
   private:
+    class EditStep;
+    /// The widget made a change, or added typing to the last one.
+    void record(const std::shared_ptr<void>& change, bool merged);
+
     void applyLook();
     void detectIndentation(std::string_view text);
     std::uint8_t colourLine(std::size_t line, std::uint8_t state, const ImWchar* points, std::size_t count, void* colours);
     void prepareLanguage();
 
+    std::shared_ptr<undo::Scope> m_scope;
     std::unique_ptr<TextEditor> m_widget;
+    /// Of the text after the last recorded change: a step fits only the text it was made in.
+    std::size_t m_textHash = 0;
     struct Language;
     std::unique_ptr<Language> m_language;
     Options m_options;

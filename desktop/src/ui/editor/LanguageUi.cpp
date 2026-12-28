@@ -384,7 +384,7 @@ void LanguageUi::applyEdit(const lsp::WorkspaceEdit& edit)
         std::vector<SearchMatch> matches;
         for (const lsp::TextEdit& e : edits)
             matches.push_back({e.range, e.newText});
-        m_needs.bench.setText(project, path, replaceMatches(f->content, matches), false);
+        m_needs.bench.setContent(project, path, replaceMatches(f->content, matches));
     }
 }
 

@@ -3,6 +3,7 @@
 export const desktop = {
   menu: {
     file: "File",
+    edit: "Edit",
     view: "View",
     help: "Help",
     panels: "Panels",
@@ -10,6 +11,8 @@ export const desktop = {
   },
 
   commands: {
+    undo: "Undo",
+    redo: "Redo",
     updateFirmware: "Update hub firmware…",
     newText: "New text file",
     closeEditor: "Close editor",

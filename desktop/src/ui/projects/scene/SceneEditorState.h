@@ -1,6 +1,5 @@
 #pragma once
 
-#include <chrono>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -12,14 +11,12 @@ namespace b2op::ui
 {
 
 /// What a visual editor keeps for all its tabs: the arrangement of its parts, which widgets are
-/// hidden or locked in the editor (never in the file), and the undo history of each file. The
-/// scene editor and the remote controller editor each have one.
+/// hidden or locked in the editor (never in the file). The scene editor and the remote controller editor each have one.
 class SceneEditorState
 {
   public:
     struct Layout;
-    /// Kept in `file` (JSON), except the histories, which last while the program runs. Without
-    /// `parts`, those of the scene editor.
+    /// Kept in `file` (JSON). Without `parts`, those of the scene editor.
     explicit SceneEditorState(std::filesystem::path file);
     SceneEditorState(std::filesystem::path file, std::vector<std::string> parts, Layout defaults);
 
@@ -63,33 +60,6 @@ class SceneEditorState
     void setLocked(const std::string& file, const std::string& uid, bool locked);
     static std::string key(const std::filesystem::path& folder, const std::string& path);
 
-    // ── Undo ─────────────────────────────────────────────────────────────────────────────
-
-    struct Snapshot
-    {
-        std::string content;
-        std::set<std::string> selection;
-    };
-    /// One per file, as the web app's editHistory.ts: whole contents with the selection.
-    class History
-    {
-      public:
-        /// Records an edit; `before` is what it replaces. Edits with the same `coalesce` key
-        /// within a second are one step (nudges, a colour being picked).
-        void record(Snapshot before, const std::optional<std::string>& coalesce = std::nullopt);
-        std::optional<Snapshot> undo(Snapshot current);
-        std::optional<Snapshot> redo(Snapshot current);
-        bool canUndo() const { return !m_past.empty(); }
-        bool canRedo() const { return !m_future.empty(); }
-
-      private:
-        std::vector<Snapshot> m_past;
-        std::vector<Snapshot> m_future;
-        std::optional<std::string> m_lastKey;
-        std::chrono::steady_clock::time_point m_lastAt;
-    };
-    History& history(const std::string& file) { return m_histories[file]; }
-
   private:
     void load();
     void save() const;
@@ -101,7 +71,6 @@ class SceneEditorState
     unsigned m_layoutVersion = 1;
     std::map<std::string, std::set<std::string>> m_hidden;
     std::map<std::string, std::set<std::string>> m_locked;
-    std::map<std::string, History> m_histories;
 };
 
 } // namespace b2op::ui

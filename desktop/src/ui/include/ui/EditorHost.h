@@ -1,5 +1,6 @@
 #pragma once
 
+#include "undo/Store.h"
 #include "ui/Dialogs.h"
 
 #include <memory>
@@ -33,13 +34,15 @@ class Document
     /// Items of the menu its tab opens on a right click; none: no menu.
     virtual bool hasTabMenu() const { return false; }
     virtual void drawTabMenu() {}
+    /// What the undo command acts on while this has the focus; null: nothing.
+    virtual std::shared_ptr<undo::Scope> undoScope() { return nullptr; }
 };
 
 /// The open documents: one window for each, docked in the middle of the main window.
 class EditorHost
 {
   public:
-    explicit EditorHost(Dialogs& dialogs) : m_dialogs(dialogs) {}
+    EditorHost(Dialogs& dialogs, undo::Store& undo) : m_dialogs(dialogs), m_undo(undo) {}
 
     /// Shows the document; one with the same id is brought to the front instead.
     void open(std::unique_ptr<Document> document);
@@ -79,6 +82,7 @@ class EditorHost
     void remove(std::string_view id);
 
     Dialogs& m_dialogs;
+    undo::Store& m_undo;
     std::vector<Editor> m_editors;
     unsigned m_clock = 0;
     bool m_asking = false;

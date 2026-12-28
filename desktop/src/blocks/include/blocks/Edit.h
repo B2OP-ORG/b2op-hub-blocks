@@ -61,8 +61,8 @@ class Edits
     void removeWorkspaceComment(std::string_view id);
     void addWorkspaceComment(WorkspaceComment comment);
 
-    bool undo() { return m_history.undo(m_workspace); }
-    bool redo() { return m_history.redo(m_workspace); }
+    bool undo() { return m_history.undo(); }
+    bool redo() { return m_history.redo(); }
 
   private:
     Workspace& m_workspace;

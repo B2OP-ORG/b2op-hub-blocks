@@ -10,18 +10,45 @@ namespace b2op::blocks
 
 // ── History ──────────────────────────────────────────────────────────────────────────────────
 
+class History::GroupStep final : public undo::Step
+{
+  public:
+    GroupStep(History& history, std::vector<Event> group) : events(std::move(group)), m_history(history) {}
+    void apply(undo::Direction direction, Finish finish) override
+    {
+        finish(m_history.apply(events, direction == undo::Direction::Forward) ? undo::Outcome::Done : undo::Outcome::Kept);
+    }
+    const void* owner() const override { return &m_history; }
+
+    std::vector<Event> events;
+
+  private:
+    History& m_history;
+};
+
+History::~History()
+{
+    m_scope->remove(this);
+    if (m_depth > 0)
+        m_scope->setHeld(false);
+}
+
 void History::begin()
 {
-    ++m_depth;
+    if (m_depth++ == 0)
+        m_scope->setHeld(true);
 }
 
 bool History::amend()
 {
-    if (m_depth > 0 || m_undo.empty() || !m_redo.empty() || !m_lastWasEdit)
+    if (m_depth > 0 || !m_lastWasEdit)
         return false;
-    m_current = std::move(m_undo.back());
-    m_undo.pop_back();
+    auto* last = dynamic_cast<GroupStep*>(m_scope->newest());
+    if (!last || last->owner() != this)
+        return false;
+    m_current = std::move(last->events);
     m_depth = 1;
+    m_scope->setHeld(true);
     m_amending = true;
     return true;
 }
@@ -32,22 +59,21 @@ void History::end()
         return;
     if (--m_depth > 0)
         return;
+    m_scope->setHeld(false);
     if (m_amending)
     {
         // Back where it was; the program changed with the group already.
         m_amending = false;
-        m_undo.push_back(std::move(m_current));
+        if (auto* last = dynamic_cast<GroupStep*>(m_scope->newest()))
+            last->events = std::move(m_current);
         m_current.clear();
         return;
     }
     if (m_current.empty())
         return;
     m_lastWasEdit = true;
-    m_undo.push_back(std::move(m_current));
+    m_scope->push(std::make_shared<GroupStep>(*this, std::move(m_current)));
     m_current.clear();
-    if (m_undo.size() > kMaxGroups)
-        m_undo.erase(m_undo.begin());
-    m_redo.clear();
     ++m_revision;
 }
 
@@ -58,35 +84,19 @@ void History::record(Event event)
     m_current.push_back(std::move(event));
 }
 
-bool History::undo(Workspace& workspace)
+bool History::apply(const std::vector<Event>& group, bool forward)
 {
-    if (m_undo.empty() || m_depth > 0)
+    if (!m_workspace || m_depth > 0)
         return false;
-    std::vector<Event> group = std::move(m_undo.back());
-    m_undo.pop_back();
     {
-        Workspace::Quiet quiet(workspace);
-        for (auto it = group.rbegin(); it != group.rend(); ++it)
-            applyEvent(workspace, *it, false);
+        Workspace::Quiet quiet(*m_workspace);
+        if (forward)
+            for (const Event& event : group)
+                applyEvent(*m_workspace, event, true);
+        else
+            for (auto it = group.rbegin(); it != group.rend(); ++it)
+                applyEvent(*m_workspace, *it, false);
     }
-    m_redo.push_back(std::move(group));
-    ++m_revision;
-    m_lastWasEdit = false;
-    return true;
-}
-
-bool History::redo(Workspace& workspace)
-{
-    if (m_redo.empty() || m_depth > 0)
-        return false;
-    std::vector<Event> group = std::move(m_redo.back());
-    m_redo.pop_back();
-    {
-        Workspace::Quiet quiet(workspace);
-        for (const Event& event : group)
-            applyEvent(workspace, event, true);
-    }
-    m_undo.push_back(std::move(group));
     ++m_revision;
     m_lastWasEdit = false;
     return true;
@@ -94,10 +104,13 @@ bool History::redo(Workspace& workspace)
 
 void History::clear()
 {
-    m_undo.clear();
-    m_redo.clear();
+    m_scope->remove(this);
     m_current.clear();
+    if (m_depth > 0)
+        m_scope->setHeld(false);
     m_depth = 0;
+    m_amending = false;
+    m_lastWasEdit = false;
     ++m_revision;
 }
 

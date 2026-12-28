@@ -79,7 +79,7 @@ class ProjectUi
     bool switchingMode() const;
     run::Runner& runner() { return m_needs.runner; }
     class SceneEditorState& sceneState();
-    /// The remote controller editor's arrangement and undo histories.
+    /// The remote controller editor's arrangement.
     class SceneEditorState& remoteState();
     /// Keys and gamepad inputs assigned to remote controls, by layout.
     remote::InputStore& remoteInputs();

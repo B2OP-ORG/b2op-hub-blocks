@@ -1,5 +1,7 @@
 #pragma once
 
+#include "projects/SnapshotHistory.h"
+
 #include "PartsDock.h"
 #include "SceneEditorState.h"
 #include "SceneView.h"
@@ -56,8 +58,8 @@ class SceneEditor
     void commit(scene::SceneDoc next, const std::optional<std::string>& coalesce = std::nullopt);
     /// Merges `patch` into every selected widget (null members are removed).
     void updateSelected(const std::function<base::Json(const scene::SceneWidget&)>& patch, const std::string& coalesce);
-    void undo();
-    void redo();
+    void undo() { m_history.undo(); }
+    void redo() { m_history.redo(); }
     bool canUndo() const;
     bool canRedo() const;
     void deleteSelected();
@@ -84,6 +86,8 @@ class SceneEditor
     const std::string& tool() const { return m_tool; }
 
   private:
+    /// Undo and redo: shows another content. False in the middle of a drag.
+    bool restore(SnapshotHistory::Snapshot snapshot);
     enum class Drag
     {
         None,
@@ -204,6 +208,9 @@ class SceneEditor
     std::string m_outlineAnchor;
     /// Scene widgets of the palette dragged onto the stage.
     std::string m_paletteDrag;
+
+    SnapshotHistory m_history{[this] { return SnapshotHistory::Snapshot{m_content, m_selection}; },
+                              [this](SnapshotHistory::Snapshot s) { return restore(std::move(s)); }};
 };
 
 } // namespace b2op::ui

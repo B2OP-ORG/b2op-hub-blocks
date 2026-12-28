@@ -1,5 +1,7 @@
 #pragma once
 
+#include "projects/SnapshotHistory.h"
+
 #include "projects/scene/PartsDock.h"
 #include "projects/scene/SceneEditorState.h"
 
@@ -74,8 +76,8 @@ class RemoteEditor
     /// Merges `patch` into a widget (null members are removed); quick repeats of the same
     /// fields are one step.
     void update(const std::string& uid, const base::Json& patch);
-    void undo();
-    void redo();
+    void undo() { m_history.undo(); }
+    void redo() { m_history.redo(); }
     bool canUndo() const;
     bool canRedo() const;
     void deleteSelected();
@@ -148,6 +150,8 @@ class RemoteEditor
     const std::string& capturingSlot() const { return m_captureSlot; }
 
   private:
+    /// Undo and redo: shows another content. False in the middle of a drag.
+    bool restore(SnapshotHistory::Snapshot snapshot);
     enum class Drag
     {
         None,
@@ -282,6 +286,9 @@ class RemoteEditor
     std::string m_viewKey;
     std::string m_shownKey;
     remote::Phase m_phase = remote::Phase::Idle;
+
+    SnapshotHistory m_history{[this] { return SnapshotHistory::Snapshot{m_content, m_selection}; },
+                              [this](SnapshotHistory::Snapshot s) { return restore(std::move(s)); }};
 };
 
 } // namespace b2op::ui

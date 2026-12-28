@@ -15,8 +15,6 @@ using base::Json;
 namespace
 {
 
-constexpr std::size_t kHistoryLimit = 200;
-constexpr auto kCoalesce = std::chrono::seconds(1);
 
 const std::set<std::string> kNone;
 
@@ -186,44 +184,6 @@ void SceneEditorState::save() const
     j["locked"] = marks(m_locked);
     if (const base::Result<> written = base::writeJsonFile(m_file, j); !written)
         base::log::warning("scene editor state not saved: {}", written.error().detail);
-}
-
-// ── History ──────────────────────────────────────────────────────────────────────────────────
-
-void SceneEditorState::History::record(Snapshot before, const std::optional<std::string>& coalesce)
-{
-    const auto now = std::chrono::steady_clock::now();
-    const bool merge = coalesce && coalesce == m_lastKey && now - m_lastAt < kCoalesce && !m_past.empty() && m_future.empty();
-    m_lastKey = coalesce;
-    m_lastAt = now;
-    if (merge)
-        return;
-    m_past.push_back(std::move(before));
-    if (m_past.size() > kHistoryLimit)
-        m_past.erase(m_past.begin());
-    m_future.clear();
-}
-
-std::optional<SceneEditorState::Snapshot> SceneEditorState::History::undo(Snapshot current)
-{
-    if (m_past.empty())
-        return std::nullopt;
-    Snapshot prev = std::move(m_past.back());
-    m_past.pop_back();
-    m_future.push_back(std::move(current));
-    m_lastKey.reset();
-    return prev;
-}
-
-std::optional<SceneEditorState::Snapshot> SceneEditorState::History::redo(Snapshot current)
-{
-    if (m_future.empty())
-        return std::nullopt;
-    Snapshot next = std::move(m_future.back());
-    m_future.pop_back();
-    m_past.push_back(std::move(current));
-    m_lastKey.reset();
-    return next;
 }
 
 } // namespace b2op::ui

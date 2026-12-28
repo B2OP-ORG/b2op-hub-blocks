@@ -86,7 +86,7 @@ void Commands::handleShortcuts() const
     {
         for (const Shortcut shortcut : shortcuts(command))
         {
-            if (!ImGui::Shortcut(shortcut, ImGuiInputFlags_RouteGlobal))
+            if (!ImGui::Shortcut(shortcut, ImGuiInputFlags_RouteGlobal | (command.repeats ? ImGuiInputFlags_Repeat : ImGuiInputFlags_None)))
                 continue;
             // May add commands or change shortcuts.
             if (command.isEnabled())

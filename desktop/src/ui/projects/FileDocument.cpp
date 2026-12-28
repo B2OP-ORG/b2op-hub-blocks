@@ -108,6 +108,11 @@ bool FileDocument::isModified() const
     return open && !open->isReadOnly() && open->isFileDirty(m_path);
 }
 
+std::shared_ptr<undo::Scope> FileDocument::undoScope()
+{
+    return m_ui.bench().find(m_project) ? m_ui.bench().history(m_project, m_path) : nullptr;
+}
+
 void FileDocument::draw()
 {
     const OpenProject* open = m_ui.bench().find(m_project);
@@ -246,11 +251,7 @@ BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open)
 void FileDocument::drawBlocks(const OpenProject& open, const ProjectFile& file, std::string_view workspaceJson)
 {
     if (!m_blocks)
-    {
-        m_blocks = std::make_unique<BlockCanvas>();
-        // Ctrl+Z with nothing left to undo takes back the switch that made the blocks.
-        m_blocks->setUndoFallbacks([this] { m_ui.bench().undoSwitch(m_project, m_path); }, [this] { m_ui.bench().redoSwitch(m_project, m_path); });
-    }
+        m_blocks = std::make_unique<BlockCanvas>(m_ui.bench().history(m_project, m_path));
     m_blocks->setEnvironment(blockEnvironment(open));
     // Loads again only when the file or the language changed.
     const blocks::CodegenContext& context = m_ui.codegenContext(m_project);
@@ -479,7 +480,7 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
 
     if (!m_editor)
     {
-        m_editor = std::make_unique<CodeEditor>();
+        m_editor = std::make_unique<CodeEditor>(m_ui.bench().history(m_project, m_path));
         m_editor->setOptions(editorOptions(m_ui.settings(), readOnly));
         m_editor->setPython(python);
         if (python)
@@ -493,11 +494,14 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     if (!(options == m_editor->options()))
         m_editor->setOptions(options);
 
-    if (open.revision() != m_revision || m_shownPath != m_path || m_textMode != p.mode(file))
+    const unsigned switches = m_ui.bench().modeSwitches(m_project, m_path);
+    if (open.revision() != m_revision || m_shownPath != m_path || m_textMode != p.mode(file) || m_textSwitches != switches)
     {
-        // After a switch between Python and blocks the text starts again: undoing in the
-        // editor would otherwise take the header line apart.
-        const bool first = m_shownPath.empty() || (m_textMode && *m_textMode != p.mode(file));
+        // A switch between Python and blocks is a step of its own: the new text is not another.
+        // Undone, it brings back the text that the editor's older steps fit.
+        const bool switched = !m_shownPath.empty() && m_textSwitches != switches;
+        const bool first = m_shownPath.empty() || switched || (m_textMode && *m_textMode != p.mode(file));
+        m_textSwitches = switches;
         m_textMode = p.mode(file);
         if (m_shownPath != m_path)
         {
@@ -515,7 +519,7 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
         if (text != m_synced || first)
         {
             if (first)
-                m_editor->setText(text);
+                m_editor->setText(text, switched);
             else if (text != m_editor->text())
                 m_editor->updateText(text);
             m_synced = std::move(text);
@@ -555,14 +559,6 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
     }
     if (m_assist)
         m_assist->beforeDraw();
-    // Ctrl+Z with nothing left to undo takes back the switch that made this Python.
-    if (m_editor->isFocused() && !m_besideBlocks && !readOnly)
-    {
-        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z) && !m_editor->canUndo())
-            m_ui.bench().undoSwitch(m_project, m_path);
-        else if ((ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y) || ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) && !m_editor->canRedo())
-            m_ui.bench().redoSwitch(m_project, m_path);
-    }
     const float status = ImGui::GetFrameHeight();
     m_editor->draw("##code", {0, std::max(px(40), ImGui::GetContentRegionAvail().y - status)});
     if (m_editor->isFocused())
@@ -579,7 +575,7 @@ void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
         std::string text = m_editor->text();
         if (text != m_synced)
         {
-            m_ui.bench().setText(m_project, m_path, m_prefix + (m_crlf ? withCr(text) : text), true);
+            m_ui.bench().setContent(m_project, m_path, m_prefix + (m_crlf ? withCr(text) : text));
             m_synced = std::move(text);
             if (const OpenProject* now = m_ui.bench().find(m_project))
                 m_revision = now->revision();

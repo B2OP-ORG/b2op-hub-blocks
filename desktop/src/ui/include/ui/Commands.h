@@ -30,6 +30,8 @@ struct Command
     std::function<bool()> checked;
     /// Left out of the command palette.
     bool hidden = false;
+    /// Runs again and again while the shortcut is held down.
+    bool repeats = false;
 
     bool isEnabled() const { return !enabled || enabled(); }
 };

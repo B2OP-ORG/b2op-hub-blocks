@@ -1374,6 +1374,65 @@ TEST_CASE_FIXTURE(Setup, "A remote layout from the web app stays as it is until 
     CHECK_FALSE(broken.error().empty());
 }
 
+TEST_CASE_FIXTURE(Setup, "Ctrl+Z acts on the view with the focus, and goes through typing and switches in order")
+{
+    const int id = open();
+    const auto file = [&] { return bench().find(id)->project().file("main.py"); };
+    const auto mode = [&] { return bench().find(id)->project().mode(*file()); };
+    const std::string before = file()->content;
+    clickEditor();
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_End);
+    h.ui.type("x = 3");
+    h.ui.frames(2);
+    const std::string typed = file()->content;
+    REQUIRE(typed == before + "x = 3");
+
+    // With the focus elsewhere the text stays.
+    const ImGuiWindow* devices = window("###panel:console");
+    REQUIRE(devices);
+    h.ui.click({devices->Pos.x + devices->Size.x / 2, devices->Pos.y + devices->Size.y - 10});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(2);
+    CHECK(file()->content == typed);
+    CHECK_FALSE(h.main.commands().find("edit.undo")->isEnabled());
+
+    projects().switchFileMode(id, "main.py");
+    REQUIRE(h.waitFor([&] { return !projects().switchingMode() && mode() == project::FileMode::Blocks; }));
+    h.ui.frames(3);
+    REQUIRE(document()->blockCanvas());
+    ui::BlockCanvas& canvas = *document()->blockCanvas();
+    const ImGuiWindow* editor = window("###doc:" + document()->id());
+    REQUIRE(editor);
+    h.ui.click({editor->Pos.x + editor->Size.x * 0.6f, editor->Pos.y + editor->Size.y * 0.6f});
+    // An edit of the blocks, the switch, the typing: one after the other, and all again.
+    blocks::Block* top = canvas.workspace()->topBlocks().front();
+    const std::string topId = top->id();
+    canvas.select(top);
+    canvas.deleteSelected();
+    h.ui.frames(3);
+    const std::string edited = file()->content;
+    CHECK_FALSE(canvas.workspace()->blockById(topId));
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(3);
+    CHECK(mode() == project::FileMode::Blocks);
+    CHECK(canvas.workspace()->blockById(topId));
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(3);
+    CHECK(mode() == project::FileMode::Python);
+    CHECK(file()->content == typed);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(3);
+    CHECK(file()->content == before);
+    for (int i = 0; i < 3; ++i)
+    {
+        h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Y);
+        h.ui.frames(3);
+    }
+    CHECK(mode() == project::FileMode::Blocks);
+    CHECK(file()->content == edited);
+    CHECK_FALSE(h.main.undoStore().canRedo());
+}
+
 TEST_CASE_FIXTURE(Setup, "Files switch between Python and blocks, and Ctrl+Z takes a switch back")
 {
     const int id = open();
@@ -1627,13 +1686,13 @@ TEST_CASE_FIXTURE(Setup, "Projects are made, opened, renamed and exported from t
 TEST_CASE_FIXTURE(Setup, "Quitting saves first, and asks when that fails")
 {
     const int id = open();
-    bench().setText(id, "main.py", "unsaved");
+    bench().setContent(id, "main.py", "unsaved");
     h.main.requestQuit();
     CHECK(h.hasQuit);
     CHECK(onDisk("main.py") == "unsaved");
 #ifndef _WIN32
     h.hasQuit = false;
-    bench().setText(id, "main.py", "again");
+    bench().setContent(id, "main.py", "again");
     fs::permissions(folder, fs::perms::owner_read | fs::perms::owner_exec);
     fs::permissions(folder / "main.py", fs::perms::owner_read);
     h.main.requestQuit();

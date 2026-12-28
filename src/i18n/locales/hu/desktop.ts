@@ -3,6 +3,7 @@ import type { Section } from "../../types";
 export const desktop: Section<"desktop"> = {
   menu: {
     file: "Fájl",
+    edit: "Szerkesztés",
     view: "Nézet",
     help: "Súgó",
     panels: "Panelek",
@@ -10,6 +11,8 @@ export const desktop: Section<"desktop"> = {
   },
 
   commands: {
+    undo: "Visszavonás",
+    redo: "Mégis",
     updateFirmware: "Hub firmware frissítése…",
     newText: "Új szövegfájl",
     closeEditor: "Szerkesztő bezárása",

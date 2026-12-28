@@ -46,6 +46,7 @@ class FileDocument final : public Document
     void hidden() override;
     bool hasTabMenu() const override;
     void drawTabMenu() override;
+    std::shared_ptr<undo::Scope> undoScope() override;
 
     int project() const { return m_project; }
     const std::string& path() const { return m_path; }
@@ -132,8 +133,10 @@ class FileDocument final : public Document
     float m_besideShare = 0.62f;
     /// drawText() draws into the side of the blocks: no note above it.
     bool m_besideBlocks = false;
-    /// The mode the editor's text was taken in: after a switch it starts again (no undo of it).
+    /// The mode the editor's text was taken in, and the switches of the file until then: after
+    /// a switch the editor takes its text anew, which is no step of its own.
     std::optional<project::FileMode> m_textMode;
+    unsigned m_textSwitches = 0;
 
     // Find and replace in the file.
     bool m_findOpen = false;

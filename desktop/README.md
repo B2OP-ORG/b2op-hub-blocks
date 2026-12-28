@@ -99,6 +99,7 @@ cmake/          version, warnings, module helper, installed files, packages, Min
 src/base/       foundation: results, log, paths, files, JSON, main-thread queue, processes, external programs
 src/i18n/       translated texts: tr(), plurals, inline markup, choice of language
 src/settings/   settings file and all settings (Schema.h)
+src/undo/       every undo step of the program, in a scope for each view; see below
 src/project/    projects: the format shared with the web app, folders, workspaces, zip, saving; see below
 src/blocks/     blocks without a window: definitions, workspace, Blockly's JSON, layout, Python from blocks; see below
 src/programs/   blocks programs in projects: scenes and remote names they use, files made again
@@ -222,7 +223,7 @@ sources of its own tests. Templates take some 40 ms per set of scenes and remote
 Switching a file (explorer and tab menus, the document's toolbar, the command palette) works it out on a
 thread of its own (`ui/projects/ModeSwitch`). When blocks would not write the same program back, a dialog
 shows both Pythons side by side before anything changes. The switch is one step of the file's undo
-(`Workbench::switchMode()`): Ctrl+Z in an editor with nothing left to undo takes it back.
+(`Workbench::switchMode()`), between the edits before and after it.
 
 Generators run in JavaScript's order: write each value that has side effects (`valueToCode`,
 `provideFunction`, names) into its own variable, in the order the TypeScript evaluates them. C++ leaves the
@@ -251,7 +252,7 @@ moved (Shift: 4 px, guides to align, Alt without) and resized from any edge, als
 `scene/Edit.cpp` (outline drag and drop, palette, nudging, the clipboard as scene widget JSON, finding
 widgets on the screen). The outline, the widget palette and the properties are dockable parts of each
 scene tab; `SceneEditorState` keeps their arrangement for all tabs, what is hidden or locked in the
-editor (never in the file) and each file's undo history (whole contents, as the web app's
+editor (never in the file); undo steps are `SnapshotHistory` (whole contents, as the web app's
 `editHistory.ts`). Every change writes the header and the Python.
 
 Also in the editor: drawing tools (line, polyline, pen, rectangle, ellipse, arc stroke), the rotate
@@ -437,7 +438,17 @@ version in `cmake/LanguageServer.cmake`, run `tools/lsp-acceptance/acceptance.py
 ImGuiColorTextEdit is used as upstream has it; our changes are patch files in
 `third_party/patches/ImGuiColorTextEdit/`, applied to a copy in the build folder: our own colouring, hooks
 for the completion list, text that comes back exactly as given (no line break added, tabs kept), and
-typing that undoes as a whole.
+typing that undoes as a whole, and undo steps that are handed to the undo store instead of being kept.
+
+## Undo
+
+`undo::Store` (`src/undo/`) holds every undo step of the program. Each view has a `Scope` of its own, and
+the commands `edit.undo` / `edit.redo` act on the scope of the document or panel with the focus
+(`Document::undoScope()`, `Panel::undoScope()`), so undoing in an editor never touches anything else. A
+file has one scope for all its editors (`Workbench::history()`): typing, block edits, scene and remote
+edits and switches between Python and blocks are steps in one order. The scope follows a renamed file and
+ends with the project. Steps of the code and block editors go when their tab is closed; those of scenes
+and remote controllers stay. A step may finish later (work on a hub); its scope waits meanwhile.
 
 ## Hubs
 

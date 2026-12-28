@@ -158,8 +158,12 @@ void EditorHost::draw(unsigned node)
             document.drawTabMenu();
             ImGui::EndPopup();
         }
-        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && active() != &document)
-            editor.used = ++m_clock;
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows))
+        {
+            m_undo.focus(document.undoScope());
+            if (active() != &document)
+                editor.used = ++m_clock;
+        }
         if (visible)
             document.draw();
         else

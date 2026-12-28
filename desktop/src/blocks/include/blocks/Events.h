@@ -1,8 +1,10 @@
 #pragma once
 
 #include "blocks/Model.h"
+#include "undo/Store.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -64,11 +66,21 @@ struct Event
     Place to;
 };
 
-/// The groups of events that can be undone and redone.
+/// Records what is done to a workspace: each group of events is a step in an undo scope, which
+/// may hold steps of other kinds too. The steps go when this does.
 class History
 {
   public:
-    static constexpr std::size_t kMaxGroups = 500;
+    /// In a scope of its own.
+    History() : History(undo::Scope::create()) {}
+    explicit History(std::shared_ptr<undo::Scope> scope) : m_scope(std::move(scope)) {}
+    ~History();
+    History(const History&) = delete;
+    History& operator=(const History&) = delete;
+
+    /// What the steps act on; null while there is none.
+    void setWorkspace(Workspace* workspace) { m_workspace = workspace; }
+    undo::Scope& scope() const { return *m_scope; }
 
     /// Starts a group; groups can nest, the outermost one counts.
     void begin();
@@ -80,11 +92,12 @@ class History
     bool amend();
     void record(Event event);
 
-    bool canUndo() const { return !m_undo.empty(); }
-    bool canRedo() const { return !m_redo.empty(); }
-    /// Runs the last group backwards; nothing is recorded meanwhile.
-    bool undo(Workspace& workspace);
-    bool redo(Workspace& workspace);
+    bool canUndo() const { return m_scope->canUndo(); }
+    bool canRedo() const { return m_scope->canRedo(); }
+    /// The last step of the scope; nothing is recorded meanwhile. Not within a group.
+    bool undo() { return m_scope->undo(); }
+    bool redo() { return m_scope->redo(); }
+    /// Forgets the groups; other steps of the scope stay.
     void clear();
 
     /// Counts finished groups, undo and redo: changes when the program changed.
@@ -106,8 +119,12 @@ class History
     };
 
   private:
-    std::vector<std::vector<Event>> m_undo;
-    std::vector<std::vector<Event>> m_redo;
+    class GroupStep;
+    /// Runs a group backwards or forwards. False when that is not possible now.
+    bool apply(const std::vector<Event>& group, bool forward);
+
+    std::shared_ptr<undo::Scope> m_scope;
+    Workspace* m_workspace = nullptr;
     std::vector<Event> m_current;
     int m_depth = 0;
     std::uint64_t m_revision = 0;

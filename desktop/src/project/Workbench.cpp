@@ -13,6 +13,7 @@
 #include <fmt/format.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace b2op::project
 {
@@ -41,6 +42,16 @@ bool sameFolder(const fs::path& a, const fs::path& b)
 #endif
 }
 
+/// Paths of the files in a folder.
+std::vector<std::string> filesWithin(const Project& project, const std::string& folder)
+{
+    std::vector<std::string> paths;
+    for (const ProjectFile& file : project.files)
+        if (isWithin(file.path, folder))
+            paths.push_back(file.path);
+    return paths;
+}
+
 } // namespace
 
 bool OpenProject::isFileDirty(const std::string& path) const
@@ -52,7 +63,7 @@ bool OpenProject::isFileDirty(const std::string& path) const
     return known == m_disk.written.end() || known->second != contentHash(file->content);
 }
 
-Workbench::Workbench(Needs needs) : m_needs(std::move(needs))
+Workbench::Workbench(Needs needs) : m_needs(std::move(needs)), m_undo(m_needs.undo ? m_needs.undo : &m_ownUndo)
 {
     m_needs.defaultWorkspace = realPath(m_needs.defaultWorkspace);
     const std::optional<fs::path> lastDefault = loadState();
@@ -70,6 +81,7 @@ Workbench::~Workbench()
     saveAllNow();
     *m_self = nullptr;
     m_thread.waitIdle();
+    m_undo->forget("file:"); // these steps need this object
 }
 
 OpenProject& Workbench::require(int id) const
@@ -303,6 +315,7 @@ void Workbench::close(int id)
     }
     std::erase_if(m_asking, [&](const auto& asked) { return asked.first == id; });
     std::erase_if(m_projects, [&](const std::unique_ptr<OpenProject>& p) { return p->m_id == id; });
+    m_undo->forget(historyKey(id, {}));
     if (m_active == id)
         m_active = m_projects.empty() ? 0 : m_projects.back()->m_id;
     saveState();
@@ -342,15 +355,79 @@ void Workbench::markChanged(OpenProject& open, bool save)
         open.m_saveDue = std::max(*open.m_saveDue, Clock::now() + m_needs.saveDelay);
 }
 
-void Workbench::setText(int id, const std::string& path, std::string content, bool typing)
+namespace
 {
-    OpenProject& open = require(id);
-    ProjectFile* file = open.m_project.file(path);
-    if (!file || open.m_readOnly || file->content == content)
+
+/// What the undo steps of a file share: where the file is now.
+struct FileSteps
+{
+    int project = 0;
+    std::string path;
+    unsigned switches = 0;
+};
+
+} // namespace
+
+/// A switch between Python and blocks.
+class Workbench::SwitchStep final : public undo::Step
+{
+  public:
+    SwitchStep(Workbench& bench, std::shared_ptr<FileSteps> file, std::optional<FileMode> mode, std::string content)
+        : m_bench(bench), m_file(std::move(file)), m_mode(mode), m_content(std::move(content))
+    {
+    }
+    void apply(undo::Direction, Finish finish) override
+    {
+        OpenProject* open = m_bench.find(m_file->project);
+        ProjectFile* file = open ? open->m_project.file(m_file->path) : nullptr;
+        if (!file || open->m_readOnly)
+        {
+            finish(undo::Outcome::Kept);
+            return;
+        }
+        // Mode and content change places with the other ones, back as well as forward.
+        const std::optional<FileMode> mode = std::exchange(m_mode, open->m_project.explicitMode(m_file->path));
+        open->m_project.setMode(m_file->path, mode);
+        std::swap(file->content, m_content);
+        ++m_file->switches;
+        m_bench.markChanged(*open);
+        finish(undo::Outcome::Done);
+    }
+    std::size_t size() const override { return m_content.size(); }
+
+  private:
+    Workbench& m_bench;
+    std::shared_ptr<FileSteps> m_file;
+    std::optional<FileMode> m_mode;
+    std::string m_content;
+};
+
+std::string Workbench::historyKey(int id, const std::string& path)
+{
+    return fmt::format("file:{}:{}", id, path);
+}
+
+std::shared_ptr<undo::Scope> Workbench::history(int id, const std::string& path)
+{
+    std::shared_ptr<undo::Scope> scope = m_undo->scope(historyKey(id, path));
+    const std::shared_ptr<FileSteps> file = scope->shared<FileSteps>();
+    file->project = id;
+    file->path = path;
+    return scope;
+}
+
+void Workbench::forgetHistory(int id, const std::string& path)
+{
+    if (const std::shared_ptr<undo::Scope> scope = m_undo->find(historyKey(id, path)))
+        scope->clear();
+}
+
+void Workbench::moveHistory(int id, const std::string& from, const std::string& to)
+{
+    if (!m_undo->find(historyKey(id, from)))
         return;
-    open.m_histories[path].record(file->content, content, typing);
-    file->content = std::move(content);
-    markChanged(open);
+    m_undo->rename(historyKey(id, from), historyKey(id, to));
+    history(id, to); // its steps learn the path
 }
 
 void Workbench::switchMode(int id, const std::string& path, FileMode mode, std::string content)
@@ -359,47 +436,19 @@ void Workbench::switchMode(int id, const std::string& path, FileMode mode, std::
     ProjectFile* file = open.m_project.file(path);
     if (!file || open.m_readOnly)
         return;
-    OpenProject::ModeSwitches& history = open.m_switches[path];
-    history.steps.resize(history.position);
-    history.steps.push_back({open.m_project.explicitMode(path), mode, file->content, content});
-    history.position = history.steps.size();
+    const std::shared_ptr<undo::Scope> scope = history(id, path);
+    const std::shared_ptr<FileSteps> steps = scope->shared<FileSteps>();
+    const std::optional<FileMode> before = open.m_project.explicitMode(path);
     open.m_project.setMode(path, mode);
-    file->content = std::move(content);
-    open.m_histories[path].clear();
+    std::swap(file->content, content);
+    scope->push(std::make_shared<SwitchStep>(*this, steps, before, std::move(content)));
+    ++steps->switches;
     markChanged(open);
 }
 
-bool Workbench::undoSwitch(int id, const std::string& path)
+unsigned Workbench::modeSwitches(int id, const std::string& path)
 {
-    OpenProject& open = require(id);
-    ProjectFile* file = open.m_project.file(path);
-    const auto history = open.m_switches.find(path);
-    if (!file || open.m_readOnly || history == open.m_switches.end() || history->second.position == 0)
-        return false;
-    OpenProject::ModeSwitch& step = history->second.steps[--history->second.position];
-    // What the file became meanwhile comes back with redo.
-    step.after = file->content;
-    open.m_project.setMode(path, step.modeBefore);
-    file->content = step.before;
-    open.m_histories[path].clear();
-    markChanged(open);
-    return true;
-}
-
-bool Workbench::redoSwitch(int id, const std::string& path)
-{
-    OpenProject& open = require(id);
-    ProjectFile* file = open.m_project.file(path);
-    const auto history = open.m_switches.find(path);
-    if (!file || open.m_readOnly || history == open.m_switches.end() || history->second.position >= history->second.steps.size())
-        return false;
-    OpenProject::ModeSwitch& step = history->second.steps[history->second.position++];
-    step.before = file->content;
-    open.m_project.setMode(path, step.modeAfter);
-    file->content = step.after;
-    open.m_histories[path].clear();
-    markChanged(open);
-    return true;
+    return history(id, path)->shared<FileSteps>()->switches;
 }
 
 void Workbench::setContent(int id, const std::string& path, std::string content)
@@ -410,30 +459,6 @@ void Workbench::setContent(int id, const std::string& path, std::string content)
         return;
     file->content = std::move(content);
     markChanged(open);
-}
-
-std::optional<std::size_t> Workbench::undo(int id, const std::string& path)
-{
-    OpenProject& open = require(id);
-    ProjectFile* file = open.m_project.file(path);
-    if (!file || open.m_readOnly)
-        return std::nullopt;
-    const std::optional<std::size_t> cursor = open.m_histories[path].undo(file->content);
-    if (cursor)
-        markChanged(open);
-    return cursor;
-}
-
-std::optional<std::size_t> Workbench::redo(int id, const std::string& path)
-{
-    OpenProject& open = require(id);
-    ProjectFile* file = open.m_project.file(path);
-    if (!file || open.m_readOnly)
-        return std::nullopt;
-    const std::optional<std::size_t> cursor = open.m_histories[path].redo(file->content);
-    if (cursor)
-        markChanged(open);
-    return cursor;
 }
 
 Outcome Workbench::change(int id, const std::function<Outcome(Project&)>& what)
@@ -453,34 +478,19 @@ Outcome Workbench::renameFile(int id, const std::string& from, const std::string
 {
     Outcome result = change(id, [&](Project& p) { return project::renameFile(p, from, to); });
     if (!result)
-    {
-        OpenProject& open = require(id);
-        const std::string target = normalizeRelPath(to).value_or(to);
-        if (auto history = open.m_histories.extract(from))
-        {
-            history.key() = target;
-            open.m_histories.insert(std::move(history));
-        }
-        if (auto switches = open.m_switches.extract(from))
-        {
-            switches.key() = target;
-            open.m_switches.insert(std::move(switches));
-        }
-    }
+        moveHistory(id, from, normalizeRelPath(to).value_or(to));
     return result;
 }
 
 Outcome Workbench::renameFolder(int id, const std::string& from, const std::string& to)
 {
+    const std::vector<std::string> inside = filesWithin(require(id).m_project, from);
     Outcome result = change(id, [&](Project& p) { return project::renameFolder(p, from, to); });
     if (!result)
     {
-        OpenProject& open = require(id);
         const std::string target = normalizeRelPath(to).value_or(to);
-        std::map<std::string, UndoHistory> histories;
-        for (auto& [path, history] : open.m_histories)
-            histories[isWithin(path, from) ? target + path.substr(from.size()) : path] = std::move(history);
-        open.m_histories = std::move(histories);
+        for (const std::string& path : inside)
+            moveHistory(id, path, target + path.substr(from.size()));
     }
     return result;
 }
@@ -491,18 +501,18 @@ void Workbench::deleteFile(int id, const std::string& path)
         project::deleteFile(p, path);
         return Outcome{};
     });
-    require(id).m_histories.erase(path);
-    require(id).m_switches.erase(path);
+    forgetHistory(id, path);
 }
 
 void Workbench::deleteFolder(int id, const std::string& path)
 {
+    const std::vector<std::string> inside = filesWithin(require(id).m_project, path);
     change(id, [&](Project& p) {
         project::deleteFolder(p, path);
         return Outcome{};
     });
-    std::erase_if(require(id).m_histories, [&](const auto& entry) { return isWithin(entry.first, path); });
-    std::erase_if(require(id).m_switches, [&](const auto& entry) { return isWithin(entry.first, path); });
+    for (const std::string& file : inside)
+        forgetHistory(id, file);
 }
 
 // ── Whole projects ───────────────────────────────────────────────────────────────────────
@@ -945,7 +955,7 @@ void Workbench::applyChanges(int id, unsigned epoch, const DiskChanges& changes)
         {
             const bool wasDirty = open->isDirty();
             project::deleteFile(open->m_project, path);
-            open->m_histories.erase(path);
+            forgetHistory(open->m_id, path);
             markChanged(*open, false);
             if (!wasDirty)
                 open->m_savedRevision = open->m_revision;
@@ -977,8 +987,6 @@ void Workbench::reloadFile(OpenProject& open, const std::string& path)
     }
     else if (file)
     {
-        if (!binary)
-            open.m_histories[path].record(file->content, *bytes, false);
         file->content = std::move(*bytes);
     }
     else
@@ -1000,8 +1008,8 @@ void Workbench::reloadAll(OpenProject& open)
     for (const ProjectFile& file : old.files)
     {
         const ProjectFile* now = read->imported.project.file(file.path);
-        if (!now || now->content != file.content)
-            open.m_histories.erase(file.path);
+        if (!now)
+            forgetHistory(open.m_id, file.path);
     }
     // The id stays: upload records and the program's state are keyed by it.
     const std::string id = open.m_project.id;
@@ -1059,7 +1067,7 @@ void Workbench::resolve(const Conflict& conflict, Resolution resolution)
             open->m_disk.written.erase(path);
             open->m_disk.stamps.erase(path);
             project::deleteFile(open->m_project, path);
-            open->m_histories.erase(path);
+            forgetHistory(open->m_id, path);
             markChanged(*open);
         }
         else

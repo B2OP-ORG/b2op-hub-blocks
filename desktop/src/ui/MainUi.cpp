@@ -70,6 +70,7 @@ MainUi::MainUi(Needs needs)
     const base::Paths& paths = m_needs.paths;
     m_workbench =
         std::make_unique<project::Workbench>(project::Workbench::Needs{.queue = m_needs.queue,
+                                                                       .undo = &m_undo,
                                                                        .stateFile = paths.state / "projects.json",
                                                                        .locks = paths.state / "locks",
                                                                        .defaultWorkspace = projectsFolder()});
@@ -426,6 +427,20 @@ void MainUi::addCommands()
                     .icon = icons::kFilePlus,
                     .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_N},
                     .run = [this] { m_editors.open(std::make_unique<TextDocument>(m_nextUntitled++)); }});
+    m_commands.add({.id = "edit.undo",
+                    .title = text("desktop.commands.undo"),
+                    .icon = icons::kUndo2,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_Z},
+                    .run = [this] { m_undo.undo(); },
+                    .enabled = [this] { return m_undo.canUndo(); },
+                    .repeats = true});
+    m_commands.add({.id = "edit.redo",
+                    .title = text("desktop.commands.redo"),
+                    .icon = icons::kRedo2,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_Y, ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z},
+                    .run = [this] { m_undo.redo(); },
+                    .enabled = [this] { return m_undo.canRedo(); },
+                    .repeats = true});
     m_commands.add({.id = "editor.close",
                     .title = text("desktop.commands.closeEditor"),
                     .icon = icons::kX,
@@ -839,6 +854,10 @@ void MainUi::drawMenuBar()
         item("app.settings");
         ImGui::Separator();
         item("app.quit");
+    });
+    menu("desktop.menu.edit", [&] {
+        item("edit.undo");
+        item("edit.redo");
     });
     menu("desktop.menu.view", [&] {
         item("view.palette");

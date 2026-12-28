@@ -1,5 +1,7 @@
 #pragma once
 
+#include "undo/Store.h"
+
 #include <functional>
 #include <memory>
 #include <string>
@@ -52,6 +54,8 @@ class Panel
     /// It is not drawn any more: closed, or behind another tab. Stop what only serves to be
     /// looked at.
     virtual void hidden() {}
+    /// What the undo command acts on while this has the focus; null: nothing.
+    virtual std::shared_ptr<undo::Scope> undoScope() { return nullptr; }
 };
 
 /// All panels. They are added at the start, and from then on the user decides which are open.
@@ -59,7 +63,7 @@ class PanelRegistry
 {
   public:
     /// The labels of the panels are settings.
-    explicit PanelRegistry(settings::Settings& settings) : m_settings(settings) {}
+    PanelRegistry(settings::Settings& settings, undo::Store& undo) : m_settings(settings), m_undo(undo) {}
 
     struct Entry
     {
@@ -98,6 +102,7 @@ class PanelRegistry
     void drawTabExtras(const Panel& panel, bool iconOnly);
 
     settings::Settings& m_settings;
+    undo::Store& m_undo;
     std::vector<Entry> m_entries;
 };
 

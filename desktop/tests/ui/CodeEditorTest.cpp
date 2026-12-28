@@ -171,6 +171,33 @@ TEST_CASE("typing goes in as one step, until the cursor moves")
     CHECK(editor.text().empty());
 }
 
+TEST_CASE("a read-only editor records nothing, and a step that fits nowhere any more goes")
+{
+    test::UiHarness ui;
+    const auto scope = undo::Scope::create();
+    CodeEditor editor(scope);
+    editor.setText("a\n");
+    editor.applyEdits({{{{0, 0}, {0, 1}}, "b"}});
+    CodeEditor::Options options;
+    options.readOnly = true;
+    editor.setOptions(options);
+    editor.updateText("something else\n");
+    options.readOnly = false;
+    editor.setOptions(options);
+    REQUIRE(scope->canUndo());
+    editor.undo();
+    CHECK(editor.text() == "something else\n");
+    CHECK_FALSE(scope->canUndo());
+    CHECK_FALSE(scope->canRedo());
+    {
+        CodeEditor other(scope);
+        other.setText("x");
+        other.applyEdits({{{{0, 0}, {0, 0}}, "y"}});
+        CHECK(scope->canUndo());
+    }
+    CHECK_FALSE(scope->canUndo());
+}
+
 TEST_CASE("search finds text, words and regular expressions, per line")
 {
     const std::string text = "speed = 50\nSpeed(speed)\nspeedy = ő + speed\n";

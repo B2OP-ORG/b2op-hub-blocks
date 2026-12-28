@@ -1,0 +1,138 @@
+--- a/TextEditor.h
++++ b/TextEditor.h
+@@ -301,6 +301,13 @@
+ 	inline bool CanRedo() const { return !config.readOnly && transactions.canRedo(); };
+ 	inline size_t GetUndoIndex() const { return transactions.getUndoIndex(); };
+ 
++	// b2op: with a sink, somebody else keeps the undo steps: the sink gets each transaction when
++	// it was made (merged: more was typed into the one it got last), and ApplyUndoStep takes one
++	// back or makes it again. Undo and Redo above do nothing then.
++	using UndoStep = std::shared_ptr<void>;
++	inline void SetUndoSink(std::function<void(const UndoStep& step, bool merged)> sink) { transactions.setSink(sink); }
++	void ApplyUndoStep(const UndoStep& step, bool forward);
++
+ 	// transaction aggregation support
+ 	inline void StartTransactionAggregation() { transactions.startAggregation(cursors); }
+ 	inline void EndTransactionAggregation() { transactions.endAggregation(); }
+@@ -1876,8 +1883,13 @@
+ 
+ 		// get status information
+ 		inline size_t getUndoIndex() const { return undoIndex; }
+-		inline bool canUndo() const { return undoIndex > 0; }
+-		inline bool canRedo() const { return undoIndex < size(); }
++		inline bool canUndo() const { return !sink && undoIndex > 0; }
++		inline bool canRedo() const { return !sink && undoIndex < size(); }
++
++		// b2op: see SetUndoSink(); only the transaction made last stays in the list
++		inline void setSink(std::function<void(const std::shared_ptr<void>&, bool)> s) { sink = s; }
++		void give(bool merged);
++		void apply(std::shared_ptr<Transaction> transaction, bool forward, const Config& config, Document& document, Cursors& cursors);
+ 		inline size_t getVersion() const { return version; }
+ 
+ 		void startAggregation(const Cursors& cursors);
+@@ -1897,6 +1909,7 @@
+ 		// b2op: typing goes into one transaction, as in other editors (see add())
+ 		bool mergeable = false;
+ 		std::chrono::steady_clock::time_point lastAdd;
++		std::function<void(const std::shared_ptr<void>&, bool)> sink;
+ 		size_t aggregationIndex;
+ 		Cursors aggregationBefore;
+ 		std::function<void(Changes&)> callback;
+--- a/TextEditor.cpp
++++ b/TextEditor.cpp
+@@ -2042,6 +2042,16 @@
+ 
+ 
+ //
++//	TextEditor::ApplyUndoStep (b2op)
++//
++
++void TextEditor::ApplyUndoStep(const UndoStep& step, bool forward) {
++	transactions.apply(std::static_pointer_cast<Transaction>(step), forward, config, document, cursors);
++	makeCursorVisible();
++}
++
++
++//
+ //	TextEditor::triggerAutoComplete
+ //
+ 
+@@ -5031,6 +5041,7 @@
+ 				callback(changes);
+ 			}
+ 
++			give(true);
+ 			return;
+ 		}
+ 	}
+@@ -5055,6 +5066,47 @@
+ 
+ 		callback(changes);
+ 	}
++
++	if (!aggregating) {
++		give(false);
++	}
++}
++
++
++//
++//	TextEditor::Transactions::give (b2op)
++//
++
++void TextEditor::Transactions::give(bool merged) {
++	if (sink && undoIndex > 0) {
++		// the older ones are the sink's
++		erase(begin(), begin() + static_cast<difference_type>(undoIndex - 1));
++		undoIndex = 1;
++		resize(1);
++		sink(front(), merged);
++	}
++}
++
++
++//
++//	TextEditor::Transactions::apply (b2op)
++//
++
++void TextEditor::Transactions::apply(std::shared_ptr<Transaction> transaction, bool forward, const Config& config, Document& document, Cursors& cursors) {
++	clear();
++	push_back(transaction);
++
++	if (forward) {
++		undoIndex = 0;
++		redo(config, document, cursors);
++
++	} else {
++		undoIndex = 1;
++		undo(config, document, cursors);
++	}
++
++	clear();
++	undoIndex = 0;
+ }
+ 
+ 
+@@ -5163,6 +5215,7 @@
+ 			*at(aggregationIndex) = transaction;
+ 			undoIndex = aggregationIndex + 1;
+ 			resize(undoIndex);
++			give(false);
+ 		}
+ 
+ 		aggregating = false;
+@@ -5176,6 +5229,14 @@
+ 
+ void TextEditor::Transactions::cancelAggregation() {
+ 	aggregating = false;
++
++	if (sink && undoIndex > aggregationIndex) {
++		const std::vector<std::shared_ptr<Transaction>> made(begin() + static_cast<difference_type>(aggregationIndex), begin() + static_cast<difference_type>(undoIndex));
++
++		for (const auto& transaction : made) {
++			sink(transaction, false);
++		}
++	}
+ }
+ 
+ 

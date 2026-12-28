@@ -111,7 +111,7 @@ struct Setup
     const project::OpenProject& open() const { return *bench.find(id); }
     void edit(const std::string& path, std::string content)
     {
-        bench.setText(id, path, std::move(content), false);
+        bench.setContent(id, path, std::move(content));
     }
     int uploaded(const std::string& key)
     {

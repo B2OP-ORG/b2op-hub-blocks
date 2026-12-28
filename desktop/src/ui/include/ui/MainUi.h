@@ -110,6 +110,7 @@ class MainUi
     LanguageUi& language() { return *m_language; }
 
     Commands& commands() { return m_commands; }
+    undo::Store& undoStore() { return m_undo; }
     PanelRegistry& panels() { return m_panels; }
     DockLayout& layout() { return m_layout; }
     EditorHost& editors() { return m_editors; }
@@ -156,11 +157,13 @@ class MainUi
 
     Needs m_needs;
     Commands m_commands;
-    PanelRegistry m_panels{m_needs.settings.settings()};
+    /// Every undo step of the program. Before everything that has some.
+    undo::Store m_undo;
+    PanelRegistry m_panels{m_needs.settings.settings(), m_undo};
     DockLayout m_layout{m_panels};
     Dialogs m_dialogs;
     Notices m_notices;
-    EditorHost m_editors{m_dialogs};
+    EditorHost m_editors{m_dialogs, m_undo};
     CommandPalette m_palette{m_commands};
     BuiltInFilePicker m_builtInPicker;
     Picker m_picker{m_builtInPicker};

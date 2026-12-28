@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
+#include <utility>
 
 namespace b2op::ui
 {
@@ -57,7 +59,37 @@ struct CodeEditor::Language
     TextEditor::AutoCompleteState* inCallback = nullptr;
 };
 
-CodeEditor::CodeEditor() : m_widget(std::make_unique<TextEditor>()), m_language(std::make_unique<Language>())
+class CodeEditor::EditStep final : public undo::Step
+{
+  public:
+    EditStep(CodeEditor& editor, std::shared_ptr<void> change, std::size_t before, std::size_t after)
+        : hashAfter(after), m_editor(editor), m_change(std::move(change)), m_hashBefore(before)
+    {
+    }
+    void apply(undo::Direction direction, Finish finish) override
+    {
+        const bool forward = direction == undo::Direction::Forward;
+        if (std::hash<std::string>()(m_editor.text()) != (forward ? m_hashBefore : hashAfter))
+        {
+            // The text changed behind the editor's back: the step fits nowhere any more.
+            finish(undo::Outcome::Dropped);
+            return;
+        }
+        m_editor.m_widget->ApplyUndoStep(m_change, forward);
+        m_editor.m_textHash = forward ? hashAfter : m_hashBefore;
+        finish(undo::Outcome::Done);
+    }
+    const void* owner() const override { return &m_editor; }
+
+    std::size_t hashAfter;
+
+  private:
+    CodeEditor& m_editor;
+    std::shared_ptr<void> m_change;
+    std::size_t m_hashBefore;
+};
+
+CodeEditor::CodeEditor(std::shared_ptr<undo::Scope> scope) : m_scope(std::move(scope)), m_widget(std::make_unique<TextEditor>()), m_language(std::make_unique<Language>())
 {
     m_tokenSlots.fill(static_cast<int>(Color::text));
     prepareLanguage();
@@ -67,10 +99,14 @@ CodeEditor::CodeEditor() : m_widget(std::make_unique<TextEditor>()), m_language(
         if (onChange)
             onChange();
     });
-    // Find and replace are ours (with regular expressions); the keys go to the application.
+    m_widget->SetUndoSink([this](const std::shared_ptr<void>& change, bool merged) { record(change, merged); });
+    m_textHash = std::hash<std::string>()(text());
+    // Undo is a command of the application. Find and replace are ours (with regular expressions); the keys go to the application.
     TextEditor::KeyMappings keys = m_widget->GetKeyMappings();
     for (const ImGuiKeyChord chord : {ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_F), ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F),
-                                      ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_G), ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_L)})
+                                      ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_G), ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_L),
+                                      ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_Z), ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiKey_Y),
+                                      ImGuiKeyChord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)})
         keys.deleteMapping(chord);
     // As in other editors: Ctrl+Home and Ctrl+End go to the start and end of the text.
     using F = TextEditor::Function;
@@ -87,7 +123,24 @@ CodeEditor::CodeEditor() : m_widget(std::make_unique<TextEditor>()), m_language(
     setOptions({});
 }
 
-CodeEditor::~CodeEditor() = default;
+CodeEditor::~CodeEditor()
+{
+    m_scope->remove(this);
+}
+
+void CodeEditor::record(const std::shared_ptr<void>& change, bool merged)
+{
+    const std::size_t before = std::exchange(m_textHash, std::hash<std::string>()(text()));
+    if (m_options.readOnly)
+        return;
+    if (merged)
+        if (auto* last = dynamic_cast<EditStep*>(m_scope->newest()); last && last->owner() == this)
+        {
+            last->hashAfter = m_textHash;
+            return;
+        }
+    m_scope->push(std::make_shared<EditStep>(*this, change, before, m_textHash));
+}
 
 void CodeEditor::prepareLanguage()
 {
@@ -271,12 +324,15 @@ void CodeEditor::detectIndentation(std::string_view text)
     }
 }
 
-void CodeEditor::setText(std::string_view text)
+void CodeEditor::setText(std::string_view text, bool keepSteps)
 {
+    if (!keepSteps)
+        m_scope->remove(this);
     if (m_options.detectIndentation)
         detectIndentation(text);
     m_semantic.clear();
     m_widget->SetText(text);
+    m_textHash = std::hash<std::string>()(this->text());
     ++m_revision;
     setOptions(m_options);
 }
@@ -336,16 +392,6 @@ void CodeEditor::applyEdits(std::vector<lsp::TextEdit> edits)
     m_widget->StartTransactionAggregation();
     m_widget->ApplyChanges(changes, cursorAfter);
     m_widget->EndTransactionAggregation();
-}
-
-void CodeEditor::undo()
-{
-    m_widget->Undo();
-}
-
-void CodeEditor::redo()
-{
-    m_widget->Redo();
 }
 
 void CodeEditor::applyLook()
@@ -579,16 +625,6 @@ void CodeEditor::setHighlights(const std::vector<lsp::Range>& ranges, std::optio
         m_widget->AddSquiggle(toDoc(ranges[i].start), toDoc(ranges[i].end), kHighlightSquiggles,
                               i == current ? codeTheme().findCurrent : codeTheme().findMatch, {},
                               TextEditor::SquiggleStyle::background);
-}
-
-bool CodeEditor::canUndo() const
-{
-    return m_widget->CanUndo();
-}
-
-bool CodeEditor::canRedo() const
-{
-    return m_widget->CanRedo();
 }
 
 void CodeEditor::setLineMark(std::optional<std::pair<std::size_t, std::size_t>> lines)

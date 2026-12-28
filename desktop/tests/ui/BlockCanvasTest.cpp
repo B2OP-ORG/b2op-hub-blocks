@@ -37,6 +37,19 @@ void canvasWindow(ui::BlockCanvas& canvas, bool dark)
     ImGui::End();
 }
 
+/// The undo command of the application, which has the shortcuts.
+void takeBack(test::UiHarness& ui, ui::BlockCanvas& canvas)
+{
+    canvas.undo();
+    ui.frames(2);
+}
+
+void makeAgain(test::UiHarness& ui, ui::BlockCanvas& canvas)
+{
+    canvas.redo();
+    ui.frames(2);
+}
+
 } // namespace
 
 TEST_CASE("block canvas: pictures of the program sample")
@@ -151,9 +164,9 @@ TEST_CASE("block editor: dragging a block out of a stack and back with undo")
     CHECK(e.block("b14").parent() == nullptr);
     CHECK(e.canvas.selected() == &e.block("b14"));
     CHECK(e.saved() != start);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(e.saved() == start);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Y);
+    makeAgain(e.ui, e.canvas);
     CHECK(e.block("b14").parent() == nullptr);
 }
 
@@ -179,9 +192,9 @@ TEST_CASE("block editor: a dropped block snaps to the nearest connection")
     // The shadow of "blue" came back when the block left it.
     CHECK(e.block("b32").input("B")->connection()->target()->isShadow());
     // Both drops undo one by one.
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(e.block("b32").input("B")->connection()->target() == &e.block("b36"));
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(e.block("b14").parent() == nullptr);
 }
 
@@ -207,7 +220,7 @@ TEST_CASE("block editor: delete key, trash and restoring from the trash")
     CHECK(e.canvas.workspace()->topBlocks().size() == before + 1);
     // Undo three times: the new block goes, then both deleted ones come back.
     for (int i = 0; i < 3; ++i)
-        e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+        takeBack(e.ui, e.canvas);
     CHECK(e.canvas.workspace()->blockById("b39"));
     CHECK(e.canvas.workspace()->blockById("b14"));
 }
@@ -226,9 +239,9 @@ TEST_CASE("block editor: plus and minus buttons change the shape")
     e.ui.click(minus->GetCenter());
     e.ui.click(minus->GetCenter());
     CHECK(join.state()["itemCount"] == 2);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
+    takeBack(e.ui, e.canvas);
+    takeBack(e.ui, e.canvas);
     CHECK(join.state()["itemCount"] == 3);
 }
 
@@ -261,7 +274,7 @@ TEST_CASE("block editor: typing into fields, Enter, Escape and Tab")
     e.ui.key(ImGuiKey_Enter);
     CHECK(e.canvas.editedField().empty());
     CHECK(e.block("b21").fieldValue("TEXT") == "total: ");
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(e.block("b21").fieldValue("TEXT") == "n = ");
     // Escape keeps what the field had.
     e.ui.click(e.canvas.fieldRect("b11", "NUM")->GetCenter());
@@ -349,7 +362,7 @@ TEST_CASE("block editor: dropdowns and the variable menu")
     CHECK_FALSE(e.canvas.isPromptOpen());
     CHECK_FALSE(e.canvas.workspace()->variables().byId("v-count"));
     CHECK_FALSE(e.canvas.workspace()->blockById("b22"));
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(e.saved() == before);
     // "speed" is a parameter of "blink": Blockly refuses to delete it, with a message.
     e.ui.click(e.canvas.fieldRect("b30", "VAR")->GetCenter());
@@ -406,12 +419,12 @@ TEST_CASE("block editor: comment bubbles and comments on the workspace")
     CHECK(wait.comment()->position->x == doctest::Approx(place.x + 300));
     CHECK(wait.comment()->position->y == doctest::Approx(place.y + 50));
     // Undo: the block, the bubble's place, the text.
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(ui, canvas);
     ui.frames(2);
     CHECK(wait.comment()->position->x == doctest::Approx(place.x));
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(ui, canvas);
     CHECK_FALSE(wait.comment()->position);
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(ui, canvas);
     CHECK(wait.comment()->text == "Wait a bit\nthen go on");
 
     // The note on the workspace: its text, its trash button.
@@ -426,8 +439,8 @@ TEST_CASE("block editor: comment bubbles and comments on the workspace")
     CHECK(canvas.workspace()->comments()[0].text == "A note on the workspace too");
     ui.click({note->Max.x - 8, note->Min.y + 8});
     CHECK(canvas.workspace()->comments().empty());
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(ui, canvas);
+    takeBack(ui, canvas);
     CHECK(saved() == before);
 }
 
@@ -459,7 +472,7 @@ TEST_CASE("block editor: blocks out of place are disabled with a warning")
     ui.click(*icon);
     CHECK_FALSE(canvas.isWarningOpen("brk"));
     // Back into the loop: enabled again.
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(ui, canvas);
     ui.frames(2);
     CHECK(brk.isEnabled());
     CHECK(brk.warning().empty());
@@ -553,7 +566,7 @@ TEST_CASE("block editor: blocks stay put when the area around them changes")
     CHECK(canvas.screenOf("b")->x == doctest::Approx(b.x));
     CHECK(canvas.screenOf("b")->y == doctest::Approx(b.y));
     // And back: it grows again.
-    ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(ui, canvas);
     ui.frames(4);
     CHECK(canvas.screenOf("b")->x == doctest::Approx(b.x));
     CHECK(canvas.screenOf("b")->y == doctest::Approx(b.y));
@@ -626,11 +639,11 @@ TEST_CASE("block editor: blocks out of the toolbox, and back into it")
     e.ui.drag(*e.canvas.screenOf(made->id(), {4, 20}), e.canvas.chipRect("logic")->GetCenter());
     CHECK(countOf(ws, "controls_repeat_ext") == 0);
     // Undo: back, then gone, then the motor block gone too.
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(countOf(ws, "controls_repeat_ext") == 1);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(countOf(ws, "controls_repeat_ext") == 0);
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(countOf(ws, "motor_stop") == 0);
 }
 
@@ -672,7 +685,7 @@ TEST_CASE("block editor: new variables and strips from the toolbox's buttons")
     const std::size_t fill = firstBlock(e.canvas, "neopixel_fill");
     CHECK(e.canvas.toolboxItems()[fill].block["fields"]["STRIP"]["name"] == "strip2");
     // Undo takes them away again.
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK_FALSE(ws.variables().byName("strip2", "NeoPixel"));
 }
 
@@ -848,7 +861,7 @@ TEST_CASE("block editor: copy, cut, paste and duplicate")
     const ImVec2 original = e.at("b12", 0, 0), copy = *e.canvas.screenOf(pasted->id(), {0, 0});
     CHECK((std::abs(copy.x - original.x) > 10 || std::abs(copy.y - original.y) > 10));
     // Undo: one step.
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(e.saved() == start);
 
     // Ctrl+X: copied and gone (into the trash), the block below closes the gap.
@@ -1022,7 +1035,7 @@ TEST_CASE("block editor: the menu of the workspace")
     e.ui.key(ImGuiKey_Enter);
     CHECK(ws.blockCount() == 0);
     // One undo brings all of it back.
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK(ws.blockCount() == count);
 }
 
@@ -1124,7 +1137,7 @@ TEST_CASE("block editor: the block list puts a block where the cursor is")
     e.ui.frames(2);
     CHECK(wait->input("SECONDS")->connection()->target());
     // One undo step.
-    e.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    takeBack(e.ui, e.canvas);
     CHECK_FALSE(e.block("b2").nextBlock());
 
     // Into a value input over its shadow; the arrow keys choose among the matches.

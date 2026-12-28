@@ -175,7 +175,7 @@ void ProjectSearch::replace(const FileResult& result, const std::vector<const Ma
     std::vector<SearchMatch> edits;
     for (const Match* m : matches)
         edits.push_back(m->match);
-    bench.setText(result.project, result.path, replaceMatches(file->content, edits), false);
+    bench.setContent(result.project, result.path, replaceMatches(file->content, edits));
 }
 
 void ProjectSearch::replaceMatch(std::size_t file, std::size_t match)

@@ -92,6 +92,8 @@ void SceneEditor::sync(const project::OpenProject& open, const project::ProjectF
         m_stateKey = SceneEditorState::key(open.folder(), path);
         m_content.clear();
     }
+    m_history.setScope(m_ui.bench().history(m_project, m_path));
+    m_history.setHeld(m_preview);
     if (file.content != m_content || !m_doc)
     {
         m_content = file.content;
@@ -123,7 +125,7 @@ void SceneEditor::commit(SceneDoc next, const std::optional<std::string>& coales
     std::string content = scene::withSceneHeader(next, scene::sceneToPython(next, m_module));
     if (content == m_content)
         return;
-    m_ui.sceneState().history(m_stateKey).record({m_content, m_selection}, coalesce);
+    m_history.record({m_content, m_selection}, coalesce);
     m_ui.bench().setContent(m_project, m_path, content);
     m_content = std::move(content);
     const std::optional<SceneDoc> before = std::move(m_doc);
@@ -148,42 +150,25 @@ void SceneEditor::updateSelected(const std::function<base::Json(const SceneWidge
 
 bool SceneEditor::canUndo() const
 {
-    return !m_readOnly && m_ui.sceneState().history(m_stateKey).canUndo();
+    return !m_readOnly && m_history.canUndo();
 }
 
 bool SceneEditor::canRedo() const
 {
-    return !m_readOnly && m_ui.sceneState().history(m_stateKey).canRedo();
+    return !m_readOnly && m_history.canRedo();
 }
 
-void SceneEditor::undo()
+bool SceneEditor::restore(SnapshotHistory::Snapshot snapshot)
 {
-    if (m_readOnly || m_drag != Drag::None)
-        return;
-    if (auto snapshot = m_ui.sceneState().history(m_stateKey).undo({m_content, m_selection}))
-    {
-        m_ui.bench().setContent(m_project, m_path, snapshot->content);
-        m_content.clear(); // read again
-        m_selection = std::move(snapshot->selection);
-        // Pictures follow their widgets' sizes (a no-op when they already match).
-        if (const std::optional<SceneDoc> restored = scene::splitSceneHeader(snapshot->content).doc)
-            fitImages(nullptr, *restored);
-    }
-}
-
-void SceneEditor::redo()
-{
-    if (m_readOnly || m_drag != Drag::None)
-        return;
-    if (auto snapshot = m_ui.sceneState().history(m_stateKey).redo({m_content, m_selection}))
-    {
-        m_ui.bench().setContent(m_project, m_path, snapshot->content);
-        m_content.clear();
-        m_selection = std::move(snapshot->selection);
-        // Pictures follow their widgets' sizes (a no-op when they already match).
-        if (const std::optional<SceneDoc> restored = scene::splitSceneHeader(snapshot->content).doc)
-            fitImages(nullptr, *restored);
-    }
+    if (m_readOnly || m_drag != Drag::None || !m_drawPoints.empty() || m_drawStart)
+        return false;
+    m_ui.bench().setContent(m_project, m_path, snapshot.content);
+    m_content.clear(); // read again
+    m_selection = std::move(snapshot.selection);
+    // Pictures follow their widgets' sizes (a no-op when they already match).
+    if (const std::optional<SceneDoc> restored = scene::splitSceneHeader(snapshot.content).doc)
+        fitImages(nullptr, *restored);
+    return true;
 }
 
 void SceneEditor::deleteSelected()
@@ -1035,10 +1020,6 @@ void SceneEditor::handleKeys()
             m_drawPoints.pop_back();
         return;
     }
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_Z))
-        undo();
-    else if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z))
-        redo();
     if (m_readOnly)
         return;
     if (chord(ImGuiMod_Ctrl | ImGuiKey_C))

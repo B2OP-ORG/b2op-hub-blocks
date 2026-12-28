@@ -5,7 +5,7 @@
 #include "base/Result.h"
 #include "project/Folder.h"
 #include "project/Project.h"
-#include "project/Undo.h"
+#include "undo/Store.h"
 #include "project/Versions.h"
 #include "project/Workspace.h"
 
@@ -42,8 +42,6 @@ class OpenProject
     const std::optional<base::Error>& saveError() const { return m_saveError; }
     /// Changed here since it was last read from disk or written.
     bool isFileDirty(const std::string& path) const;
-    /// Undo and redo of a file.
-    UndoHistory& history(const std::string& path) { return m_histories[path]; }
     /// Files that were left out when it was read, and why: for the user.
     const std::vector<std::string>& notes() const { return m_notes; }
 
@@ -63,21 +61,6 @@ class OpenProject
     unsigned m_diskEpoch = 0;
     std::optional<std::chrono::steady_clock::time_point> m_saveDue;
     std::optional<base::Error> m_saveError;
-    std::map<std::string, UndoHistory> m_histories;
-    /// Switches between Python and blocks, per file: what the file was before and after.
-    struct ModeSwitch
-    {
-        std::optional<FileMode> modeBefore;
-        std::optional<FileMode> modeAfter;
-        std::string before;
-        std::string after;
-    };
-    struct ModeSwitches
-    {
-        std::vector<ModeSwitch> steps;
-        std::size_t position = 0;
-    };
-    std::map<std::string, ModeSwitches> m_switches;
     std::vector<std::string> m_notes;
     /// Original images to write with the next save, by hash.
     std::map<std::string, std::string> m_originals;
@@ -103,6 +86,8 @@ class Workbench
     struct Needs
     {
         base::MainQueue& queue;
+        /// The program's undo steps. Null: a store of its own.
+        undo::Store* undo = nullptr;
         /// Workspaces, open and recent projects. Empty: not saved.
         std::filesystem::path stateFile;
         /// Folder of the lock files.
@@ -174,19 +159,15 @@ class Workbench
     /// Original images (by hash) to store with the project's next save.
     void addOriginals(int id, std::map<std::string, std::string> originals);
 
-    /// New text of a file, as typed. Recorded for undo.
-    void setText(int id, const std::string& path, std::string content, bool typing = true);
-    /// Switches a file between Python and blocks with new content, as one step undoSwitch()
-    /// takes back.
-    void switchMode(int id, const std::string& path, FileMode mode, std::string content);
-    /// Takes the last switch of a file back (mode and content as before it); false if none.
-    bool undoSwitch(int id, const std::string& path);
-    bool redoSwitch(int id, const std::string& path);
-    /// New content from an editor with an undo of its own (the block editor): not recorded.
+    undo::Store& undoStore() { return *m_undo; }
+    /// The undo steps of a file, of all its editors. It follows the file when that is renamed.
+    std::shared_ptr<undo::Scope> history(int id, const std::string& path);
+    /// New content of a file. Recording it for undo is the editor's part.
     void setContent(int id, const std::string& path, std::string content);
-    /// Undo or redo in a file. Returns where the cursor goes.
-    std::optional<std::size_t> undo(int id, const std::string& path);
-    std::optional<std::size_t> redo(int id, const std::string& path);
+    /// Switches a file between Python and blocks with new content, as one undo step.
+    void switchMode(int id, const std::string& path, FileMode mode, std::string content);
+    /// Counts the switches of a file, also those undone and made again.
+    unsigned modeSwitches(int id, const std::string& path);
     /// Any other change. The function returns a problem to refuse it; then nothing changes.
     Outcome change(int id, const std::function<Outcome(Project&)>& what);
     Outcome renameFile(int id, const std::string& from, const std::string& to);
@@ -254,6 +235,11 @@ class Workbench
     void waitIdle();
 
   private:
+    class SwitchStep;
+    static std::string historyKey(int id, const std::string& path);
+    /// The undo steps of a file that is gone go too.
+    void forgetHistory(int id, const std::string& path);
+    void moveHistory(int id, const std::string& from, const std::string& to);
     void markChanged(OpenProject& open, bool save = true);
     void startWrite(OpenProject& open);
     void finishWrite(int id, unsigned revision, unsigned epoch, DiskState state, base::Result<> result,
@@ -272,6 +258,8 @@ class Workbench
     void release(OpenProject& open);
 
     Needs m_needs;
+    undo::Store m_ownUndo;
+    undo::Store* m_undo;
     std::vector<std::filesystem::path> m_workspaces;
     std::map<std::filesystem::path, std::vector<WorkspaceEntry>> m_listings;
     std::vector<RecentProject> m_recent;

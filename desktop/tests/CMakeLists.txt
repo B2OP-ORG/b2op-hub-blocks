@@ -50,6 +50,8 @@ b2op_add_test(i18n
 add_dependencies(b2op_test_i18n b2op_stage_resources)
 target_compile_definitions(b2op_test_i18n PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src")
 
+b2op_add_test(undo SOURCES undo/StoreTest.cpp DEPENDS b2op_undo)
+
 b2op_add_test(lsp
     SOURCES lsp/ClientTest.cpp lsp/ServiceTest.cpp lsp/TextTest.cpp
     DEPENDS b2op_lsp)

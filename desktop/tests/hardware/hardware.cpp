@@ -556,7 +556,7 @@ int checkProject(const std::vector<std::string>& addresses)
 
     // Reload after an edit: stop, upload the one changed file, start again.
     const Hub& first = hubs.front();
-    bench->setText(id, first.entry, program(first.marker, 48));
+    bench->setContent(id, first.entry, program(first.marker, 48));
     start = Clock::now();
     runner.reload(id);
     good = expect("reload: runs the new code", until([&] { return printed(first.key, first.marker + ": 48"); }, 60s)) &&

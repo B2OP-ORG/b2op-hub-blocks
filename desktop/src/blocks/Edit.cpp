@@ -75,12 +75,16 @@ Connection* lastConnectionInStack(Block& block)
 Edits::Edits(Workspace& workspace, History& history) : m_workspace(workspace), m_history(history)
 {
     m_workspace.setHistory(&m_history);
+    m_history.setWorkspace(&m_workspace);
 }
 
 Edits::~Edits()
 {
     if (m_workspace.history() == &m_history)
+    {
         m_workspace.setHistory(nullptr);
+        m_history.setWorkspace(nullptr);
+    }
 }
 
 Block& Edits::create(const Json& state, Point at)

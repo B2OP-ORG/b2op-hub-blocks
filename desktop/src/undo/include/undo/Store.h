@@ -119,6 +119,10 @@ class Store
     std::shared_ptr<Scope> find(std::string_view key) const;
     /// What the scope is about has another name now. A scope that had that name goes.
     void rename(const std::string& from, const std::string& to);
+    /// Out of the store, with its steps, until put() brings it back. Null if there is none.
+    std::shared_ptr<Scope> take(const std::string& key);
+    /// Replaces a scope that has the name.
+    void put(const std::string& key, std::shared_ptr<Scope> scope);
     /// Forgets the scopes whose names start with `prefix`, with their steps.
     void forget(std::string_view prefix);
 

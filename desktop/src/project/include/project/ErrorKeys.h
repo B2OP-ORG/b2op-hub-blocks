@@ -23,6 +23,10 @@ inline constexpr const char* kNewerVersion = "storage.errors.newerVersionNamed";
 inline constexpr const char* kFolderExists = "desktop.project.folderExists";   // {{folder}}
 inline constexpr const char* kLocked = "desktop.project.locked";               // {{folder}}
 inline constexpr const char* kTrash = "desktop.project.trash";                 // {{folder}}
+inline constexpr const char* kTrashGone = "desktop.project.trashGone";         // {{folder}}
+inline constexpr const char* kUndoGone = "desktop.project.undoGone";           // {{path}}
+inline constexpr const char* kChangedOnDisk = "desktop.project.changedOnDisk"; // {{file}}
+inline constexpr const char* kReadOnly = "desktop.project.readOnly";
 inline constexpr const char* kZipRead = "desktop.project.zipRead";             // {{file}}
 inline constexpr const char* kZipWrite = "desktop.project.zipWrite";           // {{file}}
 

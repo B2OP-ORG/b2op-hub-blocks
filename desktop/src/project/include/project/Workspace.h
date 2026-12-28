@@ -38,8 +38,19 @@ std::filesystem::path freeProjectFolder(const std::filesystem::path& workspace, 
 base::Result<> renameFolder(const std::filesystem::path& from, const std::filesystem::path& to);
 /// Copies a whole folder, which must not exist yet.
 base::Result<> copyFolder(const std::filesystem::path& from, const std::filesystem::path& to);
-/// Into the system's trash. Fails where there is none; then the caller may ask to delete it.
-base::Result<> moveToTrash(const std::filesystem::path& path);
+/// Something in the system's trash.
+struct TrashItem
+{
+    /// Where the trash keeps it, and the note of the trash about it.
+    std::filesystem::path stored;
+    std::filesystem::path info;
+};
+/// A file or folder into the system's trash. Fails with errors::kTrash where there is none; then
+/// the caller may ask to delete it.
+base::Result<TrashItem> moveToTrash(const std::filesystem::path& path);
+/// Takes it out of the trash again and puts it at `to`, where nothing may be. Fails with
+/// errors::kTrashGone when the trash was emptied.
+base::Result<> restoreFromTrash(const TrashItem& item, const std::filesystem::path& to);
 /// For good.
 base::Result<> deleteFolder(const std::filesystem::path& path);
 

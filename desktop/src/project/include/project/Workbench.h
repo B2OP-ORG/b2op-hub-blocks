@@ -170,27 +170,45 @@ class Workbench
     unsigned modeSwitches(int id, const std::string& path);
     /// Any other change. The function returns a problem to refuse it; then nothing changes.
     Outcome change(int id, const std::function<Outcome(Project&)>& what);
+
+    /// Undo steps of what is done to whole files and folders: add(), rename*(), trashEntry().
+    /// Those of a project go when it is closed.
+    std::shared_ptr<undo::Scope> fileActions();
+    /// As change(), for one that creates files and folders or replaces files.
+    Outcome add(int id, const std::function<Outcome(Project&)>& what);
     Outcome renameFile(int id, const std::string& from, const std::string& to);
     Outcome renameFolder(int id, const std::string& from, const std::string& to);
+    /// The new content of a file, for either direction.
+    using ContentChange = std::function<std::string(const std::string& content, undo::Direction direction)>;
+    /// Changes a file that names the one just renamed. It is undone with the renaming.
+    void changeWithRename(int id, const std::string& path, ContentChange change);
+    /// Moves a file, or a folder with everything in it, to the system's trash. Fails with
+    /// errors::kTrash where there is none; then the caller may ask to delete it for good.
+    base::Result<> trashEntry(int id, const std::string& path);
+    /// For good, without an undo step.
     void deleteFile(int id, const std::string& path);
     void deleteFolder(int id, const std::string& path);
 
     // ── Whole projects ───────────────────────────────────────────────────────────────────
 
+    /// Undo steps of what is done to whole projects.
+    std::shared_ptr<undo::Scope> projectActions();
     /// A new project folder in a workspace. Returns its folder.
     base::Result<std::filesystem::path> createProject(const std::filesystem::path& workspace, const std::string& title,
                                                       FileMode kind);
     /// A project from a zip or a hub, as a new project folder with a new id.
     base::Result<std::filesystem::path> importProject(const std::filesystem::path& workspace, Imported imported);
-    /// The title, and for a project in a workspace also its folder. Returns the folder.
-    base::Result<std::filesystem::path> renameProject(const std::filesystem::path& folder, const std::string& title);
+    /// The title, and for a project in a workspace also its folder. Returns the folder. The undo
+    /// step goes to `steps`, by default to projectActions().
+    base::Result<std::filesystem::path> renameProject(const std::filesystem::path& folder, const std::string& title,
+                                                      const std::shared_ptr<undo::Scope>& steps = nullptr);
     /// A copy with a new id, next to it or in another workspace.
     base::Result<std::filesystem::path> copyProject(const std::filesystem::path& folder,
                                                     const std::filesystem::path& workspace, bool sameTitle);
     /// Into another workspace; it keeps its id.
     base::Result<std::filesystem::path> moveProject(const std::filesystem::path& folder,
                                                     const std::filesystem::path& workspace);
-    /// To the trash, or for good. An open project is closed first.
+    /// To the trash, or for good (then without an undo step). An open project is closed first.
     base::Result<> deleteProject(const std::filesystem::path& folder, bool permanently);
 
     // ── Saving ───────────────────────────────────────────────────────────────────────────
@@ -228,6 +246,13 @@ class Workbench
     /// A file was changed both here and on disk. Answer with resolve().
     std::function<void(const Conflict& conflict)> onConflict;
     void resolve(const Conflict& conflict, Resolution resolution);
+    /// Files have other paths now, also by undoing. The function gives the new path of any path.
+    std::function<void(int project, const std::function<std::string(const std::string&)>& move)> onFilesMoved;
+    /// A project folder was renamed or moved, deleted, or has a new title; also by undoing.
+    std::function<void(const std::filesystem::path& from, const std::filesystem::path& to)> onFolderMoved;
+    std::function<void(const std::filesystem::path& folder)> onFolderDeleted;
+    std::function<void(const std::string& projectId)> onTitleChanged;
+
     /// Something the user should know, as a translated text.
     std::function<void(int project, const std::string& text)> onNote;
 
@@ -236,6 +261,34 @@ class Workbench
 
   private:
     class SwitchStep;
+    // FileActions.cpp
+    class EntriesStep;
+    class RenameStep;
+    class ProjectStep;
+    class RelocateStep;
+    struct Removed;
+    struct Place;
+    undo::Outcome failedStep(int id, const base::Error& error);
+    /// Writes what is not on disk yet, and waits for it. Returns the files that another program
+    /// changed, which are not written.
+    base::Result<std::vector<std::string>> flush(int id);
+    base::Result<Removed> takeOut(int id, const std::string& path);
+    base::Result<> putBack(int id, Removed& removed);
+    Outcome renameNow(int id, const std::string& from, const std::string& to, bool folder);
+    Outcome renameAndRecord(int id, const std::string& from, const std::string& to, bool folder);
+    static bool sameFolder(const std::filesystem::path& a, const std::filesystem::path& b);
+    std::shared_ptr<Place> placeOf(const std::filesystem::path& folder);
+    std::string titleOf(const std::filesystem::path& folder) const;
+    std::optional<RecentProject> recentOf(const std::filesystem::path& folder) const;
+    void listAgain(const std::filesystem::path& folder, const std::optional<RecentProject>& recent);
+    void recordCreated(const std::filesystem::path& folder);
+    void folderMoved(const std::filesystem::path& from, const std::filesystem::path& to);
+    base::Result<std::filesystem::path> renameProjectTo(const std::filesystem::path& folder, const std::string& title,
+                                                        const std::filesystem::path& to);
+    base::Result<std::filesystem::path> moveProjectTo(const std::filesystem::path& folder, const std::filesystem::path& to);
+    base::Result<TrashItem> trashProject(const std::filesystem::path& folder);
+    void projectGone(const std::filesystem::path& folder, bool gone);
+
     static std::string historyKey(int id, const std::string& path);
     /// The undo steps of a file that is gone go too.
     void forgetHistory(int id, const std::string& path);
@@ -265,6 +318,7 @@ class Workbench
     std::vector<RecentProject> m_recent;
     std::vector<std::filesystem::path> m_lastOpen;
     std::vector<std::unique_ptr<OpenProject>> m_projects;
+    std::vector<std::weak_ptr<Place>> m_places;
     int m_active = 0;
     int m_nextId = 1;
     Clock::time_point m_nextPoll{};

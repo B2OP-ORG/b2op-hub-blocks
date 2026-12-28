@@ -125,6 +125,17 @@ void Store::rename(const std::string& from, const std::string& to)
     m_scopes.insert(std::move(scope));
 }
 
+std::shared_ptr<Scope> Store::take(const std::string& key)
+{
+    const auto entry = m_scopes.extract(key);
+    return entry ? entry.mapped() : nullptr;
+}
+
+void Store::put(const std::string& key, std::shared_ptr<Scope> scope)
+{
+    m_scopes[key] = std::move(scope);
+}
+
 void Store::forget(std::string_view prefix)
 {
     std::erase_if(m_scopes, [prefix](const auto& entry) {

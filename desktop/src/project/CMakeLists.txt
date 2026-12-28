@@ -1,6 +1,7 @@
 # Projects: the format shared with the web app, folders on disk, workspaces, zip files. No GUI.
 b2op_add_module(project
     SOURCES
+        FileActions.cpp
         Folder.cpp
         Manifest.cpp
         Paths.cpp

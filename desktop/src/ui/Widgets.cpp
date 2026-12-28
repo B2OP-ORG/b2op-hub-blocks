@@ -648,6 +648,21 @@ bool searchField(const char* id, std::string& query, const std::string& hint, bo
 
 // ── Lists ────────────────────────────────────────────────────────────────────────────────
 
+namespace
+{
+
+/// Delete, or with Shift for good.
+bool deletePressed(bool& forGood)
+{
+    if (!ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+        return false;
+    const ImGuiKeyChord modifiers = ImGui::GetIO().KeyMods;
+    forGood = modifiers == ImGuiMod_Shift;
+    return forGood || modifiers == ImGuiMod_None;
+}
+
+} // namespace
+
 RowEvents listRow(const char* id, const std::string& label, const RowLook& look)
 {
     const Palette& p = palette();
@@ -671,6 +686,7 @@ RowEvents listRow(const char* id, const std::string& label, const RowLook& look)
     events.doubleClicked = ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
     events.menu = (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Right)) ||
                   (ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_Menu));
+    events.removed = ImGui::IsItemFocused() && deletePressed(events.removedForGood);
 
     ImDrawList& draw = *ImGui::GetWindowDrawList();
     if (look.selected)
@@ -869,6 +885,8 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
                 m_selection = row.id;
                 events.menu = row.id;
             }
+            if (focused && deletePressed(events.removedForGood))
+                events.removed = row.id;
             if (focused && ImGui::IsKeyPressed(ImGuiKey_F2, false))
                 startRename(row.id, row.label);
             if (!row.tooltip.empty())

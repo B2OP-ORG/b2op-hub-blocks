@@ -402,3 +402,239 @@ TEST_CASE_FIXTURE(Setup, "The default workspace can change, and leave the list")
         CHECK(bench->workspaces() == std::vector<fs::path>{realPath(second)});
     }
 }
+
+#ifndef _WIN32 // the recycle bin of the system is no place for tests
+TEST_CASE_FIXTURE(Setup, "Files and folders: deleted to the trash, renamed, added, and all of it undone")
+{
+    const fs::path folder = *bench->createProject(bench->defaultWorkspace(), "Robot", FileMode::Python);
+    REQUIRE(base::writeFile(folder / "main.py", "print(1)\n"));
+    REQUIRE(base::writeFile(folder / "lib/a.py", "A = 1\n"));
+    REQUIRE(base::writeFile(folder / "lib/sub/b.py", "B = 1\n"));
+    REQUIRE(base::writeFile(folder / "lib/data.bin", std::string("\xff\x00\xfe", 3))); // not a project file
+    OpenProject& open = Setup::open(folder);
+    const int id = open.id();
+    const std::shared_ptr<undo::Scope> scope = bench->fileActions();
+    const auto content = [&](const std::string& path) {
+        const ProjectFile* file = open.project().file(path);
+        return file ? file->content : std::string("<none>");
+    };
+    std::vector<std::string> notes;
+    bench->onNote = [&](int, const std::string& text) { notes.push_back(text); };
+
+    SUBCASE("a deleted file comes back with its content, mode, binding and undo steps")
+    {
+        REQUIRE_FALSE(bench->change(id, [](Project& p) {
+            p.bind("00000000000A", std::string("main.py"));
+            return Outcome{};
+        }));
+        bench->switchMode(id, "main.py", FileMode::Blocks, "x = 1\n");
+        const auto history = bench->history(id, "main.py");
+        // Not saved yet: the trash gets it all the same.
+        REQUIRE(bench->trashEntry(id, "main.py"));
+        CHECK_FALSE(open.project().file("main.py"));
+        CHECK_FALSE(fs::exists(folder / "main.py"));
+        settle();
+        CHECK_FALSE(open.isDirty());
+        CHECK_FALSE(open.project().file("main.py"));
+
+        REQUIRE(scope->undo());
+        CHECK(content("main.py") == "x = 1\n");
+        CHECK(read(folder / "main.py") == "x = 1\n");
+        CHECK(open.project().explicitMode("main.py") == FileMode::Blocks);
+        CHECK(open.project().hubs[0].entry == "main.py");
+        CHECK(bench->history(id, "main.py") == history);
+        CHECK(history->undo());
+        CHECK(content("main.py") == "print(1)\n");
+        settle();
+        CHECK(read(folder / "main.py") == "print(1)\n");
+
+        REQUIRE(scope->redo());
+        CHECK_FALSE(fs::exists(folder / "main.py"));
+        REQUIRE(scope->undo());
+        CHECK(content("main.py") == "print(1)\n");
+        CHECK(notes.empty());
+    }
+    SUBCASE("a folder goes and comes back whole, also what is not part of the project")
+    {
+        REQUIRE(bench->trashEntry(id, "lib"));
+        CHECK_FALSE(fs::exists(folder / "lib"));
+        settle();
+        CHECK(open.project().folders.empty());
+        REQUIRE(scope->undo());
+        CHECK(content("lib/a.py") == "A = 1\n");
+        CHECK(content("lib/sub/b.py") == "B = 1\n");
+        CHECK(open.project().folders == std::vector<std::string>{"lib", "lib/sub"});
+        CHECK(fs::exists(folder / "lib/data.bin"));
+        settle();
+        CHECK_FALSE(open.isDirty());
+        CHECK(read(folder / "lib/sub/b.py") == "B = 1\n");
+    }
+    SUBCASE("the trash was emptied: the content is still here")
+    {
+        REQUIRE(bench->trashEntry(id, "lib"));
+        fs::remove_all(fs::path(*base::Environment::current().get("XDG_DATA_HOME")) / "Trash");
+        REQUIRE(scope->undo());
+        settle();
+        CHECK(read(folder / "lib/a.py") == "A = 1\n");
+        CHECK_FALSE(fs::exists(folder / "lib/data.bin"));
+    }
+    SUBCASE("a name that is taken again is never overwritten")
+    {
+        REQUIRE(bench->trashEntry(id, "main.py"));
+        put(folder / "main.py", "other\n");
+        CHECK(scope->undo());
+        CHECK(notes.size() == 1);
+        CHECK(read(folder / "main.py") == "other\n");
+        // Free again: the step is still there.
+        fs::remove(folder / "main.py");
+        CHECK(scope->undo());
+        CHECK(read(folder / "main.py") == "print(1)\n");
+    }
+    SUBCASE("renaming is undone, with the folders and the texts that came with it")
+    {
+        std::string moved = "main.py";
+        bench->onFilesMoved = [&](int, const auto& move) { moved = move(moved); };
+        REQUIRE_FALSE(bench->renameFile(id, "main.py", "new/deep/robot.py"));
+        CHECK(moved == "new/deep/robot.py");
+        bench->changeWithRename(id, "lib/a.py", [](const std::string& text, undo::Direction direction) {
+            return direction == undo::Direction::Forward ? text + "#robot\n" : text.substr(0, text.find('#'));
+        });
+        CHECK(content("lib/a.py") == "A = 1\n#robot\n");
+        settle();
+        REQUIRE(scope->undo());
+        CHECK(moved == "main.py");
+        CHECK(content("main.py") == "print(1)\n");
+        CHECK(content("lib/a.py") == "A = 1\n");
+        settle();
+        CHECK_FALSE(fs::exists(folder / "new"));
+        REQUIRE(scope->redo());
+        CHECK(content("new/deep/robot.py") == "print(1)\n");
+        CHECK(content("lib/a.py") == "A = 1\n#robot\n");
+        REQUIRE_FALSE(bench->renameFolder(id, "lib", "tools"));
+        CHECK(content("tools/sub/b.py") == "B = 1\n");
+        REQUIRE(scope->undo());
+        CHECK(content("lib/sub/b.py") == "B = 1\n");
+        CHECK_FALSE(open.project().file("tools/a.py"));
+        CHECK(open.project().folders == std::vector<std::string>{"lib", "lib/sub", "new", "new/deep"});
+    }
+    SUBCASE("added files go to the trash, replaced ones get their content back")
+    {
+        REQUIRE_FALSE(bench->add(id, [](Project& p) {
+            mergeFiles(p, {{"main.py", "print(2)\n"}, {"pics/one.py", "1"}, {"two.py", "2"}}, true);
+            return Outcome{};
+        }));
+        settle();
+        CHECK(read(folder / "main.py") == "print(2)\n");
+        bench->setContent(id, "two.py", "edited");
+        REQUIRE(scope->undo());
+        CHECK(content("main.py") == "print(1)\n");
+        CHECK_FALSE(open.project().file("two.py"));
+        settle();
+        CHECK_FALSE(fs::exists(folder / "pics"));
+        CHECK(read(folder / "main.py") == "print(1)\n");
+        REQUIRE(scope->redo());
+        CHECK(content("two.py") == "edited");
+        CHECK(content("pics/one.py") == "1");
+        CHECK(content("main.py") == "print(2)\n");
+    }
+    SUBCASE("deleted for good there is no step, and older ones about the file are dropped")
+    {
+        REQUIRE_FALSE(bench->renameFile(id, "main.py", "robot.py"));
+        bench->deleteFile(id, "robot.py");
+        CHECK(scope->undo());
+        CHECK(notes.size() == 1);
+        CHECK_FALSE(scope->canUndo());
+        settle();
+        CHECK_FALSE(fs::exists(folder / "robot.py"));
+    }
+    SUBCASE("another program has just changed it: nothing is deleted")
+    {
+        std::vector<Workbench::Conflict> asked;
+        bench->onConflict = [&](const Workbench::Conflict& conflict) { asked.push_back(conflict); };
+        put(folder / "main.py", "theirs\n");
+        bench->setContent(id, "main.py", "mine\n");
+        CHECK(bench->trashEntry(id, "main.py").error().key == errors::kChangedOnDisk);
+        CHECK(asked.size() == 1);
+        CHECK(content("main.py") == "mine\n");
+        CHECK(read(folder / "main.py") == "theirs\n");
+    }
+    SUBCASE("closing the project ends its steps")
+    {
+        REQUIRE(bench->trashEntry(id, "main.py"));
+        bench->close(id);
+        CHECK_FALSE(scope->canUndo());
+    }
+}
+
+TEST_CASE_FIXTURE(Setup, "Whole projects are deleted, created, renamed and moved back and forth")
+{
+    const fs::path workspace = bench->defaultWorkspace();
+    const fs::path other = directory.path() / "Other";
+    bench->addWorkspace(other);
+    const std::shared_ptr<undo::Scope> scope = bench->projectActions();
+    const fs::path folder = *bench->createProject(workspace, "Robot", FileMode::Python);
+
+    SUBCASE("deleted while it is open and not saved")
+    {
+        OpenProject& open = Setup::open(folder);
+        bench->setContent(open.id(), "main.py", "edited");
+        REQUIRE(bench->deleteProject(folder, false));
+        CHECK(bench->projects().empty());
+        CHECK_FALSE(fs::exists(folder));
+        CHECK(bench->listing(workspace).empty());
+        REQUIRE(scope->undo());
+        CHECK(read(folder / "main.py") == "edited");
+        CHECK(bench->listing(workspace).size() == 1);
+        // Before that it was created.
+        REQUIRE(scope->undo());
+        CHECK_FALSE(fs::exists(folder));
+        CHECK_FALSE(scope->canUndo());
+        REQUIRE(scope->redo());
+        CHECK(read(folder / "main.py") == "edited");
+        REQUIRE(scope->redo());
+        CHECK_FALSE(fs::exists(folder));
+    }
+    SUBCASE("renamed in another view: the steps here still find it")
+    {
+        const auto files = bench->fileActions();
+        const fs::path renamed = *bench->renameProject(folder, "Big Robot", files);
+        const fs::path moved = *bench->moveProject(renamed, other);
+        CHECK(moved.parent_path() == realPath(other));
+        REQUIRE(files->undo()); // the name, where it is now
+        CHECK(describeProject(realPath(other) / "robot").title == "Robot");
+        CHECK_FALSE(fs::exists(moved));
+        REQUIRE(scope->undo()); // the move, under its name of now
+        CHECK(describeProject(folder).title == "Robot");
+        CHECK_FALSE(fs::exists(renamed));
+        REQUIRE(scope->undo()); // that it was created
+        CHECK_FALSE(fs::exists(folder));
+        CHECK(bench->listing(other).empty());
+    }
+    SUBCASE("a project outside of the workspaces is listed again")
+    {
+        const fs::path outside = directory.path() / "elsewhere/plain";
+        REQUIRE(base::writeFile(outside / "main.py", "x = 1\n"));
+        Setup::open(outside);
+        settle();
+        const std::size_t recent = bench->recent().size();
+        REQUIRE(bench->deleteProject(outside, false));
+        CHECK(bench->recent().size() == recent - 1);
+        REQUIRE(scope->undo());
+        CHECK(bench->recent().size() == recent);
+        CHECK(read(outside / "main.py") == "x = 1\n");
+        const fs::path moved = *bench->moveProject(outside, other);
+        REQUIRE(scope->undo());
+        CHECK_FALSE(fs::exists(moved));
+        CHECK(bench->recent().size() == recent);
+    }
+    SUBCASE("deleted for good there is nothing to undo but what was before")
+    {
+        REQUIRE(bench->deleteProject(folder, true));
+        std::string note;
+        bench->onNote = [&](int, const std::string& text) { note = text; };
+        CHECK(scope->undo());
+        CHECK_FALSE(note.empty());
+        CHECK_FALSE(scope->canUndo());
+    }
+}
+#endif

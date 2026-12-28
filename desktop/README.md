@@ -450,6 +450,14 @@ edits and switches between Python and blocks are steps in one order. The scope f
 ends with the project. Steps of the code and block editors go when their tab is closed; those of scenes
 and remote controllers stay. A step may finish later (work on a hub); its scope waits meanwhile.
 
+What is done to whole files is undone in the panel that shows them. `Workbench::fileActions()` is the scope
+of the Explorer (create, import, duplicate, rename, move, delete), `projectActions()` that of the Projects
+list (`src/project/FileActions.cpp`). Delete moves to the system's trash without asking (freedesktop.org
+trash, Windows recycle bin), and undoing takes it out again, with the file's mode and its own undo steps.
+Shift+Delete asks, deletes for good and is no step. Undoing never overwrites: when the name is taken again,
+it says so and the step stays. The steps of a project's files end when the project is closed. Tests use a
+trash of their own (`tests/support/main.cpp`).
+
 ## Hubs
 
 The wire format is described in `docs/source/hub/protocol.rst` of the firmware repository.

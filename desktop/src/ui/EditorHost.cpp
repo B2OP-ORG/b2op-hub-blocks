@@ -21,21 +21,43 @@ std::vector<EditorHost::Editor>::iterator EditorHost::find(std::string_view id)
     return std::ranges::find_if(m_editors, [&](const Editor& e) { return e.document->id() == id; });
 }
 
-void EditorHost::open(std::unique_ptr<Document> document)
+namespace
 {
-    const auto existing = find(document->id());
-    if (existing != m_editors.end())
-        existing->focus = true;
-    else
-        m_editors.push_back({.document = std::move(document), .used = ++m_clock});
+
+/// Shows the tab of a docked window; focusing the window would do that too.
+void showTab(const char* windowName)
+{
+    const ImGuiWindow* window = ImGui::FindWindowByName(windowName);
+    ImGuiTabBar* bar = window && window->DockNode ? window->DockNode->TabBar : nullptr;
+    if (!bar)
+        return;
+    if (ImGuiTabItem* tab = ImGui::TabBarFindTabByID(bar, window->TabId))
+        ImGui::TabBarQueueFocus(bar, tab);
 }
 
-void EditorHost::remove(std::string_view id)
+} // namespace
+
+void EditorHost::open(std::unique_ptr<Document> document, bool takeFocus)
+{
+    if (find(document->id()) != m_editors.end())
+        activate(document->id(), takeFocus);
+    else
+        m_editors.push_back({.document = std::move(document), .focus = takeFocus, .front = !takeFocus, .used = ++m_clock});
+}
+
+void EditorHost::remove(std::string_view id, bool focusNext)
 {
     if (const auto editor = find(id); editor != m_editors.end())
         m_editors.erase(editor);
     if (const Document* next = active())
-        activate(next->id());
+        activate(next->id(), focusNext);
+}
+
+void EditorHost::discard(std::string_view id)
+{
+    // When its file is deleted in a panel, that panel keeps the focus.
+    const auto editor = find(id);
+    remove(id, editor != m_editors.end() && editor->hasFocus);
 }
 
 void EditorHost::close(std::string_view id)
@@ -45,7 +67,7 @@ void EditorHost::close(std::string_view id)
         return;
     if (!editor->document->asksBeforeClosing())
     {
-        remove(id);
+        remove(id, true);
         return;
     }
     m_dialogs.confirm({.title = tr("desktop.editor.closeTitle", {{"name", editor->document->title()}}),
@@ -54,7 +76,7 @@ void EditorHost::close(std::string_view id)
                        .danger = true},
                       [this, id = std::string(id)](bool discard) {
                           if (discard)
-                              remove(id);
+                              remove(id, true);
                       });
 }
 
@@ -111,10 +133,12 @@ Document* EditorHost::active() const
     return latest == m_editors.end() ? nullptr : latest->document.get();
 }
 
-void EditorHost::activate(std::string_view id)
+void EditorHost::activate(std::string_view id, bool takeFocus)
 {
-    if (const auto editor = find(id); editor != m_editors.end())
-        editor->focus = true;
+    const auto editor = find(id);
+    if (editor == m_editors.end())
+        return;
+    (takeFocus ? editor->focus : editor->front) = true;
 }
 
 void EditorHost::activateNext(int direction)
@@ -141,15 +165,23 @@ void EditorHost::draw(unsigned node)
             editor.used = ++m_clock;
         }
         // A new window gets its place in the first frame and can take the focus after that.
+        const bool quiet = editor.front && !editor.focus;
         editor.focus = editor.focus && editor.isNew;
+        const std::string name = std::string(document.icon()) + "  " + document.title() + "###doc:" + document.id();
+        if (quiet)
+        {
+            showTab(name.c_str());
+            editor.used = ++m_clock;
+        }
+        editor.front = quiet && editor.isNew;
         editor.isNew = false;
 
-        const std::string name = std::string(document.icon()) + "  " + document.title() + "###doc:" + document.id();
         bool open = true;
         useTabCloseButtonsOnly(true);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
         const bool visible = ImGui::Begin(name.c_str(), &open,
                                           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+                                              (quiet ? ImGuiWindowFlags_NoFocusOnAppearing : 0) |
                                               (document.isModified() ? ImGuiWindowFlags_UnsavedDocument : 0));
         ImGui::PopStyleVar();
         // After Begin() the last item is the window's tab.
@@ -158,7 +190,8 @@ void EditorHost::draw(unsigned node)
             document.drawTabMenu();
             ImGui::EndPopup();
         }
-        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows))
+        editor.hasFocus = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+        if (editor.hasFocus)
         {
             m_undo.focus(document.undoScope());
             if (active() != &document)

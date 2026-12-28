@@ -133,10 +133,36 @@ base::Result<> copyFolder(const fs::path& from, const fs::path& to)
     return {};
 }
 
-base::Result<> moveToTrash(const fs::path& path)
+base::Result<TrashItem> moveToTrash(const fs::path& path)
 {
-    if (auto trashed = detail::trash(path); !trashed)
+    std::expected<TrashItem, std::string> trashed = detail::trash(path);
+    if (!trashed)
         return folderError(errors::kTrash, path, trashed.error());
+    return std::move(*trashed);
+}
+
+base::Result<> restoreFromTrash(const TrashItem& item, const fs::path& to)
+{
+    std::error_code error;
+    if (!fs::exists(fs::symlink_status(item.stored, error)))
+        return folderError(errors::kTrashGone, to, "not in the trash: " + base::pathToUtf8(item.stored));
+    if (fs::exists(fs::symlink_status(to, error)))
+        return folderError(errors::kFolderExists, to, "exists");
+    fs::create_directories(to.parent_path(), error);
+    fs::rename(item.stored, to, error);
+    if (error)
+    {
+        // Another disk by now, as the project was moved.
+        fs::copy(item.stored, to, fs::copy_options::recursive | fs::copy_options::copy_symlinks, error);
+        std::error_code ignored;
+        if (error)
+        {
+            fs::remove_all(to, ignored);
+            return folderError(errors::kWriteFolder, to, error.message());
+        }
+        fs::remove_all(item.stored, ignored);
+    }
+    fs::remove(item.info, error);
     return {};
 }
 

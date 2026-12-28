@@ -558,6 +558,14 @@ TEST_CASE_FIXTURE(Setup, "Renaming a scene or a widget offers to change the prog
     h.ui.frames(3);
     CHECK(bench().find(id)->project().file("screen.py"));
     CHECK(content("prog.py").contains(R"("WIDGET":"screen.title")"));
+    // Undone and made again with its uses.
+    REQUIRE(bench().fileActions()->undo());
+    h.ui.frames(3);
+    CHECK(bench().find(id)->project().file("menu.py"));
+    CHECK(content("prog.py").contains(R"("WIDGET":"menu.title")"));
+    REQUIRE(bench().fileActions()->redo());
+    h.ui.frames(3);
+    CHECK(content("prog.py").contains(R"("WIDGET":"screen.title")"));
 
     // Nothing uses it: no question.
     projects().renameEntry(id, "tool.py", "tools.py", false);
@@ -1731,3 +1739,90 @@ TEST_CASE_FIXTURE(Setup, "The folder for new projects follows the setting")
     CHECK(bench().isDefaultWorkspace(old));
     CHECK(bench().workspaces().size() == 2);
 }
+
+#ifndef _WIN32 // not into the user's recycle bin
+TEST_CASE_FIXTURE(Setup, "Explorer: Delete goes to the trash and Ctrl+Z brings it back; Shift+Delete asks")
+{
+    const int id = open();
+    h.main.panels().show("explorer");
+    h.ui.frames(3);
+    const auto has = [&](const std::string& path) { return bench().find(id)->project().file(path) != nullptr; };
+    // Rows: the project, lib, lib/blocks.py, main.py.
+    const auto clickRow = [&](int index) {
+        const ImGuiWindow* tree = window("/tree_");
+        REQUIRE(tree);
+        const float height = ImGui::GetTextLineHeight() + ui::px(5);
+        h.ui.click({tree->Pos.x + ui::px(80), tree->Pos.y + ui::px(3) + (static_cast<float>(index) + 0.5f) * height});
+        h.ui.frames(3);
+    };
+    clickRow(2);
+    REQUIRE(document());
+    CHECK(document()->path() == "lib/blocks.py"); // shown, but the keyboard stays in the Explorer
+    CHECK(h.main.undoStore().focused() == bench().fileActions());
+    clickRow(3);
+    CHECK(document()->path() == "main.py");
+    CHECK(h.main.undoStore().focused() == bench().fileActions());
+
+    h.ui.key(ImGuiKey_Delete);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK_FALSE(has("main.py"));
+    CHECK_FALSE(fs::exists(folder / "main.py"));
+    CHECK(document()->path() == "lib/blocks.py"); // the next tab, without taking the focus
+    CHECK(h.main.undoStore().focused() == bench().fileActions());
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(3);
+    CHECK(has("main.py"));
+    CHECK(onDisk("main.py") == "print(1)\r\nprint(2)\r\n");
+
+    // In an editor the same keys act on its text only.
+    projects().openFile(id, "main.py");
+    h.ui.frames(3);
+    clickEditor();
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_End);
+    h.ui.type("x");
+    h.ui.frames(2);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(3);
+    CHECK(has("main.py"));
+    CHECK(document()->editor()->text() == "print(1)\nprint(2)\n");
+
+    clickRow(3);
+    h.ui.key(ImGuiMod_Shift | ImGuiKey_Delete);
+    h.ui.frames(3);
+    REQUIRE(h.main.dialogs().isOpen());
+    CHECK(has("main.py"));
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(3);
+    CHECK(has("main.py"));
+
+    // Renaming takes its open editor along, also back.
+    projects().renameEntry(id, "main.py", "app.py", false);
+    h.ui.frames(2);
+    CHECK(document()->path() == "app.py");
+    REQUIRE(bench().fileActions()->undo());
+    h.ui.frames(2);
+    CHECK(document()->path() == "main.py");
+}
+
+TEST_CASE_FIXTURE(Setup, "A project in the list: deleted without a question, and brought back")
+{
+    open();
+    h.main.panels().show("projects");
+    h.ui.frames(3);
+    projects().deleteProject(folder, false);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK_FALSE(fs::exists(folder));
+    CHECK(h.main.editors().count() == 0);
+    CHECK(h.main.undoStore().focused() == bench().projectActions());
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Z);
+    h.ui.frames(2);
+    CHECK(onDisk("main.py") == "print(1)\r\nprint(2)\r\n");
+    projects().deleteProject(folder, true);
+    h.ui.frames(2);
+    CHECK(h.main.dialogs().isOpen());
+    CHECK(fs::exists(folder));
+}
+#endif

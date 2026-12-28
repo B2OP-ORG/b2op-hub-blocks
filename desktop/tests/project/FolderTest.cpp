@@ -277,8 +277,8 @@ TEST_CASE("The trash keeps what was deleted, with a note where it was")
     setenv("XDG_DATA_HOME", data.c_str(), 1);
     put(directory.path() / "my project/main.py", "x");
     put(directory.path() / "other/my project/main.py", "y");
-    const base::Result<> first = moveToTrash(directory.path() / "my project");
-    const base::Result<> second = moveToTrash(directory.path() / "other/my project");
+    const base::Result<TrashItem> first = moveToTrash(directory.path() / "my project");
+    const base::Result<TrashItem> second = moveToTrash(directory.path() / "other/my project");
     if (old)
         setenv("XDG_DATA_HOME", old->c_str(), 1);
     else
@@ -291,6 +291,17 @@ TEST_CASE("The trash keeps what was deleted, with a note where it was")
     const std::string info = read(data / "Trash/info/my project.trashinfo");
     CHECK(info.starts_with("[Trash Info]\nPath=/"));
     CHECK(info.find("my%20project\nDeletionDate=") != std::string::npos);
+
+    // Back out of it: nothing is overwritten, and the note goes.
+    put(directory.path() / "taken/main.py", "z");
+    CHECK(restoreFromTrash(*first, directory.path() / "taken").error().key == errors::kFolderExists);
+    CHECK(read(directory.path() / "taken/main.py") == "z");
+    REQUIRE(restoreFromTrash(*first, directory.path() / "new/place"));
+    CHECK(read(directory.path() / "new/place/main.py") == "x");
+    CHECK_FALSE(fs::exists(data / "Trash/files/my project"));
+    CHECK_FALSE(fs::exists(data / "Trash/info/my project.trashinfo"));
+    CHECK(read(data / "Trash/files/my project.2/main.py") == "y");
+    CHECK(restoreFromTrash(*first, directory.path() / "again").error().key == errors::kTrashGone);
 }
 #endif
 

@@ -192,6 +192,13 @@ TEST_CASE("undo acts on the view with the focus only")
     store.rename("file:1:main.py", "file:1:robot.py");
     CHECK(store.scope("file:1:robot.py") == editor);
     CHECK_FALSE(store.find("file:1:main.py"));
+    // Out of the store and back, with its steps.
+    CHECK(store.take("file:1:robot.py") == editor);
+    CHECK_FALSE(store.find("file:1:robot.py"));
+    CHECK_FALSE(store.take("file:1:robot.py"));
+    store.put("file:1:robot.py", editor);
+    CHECK(store.find("file:1:robot.py") == editor);
+    CHECK(editor->canRedo());
     store.forget("file:1:");
     CHECK_FALSE(store.find("file:1:robot.py"));
     CHECK_FALSE(editor->canRedo());

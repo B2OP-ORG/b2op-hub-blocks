@@ -33,15 +33,6 @@ long long secondsNow()
         .count();
 }
 
-bool sameFolder(const fs::path& a, const fs::path& b)
-{
-#ifdef _WIN32
-    return foldCase(base::pathToUtf8(a)) == foldCase(base::pathToUtf8(b));
-#else
-    return a == b;
-#endif
-}
-
 /// Paths of the files in a folder.
 std::vector<std::string> filesWithin(const Project& project, const std::string& folder)
 {
@@ -53,6 +44,15 @@ std::vector<std::string> filesWithin(const Project& project, const std::string& 
 }
 
 } // namespace
+
+bool Workbench::sameFolder(const fs::path& a, const fs::path& b)
+{
+#ifdef _WIN32
+    return foldCase(base::pathToUtf8(a)) == foldCase(base::pathToUtf8(b));
+#else
+    return a == b;
+#endif
+}
 
 bool OpenProject::isFileDirty(const std::string& path) const
 {
@@ -81,7 +81,9 @@ Workbench::~Workbench()
     saveAllNow();
     *m_self = nullptr;
     m_thread.waitIdle();
-    m_undo->forget("file:"); // these steps need this object
+    // These steps need this object.
+    m_undo->forget("actions:");
+    m_undo->forget("file:");
 }
 
 OpenProject& Workbench::require(int id) const
@@ -314,6 +316,7 @@ void Workbench::close(int id)
         }
     }
     std::erase_if(m_asking, [&](const auto& asked) { return asked.first == id; });
+    fileActions()->remove(open);
     std::erase_if(m_projects, [&](const std::unique_ptr<OpenProject>& p) { return p->m_id == id; });
     m_undo->forget(historyKey(id, {}));
     if (m_active == id)
@@ -474,27 +477,6 @@ Outcome Workbench::change(int id, const std::function<Outcome(Project&)>& what)
     return std::nullopt;
 }
 
-Outcome Workbench::renameFile(int id, const std::string& from, const std::string& to)
-{
-    Outcome result = change(id, [&](Project& p) { return project::renameFile(p, from, to); });
-    if (!result)
-        moveHistory(id, from, normalizeRelPath(to).value_or(to));
-    return result;
-}
-
-Outcome Workbench::renameFolder(int id, const std::string& from, const std::string& to)
-{
-    const std::vector<std::string> inside = filesWithin(require(id).m_project, from);
-    Outcome result = change(id, [&](Project& p) { return project::renameFolder(p, from, to); });
-    if (!result)
-    {
-        const std::string target = normalizeRelPath(to).value_or(to);
-        for (const std::string& path : inside)
-            moveHistory(id, path, target + path.substr(from.size()));
-    }
-    return result;
-}
-
 void Workbench::deleteFile(int id, const std::string& path)
 {
     change(id, [&](Project& p) {
@@ -527,6 +509,7 @@ base::Result<fs::path> Workbench::createProject(const fs::path& workspace, const
         return base::fail(written.error());
     m_listings.erase(workspace);
     addWorkspace(workspace); // the default one may have been removed from the list
+    recordCreated(folder);
     return folder;
 }
 
@@ -549,6 +532,7 @@ base::Result<fs::path> Workbench::importProject(const fs::path& workspace, Impor
         return base::fail(written.error());
     m_listings.erase(workspace);
     addWorkspace(workspace); // the default one may have been removed from the list
+    recordCreated(folder);
     return folder;
 }
 
@@ -566,17 +550,14 @@ void Workbench::release(OpenProject& open)
     open.m_lock.reset();
 }
 
-base::Result<fs::path> Workbench::renameProject(const fs::path& folder, const std::string& title)
+base::Result<fs::path> Workbench::renameProjectTo(const fs::path& folder, const std::string& title, const fs::path& to)
 {
-    const std::string clean(base::trim(title));
-    if (clean.empty())
-        return base::fail(errors::kNameInvalid, "empty title", {{"path", title}});
     const std::optional<fs::path> workspace = workspaceOf(folder);
     OpenProject* open = findByFolder(folder);
     fs::path target = folder;
     if (workspace)
     {
-        target = freeProjectFolder(*workspace, clean, folder);
+        target = to;
         if (open)
             release(*open);
         if (!sameFolder(target, folder) || target.filename() != folder.filename())
@@ -590,6 +571,7 @@ base::Result<fs::path> Workbench::renameProject(const fs::path& folder, const st
         }
         target = realPath(target);
         m_listings.erase(*workspace);
+        folderMoved(folder, target);
     }
     if (open)
     {
@@ -601,10 +583,12 @@ base::Result<fs::path> Workbench::renameProject(const fs::path& folder, const st
                 open->m_readOnly = true;
         }
         change(open->m_id, [&](Project& p) {
-            p.title = clean;
+            p.title = title;
             return Outcome{};
         });
         remember(*open);
+        if (onTitleChanged)
+            onTitleChanged(open->m_project.id);
         return target;
     }
     // Not open: only the manifest changes.
@@ -618,10 +602,12 @@ base::Result<fs::path> Workbench::renameProject(const fs::path& folder, const st
                            {"current", std::string(base::appVersion())},
                            {"minor", majorMinor(read->imported.project.version)}});
     Project project = std::move(read->imported.project);
-    project.title = clean;
+    project.title = title;
     project.version = stampVersion(project.version);
     if (base::Result<> written = writeProjectFolder(target, project, read->state); !written)
         return base::fail(written.error());
+    if (onTitleChanged)
+        onTitleChanged(project.id);
     return target;
 }
 
@@ -661,12 +647,11 @@ void Workbench::addOriginals(int id, std::map<std::string, std::string> original
             open->m_originals[hash] = std::move(bytes);
 }
 
-base::Result<fs::path> Workbench::moveProject(const fs::path& folder, const fs::path& workspace)
+base::Result<fs::path> Workbench::moveProjectTo(const fs::path& folder, const fs::path& target)
 {
     OpenProject* open = findByFolder(folder);
     std::error_code error;
-    fs::create_directories(workspace, error);
-    const fs::path target = freeProjectFolder(workspace, describeProject(folder).title);
+    fs::create_directories(target.parent_path(), error);
     if (open)
         release(*open);
     // Rename where both are on one disk, else copy and delete.
@@ -688,23 +673,12 @@ base::Result<fs::path> Workbench::moveProject(const fs::path& folder, const fs::
     }
     if (const std::optional<fs::path> from = workspaceOf(folder))
         m_listings.erase(*from);
-    m_listings.erase(workspace);
+    m_listings.erase(target.parent_path());
     if (!moved)
         return base::fail(moved.error());
     forgetRecent(folder);
+    folderMoved(folder, realPath(target));
     return realPath(target);
-}
-
-base::Result<> Workbench::deleteProject(const fs::path& folder, bool permanently)
-{
-    if (OpenProject* open = findByFolder(folder))
-        close(open->m_id);
-    base::Result<> removed = permanently ? project::deleteFolder(folder) : moveToTrash(folder);
-    if (const std::optional<fs::path> workspace = workspaceOf(folder))
-        m_listings.erase(*workspace);
-    if (removed)
-        forgetRecent(folder);
-    return removed;
 }
 
 // ── Saving ───────────────────────────────────────────────────────────────────────────────

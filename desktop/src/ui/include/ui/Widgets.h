@@ -156,6 +156,9 @@ struct RowEvents
     bool doubleClicked = false;
     /// Right click or the menu key: open a context menu now.
     bool menu = false;
+    /// Delete, with Shift for good (removedForGood).
+    bool removed = false;
+    bool removedForGood = false;
     /// Index of the pressed action, or -1.
     int action = -1;
 };
@@ -219,6 +222,8 @@ class TreeView
         std::string activated; ///< double click or Enter
         std::string toggled;   ///< open or close this folder
         std::string menu;      ///< open a context menu
+        std::string removed;   ///< Delete, with Shift for good (removedForGood)
+        bool removedForGood = false;
         std::string renamed;   ///< to newName
         std::string newName;
         std::string dropped; ///< moved onto dropTarget

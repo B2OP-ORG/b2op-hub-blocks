@@ -96,7 +96,7 @@ std::expected<fs::path, std::string> trashFor(const fs::path& path, dev_t device
 
 } // namespace
 
-std::expected<void, std::string> trash(const fs::path& target)
+std::expected<TrashItem, std::string> trash(const fs::path& target)
 {
     std::error_code error;
     const fs::path path = fs::absolute(target, error).lexically_normal();
@@ -129,8 +129,9 @@ std::expected<void, std::string> trash(const fs::path& target)
         }
         const bool written = write(file, content.data(), content.size()) == static_cast<ssize_t>(content.size());
         close(file);
-        if (written && rename(path.c_str(), (*trash / "files" / candidate).c_str()) == 0)
-            return {};
+        const fs::path stored = *trash / "files" / candidate;
+        if (written && rename(path.c_str(), stored.c_str()) == 0)
+            return TrashItem{stored, infoFile};
         const std::string reason = written ? systemError() : "cannot write " + infoFile.string();
         unlink(infoFile.c_str());
         return std::unexpected(reason);

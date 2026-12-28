@@ -44,12 +44,13 @@ class EditorHost
   public:
     EditorHost(Dialogs& dialogs, undo::Store& undo) : m_dialogs(dialogs), m_undo(undo) {}
 
-    /// Shows the document; one with the same id is brought to the front instead.
-    void open(std::unique_ptr<Document> document);
+    /// Shows the document; one with the same id is brought to the front instead. Without
+    /// `takeFocus` the keyboard stays where it is.
+    void open(std::unique_ptr<Document> document, bool takeFocus = true);
     /// Asks first if there are changes.
     void close(std::string_view id);
     /// Without asking.
-    void discard(std::string_view id) { remove(id); }
+    void discard(std::string_view id);
     bool has(std::string_view id) const;
     Document* document(std::string_view id) const;
     std::vector<Document*> documents() const;
@@ -58,7 +59,7 @@ class EditorHost
 
     /// The document that was used last, or null.
     Document* active() const;
-    void activate(std::string_view id);
+    void activate(std::string_view id, bool takeFocus = true);
     /// Next or previous in the order of opening, around the end.
     void activateNext(int direction);
 
@@ -74,12 +75,16 @@ class EditorHost
     {
         std::unique_ptr<Document> document;
         bool focus = true;
+        /// To the front of its tab bar, without the focus.
+        bool front = false;
         bool isNew = true;
+        /// Had the focus in the last frame.
+        bool hasFocus = false;
         /// When it had the focus; larger is later.
         unsigned used = 0;
     };
     std::vector<Editor>::iterator find(std::string_view id);
-    void remove(std::string_view id);
+    void remove(std::string_view id, bool focusNext);
 
     Dialogs& m_dialogs;
     undo::Store& m_undo;

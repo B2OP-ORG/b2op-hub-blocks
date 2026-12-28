@@ -143,6 +143,15 @@ ProjectUi::ProjectUi(Needs needs) : m_needs(needs)
 {
     m_needs.bench.onConflict = [this](const Workbench::Conflict& conflict) { askConflict(conflict); };
     m_needs.bench.onNote = [this](int, const std::string& text) { m_needs.notices.show(NoticeKind::Warning, text); };
+    m_needs.bench.onFilesMoved = [this](int project, const auto& move) { moveDocuments(project, move); };
+    m_needs.bench.onFolderMoved = [this](const fs::path& from, const fs::path& to) { m_needs.trust.moved(from, to); };
+    // Brought back from the trash, live mode asks again.
+    m_needs.bench.onFolderDeleted = [this](const fs::path& folder) { m_needs.trust.forget(folder); };
+    // The next upload goes to a folder of the new name.
+    m_needs.bench.onTitleChanged = [this](const std::string& id) {
+        if (!id.empty())
+            m_needs.records.forgetProject(id);
+    };
     wireRunner();
 }
 
@@ -172,6 +181,10 @@ ProjectUi::~ProjectUi()
     *m_self = nullptr;
     m_needs.bench.onConflict = {};
     m_needs.bench.onNote = {};
+    m_needs.bench.onFilesMoved = {};
+    m_needs.bench.onFolderMoved = {};
+    m_needs.bench.onFolderDeleted = {};
+    m_needs.bench.onTitleChanged = {};
     m_needs.runner.ask = {};
 }
 
@@ -658,20 +671,11 @@ void ProjectUi::renameProject(const fs::path& folder)
          .text = title,
          .confirm = tr("common.rename"),
          .validate = [](const std::string& text) { return base::trim(text).empty() ? tr("files.nameEmpty") : std::string(); }},
-        [this, self = m_self, folder, id = open ? open->project().id : entry.id](std::optional<std::string> text) {
+        [this, self = m_self, folder](std::optional<std::string> text) {
             if (!*self || !text)
                 return;
-            base::Result<fs::path> renamed = m_needs.bench.renameProject(folder, *text);
-            if (!renamed)
-            {
+            if (const base::Result<fs::path> renamed = m_needs.bench.renameProject(folder, *text); !renamed)
                 error(tr("projects.renameFailed"), renamed.error());
-                return;
-            }
-            if (*renamed != folder)
-                m_needs.trust.moved(folder, *renamed);
-            // The next upload goes to a folder of the new name.
-            if (!id.empty())
-                m_needs.records.forgetProject(id);
         });
 }
 
@@ -695,44 +699,47 @@ void ProjectUi::copyOrMove(const fs::path& folder, const fs::path& workspace, bo
     }
     if (copy)
         m_needs.trust.copied(folder, *done);
-    else
-        m_needs.trust.moved(folder, *done);
     const std::string title = project::describeProject(*done).title;
     m_needs.devices.console().note(tr(copy ? "storage.log.copied" : "storage.log.moved",
                                       {{"title", title}, {"workspace", base::pathToUtf8(workspace.filename())}}));
 }
 
-void ProjectUi::deleteProject(const fs::path& folder)
+void ProjectUi::askNoTrash(const std::string& name, std::function<void()> deleteForGood)
 {
-    const project::WorkspaceEntry entry = project::describeProject(folder);
-    m_needs.dialogs.confirm(
-        {.title = tr("projects.deleteTitle", {{"title", entry.title}}),
-         .body = tr("desktop.project.deleteBody", {{"folder", base::pathToUtf8(folder)}}),
-         .confirm = tr("common.delete"),
-         .danger = true},
-        [this, self = m_self, folder, title = entry.title](bool yes) {
-            if (!*self || !yes)
-                return;
-            base::Result<> trashed = m_needs.bench.deleteProject(folder, false);
-            if (trashed)
-            {
-                m_needs.trust.forget(folder);
-                return;
-            }
-            base::log::warning("Not moved to the trash: {}", trashed.error().detail);
-            m_needs.dialogs.confirm({.title = tr("desktop.project.noTrashTitle"),
-                                     .body = tr("desktop.project.noTrashBody", {{"title", title}}),
-                                     .confirm = tr("desktop.project.deleteForGood"),
-                                     .danger = true},
-                                    [this, self, folder](bool forGood) {
-                                        if (!*self || !forGood)
-                                            return;
-                                        if (base::Result<> deleted = m_needs.bench.deleteProject(folder, true); !deleted)
-                                            error(tr("projects.deleteFailed"), deleted.error());
-                                        else
-                                            m_needs.trust.forget(folder);
-                                    });
-        });
+    m_needs.dialogs.confirm({.title = tr("desktop.project.noTrashTitle"),
+                             .body = tr("desktop.project.noTrashBody", {{"title", name}}),
+                             .confirm = tr("desktop.project.deleteForGood"),
+                             .danger = true},
+                            [self = m_self, deleteForGood = std::move(deleteForGood)](bool yes) {
+                                if (*self && yes)
+                                    deleteForGood();
+                            });
+}
+
+void ProjectUi::deleteProject(const fs::path& folder, bool forGood)
+{
+    const std::string title = project::describeProject(folder).title;
+    const auto deleteForGood = [this, folder] {
+        if (const base::Result<> deleted = m_needs.bench.deleteProject(folder, true); !deleted)
+            error(tr("projects.deleteFailed"), deleted.error());
+    };
+    if (forGood)
+    {
+        m_needs.dialogs.confirm({.title = tr("projects.deleteTitle", {{"title", title}}),
+                                 .body = tr("desktop.project.deleteBody", {{"folder", base::pathToUtf8(folder)}}),
+                                 .confirm = tr("desktop.project.deleteForGood"),
+                                 .danger = true},
+                                [self = m_self, deleteForGood](bool yes) {
+                                    if (*self && yes)
+                                        deleteForGood();
+                                });
+        return;
+    }
+    const base::Result<> trashed = m_needs.bench.deleteProject(folder, false);
+    if (trashed)
+        return;
+    base::log::warning("Not moved to the trash: {}", trashed.error().detail);
+    askNoTrash(title, deleteForGood);
 }
 
 // ── Files ────────────────────────────────────────────────────────────────────────────────
@@ -748,17 +755,17 @@ void ProjectUi::forgetDocument(const std::string& documentId)
     std::erase_if(m_documents, [&](const auto& entry) { return entry.second == documentId; });
 }
 
-void ProjectUi::openFile(int project, const std::string& path)
+void ProjectUi::openFile(int project, const std::string& path, bool takeFocus)
 {
     setActiveProject(project);
     if (const std::string id = documentOf(project, path); !id.empty())
     {
-        m_needs.editors.activate(id);
+        m_needs.editors.activate(id, takeFocus);
         return;
     }
     const std::string id = fmt::format("file:{}", m_nextDocument++);
     m_documents[{project, path}] = id;
-    m_needs.editors.open(std::make_unique<FileDocument>(*this, id, project, path));
+    m_needs.editors.open(std::make_unique<FileDocument>(*this, id, project, path), takeFocus);
 }
 
 void ProjectUi::moveDocuments(int project, const std::function<std::string(const std::string&)>& move)
@@ -808,7 +815,7 @@ void ProjectUi::newFile(int project, const std::string& folder, project::FileMod
             if (!*self || !name)
                 return;
             std::string created;
-            m_needs.bench.change(project, [&](project::Project& p) {
+            m_needs.bench.add(project, [&](project::Project& p) {
                 created = project::createFile(p, folder, *name,
                                               kind == project::FileMode::Blocks ? project::newBlocksContent() : "", kind);
                 return project::Outcome{};
@@ -850,7 +857,7 @@ void ProjectUi::newScene(int project, const std::string& folder, bool openIt)
                                const std::string module = scene::moduleOfPath(path);
                                const scene::SceneDoc doc = scene::emptyScene();
                                std::string created;
-                               m_needs.bench.change(project, [&](project::Project& p) {
+                               m_needs.bench.add(project, [&](project::Project& p) {
                                    created = project::createFile(p, folder, *name + ".py", scene::withSceneHeader(doc, scene::sceneToPython(doc, module)),
                                                                  project::FileMode::Python);
                                    return project::Outcome{};
@@ -912,7 +919,7 @@ void ProjectUi::createRemoteName(int project)
                 const std::vector<remote::Symbol> symbols = remote::projectSymbols(o->project().files);
                 if (path.empty())
                 {
-                    m_needs.bench.change(project, [&](project::Project& p) {
+                    m_needs.bench.add(project, [&](project::Project& p) {
                         path = project::createFile(p, "", remote::kDefaultFile, remote::serializeLayout(remote::emptyLayout()), std::nullopt);
                         return project::Outcome{};
                     });
@@ -954,7 +961,7 @@ void ProjectUi::newFolder(int project, const std::string& folder)
                            [this, self = m_self, project, folder](std::optional<std::string> name) {
                                if (!*self || !name)
                                    return;
-                               const project::Outcome problem = m_needs.bench.change(project, [&](project::Project& p) {
+                               const project::Outcome problem = m_needs.bench.add(project, [&](project::Project& p) {
                                    return project::createFolder(p, project::relJoin(folder, *name));
                                });
                                if (problem)
@@ -984,7 +991,7 @@ void ProjectUi::renameSceneWithUses(int project, const std::string& scenePath, S
     const std::string title = tr(names.oldWidget ? "desktop.scene.rename.widgetTitle" : "desktop.scene.rename.sceneTitle", {{"name", oldName}});
     m_needs.dialogs.custom(
         title, 560,
-        [this, self = m_self, project, uses = std::move(uses), ticked, names, oldName, newName, folder, rename]() {
+        [this, self = m_self, project, uses = std::move(uses), ticked, names, oldName, newName, folder, rename, scenePath]() {
             helpText(tr("desktop.scene.rename.body", {{"old", oldName}, {"new", newName}}));
             ImGui::Dummy({0, px(4)});
             bool blocks = false;
@@ -1065,12 +1072,27 @@ void ProjectUi::renameSceneWithUses(int project, const std::string& scenePath, S
                 if (*self)
                 {
                     rename();
+                    const OpenProject* o = m_needs.bench.find(project);
+                    // The scene keeps its name when the new one is not possible.
+                    if (!o || (!names.oldWidget && o->project().file(scenePath)))
+                        return false;
                     // The header's fields; the Python follows with the scenes.
                     for (const std::string& path : *ticked)
-                        if (const OpenProject* o = m_needs.bench.find(project))
-                            if (const project::ProjectFile* f = o->project().file(path))
-                                m_needs.bench.setContent(project, path,
-                                                         programs::renameSceneRefs(f->content, names.oldModule, names.oldWidget, names.newModule, names.newWidget));
+                    {
+                        const auto change = [names](const std::string& content, undo::Direction direction) {
+                            if (direction == undo::Direction::Forward)
+                                return programs::renameSceneRefs(content, names.oldModule, names.oldWidget, names.newModule, names.newWidget);
+                            return programs::renameSceneRefs(content, names.newModule, names.newWidget, names.oldModule, names.oldWidget);
+                        };
+                        const project::ProjectFile* f = o->project().file(path);
+                        if (!f)
+                            continue;
+                        // A widget's name is an edit of the scene, a scene's name one of its file.
+                        if (names.oldWidget)
+                            m_needs.bench.setContent(project, path, change(f->content, undo::Direction::Forward));
+                        else
+                            m_needs.bench.changeWithRename(project, path, change);
+                    }
                 }
                 return false;
             }
@@ -1100,30 +1122,41 @@ void ProjectUi::renameEntry(int project, const std::string& path, const std::str
 
 void ProjectUi::renameEntryNow(int project, const std::string& path, const std::string& newPath, bool folder)
 {
-    const std::string target = project::normalizeRelPath(newPath).value_or(newPath);
     const project::Outcome problem = folder ? m_needs.bench.renameFolder(project, path, newPath)
                                             : m_needs.bench.renameFile(project, path, newPath);
     if (problem)
-    {
         m_needs.dialogs.message(tr("explorer.renameFailed"), explain(*problem));
-        return;
-    }
-    moveDocuments(project, [&](const std::string& p) {
-        if (folder)
-            return project::isWithin(p, path) ? target + p.substr(path.size()) : p;
-        return p == path ? target : p;
-    });
 }
 
-void ProjectUi::deleteEntry(int project, const std::string& path, bool folder)
+void ProjectUi::deleteEntry(int project, const std::string& path, bool folder, bool forGood)
 {
     const OpenProject* open = m_needs.bench.find(project);
     if (!open)
         return;
+    const auto deleteForGood = [this, project, path, folder] {
+        if (!m_needs.bench.find(project))
+            return;
+        if (folder)
+            m_needs.bench.deleteFolder(project, path);
+        else
+            m_needs.bench.deleteFile(project, path);
+    };
+    if (!forGood)
+    {
+        const base::Result<> trashed = m_needs.bench.trashEntry(project, path);
+        if (trashed)
+            return;
+        base::log::warning("Not moved to the trash: {}", trashed.error().detail);
+        if (trashed.error().key == project::errors::kTrash)
+            askNoTrash(path, deleteForGood);
+        else
+            m_needs.notices.show(NoticeKind::Warning, tr(trashed.error()));
+        return;
+    }
     int count = 0;
     for (const project::ProjectFile& file : open->project().files)
         count += project::isWithin(file.path, path) ? 1 : 0;
-    Dialogs::Confirm spec{.confirm = tr("common.delete"), .danger = true};
+    Dialogs::Confirm spec{.confirm = tr("desktop.project.deleteForGood"), .danger = true};
     if (folder)
     {
         spec.title = tr("files.deleteFolderTitle", {{"path", path}});
@@ -1134,20 +1167,16 @@ void ProjectUi::deleteEntry(int project, const std::string& path, bool folder)
         spec.title = tr("files.deleteTitle", {{"name", project::relBaseName(path)}});
         spec.body = tr("files.deleteBody");
     }
-    m_needs.dialogs.confirm(std::move(spec), [this, self = m_self, project, path, folder](bool yes) {
-        if (!*self || !yes)
-            return;
-        if (folder)
-            m_needs.bench.deleteFolder(project, path);
-        else
-            m_needs.bench.deleteFile(project, path);
+    m_needs.dialogs.confirm(std::move(spec), [self = m_self, deleteForGood](bool yes) {
+        if (*self && yes)
+            deleteForGood();
     });
 }
 
 void ProjectUi::duplicateFile(int project, const std::string& path)
 {
     std::string copy;
-    m_needs.bench.change(project, [&](project::Project& p) {
+    m_needs.bench.add(project, [&](project::Project& p) {
         copy = project::duplicateFile(p, path);
         return project::Outcome{};
     });
@@ -1226,7 +1255,7 @@ void ProjectUi::importFiles(int project, const std::string& folder, const std::v
         if (!*self)
             return;
         std::vector<std::string> added;
-        m_needs.bench.change(project, [&](project::Project& p) {
+        m_needs.bench.add(project, [&](project::Project& p) {
             added = project::mergeFiles(p, files, overwrite);
             return project::Outcome{};
         });

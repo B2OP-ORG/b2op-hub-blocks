@@ -115,11 +115,12 @@ class ProjectUi
     void renameProject(const std::filesystem::path& folder);
     void duplicateProject(const std::filesystem::path& folder);
     void copyOrMove(const std::filesystem::path& folder, const std::filesystem::path& workspace, bool copy);
-    void deleteProject(const std::filesystem::path& folder);
+    /// To the trash, or for good after a question.
+    void deleteProject(const std::filesystem::path& folder, bool forGood);
 
     // ── Files ────────────────────────────────────────────────────────────────────────────
 
-    void openFile(int project, const std::string& path);
+    void openFile(int project, const std::string& path, bool takeFocus = true);
     void newFile(int project, const std::string& folder, project::FileMode kind);
     /// A scene's (or one of its widgets') old and new name.
     struct SceneRename
@@ -151,7 +152,8 @@ class ProjectUi
     void renameEntry(int project, const std::string& path, const std::string& newPath, bool folder);
     /// The same without asking about the uses of a scene.
     void renameEntryNow(int project, const std::string& path, const std::string& newPath, bool folder);
-    void deleteEntry(int project, const std::string& path, bool folder);
+    /// To the trash, or for good after a question.
+    void deleteEntry(int project, const std::string& path, bool folder, bool forGood);
     void duplicateFile(int project, const std::string& path);
     /// Files from the computer into a folder of the project. Asks before replacing.
     void importFiles(int project, const std::string& folder, const std::vector<std::filesystem::path>& files);
@@ -183,6 +185,8 @@ class ProjectUi
     void askConflict(const project::Workbench::Conflict& conflict);
     void wireRunner();
     void error(const std::string& title, const base::Error& error);
+    /// Deletes for good if the user says yes.
+    void askNoTrash(const std::string& name, std::function<void()> deleteForGood);
     void moveDocuments(int project, const std::function<std::string(const std::string&)>& move);
     void showTransfers();
     /// Blocks files of a project whose Python depends on scenes and remote names: made again

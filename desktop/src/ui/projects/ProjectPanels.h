@@ -17,6 +17,7 @@ class ExplorerPanel final : public Panel
   public:
     explicit ExplorerPanel(ProjectUi& ui);
     std::string id() const override { return "explorer"; }
+    std::shared_ptr<undo::Scope> undoScope() override { return m_ui.bench().fileActions(); }
     std::string title() const override;
     const char* icon() const override;
     PanelPlace place() const override { return PanelPlace::Left; }
@@ -31,6 +32,8 @@ class ExplorerPanel final : public Panel
         bool root = false;
     };
     static Entry parse(const std::string& rowId);
+    /// The Delete items of a menu.
+    void drawDeleteItems(int project, const std::string& path, bool folder);
     void drawProjectMenu(int project);
     void drawFolderItems(int project, const std::string& folder);
     void drawFileMenu(int project, const std::string& path);
@@ -50,6 +53,7 @@ class ProjectsPanel final : public Panel
   public:
     explicit ProjectsPanel(ProjectUi& ui) : m_ui(ui) {}
     std::string id() const override { return "projects"; }
+    std::shared_ptr<undo::Scope> undoScope() override { return m_ui.bench().projectActions(); }
     std::string title() const override;
     const char* icon() const override;
     PanelPlace place() const override { return PanelPlace::Left; }

@@ -167,14 +167,22 @@ void ExplorerPanel::draw()
     {
         const Entry entry = parse(events.selected);
         m_ui.setActiveProject(entry.project);
-        // One click opens a file, as in the web app.
+        // One click opens a file, as in the web app. The keyboard stays here, for Delete, F2 and
+        // undo; a double click or Enter goes to the editor.
         if (!entry.folder && !entry.root)
-            m_ui.openFile(entry.project, entry.path);
+            m_ui.openFile(entry.project, entry.path, false);
     }
     if (!events.activated.empty())
     {
         const Entry entry = parse(events.activated);
         m_ui.openFile(entry.project, entry.path);
+    }
+    if (!events.removed.empty())
+    {
+        const Entry entry = parse(events.removed);
+        const OpenProject* open = bench.find(entry.project);
+        if (open && !entry.root && !open->isReadOnly())
+            m_ui.deleteEntry(entry.project, entry.path, entry.folder, events.removedForGood);
     }
     if (!events.toggled.empty())
     {
@@ -189,7 +197,7 @@ void ExplorerPanel::draw()
         {
             if (const OpenProject* open = bench.find(entry.project))
             {
-                if (base::Result<std::filesystem::path> renamed = bench.renameProject(open->folder(), name); !renamed)
+                if (base::Result<std::filesystem::path> renamed = bench.renameProject(open->folder(), name, bench.fileActions()); !renamed)
                     m_ui.dialogs().message(tr("projects.renameFailed"), tr(renamed.error()));
             }
         }
@@ -242,14 +250,22 @@ void ExplorerPanel::draw()
             const bool writable = !bench.find(entry.project)->isReadOnly();
             if (menuItem(icons::kPencil, tr("common.rename"), writable, "F2"))
                 m_tree.startRename(m_menuRow, project::relBaseName(entry.path));
-            if (menuItem(icons::kTrash2, tr("common.delete"), writable))
-                m_ui.deleteEntry(entry.project, entry.path, true);
+            drawDeleteItems(entry.project, entry.path, true);
         }
         else
             drawFileMenu(entry.project, entry.path);
         ImGui::EndPopup();
     }
     ImGui::EndChild();
+}
+
+void ExplorerPanel::drawDeleteItems(int project, const std::string& path, bool folder)
+{
+    const bool writable = !m_ui.bench().find(project)->isReadOnly();
+    if (menuItem(icons::kTrash2, tr("common.delete"), writable, "Del"))
+        m_ui.deleteEntry(project, path, folder, false);
+    if (menuItem(icons::kX, tr("desktop.project.deleteForGood"), writable, "Shift+Del"))
+        m_ui.deleteEntry(project, path, folder, true);
 }
 
 void ExplorerPanel::drawFolderItems(int project, const std::string& folder)
@@ -328,8 +344,7 @@ void ExplorerPanel::drawFileMenu(int project, const std::string& path)
     if (menuItem(icons::kCopy, tr("common.duplicate"), writable))
         m_ui.duplicateFile(project, path);
     ImGui::Separator();
-    if (menuItem(icons::kTrash2, tr("common.delete"), writable))
-        m_ui.deleteEntry(project, path, false);
+    drawDeleteItems(project, path, false);
 }
 
 void ExplorerPanel::bindFile(int project, const std::string& path)

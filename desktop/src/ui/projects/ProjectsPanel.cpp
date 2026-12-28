@@ -22,9 +22,9 @@ using i18n::tr;
 namespace
 {
 
-bool menuItem(const char* icon, const std::string& label, bool enabled = true)
+bool menuItem(const char* icon, const std::string& label, bool enabled = true, const char* shortcut = nullptr)
 {
-    return ImGui::MenuItem((std::string(icon) + "  " + label).c_str(), nullptr, false, enabled);
+    return ImGui::MenuItem((std::string(icon) + "  " + label).c_str(), shortcut, false, enabled);
 }
 
 std::string formatDate(long long seconds)
@@ -202,6 +202,8 @@ void ProjectsPanel::drawProject(const fs::path& folder, const std::string& title
         tooltip(base::pathToUtf8(folder));
     if (events.doubleClicked || (events.clicked && open))
         m_ui.openFolder(folder);
+    if (events.removed)
+        m_ui.deleteProject(folder, events.removedForGood);
     if (events.menu)
     {
         m_menuFolder = base::pathToUtf8(folder);
@@ -240,8 +242,10 @@ void ProjectsPanel::drawProjectMenu(const fs::path& folder)
             m_ui.closeProject(open->id());
         bench.forgetRecent(folder);
     }
-    if (menuItem(icons::kTrash2, tr("projects.deleteFolder")))
-        m_ui.deleteProject(folder);
+    if (menuItem(icons::kTrash2, tr("common.delete"), true, "Del"))
+        m_ui.deleteProject(folder, false);
+    if (menuItem(icons::kX, tr("desktop.project.deleteForGood"), true, "Shift+Del"))
+        m_ui.deleteProject(folder, true);
 }
 
 // ── Start page ───────────────────────────────────────────────────────────────────────────

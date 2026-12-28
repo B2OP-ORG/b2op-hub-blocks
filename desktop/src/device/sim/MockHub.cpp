@@ -126,6 +126,12 @@ bool MockHub::isRunning() const
     return m_program.has_value();
 }
 
+void MockHub::setFirmware(std::string version)
+{
+    const std::lock_guard lock(m_mutex);
+    m_options.firmware = std::move(version);
+}
+
 std::optional<std::string> MockHub::session() const
 {
     const std::lock_guard lock(m_mutex);
@@ -385,7 +391,7 @@ Bytes MockHub::helloPayload() const
     Hello hello{.version = m_options.version,
                 .boardName = m_options.board,
                 .boardVersion = "1.0.0",
-                .firmware = "v1.1.0",
+                .firmware = m_options.firmware,
                 .deviceName = m_options.name,
                 .chipId = m_options.chipId};
     if (!m_faults.withoutCaps)

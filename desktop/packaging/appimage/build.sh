@@ -31,8 +31,15 @@ fi
 
 cd "$here/../.."
 build=build/appimage
+# The full variant ships esptool as wheels for the user's Python (needs network and pip).
+wheels=
+if [ "$tools" = ON ]; then
+    wheels=${B2OP_ESPTOOL_WHEELS:-$PWD/build/esptool-wheels-linux}
+    [ -f "$wheels/index.json" ] || python3 tools/esptool-bundle/build_wheels.py "$wheels" --platform manylinux
+fi
 cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-g -DCMAKE_CXX_FLAGS=-g \
     -DCMAKE_INSTALL_PREFIX=/usr -DB2OP_SYSTEM_DEPS=OFF -DB2OP_BUNDLE_TOOLS=$tools -DB2OP_BUNDLE_LANGUAGE_SERVER=$tools \
+    -DB2OP_ESPTOOL_WHEELS="$wheels" \
     -DB2OP_WERROR="${B2OP_WERROR:-OFF}"
 cmake --build "$build"
 ctest --test-dir "$build" --output-on-failure

@@ -1,5 +1,7 @@
 #include "DevicePanels.h"
 
+#include "device/ErrorKeys.h"
+
 #include "i18n/Translations.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
@@ -76,6 +78,13 @@ void DevicesPanel::draw()
     {
         ImGui::Indent(px(8));
         warningBox(DeviceUi::explain(*manager.connectError()));
+        // Firmware that is too old for this app: the way out.
+        if (m_ui.updateFirmware && manager.connectError()->key == device::errors::kHubTooOld)
+        {
+            if (button(tr("desktop.firmware.menu"), {.kind = ButtonKind::Primary, .small = true}))
+                m_ui.updateFirmware({});
+            ImGui::SameLine();
+        }
         if (button(tr("desktop.notices.dismiss"), {.kind = ButtonKind::Muted, .small = true}))
             manager.clearConnectError();
         ImGui::Unindent(px(8));
@@ -205,6 +214,8 @@ void DevicesPanel::drawSession(const Session& session)
             m_ui.showDetails(key);
         if (session.has(Part::Program) && menuItem(icons::kWrench, tr("desktop.hwTests.menu"), !busy))
             m_ui.testHardware(key);
+        if (m_ui.updateFirmware && session.link() == device::LinkKind::Serial && menuItem(icons::kDownload, tr("desktop.firmware.menu"), !busy))
+            m_ui.updateFirmware(key);
         ImGui::Separator();
         if (menuItem(icons::kPower, tr("devices.disconnect"), !session.isClosing()))
             manager.disconnect(key);

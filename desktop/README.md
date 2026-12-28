@@ -108,6 +108,7 @@ src/remote/     remote controller layouts without a window: the format shared wi
 src/device/     hubs: protocol, links, sessions, console log, the simulated hub; see below
 src/run/        projects on hubs: upload, run plan, run, reload, auto-reload, open from hub
 src/live/       live mode: programs on this computer in an external Python, driving a hub; see below
+src/firmware/   firmware updates: catalog, downloads, esptool, the sequence; see below
 src/hwtest/     tests of a connected hub, for the app and the command line
 src/python/     Python as text: the highlighting tokenizer
 src/lsp/        the language server: protocol, client, stubs for ty, the service the editors use
@@ -384,6 +385,40 @@ Run starts at once. Tracebacks in the console are links: `File "…", line N` op
 real hub: `b2op_hardware_check <port|address> liverun tests/hardware/live/state.py [--stop-first]`
 (also `stop.py --stop-after=2`, `error.py`); measured 2026-12-27: about 7 ms per hub call over USB,
 30 ms over Bluetooth, the first output 0.3 s after Run.
+
+## Firmware updates
+
+**Hubs → Update hub firmware…**, a hub's menu, the connect error of too old firmware, and the offer
+after connecting (newer firmware than the hub runs; Update / Remind me later / Skip this version,
+kept in `updates.json` of the app's state; development builds get none) open `ui/firmware/FirmwareUi`:
+board (searchable, grouped as in the web app, preselected from the hub), revision, version, "erase
+everything" (off: files in the internal memory may still be overwritten; the SD card never), a
+folder instead of the server, the board's preparation text, the port (a new one, as a board in its
+bootloader often brings, is suggested), then progress, details, and on failure the board's bootloader
+hint, a retry at 115200 baud and the log to copy.
+
+Below it, `src/firmware` without a GUI:
+
+| Part | |
+|---|---|
+| `Catalog` | port of `firmwareCatalog.ts` and `fwVersion.ts`: `https://fw.b2op.com/bin/manifest.json` (setting `firmware.catalogUrl`, or `B2OP_FW_CATALOG_URL`), search and groups, manifests |
+| `Store` | downloads into the cache by version, checks `size` and `sha256` when the manifest has them (`fw_stage.py` in the firmware repository now writes them), offline from the cache or a chosen folder |
+| `Esptool` | esptool as a program: `version` read first, command lines for 4 (`write_flash`, `default_reset`) and 5 (`write-flash`, `default-reset`), the chip asked and compared with the manifest, a tolerant progress parser; the exit code alone decides |
+| `Updater` | the sequence: the hub lets go of the port, download, chip, writing, restart, reconnect, version compared |
+
+`base::httpGet` / `httpDownload`: libcurl on Linux, WinHTTP on Windows; HTTPS only (and `file://`),
+certificates always checked, the system's proxy, timeouts, cancel, progress. Once a day
+(`updates.checkApp`, off in the .deb) the latest release on api.github.com is looked at; a notice
+links to it. Neither request sends anything about the user or the hubs.
+
+esptool comes from the settings, then from the wheels shipped in the full AppImage and on Windows
+(`tools/esptool-bundle/build_wheels.py` at release time → `-DB2OP_ESPTOOL_WHEELS=…`; on first use
+`unpack.py`, standard library only, unpacks the wheels that fit the user's Python into the app's
+data, and `python -I run_esptool.py` runs it), then from the system (the .deb depends on `esptool`).
+The wheel set for Python 3.14 on Linux: 16 wheels, 9 MB. Tests use a fake esptool (the test helper
+with a `.fake.json`). On a real hub: `b2op_hardware_check <port> firmware [--write [--erase-all]]`
+(without `--write` it only downloads and asks the chip; 2026-12-27: B2OP Hub v1.1.0 from
+v2.7.6-dirty to v2.7.7 in 28 s).
 
 ## Python editor
 

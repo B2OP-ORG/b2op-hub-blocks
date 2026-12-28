@@ -53,7 +53,8 @@ struct Setup
         REQUIRE(list);
         h.ui.click({list->Pos.x + 60, list->Pos.y + 15}, ImGuiMouseButton_Right);
         h.ui.frames(3);
-        h.ui.key(ImGuiKey_UpArrow); // from below: disconnect, then the tests
+        h.ui.key(ImGuiKey_UpArrow); // from below: disconnect, the firmware, then the tests
+        h.ui.key(ImGuiKey_UpArrow);
         h.ui.key(ImGuiKey_UpArrow);
         h.ui.key(ImGuiKey_Enter);
         h.ui.frames(5);

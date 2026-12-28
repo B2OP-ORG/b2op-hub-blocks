@@ -31,6 +31,7 @@ b2op_add_test(base
     SOURCES
         base/EnvironmentTest.cpp
         base/FilesTest.cpp
+        base/HttpTest.cpp
         base/JsonTest.cpp
         base/LogTest.cpp
         base/MainQueueTest.cpp
@@ -165,3 +166,9 @@ b2op_add_test(live
     SOURCES live/BridgeTest.cpp live/LiveRunsTest.cpp live/LiveSetup.h live/ShimsTest.cpp
     DEPENDS b2op_live b2op_run)
 target_compile_definitions(b2op_test_live PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+b2op_add_test(firmware
+    SOURCES firmware/FirmwareTest.cpp firmware/UpdaterTest.cpp
+    DEPENDS b2op_firmware)
+target_compile_definitions(b2op_test_firmware PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_dependencies(b2op_test_firmware b2op_test_helper)

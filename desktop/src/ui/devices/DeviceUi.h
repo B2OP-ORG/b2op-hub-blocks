@@ -48,6 +48,8 @@ struct DeviceUi
     std::function<std::optional<float>(const std::string& key)> transfer;
     /// A program runs on this computer for the hub (live mode); its input() reads the console.
     std::function<bool(const std::string& key)> isLive;
+    /// The firmware update window, for a hub or (empty) for none.
+    std::function<void(const std::string& key)> updateFirmware;
     std::function<void(const std::string& key, const std::string& line)> liveInput;
     /// A traceback's `File "…", line N` was clicked: shows that place; false if there is none.
     std::function<bool(const std::string& key, const std::string& file, int line)> openSource;

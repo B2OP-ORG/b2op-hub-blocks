@@ -1,5 +1,8 @@
 #include "ui/MainUi.h"
 #include "ui/Touch.h"
+#include "firmware/FirmwareUi.h"
+
+#include <SDL3/SDL_misc.h>
 
 #include "base/BuildInfo.h"
 #include "base/ToolLocator.h"
@@ -83,6 +86,27 @@ MainUi::MainUi(Needs needs)
                                                                 .panels = m_panels,
                                                                 .setup = m_needs.languageServer});
     m_trust = std::make_unique<live::TrustStore>(paths.state / "live-trust.json");
+    m_firmware = std::make_unique<FirmwareUi>(FirmwareUi::Needs{
+        .devices = m_needs.devices,
+        .queue = m_needs.queue,
+        .dialogs = m_dialogs,
+        .picker = m_picker,
+        .settings = m_needs.settings.settings(),
+        .paths = m_needs.paths,
+        .findPython =
+            [this] {
+                base::ToolLocator::Options options;
+                options.settings = m_needs.settings.settings().tools();
+                options.bundledTools = m_needs.paths.tools;
+                return [options](std::stop_token stop) -> base::Result<std::filesystem::path> {
+                    base::ToolLookup found = base::ToolLocator(options).locate(base::Tool::Python, stop);
+                    if (!found.tool)
+                        return base::fail(std::move(found.tool.error()));
+                    return found.tool->program;
+                };
+            },
+        .appVersion = std::string(base::appVersion()),
+        .openUrl = [](const std::string& url) { SDL_OpenURL(url.c_str()); }});
     m_projects = std::make_unique<ProjectUi>(ProjectUi::Needs{.bench = *m_workbench,
                                                               .runner = *m_runner,
                                                               .records = *m_records,
@@ -152,6 +176,7 @@ MainUi::MainUi(Needs needs)
     m_language->setProjectUi(m_projects.get());
     DeviceUi& devices = m_devices->ui;
     devices.isLive = [this](const std::string& key) { return m_live && m_live->isLive(key); };
+    devices.updateFirmware = [this](const std::string& key) { m_firmware->open(key); };
     devices.openSource = [this](const std::string& key, const std::string& file, int line) { return openSource(key, file, line); };
     devices.liveInput = [this](const std::string& key, const std::string& line) { m_live->input(key, line); };
     devices.runProject = [this](const std::string& key) {
@@ -378,6 +403,11 @@ void MainUi::addDeviceCommands()
                     .icon = icons::kPower,
                     .run = [&manager, active] { manager.disconnect(active()->key()); },
                     .enabled = [active] { return active() && !active()->isClosing(); }});
+    m_commands.add({.id = "hub.updateFirmware",
+                    .title = text("desktop.commands.updateFirmware"),
+                    .icon = icons::kDownload,
+                    .run = [this, active] { m_firmware->open(active() ? active()->key() : std::string()); },
+                    .enabled = [this] { return !m_firmware->isOpen(); }});
     m_commands.add({.id = "view.clearConsole",
                     .title = text("desktop.commands.clearConsole"),
                     .icon = icons::kEraser,
@@ -564,6 +594,7 @@ void MainUi::tick(std::chrono::steady_clock::time_point now)
     // A Python waits for each hub while a project has live mode on.
     m_live->setPrepared(std::ranges::any_of(m_workbench->projects(), [](const auto& open) { return open->project().liveMode(); }));
     m_live->tick(now);
+    m_firmware->tick(now);
     m_language->tick(now);
 }
 

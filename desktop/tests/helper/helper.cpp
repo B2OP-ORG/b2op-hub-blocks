@@ -4,6 +4,7 @@
 // With a file "<own path>.fake" next to it, it prints that file from the second line on and
 // exits with the number in the first. Otherwise the first argument says what to do.
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -260,6 +261,39 @@ int main(int argc, char** argv)
     scriptFile += ".fake";
     if (std::ifstream script(scriptFile, std::ios::binary); script)
         return playFake(script);
+    // "<own path>.fake.json": a program with several commands, such as esptool. Its first member
+    // whose name is one of the arguments says what to print (pieces, with pauses between) and the
+    // exit code; "*" is the rest. Every call adds its arguments as a line to "<own path>.args".
+    std::filesystem::path commands = ownPath();
+    commands += ".fake.json";
+    if (std::ifstream file(commands, std::ios::binary); file)
+    {
+        const std::vector<std::string> all = arguments(argc, argv);
+        {
+            std::filesystem::path log = ownPath();
+            log += ".args";
+            std::ofstream out(log, std::ios::app | std::ios::binary);
+            for (std::size_t i = 1; i < all.size(); ++i)
+                out << (i > 1 ? " " : "") << all[i];
+            out << '\n';
+        }
+        const nlohmann::json script = nlohmann::json::parse(file, nullptr, false);
+        for (const bool rest : {false, true})
+            for (const auto& [name, answer] : script.items())
+            {
+                if (rest ? name != "*" : name == "*" || std::find(all.begin() + 1, all.end(), name) == all.end())
+                    continue;
+                for (const auto& piece : answer.value("output", nlohmann::json::array()))
+                {
+                    if (piece.is_number())
+                        std::this_thread::sleep_for(std::chrono::milliseconds(piece.get<int>()));
+                    else
+                        std::cout << piece.get<std::string>() << std::flush;
+                }
+                return answer.value("exit", 0);
+            }
+        return 0;
+    }
 
     const std::vector<std::string> args = arguments(argc, argv);
     const std::string command = args.size() > 1 ? args[1] : "";

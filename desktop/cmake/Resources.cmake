@@ -23,6 +23,18 @@ install(DIRECTORY "${CMAKE_SOURCE_DIR}/third_party/licenses/"
 install(FILES "${_web}/LICENSE.txt"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/licenses" RENAME "b2op-hub-editor.txt" COMPONENT resources)
 
+# esptool for the packages that ship it (the full AppImage, Windows): Python wheels from
+# tools/esptool-bundle/build_wheels.py, run by the user's own Python (never bundled). The folder
+# also has esptool's source package, for its licence (GPL-2.0-or-later).
+set(B2OP_ESPTOOL_WHEELS "" CACHE PATH "Wheel folder of tools/esptool-bundle/build_wheels.py to ship (empty: none)")
+if(B2OP_ESPTOOL_WHEELS)
+    if(NOT EXISTS "${B2OP_ESPTOOL_WHEELS}/index.json")
+        message(FATAL_ERROR "B2OP_ESPTOOL_WHEELS: no index.json in ${B2OP_ESPTOOL_WHEELS}")
+    endif()
+    install(DIRECTORY "${B2OP_ESPTOOL_WHEELS}/" DESTINATION "${B2OP_INSTALL_TOOLS}/esptool-wheels" COMPONENT tools)
+    install(FILES "${CMAKE_SOURCE_DIR}/tools/esptool-bundle/unpack.py" DESTINATION "${B2OP_INSTALL_TOOLS}/esptool-wheels" COMPONENT tools)
+endif()
+
 if(B2OP_BUNDLE_TOOLS)
     # Placeholder that proves the switch works. The programs themselves are added with the
     # features that need them.

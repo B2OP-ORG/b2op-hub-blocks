@@ -37,6 +37,10 @@ inline constexpr BoolSetting kDarkMode{"darkMode", true};
 inline constexpr NumberSetting kZoom{"zoom", 1, 0.5, 3, 0.1};
 inline constexpr ChoiceSetting kRenderer{"renderer", "auto", values::kRenderer};
 inline constexpr BoolSetting kFirmwareNotifications{"firmwareNotifications", true};
+/// Once a day, the latest release of the app (api.github.com).
+inline constexpr BoolSetting kAppUpdateCheck{"updates.checkApp", B2OP_APP_UPDATE_CHECK_DEFAULT != 0};
+/// Another firmware server, for development; empty: fw.b2op.com.
+inline constexpr TextSetting kFirmwareCatalogUrl{"firmware.catalogUrl", ""};
 /// Only here: what the tab of each panel shows, one of values::kPanelLabel at
 /// "panelLabels.<panel id>". "auto" shows only the icon while the panel shares its tab bar.
 inline constexpr std::string_view kPanelLabels = "panelLabels";

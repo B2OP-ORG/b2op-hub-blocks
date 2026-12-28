@@ -33,6 +33,7 @@ class MockHub
         std::string chipId = "000000000001";
         ProtocolVersion version{1, 8, 0};
         std::string board{kB2opHubModel};
+        std::string firmware = "v1.1.0";
         std::map<std::string, std::string> files;
         /// Something to look at: changing live values, devices on the ports.
         bool animated = false;
@@ -73,6 +74,8 @@ class MockHub
     std::optional<std::string> file(const std::string& path) const;
     void setFile(const std::string& path, std::string content);
     std::string name() const;
+    /// As if new firmware had been written (HELLO says it from the next connection).
+    void setFirmware(std::string version);
     bool isWatched() const;
     bool echoesBle() const;
     bool isRunning() const;

@@ -458,7 +458,8 @@ void SettingsWindow::drawGeneral()
     }
 
     group(tr("settings.general.notifications"));
-    row(kFirmwareNotifications, "settings.general.fwNotifications", "settings.general.fwNotificationsHelp");
+    row(kFirmwareNotifications, "settings.general.fwNotifications", "desktop.settings.fwNotificationsHelp");
+    row(kAppUpdateCheck, "desktop.settings.appUpdates", "desktop.settings.appUpdatesHelp");
 }
 
 void SettingsWindow::drawPanelLabels()

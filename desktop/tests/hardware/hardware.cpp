@@ -40,6 +40,8 @@
 #include "hwtest/HardwareTests.h"
 #include "i18n/Translations.h"
 #include "live/LiveRuns.h"
+#include "firmware/Esptool.h"
+#include "firmware/Updater.h"
 #include "base/ToolLocator.h"
 #include "project/Folder.h"
 #include "project/Paths.h"
@@ -1079,6 +1081,122 @@ int liveRun(const std::vector<std::string>& addresses, const std::filesystem::pa
     return failures != 0;
 }
 
+/// Firmware: what the hub runs, the latest from the server (downloaded and checked), esptool and
+/// the chip. Nothing is written unless `write`: then the whole update runs as in the app.
+int checkFirmware(const std::string& port, bool write, bool eraseAll)
+{
+    namespace fs = std::filesystem;
+    const fs::path cache = fs::temp_directory_path() / "b2op-firmware-check";
+    base::MainQueue queue;
+    DeviceManager manager({.queue = queue, .serial = systemSerialPorts(), .bluetooth = systemBluetooth()});
+    const auto until = [&](const std::function<bool()>& condition, std::chrono::milliseconds limit) {
+        const auto end = Clock::now() + limit;
+        while (!condition() && Clock::now() < end)
+        {
+            queue.run();
+            std::this_thread::sleep_for(5ms);
+        }
+        return condition();
+    };
+    auto start = Clock::now();
+    until([&] { return std::ranges::any_of(manager.found(), [&](const auto& f) { return f.address == port; }); }, 10s);
+    std::optional<base::Result<std::string>> connected;
+    for (const DeviceManager::Found& f : manager.found())
+        if (f.address == port)
+            manager.connect(f, [&](base::Result<std::string> r) { connected = std::move(r); });
+    if (!until([&] { return connected.has_value(); }, 30s) || !check("connect", *connected, start))
+        return 1;
+    const device::Hello hello = manager.find(**connected)->hello();
+    say("        {} {} runs firmware {}", hello.boardName, hello.boardVersion, hello.firmware);
+
+    firmware::Store store(cache);
+    start = Clock::now();
+    base::Result<firmware::Catalog> catalog = store.catalog(std::string(firmware::kCatalogUrl));
+    if (!check("firmware list", catalog, start))
+        return 1;
+    const firmware::Entry* entry = catalog->find(hello.boardName, hello.boardVersion);
+    if (!entry && !hello.boardVersion.empty() && hello.boardVersion[0] != 'v')
+        entry = catalog->find(hello.boardName, "v" + hello.boardVersion);
+    if (!expect("the board is in the list", entry != nullptr))
+        return 1;
+    say("        latest {}{}", entry->latestVersion, firmware::isNewer(entry->latestVersion, hello.firmware) ? " (newer)" : "");
+    start = Clock::now();
+    base::Result<firmware::LocalFirmware> files = store.fetch(*entry, entry->latestVersion);
+    if (!check("download", files, start))
+        return 1;
+    std::uint64_t bytes = 0;
+    for (const fs::path& f : files->files)
+        bytes += fs::file_size(f);
+    say("        {} files, {} bytes, {}, chip {}", files->files.size(), bytes, files->verified ? "verified" : "not verified (no checksums)",
+        files->manifest.chipFamily);
+
+    firmware::EsptoolSources sources;
+    start = Clock::now();
+    base::Result<firmware::Esptool> tool = firmware::findEsptool(sources);
+    if (!check("esptool", tool, start))
+        return 1;
+    say("        esptool {} ({})", tool->version.toString(), tool->program.string());
+
+    if (write)
+    {
+        firmware::Updater updater({.devices = manager, .queue = queue, .store = store, .findEsptool = [&] {
+                                       return [t = *tool](std::stop_token) -> base::Result<firmware::Esptool> { return t; };
+                                   }});
+        start = Clock::now();
+        updater.start({.entry = *entry, .version = entry->latestVersion, .port = port, .baud = 460800, .eraseAll = eraseAll, .folder = {},
+                       .hubKey = **connected});
+        std::size_t shown = 0;
+        while (updater.running())
+        {
+            queue.run();
+            updater.tick();
+            const std::vector<std::string> log = updater.log();
+            for (; shown < log.size(); ++shown)
+                say("        | {}", log[shown]);
+            std::this_thread::sleep_for(20ms);
+        }
+        for (const std::vector<std::string> log = updater.log(); shown < log.size(); ++shown)
+            say("        | {}", log[shown]);
+        expect("updated", updater.phase() == firmware::Updater::Phase::Done);
+        say("        {} s, now {}", std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - start).count(), updater.newVersion());
+    }
+    else
+    {
+        // Only asks the chip, then lets it start as before.
+        const std::string key = **connected;
+        manager.disconnect(key);
+        until([&] { return manager.find(key) == nullptr; }, 10s);
+        until([] { return false; }, 500ms);
+        base::ProcessOptions probe;
+        probe.program = tool->program;
+        probe.arguments = firmware::chipIdArguments(*tool, port, 115200);
+        for (std::string& a : probe.arguments)
+            if (a == "no-reset" || a == "no_reset")
+                a = tool->major() >= 5 ? "hard-reset" : "hard_reset";
+        start = Clock::now();
+        base::Result<base::ProcessOutput> out = base::runProcess(probe, 60s);
+        if (!check("ask the chip", out, start))
+            return 1;
+        const std::optional<std::string> chip = firmware::chipIn(out->output + out->error);
+        say("        chip {}", chip.value_or("?"));
+        expect("esptool ended well", out->exitCode == 0);
+        expect("the firmware's chip", chip && firmware::sameChip(*chip, files->manifest.chipFamily));
+        // Back as before.
+        connected.reset();
+        until([&] { return std::ranges::any_of(manager.found(), [&](const auto& f) { return f.address == port; }); }, 20s);
+        until([] { return false; }, 1500ms);
+        for (const DeviceManager::Found& f : manager.found())
+            if (f.address == port)
+                manager.connect(f, [&](base::Result<std::string> r) { connected = std::move(r); });
+        expect("the hub is back", until([&] { return connected.has_value() && connected->has_value(); }, 30s));
+    }
+    if (failures == 0)
+        say("Everything works.");
+    else
+        say("{} FAILED", failures);
+    return failures != 0;
+}
+
 int list()
 {
     for (const SerialPort& port : systemSerialPorts()->list())
@@ -1135,6 +1253,18 @@ int main(int argc, char** argv)
         return failures != 0;
     }
 
+    if (argc > 2 && std::string_view(argv[2]) == "firmware")
+    {
+        // firmware [--write [--erase-all]]: only with --write is anything written
+        bool write = false;
+        bool erase = false;
+        for (int i = 3; i < argc; ++i)
+        {
+            write = write || std::string_view(argv[i]) == "--write";
+            erase = erase || std::string_view(argv[i]) == "--erase-all";
+        }
+        return checkFirmware(address, write, erase);
+    }
     if (argc > 3 && std::string_view(argv[2]) == "liverun")
     {
         // liverun <file.py> [--stop-after=N] [more addresses]

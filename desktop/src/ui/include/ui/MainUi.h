@@ -105,6 +105,7 @@ class MainUi
     project::Workbench& workbench() { return *m_workbench; }
     run::Runner& runner() { return *m_runner; }
     remote::Sessions& remoteSessions() { return *m_remote; }
+    class FirmwareUi& firmware() { return *m_firmware; }
     ProjectUi& projects() { return *m_projects; }
     LanguageUi& language() { return *m_language; }
 
@@ -175,6 +176,8 @@ class MainUi
     std::unique_ptr<live::LiveRuns> m_live;
     /// Projects that may run live without asking.
     std::unique_ptr<live::TrustStore> m_trust;
+    /// Firmware updates, and the notice of a new app version.
+    std::unique_ptr<class FirmwareUi> m_firmware;
     std::unique_ptr<LanguageUi> m_language;
     std::unique_ptr<ProjectUi> m_projects;
     /// Owned by m_panels.

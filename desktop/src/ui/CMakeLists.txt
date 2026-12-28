@@ -26,6 +26,8 @@ b2op_add_module(ui
         WidgetGallery.cpp
         Widgets.cpp
         devices/ConnectDialog.cpp
+        firmware/FirmwareUi.cpp
+        firmware/FirmwareUi.h
         editor/Assist.cpp
         editor/Assist.h
         editor/CodeEditor.cpp
@@ -86,7 +88,7 @@ b2op_add_module(ui
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_blocks b2op_device b2op_hwtest b2op_i18n b2op_live b2op_lsp b2op_preview b2op_programs b2op_project b2op_python b2op_remote b2op_run b2op_scene b2op_settings b2op::imgui
+    DEPENDS b2op_base b2op_blocks b2op_device b2op_firmware b2op_hwtest b2op_i18n b2op_live b2op_lsp b2op_preview b2op_programs b2op_project b2op_python b2op_remote b2op_run b2op_scene b2op_settings b2op::imgui
     PRIVATE_DEPENDS b2op::sdl b2op::stb_image b2op::texteditor)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)

@@ -4,6 +4,7 @@
 #include "TestSupport.h"
 #include "UiHarness.h"
 #include "base/Paths.h"
+#include "settings/Schema.h"
 #include "ui/MainUi.h"
 
 namespace b2op::test
@@ -44,6 +45,9 @@ class MainUiHarness
                                           }
                                         : ui::MainUi::Needs::WindowButtons{}})
     {
+        // Tests never ask the internet (a test that wants an offer turns it on, with a local server).
+        settings.settings().set(settings::kFirmwareNotifications, false);
+        settings.settings().set(settings::kAppUpdateCheck, false);
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         displayScale = scale;
         ui.beforeFrame = [this] {

@@ -1,5 +1,8 @@
 #include "MainUiHarness.h"
 #include "base/Files.h"
+#include "base/Http.h"
+#include "firmware/FirmwareUi.h"
+#include "settings/Schema.h"
 #include "i18n/Translations.h"
 #include "ui/Look.h"
 #include "ui/devices/ConsoleView.h"
@@ -15,6 +18,7 @@ using namespace std::chrono_literals;
 using device::LinkKind;
 using device::MockHub;
 using device::Session;
+namespace fs = std::filesystem;
 
 namespace
 {
@@ -494,3 +498,59 @@ TEST_CASE("Hubs seen before connect with a click, or are looked for")
     s.h.ui.click(row);
     CHECK(s.h.main.dialogs().isOpen());
 }
+
+TEST_CASE("Firmware: newer firmware is offered after connecting; the update window runs it through")
+{
+    test::MainUiHarness h;
+    // A folder as the firmware server, and a fake esptool.
+    const fs::path server = h.folder() / "server";
+    REQUIRE(base::writeFile(server / "hub" / "v2.8.0" / "manifest.json",
+                            R"({"name": "B2OP Hub", "version": "2.8.0", "builds": [{"chipFamily": "ESP32-S3", "parts": [{"path": "micropython.bin", "offset": 65536}]}]})"));
+    REQUIRE(base::writeFile(server / "hub" / "v2.8.0" / "micropython.bin", std::string(2000, 'x')));
+    REQUIRE(base::writeFile(server / "manifest.json",
+                            R"({"B2OP Hub": {"1.0.0": {"latestFwVersion": "v2.8.0", "manifestFile": "hub/v2.8.0/manifest.json", "folder": "hub", "bootHint": "Hold BOOT."}}})"));
+    h.settings.settings().set(settings::kFirmwareCatalogUrl, base::fileUrl(server / "manifest.json"));
+    h.settings.settings().set(settings::kFirmwareNotifications, true);
+    const fs::path fake = h.folder() / ("esptool" + test::helperProgram().extension().string());
+    fs::copy_file(test::helperProgram(), fake);
+    fs::path script = fake;
+    script += ".fake.json";
+    REQUIRE(base::writeFile(script, R"({"version": {"output": ["esptool v5.7.0\n"]}, "chip-id": {"output": ["Chip type: ESP32-S3 (QFN56)\n"]},
+        "write-flash": {"output": ["Writing at 0x00010000 [=>] 50.0%\r", 300, "Wrote 2000 bytes at 0x00010000\nHash of data verified.\n"]}})"));
+    h.settings.settings().setTool(base::Tool::Esptool, fake);
+
+    MockHub::Options options;
+    options.chipId = "0000000000AA";
+    options.firmware = "v2.7.0";
+    auto hub = std::make_shared<MockHub>(std::move(options));
+    h.world->plug("/dev/ttyACM0", hub);
+    REQUIRE(h.waitFor([&] { return h.devices.found().size() == 1; }));
+    h.devices.connect(h.devices.found()[0]);
+    REQUIRE(h.waitFor([&] { return h.devices.active() != nullptr; }));
+    const std::string key = h.devices.active()->key();
+
+    // The offer: Later keeps it quiet for a day.
+    const bool offered = h.waitFor([&] { return h.main.dialogs().isOpen(); });
+    INFO("catalog " << h.main.firmware().catalog().entries().size() << " fw " << h.devices.active()->hello().firmware << " board "
+                    << h.devices.active()->hello().boardName << "|" << h.devices.active()->hello().boardVersion << " url " << h.main.firmware().catalogUrl());
+    REQUIRE(offered);
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+
+    // The window, for the hub: its board and port chosen.
+    ui::FirmwareUi& fw = h.main.firmware();
+    fw.open(key);
+    REQUIRE(h.waitFor([&] { return fw.catalog().find("B2OP Hub", "1.0.0") != nullptr; }));
+    h.ui.frames(3);
+    CHECK(h.main.dialogs().isOpen());
+    fw.startUpdate(460800);
+    REQUIRE(h.waitFor([&] { return fw.updater().phase() == firmware::Updater::Phase::Writing; }));
+    h.ui.frames(2);
+    hub->setFirmware("v2.8.0");
+    REQUIRE(h.waitFor([&] { return !fw.updater().running(); }));
+    CHECK(fw.updater().phase() == firmware::Updater::Phase::Done);
+    CHECK(h.devices.find(key) != nullptr);
+    h.ui.frames(3);
+}
+

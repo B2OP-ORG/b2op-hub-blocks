@@ -41,11 +41,13 @@ struct Setup
     explicit Setup(std::map<std::string, std::string> files = {{"/sd/lib/util.py", "x = 1\n"},
                                                                {"/sd/main.py", "print(\"hi\")\n"},
                                                                {"/sd/loop.py", "while True: pass"},
-                                                               {"/sd/data.bin", std::string("a\0b", 3)}})
+                                                               {"/sd/data.bin", std::string("a\0b", 3)}},
+                   int minor = 9)
     {
         MockHub::Options options;
         options.name = "Rex";
         options.chipId = "0000000000AA";
+        options.version.minor = minor;
         options.files = std::move(files);
         hub = std::make_shared<MockHub>(std::move(options));
         auto planned = std::make_unique<PlannedPicker>();
@@ -99,6 +101,11 @@ struct Setup
     /// Entry of the open popup, by its position from the top.
     void chooseMenu(int index)
     {
+        if (index == 0) // the first one is chosen only after a key was pressed
+        {
+            h.ui.key(ImGuiKey_DownArrow);
+            h.ui.key(ImGuiKey_UpArrow);
+        }
         for (int i = 0; i < index; ++i)
             h.ui.key(ImGuiKey_DownArrow);
         h.ui.key(ImGuiKey_Enter);
@@ -398,11 +405,12 @@ TEST_CASE("Renaming, deleting and creating on the hub")
     REQUIRE(s.h.waitFor([&] { return Setup::entries() > 0; }));
     s.h.wait(100ms);
     s.h.ui.click(s.row(0), ImGuiMouseButton_Right);
-    s.chooseMenu(3); // open, rename, move, delete
+    s.chooseMenu(4); // open, rename, move, delete, delete for good
     REQUIRE(s.h.waitFor([&] { return s.h.main.dialogs().isOpen(); }));
     s.h.ui.key(ImGuiKey_Enter);
     CHECK(s.h.waitFor([&] { return !s.hub->file("/sd/lib/util.py"); }));
     CHECK(s.hub->file("/sd/start.py"));
+    CHECK(s.hub->trash().empty());
 
     s.h.wait(100ms);
     s.h.ui.click(Setup::tool("panel:deviceFiles", 1));
@@ -420,6 +428,178 @@ TEST_CASE("Renaming, deleting and creating on the hub")
         });
     REQUIRE(s.h.waitFor([&] { return !names.empty(); }));
     CHECK(names == "data.bin loop.py <new one> start.py ");
+}
+
+TEST_CASE("Deleting on the hub can be undone, for good only with Shift")
+{
+    Setup s;
+    s.connect();
+    const auto run = [&](const char* command) {
+        s.h.wait(100ms); // the list is read again after every change
+        CHECK(s.h.main.commands().run(command));
+    };
+    s.h.ui.click(s.row(3));
+    s.h.ui.key(ImGuiKey_Delete);
+    CHECK_FALSE(s.h.main.dialogs().isOpen());
+    REQUIRE(s.h.waitFor([&] { return !s.hub->file("/sd/main.py"); }));
+    CHECK(s.hub->trash().size() == 1);
+    run("edit.undo");
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/main.py") == "print(\"hi\")\n"; }));
+    run("edit.redo");
+    REQUIRE(s.h.waitFor([&] { return !s.hub->file("/sd/main.py"); }));
+
+    // Somebody else has made a file with this name: it stays, and the step can be tried again.
+    s.hub->setFile("/sd/main.py", "new");
+    run("edit.undo");
+    REQUIRE(s.h.waitFor([&] { return s.h.main.notices().count() > 0; }));
+    CHECK(s.hub->file("/sd/main.py") == "new");
+    s.h.wait(100ms);
+    CHECK(s.h.main.undoStore().canUndo());
+
+    // Not while a program runs.
+    Session& session = *s.h.devices.active();
+    session.run<void>([](device::HubClient& client, const std::stop_token&) { return client.run("/sd/loop.py"); });
+    REQUIRE(s.h.waitFor([&] { return session.isRunning(); }));
+    run("edit.undo");
+    s.h.wait(50ms);
+    CHECK(s.hub->trash().size() == 1);
+    s.h.main.commands().run("hub.stop");
+    REQUIRE(s.h.waitFor([&] { return !session.isRunning(); }));
+
+    // For good: asks, and there is no step for it.
+    s.h.wait(100ms);
+    s.h.ui.click(s.row(2));
+    s.h.ui.key(ImGuiMod_Shift | ImGuiKey_Delete);
+    REQUIRE(s.h.main.dialogs().isOpen());
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return !s.hub->file("/sd/loop.py"); }));
+    CHECK(s.hub->trash().size() == 1);
+}
+
+TEST_CASE("The trash of the hub")
+{
+    Setup s;
+    s.connect();
+    const auto trash = [&](const char* path) {
+        s.h.devices.active()->run<std::string>(
+            [path](device::HubClient& client, const std::stop_token&) { return client.moveToTrash(path); });
+        const std::size_t before = s.hub->trash().size();
+        REQUIRE(s.h.waitFor([&] { return s.hub->trash().size() == before + 1; }));
+    };
+    trash("/sd/main.py");
+    trash("/sd/lib");
+    trash("/sd/data.bin");
+    s.h.ui.click(Setup::tool("panel:deviceFiles", 3));
+    REQUIRE(s.h.waitFor([&] { return Setup::entries() > 0; }));
+    s.h.wait(100ms);
+
+    // All at the same second: in the order the hub gave them, the newest first.
+    s.h.ui.click(s.row(1), ImGuiMouseButton_Right);
+    s.chooseMenu(0);
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/lib/util.py").has_value(); }));
+    s.h.wait(100ms);
+    s.h.ui.click(s.row(0));
+    CHECK(s.h.main.commands().run("edit.undo")); // the restoring
+    REQUIRE(s.h.waitFor([&] { return s.hub->trash().size() == 3; }));
+    CHECK(s.h.main.commands().run("edit.redo"));
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/lib/util.py").has_value(); }));
+
+    // The place is taken: asks for another one.
+    s.hub->setFile("/sd/main.py", "new");
+    s.h.wait(100ms);
+    s.h.ui.click(s.row(1), ImGuiMouseButton_Right);
+    s.chooseMenu(0);
+    REQUIRE(s.h.waitFor([&] { return s.h.main.dialogs().isOpen(); }));
+    s.h.ui.frames(3);
+    s.h.ui.key(ImGuiMod_Ctrl | ImGuiKey_A);
+    s.h.ui.type("/sd/old.py");
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/old.py") == "print(\"hi\")\n"; }));
+    CHECK(s.hub->file("/sd/main.py") == "new");
+
+    // Empty it.
+    s.h.wait(100ms);
+    s.h.ui.click(Setup::tool("panel:deviceFiles", 1));
+    REQUIRE(s.h.main.dialogs().isOpen());
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return s.hub->trash().empty(); }));
+
+    // And back to the files.
+    s.h.wait(100ms);
+    const ImGuiWindow* toolbar = Setup::child("panel:deviceFiles", "toolbar");
+    s.h.ui.click({toolbar->Pos.x + 18, toolbar->Pos.y + 15});
+    s.h.wait(100ms);
+    s.h.ui.doubleClick(s.row(2));
+    CHECK(s.h.waitFor([&] { return s.h.main.editors().count() == 1; }));
+    CHECK(s.h.main.editors().active()->title() == "main.py");
+}
+
+TEST_CASE("Uploading, renaming and new folders can be undone")
+{
+    Setup s;
+    s.connect();
+    const test::TemporaryDirectory folder;
+    const auto local = folder.path() / "main.py";
+    REQUIRE(base::writeFile(local, "from the computer"));
+    s.picker->choice = local;
+    s.h.ui.click(Setup::tool("panel:deviceFiles", 2));
+    REQUIRE(s.h.main.dialogs().isOpen());
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/main.py") == "from the computer"; }));
+    s.h.wait(100ms);
+    s.h.ui.click(Setup::tool("panel:deviceFiles", 0));
+    CHECK(s.h.main.commands().run("edit.undo"));
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/main.py") == "print(\"hi\")\n"; }));
+    s.h.wait(100ms);
+    CHECK(s.h.main.commands().run("edit.redo"));
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/main.py") == "from the computer"; }));
+
+    s.h.wait(100ms);
+    s.h.ui.click(s.row(3));
+    s.h.ui.key(ImGuiKey_F2);
+    s.h.ui.frames(3);
+    s.h.ui.type("loop"); // is there already
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return s.h.main.dialogs().isOpen(); }));
+    s.h.ui.key(ImGuiKey_Escape);
+    CHECK(s.hub->file("/sd/loop.py") == "while True: pass");
+    s.h.wait(100ms);
+    s.h.ui.click(s.row(3));
+    s.h.ui.key(ImGuiKey_F2);
+    s.h.ui.frames(3);
+    s.h.ui.type("start");
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/start.py").has_value(); }));
+    s.h.wait(100ms);
+    CHECK(s.h.main.commands().run("edit.undo"));
+    REQUIRE(s.h.waitFor([&] { return s.hub->file("/sd/main.py").has_value(); }));
+
+    s.h.wait(100ms);
+    s.h.ui.click(Setup::tool("panel:deviceFiles", 1));
+    s.h.ui.type("new one");
+    s.h.ui.key(ImGuiKey_Enter);
+    s.h.wait(100ms);
+    s.h.ui.click(s.row(1)); // lib, new one: look into it
+    s.h.wait(100ms);
+    CHECK(s.h.main.commands().run("edit.undo"));
+    REQUIRE(s.h.waitFor([&] { return !s.hub->trash().empty() && s.hub->trash().back().path == "/sd/new one"; }));
+    // The panel does not stay in a folder that is gone.
+    s.h.wait(100ms);
+    s.h.ui.doubleClick(s.row(3));
+    CHECK(s.h.waitFor([&] { return s.h.main.editors().count() == 1; }));
+}
+
+TEST_CASE("Older firmware has no trash: deleting asks")
+{
+    Setup s({{"/sd/lib/util.py", "x = 1\n"}, {"/sd/main.py", "1"}, {"/sd/z.py", "2"}}, 8);
+    s.connect();
+    s.h.ui.click(s.row(1));
+    s.h.ui.key(ImGuiKey_Delete);
+    REQUIRE(s.h.main.dialogs().isOpen());
+    s.h.ui.key(ImGuiKey_Enter);
+    REQUIRE(s.h.waitFor([&] { return !s.hub->file("/sd/main.py"); }));
+    s.h.wait(100ms);
+    CHECK_FALSE(s.h.main.undoStore().canUndo());
 }
 
 TEST_CASE("Uploading and downloading")

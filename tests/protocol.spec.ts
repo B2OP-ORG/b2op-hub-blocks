@@ -9,6 +9,7 @@ import {
   LIVE_OP, decodeLive, encodeLiveState, type LiveFrame,
 } from "../src/device/protocol";
 import { MockTransport } from "../src/device/sim/mockHub";
+import { MOCK_PROTO_VER } from "../src/device/sim/mockFrames";
 import { PROTO_FEATURES, protoFeatures, supportsFlag, supportsKind } from "../src/device/protocolFeatures";
 import { CmdId } from "../src/device/cmdHelpers";
 
@@ -111,6 +112,22 @@ describe("HubProtocol binary frame IO", () => {
     expect(n).toBe(185);
     proto.dispose();
     await transport.disconnect();
+  });
+
+  it("LS leaves out the folders the hub keeps its trash in", async () => {
+    const files = { "/.trash/f1": enc.encode(""), "/sd/.trash/s1": enc.encode(""), "/sd/p/.trash/x": enc.encode("") };
+    for (const protoVer of [0x01070000, MOCK_PROTO_VER]) {
+      const transport = new MockTransport({ files, protoVer });
+      await transport.connect();
+      const proto = new HubProtocol(transport);
+      await proto.requestHello();
+      expect((await proto.ls("/")).map((e) => e.name)).toEqual(["sd"]);
+      expect((await proto.ls("/sd/")).map((e) => e.name)).toEqual(["p"]);
+      // Anywhere else it is a name like any other.
+      expect((await proto.ls("/sd/p")).map((e) => e.name)).toEqual([".trash"]);
+      proto.dispose();
+      await transport.disconnect();
+    }
   });
 
   it("LS returns parsed dir entries via mock", async () => {
@@ -370,7 +387,7 @@ describe("protocol feature table", () => {
   });
 
   it("allows everything before HELLO, blocks disabled kinds / cmds after", async () => {
-    const table = PROTO_FEATURES[PROTO_FEATURES.length - 1]; // mock speaks the newest minor
+    const table = protoFeatures(MOCK_PROTO_VER);
     const transport = new MockTransport();
     await transport.connect();
     const proto = new HubProtocol(transport);

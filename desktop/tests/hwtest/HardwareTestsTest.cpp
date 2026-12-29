@@ -199,7 +199,8 @@ TEST_CASE("After a stop, the skipped tests can run")
     tests.again(all);
     CHECK_FALSE(tests.ending());
     CHECK(tests.run(*s.client, {}) == HardwareTests::Next::Finished);
-    CHECK(tests.count(State::Passed) == static_cast<int>(all.size()));
+    // The one with an open file needs Python, which a simulated hub does not have.
+    CHECK(tests.count(State::Passed) == static_cast<int>(all.size()) - 1);
 }
 
 TEST_CASE("Questions: yes, no and skip")

@@ -15,6 +15,7 @@ export const KIND = {
   ABORT:      0x1B,
   ECHO_BLE:   0x1C,
   REMOTE:     0x1D,
+  TRASH:      0x1E,
   HELLO:      0x20,
   OK:         0x21,
   ERR:        0x22,

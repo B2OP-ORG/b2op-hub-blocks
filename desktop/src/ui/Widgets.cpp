@@ -887,7 +887,7 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
             }
             if (focused && deletePressed(events.removedForGood))
                 events.removed = row.id;
-            if (focused && ImGui::IsKeyPressed(ImGuiKey_F2, false))
+            if (focused && row.renamable && ImGui::IsKeyPressed(ImGuiKey_F2, false))
                 startRename(row.id, row.label);
             if (!row.tooltip.empty())
                 tooltip(row.tooltip);

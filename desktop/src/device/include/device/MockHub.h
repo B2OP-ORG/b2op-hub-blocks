@@ -7,6 +7,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <expected>
 #include <functional>
 #include <map>
 #include <memory>
@@ -31,7 +32,7 @@ class MockHub
     {
         std::string name = "Mock Hub";
         std::string chipId = "000000000001";
-        ProtocolVersion version{1, 8, 0};
+        ProtocolVersion version{1, 9, 0};
         std::string board{kB2opHubModel};
         std::string firmware = "v1.1.0";
         std::map<std::string, std::string> files;
@@ -73,6 +74,9 @@ class MockHub
 
     std::optional<std::string> file(const std::string& path) const;
     void setFile(const std::string& path, std::string content);
+    std::vector<TrashItem> trash() const;
+    /// Files a program on the hub has open.
+    void setOpenFiles(std::set<std::string> paths);
     std::string name() const;
     /// As if new firmware had been written (HELLO says it from the next connection).
     void setFirmware(std::string version);
@@ -152,6 +156,20 @@ class MockHub
         std::size_t sent = 0;
     };
 
+    /// A request of the trash that takes some time.
+    struct TrashJob
+    {
+        std::uint8_t sequence;
+        Frame request;
+    };
+    struct Trashed
+    {
+        TrashItem item;
+        /// By what comes after the item's path: empty for a file itself, else "/…".
+        std::map<std::string, std::string> files;
+        std::set<std::string> folders;
+    };
+
     // With the mutex locked:
     void handle(const Frame& frame);
     void send(Bytes frame) { m_out.push_back(std::move(frame)); }
@@ -159,7 +177,7 @@ class MockHub
     void replyError(const Frame& request, std::string_view text);
     void replyOkOr(const Frame& request, const std::optional<std::string>& error);
     Bytes helloPayload() const;
-    bool isTransferring() const { return m_upload || m_download; }
+    bool isTransferring() const { return m_upload || m_download || m_trashJob; }
     void uploadPiece(const Frame& frame);
     void startProgram(const std::string& path);
     void endProgram(bool ok, std::string_view message);
@@ -170,6 +188,10 @@ class MockHub
     std::vector<DirEntry> list(const std::string& path) const;
     void sendFolder(const Frame& frame);
     std::optional<std::string> remove(const std::string& path);
+    bool isOpen(const std::string& path) const;
+    void handleTrash(const Frame& frame);
+    /// Does the job; the text of the answer, or of the error.
+    std::expected<std::string, std::string> workOnTrash(const Frame& frame);
     std::optional<std::string> makeFolder(std::string path);
     std::optional<std::string> handleRemote(const Frame& frame);
     void handleLive(const Frame& frame);
@@ -197,6 +219,10 @@ class MockHub
     std::size_t m_piecesAllowed = 0;
     std::optional<Upload> m_upload;
     std::optional<Download> m_download;
+    std::optional<TrashJob> m_trashJob;
+    std::vector<Trashed> m_trash;
+    int m_trashNumber = 0;
+    std::set<std::string> m_openFiles;
     std::vector<Frame> m_heldAborts;
     /// A program that goes on until it is stopped.
     std::optional<std::string> m_program;

@@ -246,7 +246,7 @@ TEST_CASE("The parser survives anything")
 TEST_CASE("HELLO")
 {
     const Hello hub = decodeHello(unhex(golden()["hello"]["hub"])).value();
-    CHECK(hub.version == ProtocolVersion{1, 8, 0});
+    CHECK(hub.version == ProtocolVersion{1, 8, 0}); // what the web app simulates
     CHECK(hub.boardName == "B2OP Hub");
     CHECK(hub.boardVersion == "1.0.0");
     CHECK(hub.firmware == "v1.1.0");
@@ -294,6 +294,29 @@ TEST_CASE("The hub gets the local time")
     CHECK(std::abs(static_cast<long long>(sent) - utc) <= 14 * 3'600'000);
     CHECK((static_cast<long long>(sent) - utc) % 900'000 == 0); // whole quarters of an hour
     CHECK(hex(encodeHelloRequest(0x0102030405060708)) == "0102030405060708");
+}
+
+TEST_CASE("Pages of the trash")
+{
+    const TrashPage page{{{"s000001-abc", "/sd/új.py", false, 1'798'000'000, 12},
+                          {"f000002-0", "/lib", true, 3, 0xFFFFFFFF}},
+                         "s000003-x"};
+    const Bytes bytes = encodeTrashPage(page);
+    const std::optional<TrashPage> back = decodeTrashPage(bytes);
+    REQUIRE(back);
+    CHECK(back->items == page.items);
+    CHECK(back->next == page.next);
+    // Cut anywhere: an error or fewer items, never something made up. Only the end of the last
+    // path may be missing without a notice.
+    for (std::size_t size = 0; size < bytes.size(); ++size)
+    {
+        const std::optional<TrashPage> cut = decodeTrashPage(ByteView(bytes).first(size));
+        if (cut)
+            CHECK((cut->items.size() < 2 || size >= bytes.size() - std::string("/lib").size() - 1));
+    }
+    CHECK(encodeTrashRequest(TrashOp::Put, "/a") == Bytes{1, '/', 'a'});
+    CHECK(encodeTrashRestore("f1", "/b") == Bytes{3, 2, 'f', '1', '/', 'b'});
+    CHECK_FALSE(encodeTrashRestore("f1", std::string(256, 'x')));
 }
 
 TEST_CASE("Folders and pairs of paths")

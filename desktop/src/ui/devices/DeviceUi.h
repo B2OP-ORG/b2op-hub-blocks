@@ -8,6 +8,7 @@
 #include "ui/FilePicker.h"
 #include "ui/Notices.h"
 #include "ui/Panels.h"
+#include "undo/Store.h"
 
 #include <functional>
 #include <optional>
@@ -28,6 +29,7 @@ struct DeviceUi
     FilePicker& picker;
     EditorHost& editors;
     PanelRegistry& panels;
+    undo::Store& undo;
 
     /// Opens the dialog that lists devices.
     std::function<void()> connect;

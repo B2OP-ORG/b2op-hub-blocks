@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <iterator>
 #include <set>
 #include <thread>
 
@@ -33,13 +34,48 @@ std::unexpected<base::Error> cancelled()
     return fail(errors::kCancelled, "Cancelled");
 }
 
+/// What is known about the reason why the hub could not do something with a file.
+const char* fileErrorKey(Kind kind, std::string_view text)
+{
+    switch (kind)
+    {
+    case Kind::Upload:
+    case Kind::Mv:
+    case Kind::Cp:
+    case Kind::Rm:
+        return text.ends_with("EBUSY") ? errors::kFileInUse : errors::kHub;
+    case Kind::Trash:
+        return text.ends_with("EBUSY")    ? errors::kFileInUse
+               : text.ends_with("EEXIST") ? errors::kNameTaken
+               : text.ends_with("ENOENT") ? errors::kFileGone
+               : text.ends_with("ENODEV") ? errors::kNoCard
+               : text.ends_with("ENOSPC") ? errors::kHubFull
+                                          : errors::kHub;
+    default:
+        return errors::kHub;
+    }
+}
+
 /// The hub's own words.
-std::unexpected<base::Error> hubError(const Frame& frame)
+std::unexpected<base::Error> hubError(Kind kind, const Frame& frame)
 {
     std::string text(asText(frame.payload));
     if (text.empty())
         text = "error";
+    if (const char* key = fileErrorKey(kind, text); key != errors::kHub)
+        return fail(key, text);
     return fail(errors::kHub, text, {{"message", text}});
+}
+
+/// Nobody has anything to do with the folders the hub keeps its trash in, least of all functions
+/// that delete whatever they do not know.
+std::vector<DirEntry> withoutTrash(std::string_view folder, std::vector<DirEntry> entries)
+{
+    while (folder.size() > 1 && folder.ends_with('/'))
+        folder.remove_suffix(1);
+    if (folder == "/" || folder == "/sd")
+        std::erase_if(entries, [](const DirEntry& entry) { return entry.isFolder && entry.name == ".trash"; });
+    return entries;
 }
 
 std::unexpected<base::Error> badAnswer(Kind kind, std::string_view what)
@@ -216,7 +252,7 @@ Result<Bytes> HubClient::request(Kind kind, ByteView payload, std::uint8_t flags
         case Kind::Data:
             return std::move(frame->payload);
         case Kind::Err:
-            return hubError(*frame);
+            return hubError(kind, *frame);
         default:
             break; // Ack, Progress: there is more to come
         }
@@ -231,7 +267,7 @@ Result<> HubClient::requestOk(Kind kind, ByteView payload)
     return {};
 }
 
-std::unexpected<base::Error> HubClient::abandon(Exchange& exchange, base::Error error)
+std::unexpected<base::Error> HubClient::abandon(Exchange& exchange, base::Error error, std::optional<Frame>* last)
 {
     if (error.key == errors::kLost || !supports(Kind::Abort))
         return fail(std::move(error));
@@ -243,11 +279,14 @@ std::unexpected<base::Error> HubClient::abandon(Exchange& exchange, base::Error 
     {
         // Wait until the hub has really stopped, or has finished before it heard of it.
         exchange.started = Clock::now();
-        while (const Result<Frame> frame = wait(exchange))
+        while (Result<Frame> frame = wait(exchange))
         {
             const auto kind = static_cast<Kind>(frame->kind);
-            if (kind == Kind::Ok || kind == Kind::Err)
-                break;
+            if (kind != Kind::Ok && kind != Kind::Err)
+                continue;
+            if (last)
+                *last = std::move(*frame);
+            break;
         }
     }
     return fail(std::move(error));
@@ -486,7 +525,7 @@ Result<std::vector<DirEntry>> HubClient::listFolder(std::string_view path)
         const Result<Bytes> answer = request(Kind::Ls, asBytes(path));
         if (!answer)
             return fail(answer.error());
-        return decodeFolder(*answer);
+        return withoutTrash(path, decodeFolder(*answer));
     }
     std::vector<DirEntry> entries;
     while (true)
@@ -502,7 +541,7 @@ Result<std::vector<DirEntry>> HubClient::listFolder(std::string_view path)
         const std::vector<DirEntry> found = decodeFolder(ByteView(*answer).subspan(1));
         entries.insert(entries.end(), found.begin(), found.end());
         if (answer->front() == 0 || found.empty())
-            return entries;
+            return withoutTrash(path, std::move(entries));
     }
 }
 
@@ -572,7 +611,7 @@ Result<Bytes> HubClient::download(std::string_view path, const std::stop_token& 
                 return fail(errors::kIncomplete, fmt::format("{} of {} bytes", received, content->size()));
             return std::move(*content);
         case Kind::Err:
-            return hubError(*frame);
+            return hubError(Kind::Read, *frame);
         default:
             break;
         }
@@ -663,7 +702,7 @@ Result<> HubClient::upload(std::string_view path, ByteView content, const std::s
         case Kind::Ok:
             return {};
         case Kind::Err:
-            return hubError(*frame);
+            return hubError(Kind::Upload, *frame);
         default:
             break;
         }
@@ -683,23 +722,48 @@ Result<> HubClient::copy(std::string_view from, std::string_view to, std::stop_t
     const std::optional<Bytes> paths = encodeTwoPaths(from, to);
     if (!paths)
         return fail(errors::kPathTooLong, fmt::format("{} -> {}", from, to));
-    if (Result<> supported = checkSupport(Kind::Cp); !supported)
-        return supported;
+    const Result<std::string> copied = longRequest(Kind::Cp, *paths, stop);
+    if (!copied)
+        return fail(copied.error());
+    return {};
+}
+
+Result<std::string> HubClient::longRequest(Kind kind, ByteView payload, const std::stop_token& stop,
+                                           const Progress& progress)
+{
+    if (Result<> supported = checkSupport(kind); !supported)
+        return fail(std::move(supported.error()));
     const Transfer transfer(*this, stop);
     if (Result<> ready = transfer.check(); !ready)
-        return ready;
-    Exchange exchange(*this, Kind::Cp);
-    if (Result<> sent = send(Kind::Cp, exchange.sequence, 0, *paths); !sent)
-        return sent;
+        return fail(std::move(ready.error()));
+    Exchange exchange(*this, kind);
+    if (Result<> sent = send(kind, exchange.sequence, 0, payload); !sent)
+        return fail(std::move(sent.error()));
     while (true)
     {
         Result<Frame> frame = wait(exchange, stop);
         if (!frame)
-            return abandon(exchange, std::move(frame.error()));
-        if (static_cast<Kind>(frame->kind) == Kind::Ok)
-            return {};
-        if (static_cast<Kind>(frame->kind) == Kind::Err)
-            return hubError(*frame);
+        {
+            std::optional<Frame> last;
+            std::unexpected<base::Error> error = abandon(exchange, std::move(frame.error()), &last);
+            if (last && static_cast<Kind>(last->kind) == Kind::Ok)
+                return std::string(asText(last->payload)); // done before it could be stopped
+            return error;
+        }
+        const ByteView answer = frame->payload;
+        switch (static_cast<Kind>(frame->kind))
+        {
+        case Kind::Ok:
+            return std::string(asText(answer));
+        case Kind::Err:
+            return hubError(kind, *frame);
+        case Kind::Progress:
+            if (progress && answer.size() >= 8)
+                progress(readBig32(answer, 0), readBig32(answer, 4));
+            break;
+        default:
+            break;
+        }
     }
 }
 
@@ -720,6 +784,52 @@ Result<> HubClient::remove(std::string_view path)
 Result<> HubClient::makeFolder(std::string_view path)
 {
     return requestOk(Kind::Mkdir, asBytes(path));
+}
+
+Result<std::string> HubClient::moveToTrash(std::string_view path, std::stop_token stop, const Progress& progress)
+{
+    return longRequest(Kind::Trash, encodeTrashRequest(TrashOp::Put, path), stop, progress);
+}
+
+Result<std::vector<TrashItem>> HubClient::listTrash()
+{
+    std::vector<TrashItem> items;
+    std::string next;
+    while (true)
+    {
+        const Result<Bytes> answer = request(Kind::Trash, encodeTrashRequest(TrashOp::List, next));
+        if (!answer)
+            return fail(answer.error());
+        std::optional<TrashPage> page = decodeTrashPage(*answer);
+        if (!page || (page->next == next && !next.empty()))
+            return badAnswer(Kind::Trash, "list");
+        std::ranges::move(page->items, std::back_inserter(items));
+        if (page->next.empty())
+            return items;
+        next = std::move(page->next);
+    }
+}
+
+Result<std::string> HubClient::restoreFromTrash(std::string_view id, std::string_view path, std::stop_token stop,
+                                                const Progress& progress)
+{
+    const std::optional<Bytes> payload = encodeTrashRestore(id, path);
+    if (!payload)
+        return fail(errors::kPathTooLong, std::string(path));
+    return longRequest(Kind::Trash, *payload, stop, progress);
+}
+
+Result<> HubClient::deleteFromTrash(std::string_view id)
+{
+    return requestOk(Kind::Trash, encodeTrashRequest(TrashOp::Delete, id));
+}
+
+Result<> HubClient::emptyTrash(std::stop_token stop)
+{
+    const Result<std::string> done = longRequest(Kind::Trash, encodeTrashRequest(TrashOp::Empty), stop);
+    if (!done)
+        return fail(done.error());
+    return {};
 }
 
 Result<> HubClient::abortTransfers()

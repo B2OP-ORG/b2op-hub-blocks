@@ -64,6 +64,7 @@ MainUi::MainUi(Needs needs)
                                                    .picker = m_picker,
                                                    .editors = m_editors,
                                                    .panels = m_panels,
+                                                   .undo = m_undo,
                                                    .connect = [this] { m_devices->connectDialog.open(); }}))
 {
     m_devices->ui.testHardware = [this](const std::string& key) { m_devices->testDialog.open(key); };

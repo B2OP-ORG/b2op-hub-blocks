@@ -389,6 +389,33 @@ int main(int argc, char** argv)
         h.ui.moveMouse({640, 300});
         h.ui.frames(10);
         save(h, "hub-files" + suffix);
+        bool deleted = false;
+        h.devices.active()->run<void>(
+            [](device::HubClient& client, const std::stop_token&) -> base::Result<> {
+                for (const char* path : {"/sd/old/notes.txt", "/sd/old/pictures/robot.png", "/sd/old/drive.py"})
+                {
+                    (void)client.writeFile(path, device::asBytes("print('hello')\n"));
+                    if (!std::string_view(path).contains("pictures"))
+                        (void)client.moveToTrash(path);
+                }
+                (void)client.moveToTrash("/sd/old/pictures");
+                return client.remove("/sd/old");
+            },
+            [&](const base::Result<>&) { deleted = true; });
+        h.waitFor([&] { return deleted; });
+        for (const ImGuiWindow* window : ImGui::GetCurrentContext()->Windows)
+        {
+            if (window->Active && std::string_view(window->Name).contains("###panel:deviceFiles") &&
+                std::string_view(window->Name).contains("/toolbar"))
+            {
+                const float s = hungarianLight ? 1.25f : 1;
+                h.ui.click({window->Pos.x + window->Size.x - (19 + 3 * 30) * s, window->Pos.y + 15 * s});
+                break;
+            }
+        }
+        h.ui.moveMouse({640, 300});
+        h.wait(std::chrono::milliseconds(100));
+        save(h, "hub-trash" + suffix);
         h.main.commands().run("project.hubs");
         save(h, "hubs" + suffix);
         h.ui.key(ImGuiKey_Escape);

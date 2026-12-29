@@ -38,6 +38,7 @@ namespace b2op::device
     X(Abort, 0x1B, "ABORT")                                                                                            \
     X(EchoBle, 0x1C, "ECHO_BLE")                                                                                       \
     X(Remote, 0x1D, "REMOTE")                                                                                          \
+    X(Trash, 0x1E, "TRASH")                                                                                            \
     X(Hello, 0x20, "HELLO")                                                                                            \
     X(Ok, 0x21, "OK")                                                                                                  \
     X(Err, 0x22, "ERR")                                                                                                \

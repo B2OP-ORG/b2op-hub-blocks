@@ -119,6 +119,7 @@ class HubClient
     /// One expression; returns its repr().
     base::Result<std::string> evaluate(std::string_view expression, std::stop_token stop = {});
 
+    /// Without the hub's trash folders.
     base::Result<std::vector<DirEntry>> listFolder(std::string_view path);
     base::Result<Bytes> readFile(std::string_view path, std::stop_token stop = {}, const Progress& progress = {});
     base::Result<> writeFile(std::string_view path, ByteView content, std::stop_token stop = {},
@@ -129,6 +130,22 @@ class HubClient
     base::Result<> remove(std::string_view path);
     /// With all folders above it.
     base::Result<> makeFolder(std::string_view path);
+
+    // The trash: Kind::Trash says whether the hub has one.
+    /// A file, or a folder with everything in it. Returns the item's id.
+    base::Result<std::string> moveToTrash(std::string_view path, std::stop_token stop = {},
+                                          const Progress& progress = {});
+    /// The oldest items first.
+    base::Result<std::vector<TrashItem>> listTrash();
+    /// Back to where it was, or to `path`, but never over something else: kNameTaken. Returns
+    /// the path.
+    base::Result<std::string> restoreFromTrash(std::string_view id, std::string_view path = {},
+                                               std::stop_token stop = {}, const Progress& progress = {});
+    /// For good.
+    base::Result<> deleteFromTrash(std::string_view id);
+    /// All items, for good. What is deleted when it is stopped stays deleted.
+    base::Result<> emptyTrash(std::stop_token stop = {});
+
     /// Ends all transfers of this link.
     base::Result<> abortTransfers();
 
@@ -186,8 +203,11 @@ class HubClient
                                 const std::stop_token& stop = {}, bool forever = false);
     base::Result<> requestOk(Kind kind, ByteView payload = {});
     /// Ends a transfer that went wrong here, or because of a stop request. Returns the error
-    /// to give back.
-    std::unexpected<base::Error> abandon(Exchange& exchange, base::Error error);
+    /// to give back. `last` gets the frame that ended it: Ok if it was too late.
+    std::unexpected<base::Error> abandon(Exchange& exchange, base::Error error, std::optional<Frame>* last = nullptr);
+    /// Work that takes the hub some time, with the text of its answer.
+    base::Result<std::string> longRequest(Kind kind, ByteView payload, const std::stop_token& stop,
+                                          const Progress& progress = {});
     base::Result<Bytes> download(std::string_view path, const std::stop_token& stop, const Progress& progress);
     base::Result<> upload(std::string_view path, ByteView content, const std::stop_token& stop,
                           const Progress& progress, bool fast);

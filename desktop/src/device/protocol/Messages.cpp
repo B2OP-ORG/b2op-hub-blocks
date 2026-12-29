@@ -176,6 +176,66 @@ std::optional<std::pair<std::string, std::string>> decodeTwoPaths(ByteView paylo
     return std::pair{std::move(*from), std::move(*to)};
 }
 
+// ── Trash ────────────────────────────────────────────────────────────────────────────────
+
+std::optional<TrashPage> decodeTrashPage(ByteView payload)
+{
+    TrashPage page;
+    std::size_t at = 0;
+    std::optional<std::string> next = readZeroTerminated(payload, at);
+    if (!next)
+        return std::nullopt;
+    page.next = std::move(*next);
+    while (at < payload.size())
+    {
+        if (payload.size() - at < 9)
+            return std::nullopt;
+        TrashItem item{
+            .isFolder = payload[at] != 0, .time = readBig32(payload, at + 1), .size = readBig32(payload, at + 5)};
+        at += 9;
+        std::optional<std::string> id = readZeroTerminated(payload, at);
+        std::optional<std::string> path = readZeroTerminated(payload, at);
+        if (!id || !path)
+            return std::nullopt;
+        item.id = std::move(*id);
+        item.path = std::move(*path);
+        page.items.push_back(std::move(item));
+    }
+    return page;
+}
+
+Bytes encodeTrashPage(const TrashPage& page)
+{
+    Bytes out;
+    appendZeroTerminated(out, page.next);
+    for (const TrashItem& item : page.items)
+    {
+        out.push_back(item.isFolder ? 1 : 0);
+        appendBig(out, item.time, 4);
+        appendBig(out, item.size, 4);
+        appendZeroTerminated(out, item.id);
+        appendZeroTerminated(out, item.path);
+    }
+    return out;
+}
+
+Bytes encodeTrashRequest(TrashOp op, std::string_view argument)
+{
+    Bytes out{static_cast<std::uint8_t>(op)};
+    append(out, asBytes(argument));
+    return out;
+}
+
+std::optional<Bytes> encodeTrashRestore(std::string_view id, std::string_view path)
+{
+    if (id.size() > 255 || path.size() > 255)
+        return std::nullopt;
+    Bytes out{static_cast<std::uint8_t>(TrashOp::Restore)};
+    appendShortText(out, id);
+    append(out, asBytes(path));
+    return out;
+}
+
 // ── Live state ───────────────────────────────────────────────────────────────────────────
 
 namespace

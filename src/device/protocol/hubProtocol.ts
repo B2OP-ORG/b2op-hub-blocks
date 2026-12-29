@@ -45,6 +45,16 @@ interface SendOptions {
 // Wire protocol v1.x (proto_ver major 1).
 
 
+/**
+ * The hub keeps deleted files in /sd/.trash or /.trash (protocol 1.9). No part of
+ * the app has any business there, least of all what deletes unknown files.
+ */
+function withoutTrash(folder: string, entries: DirEntry[]): DirEntry[] {
+  const dir = folder.replace(/\/+$/, "") || "/";
+  if (dir !== "/" && dir !== "/sd") return entries;
+  return entries.filter((e) => !(e.isDir && e.name === ".trash"));
+}
+
 export class HubProtocolV1 implements IHubProtocol {
   private transport: Transport;
   private unsub: Unsubscribe | null = null;
@@ -369,13 +379,13 @@ export class HubProtocolV1 implements IHubProtocol {
       if (reply.kind !== "DATA") throw new Error("LS: expected DATA reply");
       return reply.payload;
     };
-    if (!this.hasFlag("PAGED_LS")) return parseLsPayload(await request(enc.encode(path)));
+    if (!this.hasFlag("PAGED_LS")) return withoutTrash(path, parseLsPayload(await request(enc.encode(path))));
     const entries: DirEntry[] = [];
     for (;;) {
       const page = await request(encodeLsPage(path, entries.length));
       const found = parseLsPayload(page.subarray(1));
       entries.push(...found);
-      if (!page[0] || !found.length) return entries;
+      if (!page[0] || !found.length) return withoutTrash(path, entries);
     }
   }
 

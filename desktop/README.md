@@ -458,6 +458,15 @@ Shift+Delete asks, deletes for good and is no step. Undoing never overwrites: wh
 it says so and the step stays. The steps of a project's files end when the project is closed. Tests use a
 trash of their own (`tests/support/main.cpp`).
 
+Each hub has a scope for its files, `hub:<key>` (`src/ui/devices/HubFileSteps.h`): rename, move, copy, new
+folder, upload, delete, restore. It survives a lost connection. The hub keeps deleted files in a trash of
+its own (protocol 1.9, `HubClient::moveToTrash()` and the functions after it), on the SD card if there is
+one, and drops the oldest only when it runs out of space; then their steps can no longer be undone. The
+panel "Hub files" shows the trash in place of the folder. What an upload or a copy replaces goes to the
+trash as well. Shift+Delete asks and deletes for good. Older firmware has no trash: deleting always asks,
+and only renaming and moving can be undone. `HubClient::listFolder()` leaves the `.trash` folders out, so
+nothing in the program can touch them by accident.
+
 ## Hubs
 
 The wire format is described in `docs/source/hub/protocol.rst` of the firmware repository.

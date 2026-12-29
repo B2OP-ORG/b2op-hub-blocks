@@ -204,6 +204,8 @@ class TreeView
         bool folder = false;
         bool open = false;
         bool draggable = true;
+        /// F2 shows a field for a new name.
+        bool renamable = true;
         std::string hint;
         /// 0 for the palette's muted colour.
         ImU32 iconColour = 0;

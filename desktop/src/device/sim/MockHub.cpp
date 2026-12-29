@@ -102,6 +102,21 @@ void MockHub::setFile(const std::string& path, std::string content)
     store(path, std::move(content));
 }
 
+std::vector<TrashItem> MockHub::trash() const
+{
+    const std::lock_guard lock(m_mutex);
+    std::vector<TrashItem> items;
+    for (const Trashed& trashed : m_trash)
+        items.push_back(trashed.item);
+    return items;
+}
+
+void MockHub::setOpenFiles(std::set<std::string> paths)
+{
+    const std::lock_guard lock(m_mutex);
+    m_openFiles = std::move(paths);
+}
+
 std::string MockHub::name() const
 {
     const std::lock_guard lock(m_mutex);
@@ -147,7 +162,7 @@ std::optional<std::uint64_t> MockHub::clock() const
 std::size_t MockHub::transfersHeld() const
 {
     const std::lock_guard lock(m_mutex);
-    return (m_upload ? 1 : 0) + (m_download ? 1 : 0);
+    return (m_upload ? 1 : 0) + (m_download ? 1 : 0) + (m_trashJob ? 1 : 0);
 }
 
 std::map<std::uint8_t, MockHub::Slot> MockHub::remoteSlots() const
@@ -317,7 +332,7 @@ std::optional<Bytes> MockHub::next(const std::stop_token& stop)
         // Programs and live values move on by themselves.
         m_changed.wait_for(lock, stop, 20ms, [&] {
             return !m_out.empty() || m_broken || !m_attached ||
-                   (m_download && (!m_faults.holdTransfers || m_piecesAllowed > 0));
+                   ((m_download || m_trashJob) && (!m_faults.holdTransfers || m_piecesAllowed > 0));
         });
     }
 }
@@ -348,6 +363,16 @@ bool MockHub::step(Clock::time_point now)
             send(makeFrame(Kind::Ok, download.sequence, 0));
             m_download.reset();
         }
+        return true;
+    }
+    if (m_trashJob && (!m_faults.holdTransfers || m_piecesAllowed > 0))
+    {
+        if (m_piecesAllowed > 0)
+            --m_piecesAllowed;
+        const TrashJob job = std::move(*m_trashJob);
+        m_trashJob.reset();
+        const std::expected<std::string, std::string> done = workOnTrash(job.request);
+        reply(job.request, done ? Kind::Ok : Kind::Err, asBytes(done ? *done : done.error()));
         return true;
     }
     if (m_program && now >= m_nextProgramStep)
@@ -536,6 +561,11 @@ void MockHub::handle(const Frame& frame)
             return;
         }
         const auto& [from, to] = *paths;
+        if (hasMinor(9) && ((!copies && isOpen(from)) || isOpen(to)))
+        {
+            replyError(frame, fmt::format("{}: {} -> {}: EBUSY", copies ? "cp" : "mv", from, to));
+            return;
+        }
         if (!copies && m_folders.contains(from))
         {
             // A folder moves with everything in it.
@@ -567,6 +597,9 @@ void MockHub::handle(const Frame& frame)
     }
     case Kind::Rm:
         replyOkOr(frame, remove(text));
+        return;
+    case Kind::Trash:
+        handleTrash(frame);
         return;
     case Kind::Mkdir:
         replyOkOr(frame, makeFolder(text));
@@ -699,6 +732,7 @@ void MockHub::abort(const Frame& frame)
     };
     end(m_upload);
     end(m_download);
+    end(m_trashJob);
     if (!found && !frame.payload.empty())
         replyError(frame, "ABORT: no such stream");
     else
@@ -757,6 +791,9 @@ std::vector<DirEntry> MockHub::list(const std::string& path) const
         add(file, false);
     for (const std::string& folder : m_folders)
         add(folder, true);
+    // The real hub does not hide it either.
+    if (!m_trash.empty())
+        add(m_folders.contains("/sd") ? "/sd/.trash" : "/.trash", true);
     std::vector<DirEntry> entries;
     for (const auto& [name, isFolder] : found)
         entries.push_back({name, isFolder});
@@ -765,6 +802,8 @@ std::vector<DirEntry> MockHub::list(const std::string& path) const
 
 std::optional<std::string> MockHub::remove(const std::string& path)
 {
+    if (hasMinor(9) && isOpen(path))
+        return "rm: " + path + ": EBUSY";
     if (m_files.erase(path) > 0)
         return std::nullopt;
     if (m_folders.contains(path) && path.starts_with("/sd") && m_options.version < ProtocolVersion{1, 7, 1})
@@ -790,6 +829,140 @@ std::optional<std::string> MockHub::makeFolder(std::string path)
             m_folders.insert(folder);
         if (end == std::string::npos)
             return std::nullopt;
+    }
+}
+
+// ── Trash ────────────────────────────────────────────────────────────────────────────────
+
+/// A file, or a folder with a file in it, that a program has open.
+bool MockHub::isOpen(const std::string& path) const
+{
+    return std::ranges::any_of(
+        m_openFiles, [&](const std::string& open) { return open == path || open.starts_with(prefixOf(path)); });
+}
+
+void MockHub::handleTrash(const Frame& frame)
+{
+    if (!hasMinor(9))
+    {
+        replyError(frame, "unknown kind: 0x1e");
+        return;
+    }
+    if (frame.payload.empty())
+    {
+        replyError(frame, "TRASH: truncated");
+        return;
+    }
+    const std::string argument(asText(ByteView(frame.payload).subspan(1)));
+    const auto find = [&] {
+        return std::ranges::find(m_trash, argument, [](const Trashed& trashed) { return trashed.item.id; });
+    };
+    switch (static_cast<TrashOp>(frame.payload[0]))
+    {
+    case TrashOp::List: {
+        TrashPage page;
+        std::size_t size = 32;
+        for (auto trashed = argument.empty() ? m_trash.begin() : find(); trashed != m_trash.end(); ++trashed)
+        {
+            size += 11 + trashed->item.id.size() + trashed->item.path.size();
+            if (size > kFolderPage)
+            {
+                page.next = trashed->item.id;
+                break;
+            }
+            page.items.push_back(trashed->item);
+        }
+        reply(frame, Kind::Ack);
+        reply(frame, Kind::Data, encodeTrashPage(page));
+        return;
+    }
+    case TrashOp::Delete:
+        if (const auto trashed = find(); trashed != m_trash.end())
+        {
+            m_trash.erase(trashed);
+            reply(frame, Kind::Ok);
+        }
+        else
+        {
+            replyError(frame, "trash: ENOENT");
+        }
+        return;
+    case TrashOp::Put:
+    case TrashOp::Restore:
+    case TrashOp::Empty:
+        if (isTransferring())
+        {
+            replyError(frame, "busy");
+            return;
+        }
+        reply(frame, Kind::Ack);
+        m_trashJob = TrashJob{frame.sequence, frame};
+        return;
+    }
+    replyError(frame, "TRASH: bad op");
+}
+
+std::expected<std::string, std::string> MockHub::workOnTrash(const Frame& frame)
+{
+    const auto isThere = [&](const std::string& path) { return m_files.contains(path) || m_folders.contains(path); };
+    switch (static_cast<TrashOp>(frame.payload[0]))
+    {
+    case TrashOp::Put: {
+        const std::string path(asText(ByteView(frame.payload).subspan(1)));
+        if (!path.starts_with('/') || path == "/" || path == "/sd" || path.contains("/.trash"))
+            return std::unexpected("trash: bad path");
+        if (!isThere(path))
+            return std::unexpected("trash: ENOENT");
+        if (isOpen(path))
+            return std::unexpected("trash: EBUSY");
+        Trashed trashed{
+            .item = {.id = fmt::format("{}{:06}-abc", m_folders.contains("/sd") ? 's' : 'f', ++m_trashNumber),
+                     .path = path,
+                     .isFolder = m_folders.contains(path),
+                     .time = static_cast<std::uint32_t>(m_clock.value_or(0) / 1000)}};
+        const auto inside = [&](const std::string& other) { return other == path || other.starts_with(path + "/"); };
+        std::erase_if(m_files, [&](auto& file) {
+            if (!inside(file.first))
+                return false;
+            trashed.item.size += static_cast<std::uint32_t>(file.second.size());
+            trashed.files[file.first.substr(path.size())] = std::move(file.second);
+            return true;
+        });
+        std::erase_if(m_folders, [&](const std::string& folder) {
+            if (!inside(folder))
+                return false;
+            trashed.folders.insert(folder.substr(path.size()));
+            return true;
+        });
+        m_trash.push_back(std::move(trashed));
+        return m_trash.back().item.id;
+    }
+    case TrashOp::Restore: {
+        std::size_t at = 1;
+        const std::optional<RemoteValue> id = readRemoteValue(frame.payload, at, RemoteType::Text);
+        if (!id)
+            return std::unexpected("TRASH: truncated");
+        const auto trashed =
+            std::ranges::find(m_trash, std::get<std::string>(*id), [](const Trashed& item) { return item.item.id; });
+        if (trashed == m_trash.end())
+            return std::unexpected("trash: ENOENT");
+        std::string path(asText(ByteView(frame.payload).subspan(at)));
+        if (path.empty())
+            path = trashed->item.path;
+        if (isThere(path))
+            return std::unexpected("trash: EEXIST");
+        if (const std::size_t slash = path.rfind('/'); slash > 0 && makeFolder(path.substr(0, slash)))
+            return std::unexpected("trash: ENOTDIR");
+        for (const std::string& folder : trashed->folders)
+            m_folders.insert(path + folder);
+        for (auto& [name, content] : trashed->files)
+            m_files[path + name] = std::move(content);
+        m_trash.erase(trashed);
+        return path;
+    }
+    default:
+        m_trash.clear();
+        return std::string();
     }
 }
 

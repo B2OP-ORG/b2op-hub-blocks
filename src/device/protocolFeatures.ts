@@ -49,6 +49,7 @@ const PROTO_1_0: ProtoFeatures = {
     ABORT:      true,
     ECHO_BLE:   true,
     REMOTE:     false,
+    TRASH:      false,
     HELLO:      true,
     OK:         true,
     ERR:        true,
@@ -181,6 +182,16 @@ const PROTO_1_8: ProtoFeatures = {
   flags: { ...PROTO_1_7.flags, PAGED_LS: true },
 };
 
+/**
+ * 1.9: a trash on the hub. TRASH kind: move to the trash, list, restore, delete
+ * and empty. RM still deletes for good.
+ */
+const PROTO_1_9: ProtoFeatures = {
+  kinds: { ...PROTO_1_8.kinds, TRASH: true },
+  cmds:  { ...PROTO_1_8.cmds },
+  flags: { ...PROTO_1_8.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
@@ -192,6 +203,7 @@ export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_6,
   PROTO_1_7,
   PROTO_1_8,
+  PROTO_1_9,
 ];
 
 /**

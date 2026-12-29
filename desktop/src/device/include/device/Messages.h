@@ -60,6 +60,46 @@ Bytes encodeFolder(const std::vector<DirEntry>& entries);
 std::optional<Bytes> encodeTwoPaths(std::string_view from, std::string_view to);
 std::optional<std::pair<std::string, std::string>> decodeTwoPaths(ByteView payload);
 
+// ── Trash, since 1.9 ─────────────────────────────────────────────────────────────────────
+
+enum class TrashOp : std::uint8_t
+{
+    Put = 0x01,
+    List = 0x02,
+    Restore = 0x03,
+    Delete = 0x04,
+    Empty = 0x05,
+};
+
+/// A deleted file or folder that can be brought back.
+struct TrashItem
+{
+    /// Means something to the hub only.
+    std::string id;
+    /// Where it was.
+    std::string path;
+    bool isFolder = false;
+    /// When it was deleted: local time in seconds, small if the hub did not know the time.
+    std::uint32_t time = 0;
+    /// Bytes, of all files in a folder together.
+    std::uint32_t size = 0;
+    friend bool operator==(const TrashItem&, const TrashItem&) = default;
+};
+
+/// A part of the list. The next request continues with `next`; empty at the end.
+struct TrashPage
+{
+    std::vector<TrashItem> items;
+    std::string next;
+};
+
+std::optional<TrashPage> decodeTrashPage(ByteView payload);
+Bytes encodeTrashPage(const TrashPage& page);
+/// The argument is a path, an id, or where to continue the list.
+Bytes encodeTrashRequest(TrashOp op, std::string_view argument = {});
+/// Empty `path`: back to where it was. Nothing if the path or the id has more than 255 bytes.
+std::optional<Bytes> encodeTrashRestore(std::string_view id, std::string_view path);
+
 // ── Live state, since 1.7 ────────────────────────────────────────────────────────────────
 
 enum class LiveOp : std::uint8_t

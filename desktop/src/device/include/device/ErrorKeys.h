@@ -26,6 +26,14 @@ inline constexpr const char* kIncomplete = "desktop.deviceErrors.incomplete";
 inline constexpr const char* kPathTooLong = "desktop.deviceErrors.pathTooLong";
 inline constexpr const char* kNameTooLong = "deviceErrors.nameTooLong"; // {{max}}
 inline constexpr const char* kOutsideCard = "desktop.deviceErrors.outsideCard";
+/// A program on the hub has the file open, or one in the folder.
+inline constexpr const char* kFileInUse = "desktop.deviceErrors.fileInUse";
+/// There is something with this name already.
+inline constexpr const char* kNameTaken = "desktop.deviceErrors.nameTaken";
+/// The file, or the item of the trash.
+inline constexpr const char* kFileGone = "desktop.deviceErrors.fileGone";
+inline constexpr const char* kNoCard = "desktop.deviceErrors.noCard";
+inline constexpr const char* kHubFull = "desktop.deviceErrors.hubFull";
 
 // Serial ports
 inline constexpr const char* kPortDenied = "desktop.deviceErrors.portDenied"; // {{port}}

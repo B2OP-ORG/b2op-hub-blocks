@@ -133,7 +133,7 @@ TEST_CASE("Connecting tells who the hub is")
     CHECK(hello.boardName == "B2OP Hub");
     CHECK(hello.deviceName == "Rex");
     CHECK(hello.chipId == "0011223344AA");
-    CHECK(hello.version == ProtocolVersion{1, 8, 0});
+    CHECK(hello.version == ProtocolVersion{1, 9, 0});
     CHECK(s.hub->clock().has_value());
     CHECK(s.recorder.events().empty());
     s.client.close();
@@ -149,6 +149,7 @@ TEST_CASE("Every supported version connects and has its features")
         s.connect();
         CHECK(s.client.supports(Kind::Net) == (minor >= 6));
         CHECK(s.client.supports(Kind::Live) == (minor >= 7));
+        CHECK(s.client.listTrash().has_value() == (minor >= 9));
         const base::Result<> watched = s.client.watchLive(true);
         CHECK(watched.has_value() == (minor >= 7));
         if (!watched)
@@ -231,6 +232,99 @@ TEST_CASE("Files")
     CHECK(missing.error().key == errors::kHub);
     CHECK(missing.error().values.front().second == "read: no such file: /sd/none");
     CHECK(s.client.writeFile(std::string(256, 'x'), {}).error().key == errors::kPathTooLong);
+}
+
+TEST_CASE("Trash")
+{
+    Setup s({.files = {{"/sd/a.py", "x"}, {"/sd/sub/b.py", "yy"}, {"/sd/sub/deep/c.py", "zzz"}}});
+    s.connect();
+    CHECK(s.client.listTrash().value().empty());
+    const std::string file = s.client.moveToTrash("/sd/a.py").value();
+    const std::string folder = s.client.moveToTrash("/sd/sub").value();
+    CHECK_FALSE(s.hub->file("/sd/a.py"));
+    // The hub's own folder for it is nothing to see, or to delete.
+    CHECK(s.client.listFolder("/sd").value().empty());
+    std::vector<TrashItem> items = s.client.listTrash().value();
+    REQUIRE(items.size() == 2);
+    CHECK(items[0].id == file);
+    CHECK(items[0].path == "/sd/a.py");
+    CHECK(items[0].time > 1'700'000'000);
+    CHECK(items[1].isFolder);
+    CHECK(items[1].size == 5);
+
+    CHECK(s.client.restoreFromTrash(folder).value() == "/sd/sub");
+    CHECK(s.hub->file("/sd/sub/deep/c.py") == "zzz");
+    REQUIRE(s.client.writeFile("/sd/a.py", asBytes("new")));
+    const base::Result<std::string> taken = s.client.restoreFromTrash(file);
+    REQUIRE_FALSE(taken);
+    CHECK(taken.error().key == errors::kNameTaken);
+    CHECK(s.hub->file("/sd/a.py") == "new");
+    CHECK(s.client.restoreFromTrash(file, "/sd/new/a.py").value() == "/sd/new/a.py");
+    CHECK(s.hub->file("/sd/new/a.py") == "x");
+    CHECK(s.client.restoreFromTrash(file).error().key == errors::kFileGone);
+    CHECK(s.client.moveToTrash("/sd/none").error().key == errors::kFileGone);
+
+    const std::string again = s.client.moveToTrash("/sd/a.py").value();
+    REQUIRE(s.client.moveToTrash("/sd/new"));
+    REQUIRE(s.client.deleteFromTrash(again));
+    CHECK(s.client.deleteFromTrash(again).error().key == errors::kFileGone);
+    CHECK(s.client.listTrash().value().size() == 1);
+    REQUIRE(s.client.emptyTrash());
+    CHECK(s.client.listTrash().value().empty());
+}
+
+TEST_CASE("The trash with many items comes in pages")
+{
+    MockHub::Options options;
+    for (int i = 0; i < 100; ++i)
+        options.files[fmt::format("/sd/a file with a long name {:03}.txt", i)] = "";
+    Setup s(std::move(options));
+    s.connect();
+    for (int i = 0; i < 100; ++i)
+        REQUIRE(s.client.moveToTrash(fmt::format("/sd/a file with a long name {:03}.txt", i)));
+    const std::vector<TrashItem> items = s.client.listTrash().value();
+    REQUIRE(items.size() == 100);
+    for (int i = 0; i < 100; ++i)
+        CHECK(items[static_cast<std::size_t>(i)].path == fmt::format("/sd/a file with a long name {:03}.txt", i));
+}
+
+TEST_CASE("Moving to the trash can be stopped, unless it is too late")
+{
+    Setup s({.files = {{"/sd/a.py", "x"}}});
+    s.connect();
+    s.hub->setFaults({.holdTransfers = true});
+    std::stop_source stop;
+    auto moved = std::async(std::launch::async, [&] { return s.client.moveToTrash("/sd/a.py", stop.get_token()); });
+    REQUIRE(eventually([&] { return s.hub->transfersHeld() == 1; }));
+    stop.request_stop();
+    CHECK(errors::isCancelled(moved.get().error()));
+    CHECK(s.hub->file("/sd/a.py") == "x");
+
+    // The hub hears of it only when it has done the work: then there is an item, and its id
+    // must not get lost.
+    s.hub->setFaults({.holdTransfers = true, .holdAborts = true});
+    std::stop_source late;
+    auto done = std::async(std::launch::async, [&] { return s.client.moveToTrash("/sd/a.py", late.get_token()); });
+    REQUIRE(eventually([&] { return s.hub->transfersHeld() == 1; }));
+    late.request_stop();
+    REQUIRE(eventually([&] { return s.frames(Kind::Abort).size() == 2; }));
+    s.hub->letTransfers(1);
+    const base::Result<std::string> id = done.get();
+    REQUIRE(id);
+    CHECK(s.hub->trash().front().id == *id);
+}
+
+TEST_CASE("Files that a program has open")
+{
+    Setup s({.files = {{"/sd/sub/log.txt", "x"}, {"/sd/b.txt", "y"}}});
+    s.connect();
+    s.hub->setOpenFiles({"/sd/sub/log.txt"});
+    CHECK(s.client.remove("/sd/sub/log.txt").error().key == errors::kFileInUse);
+    CHECK(s.client.move("/sd/sub", "/sd/other").error().key == errors::kFileInUse);
+    CHECK(s.client.copy("/sd/b.txt", "/sd/sub/log.txt").error().key == errors::kFileInUse);
+    CHECK(s.client.moveToTrash("/sd/sub").error().key == errors::kFileInUse);
+    s.hub->setOpenFiles({});
+    CHECK(s.client.moveToTrash("/sd/sub"));
 }
 
 TEST_CASE("A folder that does not fit into one answer")

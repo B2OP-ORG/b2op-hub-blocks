@@ -256,13 +256,87 @@ std::string meanwhile(Context& t)
     return fmt::format("{} requests, at most {:.0f} ms", pings, longest);
 }
 
+/// Only with items of its own: the user's stay where they are.
+std::string trash(Context& t)
+{
+    if (!t.hub().supports(device::Kind::Trash))
+        Context::skip("oldFirmware");
+    const std::string folder = newFolder(t, "trash");
+    const std::string content = bytes(5'000);
+    t.need(t.hub().makeFolder(folder + "/deep/empty"));
+    t.need(t.hub().writeFile(folder + "/deep/a.bin", asBytes(content), t.stop()));
+    t.need(t.hub().writeFile(folder + "/b.txt", asBytes("b")));
+
+    const auto listed = [&](const std::string& id) {
+        const std::vector<device::TrashItem> items = t.need(t.hub().listTrash());
+        const auto item = std::ranges::find(items, id, &device::TrashItem::id);
+        return item == items.end() ? std::nullopt : std::optional(*item);
+    };
+    const auto start = Clock::now();
+    const std::string deep = t.need(t.hub().moveToTrash(folder + "/deep", t.stop()));
+    const auto time = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    t.check(names(t, folder) == std::vector<std::string>{"b.txt"}, "the folder is still there");
+    const std::optional<device::TrashItem> item = listed(deep);
+    t.check(item && item->isFolder && item->path == folder + "/deep" && item->size == content.size(),
+            "the item is missing, or its description is wrong");
+    t.check(t.need(t.hub().restoreFromTrash(deep, {}, t.stop())) == folder + "/deep", "it came back elsewhere");
+    t.check(read(t, folder + "/deep/a.bin") == content, "the content is different");
+    t.check(names(t, folder + "/deep") == std::vector<std::string>{"a.bin", "empty/"}, "something is missing");
+    t.check(!listed(deep), "the item is still in the trash");
+
+    // Never over something else.
+    const std::string file = t.need(t.hub().moveToTrash(folder + "/b.txt", t.stop()));
+    t.need(t.hub().writeFile(folder + "/b.txt", asBytes("new")));
+    t.refused(t.hub().restoreFromTrash(file), "restoring over a file", "EEXIST");
+    t.need(t.hub().restoreFromTrash(file, folder + "/new/c.txt", t.stop()));
+    t.check(read(t, folder + "/b.txt") == "new" && read(t, folder + "/new/c.txt") == "b", "the files got mixed up");
+
+    const std::string last = t.need(t.hub().moveToTrash(folder + "/b.txt", t.stop()));
+    t.need(t.hub().deleteFromTrash(last));
+    t.refused(t.hub().restoreFromTrash(last), "restoring what is deleted for good", "ENOENT");
+    t.refused(t.hub().moveToTrash(folder + "/missing"), "deleting a missing file", "ENOENT");
+    return fmt::format("{:.0f} ms", time);
+}
+
+/// On the card, changing a file that is open would damage others.
+std::string inUse(Context& t)
+{
+    if (!t.hub().supports(device::Kind::Trash))
+        Context::skip("oldFirmware");
+    const std::string folder = newFolder(t, "in-use");
+    if (!folder.starts_with("/sd/"))
+        Context::skip("noPart");
+    const std::string file = folder + "/log.txt";
+    t.need(t.hub().writeFile(file, asBytes("first")));
+    // Kept in a module: a file that nobody has any more would be closed.
+    t.python(fmt::format("import sys\nf = open('{}', 'a')\nf.write(' second')\nsys.modules['hwfile'] = f", file));
+    // Closed whatever happens, or nobody can tidy up.
+    const base::Result<> removed = t.hub().remove(file);
+    const base::Result<> moved = t.hub().move(file, folder + "/b.txt");
+    const base::Result<std::string> trashed = t.hub().moveToTrash(folder);
+    t.python("import sys\nsys.modules.pop('hwfile').close()");
+    t.refused(removed, "deleting an open file", "EBUSY");
+    t.refused(moved, "renaming an open file", "EBUSY");
+    t.refused(trashed, "deleting a folder with an open file", "EBUSY");
+    t.check(read(t, file) == "first second", "the file is damaged");
+    t.need(t.hub().remove(file));
+    return {};
+}
+
 constexpr Test kTests[] = {
-    {"files", "folders", folders},     {"files", "sizes", sizes},
-    {"files", "upload", upload},       {"files", "download", download, {.after = "upload"}},
-    {"files", "copy", copy},           {"files", "move", move},
-    {"files", "overwrite", overwrite}, {"files", "unicode", unicode},
-    {"files", "cancel", cancel},       {"files", "meanwhile", meanwhile},
+    {"files", "folders", folders},
+    {"files", "sizes", sizes},
+    {"files", "upload", upload},
+    {"files", "download", download, {.after = "upload"}},
+    {"files", "copy", copy},
+    {"files", "move", move},
+    {"files", "overwrite", overwrite},
+    {"files", "unicode", unicode},
+    {"files", "cancel", cancel},
+    {"files", "meanwhile", meanwhile},
     {"files", "many", many},
+    {"files", "trash", trash},
+    {"files", "inUse", inUse, {.python = true}},
 };
 
 } // namespace

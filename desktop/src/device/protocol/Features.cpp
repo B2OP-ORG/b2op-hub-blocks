@@ -87,6 +87,8 @@ constexpr int introducedIn(Kind kind)
         return 6;
     case Kind::Live: // stream of the hub's state, sessions for programs on the computer
         return 7;
+    case Kind::Trash: // deleted files that can be brought back
+        return 9;
     }
     return kNever;
 }
@@ -147,7 +149,7 @@ B2OP_KINDS(B2OP_CHECK_KIND)
 B2OP_COMMANDS(B2OP_CHECK_COMMAND)
 #undef B2OP_CHECK_COMMAND
 
-constexpr int kNewestMinor = 8;
+constexpr int kNewestMinor = 9;
 
 } // namespace
 

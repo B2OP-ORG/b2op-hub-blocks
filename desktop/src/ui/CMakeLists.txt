@@ -54,6 +54,8 @@ b2op_add_module(ui
         devices/DevicesPanel.cpp
         devices/HardwareTestDialog.cpp
         devices/HardwareTestDialog.h
+        devices/HubFileSteps.cpp
+        devices/HubFileSteps.h
         devices/InspectorPanel.cpp
         projects/ExplorerPanel.cpp
         projects/FileDocument.cpp

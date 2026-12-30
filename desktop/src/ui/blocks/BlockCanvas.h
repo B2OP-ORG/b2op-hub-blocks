@@ -116,6 +116,9 @@ class BlockCanvas
         std::vector<blocks::RemoteSymbol> remotes;
         /// "Create remote name…" in the Remote category.
         std::function<void()> createRemoteName;
+        /// The page of the documentation about a type of block, or empty, and what shows it.
+        std::function<std::string(const std::string& type)> helpPage;
+        std::function<void(const std::string& page)> showHelp;
 
         bool sameAs(const Environment& other) const;
     };
@@ -444,7 +447,8 @@ class BlockCanvas
     void drawBlockList(const BlockAreaColours& colours);
     /// Puts a new block where the cursor is if it fits there, else next to it.
     void insertAtCursor(const blocks::Json& state);
-    void openHelp(const std::string& url);
+    /// Shows help about a block; empty if there is none.
+    std::function<void()> helpAction(const blocks::Block& block) const;
     /// Blockly's deleteVariable button: asks when it is used more than once, refuses a
     /// function's parameter.
     void askDeleteVariable(const std::string& id);

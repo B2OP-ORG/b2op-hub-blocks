@@ -83,6 +83,8 @@ struct FakeWorld
     std::map<std::string, std::pair<device::SerialPort, std::shared_ptr<device::MockHub>>> ports;
     std::map<std::string, std::shared_ptr<device::MockHub>> inRange;
     std::optional<base::Error> bluetoothError;
+    /// Ports that may not be opened, by path.
+    std::map<std::string, base::Error> portErrors;
     std::atomic<int> opened = 0;
     std::atomic<int> scans = 0;
 };
@@ -98,6 +100,12 @@ class FakeSerialPorts final : public device::SerialPorts
         for (const auto& [path, port] : m_world->ports)
             result.push_back(port.first);
         return result;
+    }
+    base::Result<> check(const device::SerialPort& port) override
+    {
+        const std::lock_guard lock(m_world->mutex);
+        const auto denied = m_world->portErrors.find(port.path);
+        return denied == m_world->portErrors.end() ? base::Result<>{} : std::unexpected(denied->second);
     }
     std::unique_ptr<device::Transport> transport(const device::SerialPort& port) override
     {
@@ -116,6 +124,10 @@ class FakeBluetooth final : public device::Bluetooth
 {
   public:
     explicit FakeBluetooth(std::shared_ptr<FakeWorld> world) : m_world(std::move(world)) {}
+    base::Result<> check(std::stop_token) override
+    {
+        return m_world->bluetoothError ? base::Result<>(std::unexpected(*m_world->bluetoothError)) : base::Result<>{};
+    }
     base::Result<> scan(std::function<void(const device::BleDevice&)> found, std::stop_token stop) override
     {
         ++m_world->scans;

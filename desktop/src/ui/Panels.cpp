@@ -90,6 +90,23 @@ void PanelRegistry::openAll()
         entry.open = true;
 }
 
+void PanelRegistry::placeNewPanels()
+{
+    const auto saved = [](const Entry& entry) { return ImGui::FindWindowSettingsByID(ImHashStr(windowId(*entry.panel).c_str())); };
+    for (Entry& entry : m_entries)
+    {
+        entry.dock = 0;
+        if (saved(entry))
+            continue;
+        for (const Entry& other : m_entries)
+        {
+            const ImGuiWindowSettings* settings = saved(other);
+            if (settings && settings->DockId != 0 && other.panel->place() == entry.panel->place() && entry.dock == 0)
+                entry.dock = settings->DockId;
+        }
+    }
+}
+
 PanelLabel PanelRegistry::label(std::string_view id) const
 {
     const std::string path = labelPath(id);
@@ -191,6 +208,8 @@ void PanelRegistry::draw()
         const std::string name = iconOnly ? panel.icon() + windowId(panel) : windowName(panel);
         const bool closeButton = panel.canClose() && m_settings.get(settings::kPanelCloseButtons);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+        if (entry.dock)
+            ImGui::SetNextWindowDockID(std::exchange(entry.dock, 0), ImGuiCond_Always);
         // Focus would bring the last panel to the front of its tab bar; show() focuses on purpose.
         const bool visible = ImGui::Begin(name.c_str(), closeButton ? &open : nullptr,
                                           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoFocusOnAppearing);
@@ -244,7 +263,10 @@ bool DockLayout::load(std::string_view text)
         for (const std::string_view id : base::split(line.substr(kClosedPrefix.size()), ' '))
             m_panels.setOpen(id, false);
     }
+    // Otherwise a window that the text does not know keeps its place from before.
+    ImGui::ClearIniSettings();
     ImGui::LoadIniSettingsFromMemory(text.data(), text.size());
+    m_panels.placeNewPanels();
     m_build = false;
     return true;
 }

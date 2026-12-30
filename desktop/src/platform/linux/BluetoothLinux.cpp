@@ -791,6 +791,16 @@ class BleTransport final : public Transport
 class LinuxBluetooth final : public Bluetooth
 {
   public:
+    Result<> check(std::stop_token) override
+    {
+        Bus bus;
+        if (Result<> opened = bus.open(); !opened)
+            return opened;
+        if (Result<std::string> adapter = bus.adapter(); !adapter)
+            return fail(std::move(adapter.error()));
+        return {};
+    }
+
     Result<> scan(std::function<void(const BleDevice&)> found, std::stop_token stop) override
     {
         Bus bus;

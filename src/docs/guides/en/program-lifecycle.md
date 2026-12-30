@@ -62,7 +62,7 @@ robot/
 
 When you upload a project, it goes into its own folder on the hub's SD card. On the hub, the **Run program** menu shows project folders with a ▶ icon: press center to run the project, or right to open the folder.
 
-When the project's hubs run different files (picked in the editor's **Devices** tab), each hub knows which file is its own: pressing center in the menu runs that hub's file, and a hub that isn't in the project runs `main.py`.
+When the project's hubs run different files (picked under **Devices** in the editor), each hub knows which file is its own: pressing center in the menu runs that hub's file, and a hub that isn't in the project runs `main.py`.
 
 ## Doing things in the background
 

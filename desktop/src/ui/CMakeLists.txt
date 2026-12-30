@@ -34,6 +34,8 @@ b2op_add_module(ui
         editor/CodeEditor.h
         editor/CodeTheme.cpp
         editor/CodeTheme.h
+        editor/EditorOptions.cpp
+        editor/EditorOptions.h
         editor/LanguagePanels.cpp
         editor/LanguagePanels.h
         editor/LanguageUi.cpp
@@ -57,6 +59,14 @@ b2op_add_module(ui
         devices/HubFileSteps.cpp
         devices/HubFileSteps.h
         devices/InspectorPanel.cpp
+        docs/DocsUi.cpp
+        docs/DocsUi.h
+        docs/DocView.cpp
+        docs/DocView.h
+        docs/ExamplesUi.cpp
+        docs/ExamplesUi.h
+        docs/SetupPage.cpp
+        docs/SetupPage.h
         projects/ExplorerPanel.cpp
         projects/FileDocument.cpp
         projects/FileDocument.h
@@ -92,7 +102,7 @@ b2op_add_module(ui
         render/GpuRenderer.cpp
         render/Rasterizer.cpp
         render/SoftwareRenderer.cpp
-    DEPENDS b2op_base b2op_blocks b2op_device b2op_firmware b2op_hwtest b2op_i18n b2op_live b2op_lsp b2op_preview b2op_programs b2op_project b2op_python b2op_remote b2op_run b2op_scene b2op_settings b2op_undo b2op::imgui
+    DEPENDS b2op_base b2op_blocks b2op_device b2op_docs b2op_firmware b2op_hwtest b2op_i18n b2op_live b2op_lsp b2op_preview b2op_programs b2op_project b2op_python b2op_remote b2op_run b2op_scene b2op_settings b2op_setup b2op_undo b2op::imgui
     PRIVATE_DEPENDS b2op::sdl b2op::stb_image b2op::texteditor)
 if(WIN32)
     target_link_libraries(b2op_ui PRIVATE d3d11 dxgi dxguid)

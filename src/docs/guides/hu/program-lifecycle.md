@@ -62,7 +62,7 @@ robot/
 
 Feltöltéskor a projekt a saját mappájába kerül a hub SD-kártyáján. A hubon a **Run program** menü ▶ ikonnal mutatja a projektmappákat: a középső gombbal a projekt indul, a jobb gombbal a mappa nyílik meg.
 
-Ha a projekt hubjai különböző fájlokat futtatnak (ezt a szerkesztő **Eszközök** fülén választod ki), minden hub tudja, melyik fájl az övé: a menüben a középső gomb az adott hub fájlját indítja, a projektben nem szereplő hub pedig a `main.py`-t.
+Ha a projekt hubjai különböző fájlokat futtatnak (ezt a szerkesztőben az **Eszközök** között választod ki), minden hub tudja, melyik fájl az övé: a menüben a középső gomb az adott hub fájlját indítja, a projektben nem szereplő hub pedig a `main.py`-t.
 
 ## Háttérben futó dolgok
 

@@ -36,7 +36,7 @@ while True:
 
 If your program stops calling it — a long `time.sleep`, a loop without it, or the program has ended — the screen freezes on its last picture.
 
-The *Lcd* example in the Examples tab shows more.
+The *Lcd* example under **Examples** shows more.
 
 ### In blocks
 

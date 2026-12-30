@@ -14,7 +14,7 @@ if sub.isDeviceConnected():
 
 ::: api lpf2.devices.port_expander.getPort
 
-Each expander port works just like `hub.ports.A`. The *Expander* example in the Examples tab shows more.
+Each expander port works just like `hub.ports.A`. The *Expander* example under **Examples** shows more.
 
 ## Unplugging the expander
 

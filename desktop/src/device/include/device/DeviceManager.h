@@ -103,6 +103,9 @@ class DeviceManager
     void startScan();
     void stopScan();
     bool isScanning() const { return m_scan.has_value(); }
+    /// The links themselves, for checks. Null if there are none; usable from any thread.
+    SerialPorts* serialPorts() const { return m_needs.serial.get(); }
+    Bluetooth* bluetooth() const { return m_needs.bluetooth.get(); }
     /// Why Bluetooth does not work, after startScan().
     const std::optional<base::Error>& scanError() const { return m_scanError; }
 

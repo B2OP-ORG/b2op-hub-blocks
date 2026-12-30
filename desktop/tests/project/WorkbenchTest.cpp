@@ -638,3 +638,33 @@ TEST_CASE_FIXTURE(Setup, "Whole projects are deleted, created, renamed and moved
     }
 }
 #endif
+
+TEST_CASE_FIXTURE(Setup, "Temporary projects are only in memory")
+{
+    const fs::path folder = bench->createProject(directory.path() / "B2OP", "Robot", FileMode::Python).value();
+    const int real = open(folder).id();
+    bench->setActive(real);
+    const auto temporary = [](const std::string& code) {
+        Project project = newProject("Example", FileMode::Python);
+        project.id = "temporary";
+        project.files.front().content = code;
+        return project;
+    };
+    const int first = bench->openTemporary(temporary("print(1)"));
+    REQUIRE(bench->find(first));
+    CHECK(bench->find(first)->isTemporary());
+    CHECK(bench->find(first)->isReadOnly());
+    CHECK_FALSE(bench->find(real)->isTemporary());
+    // It is in no list, is never the one in use, and there is nothing to save.
+    CHECK(bench->projects().size() == 1);
+    CHECK(bench->unsaved().empty());
+    bench->setActive(first);
+    CHECK(bench->active() == bench->find(real));
+    CHECK(bench->findByFolder({}) == nullptr);
+
+    // The same one again gets the new files.
+    CHECK(bench->openTemporary(temporary("print(2)")) == first);
+    CHECK(bench->find(first)->project().files.front().content == "print(2)");
+    bench->tick();
+    CHECK(bench->unsaved().empty());
+}

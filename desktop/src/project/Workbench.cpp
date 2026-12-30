@@ -300,7 +300,7 @@ OpenProject& Workbench::adopt(Opening& opening, bool readOnly, bool migrate)
 void Workbench::close(int id)
 {
     OpenProject* open = find(id);
-    if (!open)
+    if (!open || open->isTemporary())
         return;
     if (open->isDirty() && !open->m_readOnly)
     {
@@ -326,8 +326,30 @@ void Workbench::close(int id)
 
 OpenProject* Workbench::find(int id) const
 {
-    const auto found = std::ranges::find(m_projects, id, &OpenProject::m_id);
-    return found == m_projects.end() ? nullptr : found->get();
+    for (const auto* list : {&m_projects, &m_temporary})
+    {
+        if (const auto found = std::ranges::find(*list, id, &OpenProject::m_id); found != list->end())
+            return found->get();
+    }
+    return nullptr;
+}
+
+int Workbench::openTemporary(Project project)
+{
+    project.tidy();
+    auto found = std::ranges::find(m_temporary, project.id, [](const auto& open) { return open->m_project.id; });
+    if (found == m_temporary.end())
+    {
+        m_temporary.push_back(std::make_unique<OpenProject>());
+        found = std::prev(m_temporary.end());
+        (*found)->m_id = m_nextId++;
+        (*found)->m_readOnly = true;
+    }
+    OpenProject& open = **found;
+    open.m_project = std::move(project);
+    markChanged(open, false);
+    open.m_savedRevision = open.m_revision;
+    return open.m_id;
 }
 
 OpenProject* Workbench::findByFolder(const fs::path& folder) const
@@ -343,7 +365,7 @@ OpenProject* Workbench::findByFolder(const fs::path& folder) const
 
 void Workbench::setActive(int id)
 {
-    if (find(id))
+    if (const OpenProject* open = find(id); open && !open->isTemporary())
         m_active = id;
 }
 

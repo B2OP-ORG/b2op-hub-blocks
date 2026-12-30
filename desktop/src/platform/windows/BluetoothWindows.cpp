@@ -744,6 +744,12 @@ class BleTransport final : public Transport
 class WindowsBluetooth final : public Bluetooth
 {
   public:
+    Result<> check(std::stop_token stop) override
+    {
+        joinRuntime();
+        return checkAdapter(stop);
+    }
+
     Result<> scan(std::function<void(const BleDevice&)> found, std::stop_token stop) override
     {
         joinRuntime();
@@ -781,6 +787,7 @@ namespace
 class NoBluetooth final : public Bluetooth
 {
   public:
+    base::Result<> check(std::stop_token) override { return base::fail(errors::kNotInBuild, "Built without Bluetooth"); }
     base::Result<> scan(std::function<void(const BleDevice&)>, std::stop_token) override
     {
         return base::fail(errors::kNotInBuild, "Built without Bluetooth");

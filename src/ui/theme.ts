@@ -13,6 +13,8 @@ export interface Palette {
   dimText: string;
   accent: string;
   accentText: string;
+  /** Links in running text. */
+  link: string;
   hoverBg: string;
   activeBg: string;
   inputBg: string;
@@ -38,6 +40,7 @@ const DARK: Palette = {
   dimText: "#7aabb8",
   accent: "#0e7490",
   accentText: "#ffffff",
+  link: "#38bdf8",
   hoverBg: "#111a20",
   activeBg: "#0e3347",
   inputBg: "#111a20",
@@ -63,6 +66,7 @@ const LIGHT: Palette = {
   dimText: "#4a7e8f",
   accent: "#0e7490",
   accentText: "#ffffff",
+  link: "#0e7490",
   hoverBg: "#daeef5",
   activeBg: "#c0e2ec",
   inputBg: "#f6fbfd",

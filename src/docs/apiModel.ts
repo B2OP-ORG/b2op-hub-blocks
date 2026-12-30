@@ -16,10 +16,10 @@ export interface ApiModule {
 }
 
 /** Top-level packages shown in the reference. Others (typings, lvgl, …) are MicroPython/internal. */
-const ROOTS = ["hub", "lpf2", "remote"];
+export const ROOTS = ["hub", "lpf2", "remote"];
 
 /** Friendly names for modules. Missing entries fall back to the module name. */
-const TITLES: Record<string, string> = {
+export const TITLES: Record<string, string> = {
   hub: "The hub",
   "hub.ports": "Ports",
   "hub.buttons": "Buttons",

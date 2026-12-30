@@ -36,7 +36,7 @@ struct Look
 
 Look g_look;
 
-constexpr std::array<std::pair<const char*, ImU32 Palette::*>, 21> kColours{{
+constexpr std::array<std::pair<const char*, ImU32 Palette::*>, 22> kColours{{
     {"appBg", &Palette::appBg},     {"panelBg", &Palette::panelBg},       {"panelAltBg", &Palette::panelAltBg},
     {"surface", &Palette::surface}, {"border", &Palette::border},         {"text", &Palette::text},
     {"dimText", &Palette::dimText}, {"accent", &Palette::accent},         {"accentText", &Palette::accentText},
@@ -44,6 +44,7 @@ constexpr std::array<std::pair<const char*, ImU32 Palette::*>, 21> kColours{{
     {"danger", &Palette::danger},   {"dangerBg", &Palette::dangerBg},     {"warnText", &Palette::warnText},
     {"warnBg", &Palette::warnBg},   {"warnBorder", &Palette::warnBorder}, {"okText", &Palette::okText},
     {"overlay", &Palette::overlay}, {"shadow", &Palette::shadow},         {"menuBg", &Palette::menuBg},
+    {"link", &Palette::link},
 }};
 
 /// "#rrggbbaa"
@@ -132,7 +133,7 @@ void applyColours(const Palette& p, bool dark)
     set(ImGuiCol_TableHeaderBg, p.panelAltBg);
     set(ImGuiCol_TableBorderStrong, p.border);
     set(ImGuiCol_TableBorderLight, p.border);
-    set(ImGuiCol_TextLink, p.accent);
+    set(ImGuiCol_TextLink, p.link);
     set(ImGuiCol_TextSelectedBg, withAlpha(p.accent, 0.5f));
     set(ImGuiCol_DragDropTarget, p.accent);
     set(ImGuiCol_NavCursor, p.accent);

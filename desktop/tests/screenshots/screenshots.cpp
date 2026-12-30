@@ -8,6 +8,11 @@
 #include "scene/Model.h"
 #include "base/Files.h"
 #include "base/Process.h"
+#include "docs/DocsUi.h"
+#include "docs/ExamplesUi.h"
+#include "docs/SetupPage.h"
+#include "device/ErrorKeys.h"
+#include "editor/CodeEditor.h"
 #include "editor/LanguageUi.h"
 #include "projects/FileDocument.h"
 #include "projects/scene/ImageEditor.h"
@@ -44,6 +49,67 @@ int main(int argc, char** argv)
         std::printf("%s\n", name.c_str());
     };
 
+    for (const bool dark : {true, false})
+    {
+        // The documentation: a guide with cards and tables, the reference, a narrow page.
+        MainUiHarness h;
+        h.settings.settings().set(settings::kDarkMode, dark);
+        const std::string look = dark ? "dark" : "light";
+        h.main.panels().show("docs");
+        h.waitFor([&] { return h.main.docs().content() != nullptr; });
+        const auto view = [&]() -> ui::DocView& { return dynamic_cast<ui::DocDocument&>(*h.main.editors().active()).view(); };
+        h.main.docs().open("guide:scenes");
+        h.ui.frames(5);
+        view().selectAll();
+        save(h, "docs-guide-" + look);
+        h.main.docs().open("guide:motors");
+        save(h, "docs-cards-" + look);
+        h.main.docs().open("api:lpf2.device_type");
+        save(h, "docs-table-" + look);
+        h.main.docs().open("api:lpf2.devices#basic_motor");
+        save(h, "docs-reference-" + look);
+        h.ui.resize({760, 700});
+        h.main.docs().open("api:hub.board");
+        save(h, "docs-narrow-" + look);
+    }
+    // Finding help: the start page, search, F1 beside the code, an example, the setup page.
+    for (const bool dark : {true, false})
+    {
+        MainUiHarness h;
+        h.settings.settings().set(settings::kDarkMode, dark);
+        const std::string look = dark ? "dark" : "light";
+        h.main.commands().run("help.examples");
+        h.waitFor([&] { return h.main.examples().examples() != nullptr && h.main.docs().content() != nullptr; });
+        save(h, "help-start-" + look);
+        h.main.examples().open("project_demo");
+        save(h, "help-example-" + look);
+        h.main.docs().search("motor speed");
+        h.ui.frames(5);
+        save(h, "help-search-" + look);
+        const std::filesystem::path robot =
+            h.main.workbench().createProject(h.main.workbench().defaultWorkspace(), "Robot", project::FileMode::Python).value();
+        (void)base::writeFile(robot / "main.py", "import hub\n\nhub.lcd.backlight(3)\n");
+        int id = 0;
+        h.main.projects().openFolder(robot, [&](int opened) { id = opened; });
+        h.waitFor([&] { return id != 0; });
+        h.main.projects().openFile(id, "main.py");
+        h.ui.frames(5);
+        auto* file = dynamic_cast<ui::FileDocument*>(h.main.editors().active());
+        file->editor()->focus();
+        h.ui.frames(3);
+        file->editor()->setCursor({2, 10});
+        h.ui.key(ImGuiKey_F1);
+        save(h, "help-f1-" + look);
+        h.world->bluetoothError = base::fail(device::errors::kBluetoothOff, "off").error();
+        h.world->plug("/dev/ttyACM0", nullptr);
+        h.world->portErrors["/dev/ttyACM0"] = base::fail(device::errors::kPortDenied, "denied", {{"port", "/dev/ttyACM0"}}).error();
+        h.settings.settings().setTool(base::Tool::Python, "/no/such/python");
+        h.ui.resize({1280, 1100});
+        h.main.commands().run("help.checkSetup");
+        auto* setup = dynamic_cast<ui::SetupPage*>(h.main.editors().active());
+        h.waitFor([&] { return !setup->isChecking(); });
+        save(h, "help-setup-" + look);
+    }
     {
         MainUiHarness h;
         save(h, "main");

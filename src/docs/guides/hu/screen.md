@@ -38,7 +38,7 @@ Ha a programod abbahagyja a hívását — egy hosszú `time.sleep`, egy ciklus 
 
 > **Megjegyzés:** a hub beépített betűtípusaiban nincsenek ékezetes betűk, ezért a képernyőre írt szövegekben ékezet nélkül írj (`"Szia!"`, `"Kesz"`).
 
-A Példák fül *Lcd* példája többet is mutat.
+A *Lcd* példa (a **Példák** között) többet is mutat.
 
 ### Blokkokkal
 

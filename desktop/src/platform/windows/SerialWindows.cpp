@@ -324,6 +324,9 @@ class WindowsSerialPorts final : public SerialPorts
         return ports;
     }
 
+    /// Windows lets every user open them.
+    base::Result<> check(const SerialPort&) override { return {}; }
+
     std::unique_ptr<Transport> transport(const SerialPort& port) override
     {
         return std::make_unique<SerialTransport>(port);

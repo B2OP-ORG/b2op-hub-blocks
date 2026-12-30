@@ -11,7 +11,7 @@ Click *New remote controller* (or *Open remote controller*) in the Explorer menu
 - Select a widget to set its **name** and **id** and its options (range, type, colour, …). The panel also shows the Python code that uses it.
 - Need more room? Drop a widget past the edge of the canvas: the canvas grows beyond it, so you can scroll there and drag it further.
 - Move around: drag with the middle mouse button, hold **Space** and drag, or use the scrollbars. On a touchscreen, drag with two fingers. The mouse wheel doesn't scroll the canvas; with **Ctrl** it zooms.
-- Zoom: **Ctrl** + mouse wheel (or pinch on a trackpad or touchscreen), **Ctrl +** / **Ctrl −** / **Ctrl 0**, or the buttons at the right of the tab's toolbar. **Fit** moves all widgets to the top-left corner and zooms so they fill the view, trimming the canvas to its smallest size. The zoom is remembered in this browser.
+- Zoom: **Ctrl** + mouse wheel (or pinch on a trackpad or touchscreen), **Ctrl +** / **Ctrl −** / **Ctrl 0**, or the buttons at the right of the tab's toolbar. **Fit** moves all widgets to the top-left corner and zooms so they fill the view, trimming the canvas to its smallest size. The zoom is remembered on this computer.
 
 **Controls** are values your program reads (and may also change). **Indicators** show values your program sends. Controls and indicators share names and ids: every widget needs a name and an id no other widget uses. Widgets that clash are marked in red.
 

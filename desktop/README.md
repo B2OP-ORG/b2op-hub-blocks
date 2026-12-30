@@ -3,11 +3,9 @@
 The editor as a native program for Linux and Windows, in C++23. It reads and writes the same
 projects as the web app in the rest of this repository.
 
-**State:** the window with its dockable panels, menus, settings, dialogs and translations works, and so
-do hubs over USB and Bluetooth: console, live values and files. Projects open from folders, are uploaded
-and run on one or several hubs. Python files have a code editor with completion, help and error marks
-from the language server ty. Blocks files show their blocks as the web app draws them (a preview
-that cannot change them yet); editing blocks and the scene editor come next.
+**State:** everything the web app does works here too: hubs over USB and Bluetooth, projects in folders,
+blocks, Python with the language server ty, scenes, remote controllers, live mode, firmware updates,
+the documentation and the examples. Not done yet: a long test by hand on Windows.
 
 ## Build
 
@@ -112,6 +110,8 @@ src/live/       live mode: programs on this computer in an external Python, driv
 src/firmware/   firmware updates: catalog, downloads, esptool, the sequence; see below
 src/hwtest/     tests of a connected hub, for the app and the command line
 src/python/     Python as text: the highlighting tokenizer
+src/docs/       documentation without a window: guides, the reference made from the stubs, Markdown, search, examples; see below
+src/setup/      what the program needs on this computer, and whether it is there: "Check setup" and --doctor
 src/lsp/        the language server: protocol, client, stubs for ty, the service the editors use
 src/ui/         everything on the screen, see below
 src/platform/   the parts of the modules that differ between Linux and Windows
@@ -420,6 +420,52 @@ The wheel set for Python 3.14 on Linux: 16 wheels, 9 MB. Tests use a fake esptoo
 with a `.fake.json`). On a real hub: `b2op_hardware_check <port> firmware [--write [--erase-all]]`
 (without `--write` it only downloads and asks the chip; 2026-12-27: B2OP Hub v1.1.0 from
 v2.7.6-dirty to v2.7.7 in 28 s).
+
+## Documentation
+
+The guides and the reference are those of the web app, and everything is in the package. The guides are
+`src/docs/guides/` of the repository; the reference is made from the stubs when the program first needs it,
+as the web app does. `tests/docs/` checks that every page is byte for byte the web app's
+(`tests/data/golden/docs.json`), that all links lead somewhere, and that no page uses Markdown or HTML
+that the program cannot draw.
+
+| Part | |
+|---|---|
+| `StubParser`, `ApiModel`, `Rst` | The reference from the `.pyi` files and their doc comments. |
+| `Pages` | Markdown of a page. Page ids are the web app's: `guide:motors`, `api:lpf2.devices#basic_motor`. |
+| `Markdown` | md4c's events as blocks. All shown text is one plain text, and every block is a range in it, so selecting and copying need nothing else. |
+| `Search` | Finds pages and entries by all words of a query, without regard to case and accents; the same text index for guides and reference. |
+| `Examples` | Reads the example programs and works out from their code which board features they need. |
+| `Library` | Reads one language on a thread of its own. |
+| `ui/docs/` | `DocView` lays out and draws a page; `DocsUi` has the tabs with their history, the panel with the search, and opens help; `ExamplesUi` has the examples panel and the preview; `SetupPage` is "Check setup". |
+
+**Help for what has the focus** (F1, `MainUi::contextHelp()`): a document answers with `Document::help()`,
+a panel from the table `help.places`. The tables for blocks, toolbox categories and places are
+`src/docs/blockHelp.ts` of the repository, exported into `docs.json`. A name in Python is looked up
+where the language server says it is defined, without a server by its text; names nobody knows are
+searched for. The page opens beside the editor the first time (`EditorHost::openBeside()`) and the
+editor keeps the focus; later it stays wherever the user has put that tab.
+
+**Examples** run without becoming a project: `Workbench::openTemporary()` keeps one in memory,
+read-only, in no list and never saved, and the runner uploads it like any other project. An error's
+place in the console leads to the preview. `tests/docs/ExamplesTest.cpp` pins the needed features of
+every example: a new one needs a line there.
+
+**Check setup** looks at each item on a thread of its own and changes nothing on the computer. An item
+is fine, a problem with what to do about it, or not known (no hub is plugged in). A new item is one
+`setup::Item` with its texts in `desktop.setup.*`; `--doctor` shows it too.
+
+Where the two programs differ, a guide can have a part for one of them. Use it sparingly; wording that
+fits both is better.
+
+```text
+::: only desktop
+Text for this program.
+:::
+```
+
+Links to addresses outside show the address and ask first; only `https` and `mailto` are opened.
+Pictures in guides are not drawn yet; the tests fail on a guide that has one.
 
 ## Python editor
 

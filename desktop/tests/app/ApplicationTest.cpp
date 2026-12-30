@@ -29,12 +29,12 @@ TEST_CASE("The doctor's report names everything")
     options.searchWellKnown = false;
     options.environment = test::environmentWithPath({directory.path()});
 
-    const std::string report = app::doctorReport(base::locatePaths().value(), base::ToolLocator(options));
+    const std::string report = app::doctorReport(base::locatePaths().value(), options);
     CAPTURE(report);
     for (const std::string_view part :
          {base::appVersion(), base::buildType(), std::string_view("SDL 3."), std::string_view("python3      3.13.1"),
           std::string_view("esptool      not usable"), std::string_view("too old: version 3.0.0, needed 4.7"),
-          std::string_view("ty           not found")})
+          std::string_view("ty           not found"), std::string_view("Setup")})
         CHECK(report.find(part) != std::string::npos);
     CHECK(report.find("MISSING") == std::string::npos);
 }

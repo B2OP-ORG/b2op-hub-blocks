@@ -1,7 +1,7 @@
 # Pinned submodules, see .gitmodules. EXCLUDE_FROM_ALL builds only what we link, and SYSTEM
 # keeps their headers out of our warnings.
 foreach(_lib fmt/CMakeLists.txt json/CMakeLists.txt doctest/CMakeLists.txt imgui/imgui.h miniz/miniz.h
-             stb/stb_image.h lvgl/lvgl.h)
+             stb/stb_image.h lvgl/lvgl.h md4c/src/md4c.h)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_lib}")
         message(FATAL_ERROR
             "desktop/third_party/${_lib} is missing. Run: git submodule update --init --depth 1")
@@ -154,6 +154,11 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/miniz/miniz_export.h" "#pragma once\n#de
 target_include_directories(b2op_miniz SYSTEM PUBLIC miniz "${CMAKE_CURRENT_BINARY_DIR}/miniz")
 # Only what zip files need: no time functions, no zlib names that could clash.
 target_compile_definitions(b2op_miniz PUBLIC MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ_NO_TIME)
+
+# md4c parses Markdown for the documentation. One file is all of it.
+add_library(b2op_md4c STATIC md4c/src/md4c.c)
+add_library(b2op::md4c ALIAS b2op_md4c)
+target_include_directories(b2op_md4c SYSTEM PUBLIC md4c/src)
 
 # stb_image: PNG, JPEG, GIF and BMP for the image viewer. Its implementation is compiled here,
 # away from our warnings.

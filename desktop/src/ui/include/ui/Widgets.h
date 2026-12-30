@@ -223,6 +223,7 @@ class TreeView
         std::string selected;
         std::string activated; ///< double click or Enter
         std::string toggled;   ///< open or close this folder
+        bool onArrow = false;  ///< the click was on the folder's arrow
         std::string menu;      ///< open a context menu
         std::string removed;   ///< Delete, with Shift for good (removedForGood)
         bool removedForGood = false;
@@ -264,7 +265,8 @@ void sectionTitle(const std::string& title);
 /// Smaller muted text with inline tags, wrapped.
 void helpText(const std::string& text);
 /// Muted text in an area that has nothing to show yet.
-void emptyNote(const std::string& text, const char* icon = nullptr);
+/// With `action` there is a button below it. True when that was pressed.
+bool emptyNote(const std::string& text, const char* icon = nullptr, const std::string& action = {});
 /// Red box.
 void warningBox(const std::string& text);
 

@@ -25,6 +25,7 @@ namespace b2op::ui
 {
 
 class CodeEditor;
+class DocsUi;
 class ProjectUi;
 
 /// A place in a file, for navigation.
@@ -57,6 +58,9 @@ class LanguageUi
     LanguageUi& operator=(const LanguageUi&) = delete;
 
     void setProjectUi(ProjectUi* projects) { m_projects = projects; }
+    /// The documentation, for help on names. Null in tests without it.
+    void setDocs(DocsUi* docs) { m_docs = docs; }
+    DocsUi* docs() const { return m_docs; }
     lsp::LanguageService& service() { return *m_service; }
     const lsp::LanguageService& service() const { return *m_service; }
     project::Workbench& bench() { return m_needs.bench; }
@@ -119,6 +123,7 @@ class LanguageUi
 
     Needs m_needs;
     ProjectUi* m_projects = nullptr;
+    DocsUi* m_docs = nullptr;
     std::unique_ptr<lsp::LanguageService> m_service;
     bool m_started = false;
     bool m_noticeShown = false;

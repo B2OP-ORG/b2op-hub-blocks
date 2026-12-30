@@ -9,6 +9,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace b2op::ui
 {
@@ -82,6 +83,11 @@ bool ConnectDialog::draw()
     ImGui::PopStyleVar();
     drawDevices();
     ImGui::EndChild();
+    if (std::exchange(m_toSetup, false))
+    {
+        m_ui.checkSetup();
+        return false;
+    }
 
     helpText(tr("desktop.connect.help"));
     ImGui::Dummy({0, px(2)});
@@ -139,6 +145,9 @@ void ConnectDialog::drawDevices()
             manager.stopScan();
             manager.startScan();
         }
+        ImGui::SameLine();
+        if (button(tr("desktop.setup.command"), {.kind = ButtonKind::Muted, .icon = icons::kWrench, .small = true}))
+            m_toSetup = true;
     }
 }
 

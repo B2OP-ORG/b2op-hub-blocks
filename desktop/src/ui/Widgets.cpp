@@ -867,8 +867,8 @@ TreeView::Events TreeView::draw(const char* payload, std::span<const Row> rows)
             {
                 m_selection = row.id;
                 events.selected = row.id;
-                const bool onArrow = ImGui::GetIO().MouseClickedPos[0].x < at.x + indent + px(16);
-                if (row.folder && (onArrow || ImGui::GetIO().MouseClickedLastCount[0] < 2))
+                events.onArrow = row.folder && ImGui::GetIO().MouseClickedPos[0].x < at.x + indent + px(16);
+                if (row.folder && (events.onArrow || ImGui::GetIO().MouseClickedLastCount[0] < 2))
                     events.toggled = row.id;
             }
             const bool focused = ImGui::IsItemFocused();
@@ -1028,7 +1028,7 @@ void helpText(const std::string& text)
     richText(text, {.colour = palette().dimText, .size = kSmallTextSize});
 }
 
-void emptyNote(const std::string& text, const char* icon)
+bool emptyNote(const std::string& text, const char* icon, const std::string& action)
 {
     const ImVec2 available = ImGui::GetContentRegionAvail();
     const float width = std::min(available.x, px(260));
@@ -1036,6 +1036,7 @@ void emptyNote(const std::string& text, const char* icon)
     const float iconSize = icon ? px(30) : 0;
     const float top = std::max(0.0f, (available.y - size.y - iconSize) * 0.4f);
     const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float start = ImGui::GetCursorPosX();
     if (icon)
     {
         // Whole pixels, or the glyph is stretched from the rounded size and blurs.
@@ -1052,6 +1053,12 @@ void emptyNote(const std::string& text, const char* icon)
     ImGui::TextUnformatted(text.c_str());
     ImGui::PopTextWrapPos();
     ImGui::PopStyleColor();
+    if (action.empty())
+        return false;
+    ImGui::Dummy({0, px(4)});
+    const ButtonLook look{.small = true};
+    ImGui::SetCursorPosX(start + std::max(0.0f, std::floor((available.x - buttonWidth(action, look)) / 2)));
+    return button(action, look);
 }
 
 void warningBox(const std::string& text)

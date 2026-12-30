@@ -57,9 +57,9 @@ while True:
 
 ## Which hubs hear a message?
 
-- Only hubs running a file of the **same project**. Give each hub its file in the **Devices** tab, then press **Run** (or start the project from the hub's menu, or let a hub without a screen start it by itself).
+- Only hubs running a file of the **same project**. Give each hub its file under **Devices**, then press **Run** (or start the project from the hub's menu, or let a hub without a screen start it by itself).
 - A hub never receives its own messages.
-- `to=` uses the hub's name. Rename hubs in the **Devices** tab; `hub.net.name()` tells a hub its own name.
+- `to=` uses the hub's name. Rename hubs under **Devices**; `hub.net.name()` tells a hub its own name.
 - A hub only listens while its program is running and has used `hub.net` once. Messages sent before that are lost, so let a hub say `"ready"` before others start talking to it.
 - Radio messages can sometimes get lost. Send important ones again, or wait for an answer.
 

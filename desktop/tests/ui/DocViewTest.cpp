@@ -1,0 +1,416 @@
+// The documentation: pages in every width, selecting and copying, links and the tabs they open.
+
+#include "MainUiHarness.h"
+#include "base/Files.h"
+#include "docs/DocView.h"
+#include "docs/DocsUi.h"
+#include "docs/Library.h"
+#include "docs/Pages.h"
+#include "i18n/Translations.h"
+#include "project/Workbench.h"
+#include "projects/ProjectUi.h"
+#include "ui/Look.h"
+
+#include <imgui_internal.h>
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
+using namespace b2op;
+using ui::DocView;
+
+namespace
+{
+
+/// One view that fills the window.
+struct ViewHarness
+{
+    explicit ViewHarness(ImVec2 size = {800, 600}, float scale = 1, bool dark = true) : ui(size, scale, dark)
+    {
+        ui.content = [this] {
+            ImGui::SetNextWindowPos({0, 0});
+            ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+            ImGui::Begin("docs", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
+            ImGui::PopStyleVar();
+            const DocView::Events events = view.draw();
+            if (!events.link.empty())
+                links.push_back((events.newTab ? "new " : "") + events.link);
+            if (events.openCode)
+                code = *events.openCode;
+            ImGui::End();
+        };
+    }
+    void show(const std::string& markdown, std::string_view anchor = {}, std::uint32_t position = 0)
+    {
+        view.show(docs::parseMarkdown(markdown), anchor, position);
+        ui.frames(4);
+    }
+    ImVec2 at(std::string_view text) const
+    {
+        const std::optional<ImVec2> place = view.find(text);
+        REQUIRE_MESSAGE(place, text);
+        return *place;
+    }
+    float scrolled() const
+    {
+        for (const ImGuiWindow* w : ImGui::GetCurrentContext()->Windows)
+        {
+            if (std::string_view(w->Name).starts_with("docs/page"))
+                return w->Scroll.y;
+        }
+        return -1;
+    }
+
+    DocView view;
+    std::vector<std::string> links;
+    std::string code;
+    test::UiHarness ui;
+};
+
+docs::Content load(const char* language)
+{
+    return docs::loadContent(base::locatePaths().value().resources.value(), language).value();
+}
+
+const docs::Content& english()
+{
+    static const docs::Content content = load("en");
+    return content;
+}
+
+void addModules(const docs::Reference& reference, const std::vector<std::string>& names, std::vector<std::string>& pages)
+{
+    for (const std::string& name : names)
+    {
+        pages.push_back("api:" + name);
+        addModules(reference, reference.module(name)->children, pages);
+    }
+}
+
+std::vector<std::string> pagesOf(const docs::Content& content)
+{
+    std::vector<std::string> pages;
+    for (const docs::Guide& guide : content.guides)
+        pages.push_back("guide:" + guide.id);
+    addModules(*content.reference, content.reference->roots(), pages);
+    return pages;
+}
+
+std::string paragraphs(int count)
+{
+    std::string text;
+    for (int i = 0; i < count; ++i)
+        text += "Paragraph number" + std::to_string(i) + "x with some more words, so that it needs several lines when the page is narrow.\n\n";
+    return text;
+}
+
+ui::DocDocument* pageIn(test::MainUiHarness& h)
+{
+    return dynamic_cast<ui::DocDocument*>(h.main.editors().active());
+}
+
+void openPage(test::MainUiHarness& h, const std::string& page, bool newTab = false)
+{
+    REQUIRE(h.waitFor([&] { return h.main.docs().content() != nullptr; }));
+    h.main.docs().open(page, newTab);
+    h.ui.frames(5);
+    REQUIRE(pageIn(h));
+}
+
+} // namespace
+
+TEST_CASE("Every page of the documentation fits at every width")
+{
+    for (const char* language : {"en", "hu"})
+    {
+        const docs::Content content = load(language);
+        const std::vector<std::string> pages = pagesOf(content);
+        CHECK(pages.size() > 50);
+        for (const ImVec2 size : {ImVec2{180, 300}, ImVec2{420, 600}, ImVec2{1400, 600}})
+        {
+            ViewHarness h(size);
+            for (const std::string& id : pages)
+            {
+                CAPTURE(language);
+                CAPTURE(id);
+                CAPTURE(size.x);
+                h.show(content.page(id).value().markdown);
+                CHECK(h.view.fits());
+                CHECK(h.view.contentHeight() > 50);
+            }
+        }
+    }
+}
+
+TEST_CASE("Pictures of documentation pages")
+{
+    struct Sample
+    {
+        const char* name;
+        const char* page;
+        ImVec2 size;
+        float scale;
+        bool dark;
+    };
+    for (const Sample& s : {Sample{"docs-guide-dark", "guide:motors", {820, 900}, 1, true},
+                            Sample{"docs-guide-light", "guide:motors", {820, 900}, 1, false},
+                            Sample{"docs-guide-narrow", "guide:motors", {300, 900}, 1, true},
+                            Sample{"docs-table-150", "api:lpf2.device_type", {900, 700}, 1.5f, false},
+                            Sample{"docs-table-narrow", "api:lpf2.device_type", {300, 700}, 1, false},
+                            Sample{"docs-module-dark", "api:lpf2.devices", {820, 900}, 1, true}})
+    {
+        CAPTURE(s.name);
+        ViewHarness h(s.size, s.scale, s.dark);
+        h.show(english().page(s.page).value().markdown);
+        const std::string problem = test::checkPicture(s.name, h.ui.picture(), 3, 200);
+        CHECK_MESSAGE(problem.empty(), problem);
+    }
+}
+
+TEST_CASE("Text is selected across blocks and copied as it reads")
+{
+    ViewHarness h;
+    h.show("# Title\n\nSome **bold** words.\n\n- one\n- two\n\n| A | B |\n|---|---|\n| cell | other |\n\nThe end.");
+    h.ui.drag({4, h.at("Title").y}, {780, h.at("The end.").y});
+    CHECK(h.view.selection() == "Title\n\nSome bold words.\n\n• one\n• two\n\nA\tB\ncell\tother\n\nThe end.");
+    ImGui::SetClipboardText("");
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_C);
+    CHECK(std::string(ImGui::GetClipboardText()) == h.view.selection());
+
+    // Backwards too.
+    h.ui.drag({780, h.at("Some").y}, {4, h.at("Title").y});
+    CHECK(h.view.selection() == "Title\n\nSome bold words.");
+
+    h.ui.doubleClick(h.at("words"));
+    CHECK(h.view.selection() == "words");
+    h.ui.key(ImGuiKey_Escape);
+    CHECK(h.view.selection().empty());
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_A);
+    CHECK(h.view.selection() == h.view.document().text);
+    h.ui.click(h.at("words"));
+    CHECK(h.view.selection().empty());
+}
+
+TEST_CASE("Links: click, middle click, Ctrl, keys; selecting over one does not follow it")
+{
+    ViewHarness h;
+    h.show("Read [the motors page](doc:guide:motors) or [another one](doc:guide:screen) now.");
+    h.ui.click(h.at("motors page"));
+    CHECK(h.links == std::vector<std::string>{"doc:guide:motors"});
+    h.ui.click(h.at("another"), ImGuiMouseButton_Middle);
+    CHECK(h.links.back() == "new doc:guide:screen");
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+    h.ui.click(h.at("motors page"));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+    h.ui.frames(2);
+    CHECK(h.links.back() == "new doc:guide:motors");
+    REQUIRE(h.links.size() == 3);
+
+    h.ui.drag(h.at("motors"), h.at("page"));
+    CHECK_FALSE(h.view.selection().empty());
+    h.ui.click(h.at("now"));
+    CHECK(h.links.size() == 3);
+
+    h.ui.key(ImGuiKey_Tab);
+    h.ui.key(ImGuiKey_Tab);
+    h.ui.key(ImGuiKey_Enter);
+    REQUIRE(h.links.size() == 4);
+    CHECK(h.links.back() == "doc:guide:screen");
+}
+
+TEST_CASE("Reading goes on at the same place when the width changes")
+{
+    ViewHarness h({900, 500});
+    h.show(paragraphs(60));
+    CHECK(h.scrolled() == 0);
+    h.ui.key(ImGuiKey_PageDown);
+    h.ui.key(ImGuiKey_PageDown);
+    CHECK(h.scrolled() > 500);
+    const std::uint32_t before = h.view.position();
+    CHECK(before > 0);
+    h.ui.resize({320, 500});
+    h.ui.frames(4);
+    const std::string top = h.view.document().text.substr(before, 20);
+    CHECK(h.at(top).y == doctest::Approx(20).epsilon(1));
+    h.ui.key(ImGuiKey_End);
+    CHECK(h.at("number59x").y < 500);
+    h.ui.key(ImGuiKey_Home);
+    CHECK(h.scrolled() == 0);
+
+    // An anchor and a remembered place.
+    h.show(paragraphs(30) + "<a id=\"there\"></a>\n\n## There\n\n" + paragraphs(30), "there");
+    CHECK(h.at("There").y < 60);
+    const std::uint32_t there = h.view.position();
+    h.show(paragraphs(30) + "<a id=\"there\"></a>\n\n## There\n\n" + paragraphs(30), {}, there);
+    CHECK(h.at("There").y < 60);
+}
+
+TEST_CASE("Long lines of code scroll sideways; code is copied and opened")
+{
+    ViewHarness h({400, 400});
+    const std::string line = "print(" + std::string(120, 'a') + ")";
+    h.show("Text\n\n```python\n" + line + "\n```\n");
+    CHECK(h.view.fits());
+    const float before = h.at("print").x;
+    h.ui.moveMouse({200, h.at("print").y});
+    ImGui::GetIO().AddMouseWheelEvent(-3, 0);
+    h.ui.frames(3);
+    CHECK(h.at("print").x < before - 50);
+
+    // The buttons are in the corner while the mouse is over the code: copy, then open.
+    ImGui::SetClipboardText("");
+    std::vector<ImGuiID> pressed;
+    for (float x = 385; x > 270; x -= 8)
+    {
+        const ImVec2 place{x, h.at("print").y - 4};
+        h.ui.moveMouse(place);
+        const ImGuiID id = ImGui::GetCurrentContext()->HoveredId;
+        if (std::ranges::contains(pressed, id))
+            continue;
+        pressed.push_back(id);
+        h.ui.click(place);
+    }
+    CHECK(std::string(ImGui::GetClipboardText()) == line);
+    CHECK(h.code == line);
+}
+
+TEST_CASE("Addresses that may be opened")
+{
+    CHECK(ui::isSafeAddress("https://example.com/a?b=c"));
+    CHECK(ui::isSafeAddress("HTTPS://example.com"));
+    CHECK(ui::isSafeAddress("mailto:someone@example.com"));
+    for (const char* address : {"http://example.com", "file:///etc/passwd", "javascript:alert(1)", "https://", "", "example.com", "/etc/passwd",
+                                "https://example.com/\nfile:///x", "https://example.com/a b", " https://example.com", "ms-settings:x"})
+    {
+        CAPTURE(address);
+        CHECK_FALSE(ui::isSafeAddress(address));
+    }
+}
+
+TEST_CASE("Documentation: one tab with a history, more on request")
+{
+    test::MainUiHarness h;
+    openPage(h, "guide:motors");
+    ui::DocDocument* first = pageIn(h);
+    CHECK(first->title() == "Motors");
+    CHECK_FALSE(first->canStep(-1));
+    h.ui.click({640, 300});
+    h.ui.key(ImGuiKey_PageDown);
+    h.ui.key(ImGuiKey_PageDown);
+    const std::uint32_t left = first->view().position();
+    CHECK(left > 0);
+
+    openPage(h, "api:lpf2.devices#basic_motor");
+    CHECK(pageIn(h) == first);
+    CHECK(h.main.editors().count() == 1);
+    CHECK(first->view().position() > 0);
+    h.ui.key(ImGuiMod_Alt | ImGuiKey_LeftArrow);
+    CHECK(first->page() == "guide:motors");
+    h.ui.frames(4);
+    CHECK(first->view().position() == left);
+    h.ui.key(ImGuiMod_Alt | ImGuiKey_RightArrow);
+    CHECK(first->page() == "api:lpf2.devices#basic_motor");
+    CHECK_FALSE(first->canStep(1));
+
+    openPage(h, "guide:screen", true);
+    CHECK(h.main.editors().count() == 2);
+    CHECK(pageIn(h) != first);
+    // The next page goes where the reader was last.
+    openPage(h, "guide:sound");
+    CHECK(h.main.editors().count() == 2);
+    CHECK(first->page() == "api:lpf2.devices#basic_motor");
+
+    openPage(h, "guide:nonsense");
+    CHECK(pageIn(h)->title() == i18n::tr("sidebar.tabs.docs"));
+}
+
+TEST_CASE("Documentation follows the language")
+{
+    test::MainUiHarness h;
+    openPage(h, "guide:motors");
+    h.settings.settings().set(settings::kLanguage, "hu");
+    REQUIRE(h.waitFor([&] { return h.main.docs().content()->language == "hu"; }));
+    CHECK(pageIn(h)->title() == load("hu").page("guide:motors")->title);
+    CHECK(pageIn(h)->title() != "Motors");
+    h.settings.settings().set(settings::kLanguage, "auto");
+    REQUIRE(h.waitFor([&] { return h.main.docs().content()->language == "en"; }));
+    CHECK(pageIn(h)->title() == "Motors");
+}
+
+TEST_CASE("Addresses outside are shown before they are opened")
+{
+    test::MainUiHarness h;
+    std::vector<std::string> opened;
+    h.main.docs().setOpenUrl([&](const std::string& url) { opened.push_back(url); });
+
+    CHECK_FALSE(h.main.docs().openOutside("doc:guide:motors"));
+    CHECK(h.main.docs().openOutside("https://example.com/<b>"));
+    h.ui.frames(3);
+    CHECK(h.main.dialogs().isOpen());
+    CHECK(opened.empty());
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(3);
+    CHECK_FALSE(h.main.dialogs().isOpen());
+    CHECK(opened.empty());
+
+    h.main.docs().openOutside("https://example.com/<b>");
+    h.ui.frames(3);
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK(opened == std::vector<std::string>{"https://example.com/<b>"});
+
+    h.main.docs().openOutside("file:///etc/passwd");
+    h.ui.frames(3);
+    CHECK(h.main.dialogs().isOpen());
+    h.ui.key(ImGuiKey_Enter);
+    h.ui.frames(3);
+    CHECK(opened.size() == 1);
+}
+
+TEST_CASE("Code of a page opens as a file, with and without a project")
+{
+    test::MainUiHarness h;
+    h.main.docs().openCode("print(1)");
+    h.ui.frames(3);
+    const auto* loose = dynamic_cast<const ui::TextDocument*>(h.main.editors().active());
+    REQUIRE(loose);
+    CHECK(loose->text() == "print(1)\n");
+
+    project::Workbench& bench = h.main.workbench();
+    const std::filesystem::path folder = bench.createProject(bench.defaultWorkspace(), "Robot", project::FileMode::Python).value();
+    int id = 0;
+    h.main.projects().openFolder(folder, [&](int opened) { id = opened; });
+    REQUIRE(h.waitFor([&] { return id != 0; }));
+    h.main.docs().openCode("print(2)");
+    h.ui.frames(3);
+    h.waitFor([&] { return bench.unsaved().empty(); });
+    CHECK(base::readFile(folder / "example.py").value_or("<missing>") == "print(2)\n");
+}
+
+TEST_CASE("A layout saved before the documentation panel existed gets it beside the explorer")
+{
+    std::string saved;
+    {
+        test::MainUiHarness h;
+        saved = h.main.layout().save();
+    }
+    // Without the section of the panel, as an older version wrote it.
+    const std::size_t begin = saved.find("[panel:docs]");
+    REQUIRE(begin != std::string::npos);
+    const std::size_t from = saved.rfind("[Window]", begin);
+    saved.erase(from, saved.find("\n\n", begin) + 2 - from);
+    REQUIRE_FALSE(saved.contains("[panel:docs]"));
+
+    test::MainUiHarness h;
+    REQUIRE(h.main.layout().load(saved));
+    h.ui.frames(5);
+    const auto window = [](const char* name) { return ImGui::FindWindowByID(ImHashStr(name)); };
+    REQUIRE(window("###panel:docs"));
+    CHECK(window("###panel:docs")->DockNode != nullptr);
+    CHECK(window("###panel:docs")->DockNode == window("###panel:explorer")->DockNode);
+}

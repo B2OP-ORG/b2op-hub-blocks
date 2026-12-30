@@ -23,7 +23,7 @@ hub.i2c.writeto_mem(ADDR, 0x6B, b"\x00")      # write 0 into register 0x6B
 
 Which registers to use is in the gadget's datasheet — or find a MicroPython library for it.
 
-The *Grove i2c mpu6050* example in the Examples tab is a complete program for a motion-sensor module.
+The *Grove i2c mpu6050* example under **Examples** is a complete program for a motion-sensor module.
 
 ## Speed
 

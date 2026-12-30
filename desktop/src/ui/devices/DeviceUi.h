@@ -33,6 +33,8 @@ struct DeviceUi
 
     /// Opens the dialog that lists devices.
     std::function<void()> connect;
+    /// Opens the page that checks Bluetooth, ports and programs.
+    std::function<void()> checkSetup;
     /// Text to show there, for a hub that could not be connected directly.
     std::string connectHint;
     /// Opens the dialog with the hardware tests for a connected hub.

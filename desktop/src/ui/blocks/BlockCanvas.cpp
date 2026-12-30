@@ -2122,6 +2122,8 @@ void BlockCanvas::setEnvironment(Environment environment)
         m_environment.chooseBoard = std::move(environment.chooseBoard);
         m_environment.createScene = std::move(environment.createScene);
         m_environment.createRemoteName = std::move(environment.createRemoteName);
+        m_environment.helpPage = std::move(environment.helpPage);
+        m_environment.showHelp = std::move(environment.showHelp);
         return;
     }
     m_environment = std::move(environment);

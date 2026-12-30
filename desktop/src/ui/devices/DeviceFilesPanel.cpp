@@ -316,7 +316,8 @@ void DeviceFilesPanel::draw()
     if (!device)
     {
         m_key.clear();
-        emptyNote(tr("deviceFiles.connectHub"), icons::kHardDrive);
+        if (emptyNote(tr("deviceFiles.connectHub"), icons::kHardDrive, tr("desktop.commands.connect")))
+            m_ui.connect();
         return;
     }
     if (!device->has(Part::Files))

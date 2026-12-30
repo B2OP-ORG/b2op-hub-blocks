@@ -9,6 +9,9 @@
 #include "base/Strings.h"
 #include "devices/DevicePanels.h"
 #include "devices/HardwareTestDialog.h"
+#include "docs/DocsUi.h"
+#include "docs/ExamplesUi.h"
+#include "docs/SetupPage.h"
 #include "i18n/Translations.h"
 #include "project/Paths.h"
 #include "projects/FileDocument.h"
@@ -228,6 +231,28 @@ MainUi::MainUi(Needs needs)
             return std::nullopt;
         return status->total > 0 ? static_cast<float>(status->done) / static_cast<float>(status->total) : -1.0f;
     };
+    m_library = std::make_unique<docs::Library>(paths.resources.value_or(std::filesystem::path()), m_needs.queue);
+    m_docs = std::make_unique<DocsUi>(DocsUi::Needs{
+        .library = *m_library,
+        .editors = m_editors,
+        .dialogs = m_dialogs,
+        .openUrl = [](const std::string& url) { SDL_OpenURL(url.c_str()); },
+        .openCode =
+            [this](const std::string& code) {
+                if (!m_projects->newFileWith(m_projects->activeProject(), "example.py", code + "\n"))
+                    m_editors.open(std::make_unique<TextDocument>(m_nextUntitled++, code + "\n"));
+            },
+        .showPanel = [this] { m_panels.show("docs"); }});
+    m_projects->setDocs(m_docs.get());
+    m_language->setDocs(m_docs.get());
+    m_examples = std::make_unique<ExamplesUi>(ExamplesUi::Needs{.folder = paths.resources.value_or(std::filesystem::path()) / "examples",
+                                                                .queue = m_needs.queue,
+                                                                .devices = m_needs.devices,
+                                                                .runner = *m_runner,
+                                                                .projects = *m_projects,
+                                                                .editors = m_editors,
+                                                                .docs = *m_docs});
+    devices.checkSetup = [this] { checkSetup(); };
     addPanels();
     addCommands();
     addProjectCommands();
@@ -252,6 +277,8 @@ void MainUi::addPanels()
     auto search = std::make_unique<SearchPanel>(*m_language, m_dialogs);
     m_search = search.get();
     m_panels.add(std::move(search));
+    m_panels.add(std::make_unique<DocsPanel>(*m_docs));
+    m_panels.add(std::make_unique<ExamplesPanel>(*m_examples));
     m_panels.add(std::make_unique<DevicesPanel>(devices));
     m_panels.add(std::make_unique<OutlinePanel>(*m_language));
     m_panels.add(std::make_unique<ConsolePanel>(devices));
@@ -509,6 +536,27 @@ void MainUi::addCommands()
                     .icon = icons::kMoon,
                     .run = [&s] { s.set(settings::kDarkMode, !s.get(settings::kDarkMode)); },
                     .checked = [&s] { return s.get(settings::kDarkMode); }});
+    m_commands.add({.id = "help.docs",
+                    .title = text("desktop.docs.command"),
+                    .icon = icons::kBookOpen,
+                    .run = [this] { m_panels.show("docs"); }});
+    m_commands.add({.id = "help.context",
+                    .title = text("desktop.commands.contextHelp"),
+                    .icon = icons::kCircleHelp,
+                    .shortcuts = {ImGuiKey_F1},
+                    .run = [this] { contextHelp(); }});
+    m_commands.add({.id = "help.gettingStarted",
+                    .title = text("docs.guideGroups.startHere"),
+                    .icon = icons::kBookOpen,
+                    .run = [this] { m_docs->open("guide:getting-started"); }});
+    m_commands.add({.id = "help.examples",
+                    .title = text("sidebar.tabs.examples"),
+                    .icon = icons::kLightbulb,
+                    .run = [this] { m_panels.show("examples"); }});
+    m_commands.add({.id = "help.checkSetup",
+                    .title = text("desktop.setup.command"),
+                    .icon = icons::kWrench,
+                    .run = [this] { checkSetup(); }});
     m_commands.add({.id = "help.about", .title = text("desktop.commands.about"), .icon = icons::kInfo, .run = [this] {
                         showAbout();
                     }});
@@ -517,6 +565,47 @@ void MainUi::addCommands()
 std::string MainUi::resolvedLanguage(std::string_view setting) const
 {
     return i18n::resolveLanguage(setting, m_needs.systemLanguages, i18n::translations().languages());
+}
+
+void MainUi::checkSetup()
+{
+    if (m_editors.has(SetupPage::kId))
+    {
+        m_editors.activate(SetupPage::kId);
+        return;
+    }
+    m_editors.open(std::make_unique<SetupPage>(
+        SetupPage::Needs{.queue = m_needs.queue,
+                         .setup =
+                             [this] {
+                                 base::ToolLocator::Options tools;
+                                 tools.settings = m_needs.settings.settings().tools();
+                                 tools.bundledTools = m_needs.paths.tools;
+                                 return setup::Needs{.paths = m_needs.paths,
+                                                     .tools = std::move(tools),
+                                                     .bluetooth = m_needs.devices.bluetooth(),
+                                                     .serial = m_needs.devices.serialPorts()};
+                             },
+                         .openSettings = [this] { m_settingsWindow.open(); }}));
+}
+
+void MainUi::contextHelp()
+{
+    const ImGuiWindow* window = ImGui::GetCurrentContext()->NavWindow;
+    const std::string name = window ? window->RootWindow->Name : "";
+    if (const std::size_t panel = name.find("###panel:"); panel != std::string::npos)
+    {
+        const std::string id = name.substr(panel + 9);
+        if (id == "docs")
+            m_panels.show("docs");
+        else
+            m_docs->helpFor(&docs::HelpTable::places, id, "guide:getting-started");
+        return;
+    }
+    // Nothing has the focus after a click on an empty place: the editor in use counts.
+    if (Document* document = m_editors.active(); document && document->help())
+        return;
+    m_docs->helpFor(&docs::HelpTable::places, "start", "guide:getting-started");
 }
 
 void MainUi::zoomBy(double steps)
@@ -633,7 +722,12 @@ bool MainUi::openSource(const std::string& key, const std::string& file, int lin
     // project ("lib/x.py", live mode), in its folder, or on the hub ("/sd/robot/lib/x.py").
     std::vector<int> projects;
     if (const std::optional<run::RunTarget> last = m_runner->lastRun(key); last && last->project > 0)
+    {
+        // An example: other projects have a main.py too, but not this one.
+        if (const project::OpenProject* open = m_workbench->find(last->project); open && open->isTemporary())
+            return m_examples->openSource(*open, file, line);
         projects.push_back(last->project);
+    }
     if (const int active = m_projects->activeProject(); active > 0)
         projects.push_back(active);
     for (const auto& open : m_workbench->projects())
@@ -803,11 +897,17 @@ void MainUi::draw()
         m_commands.handleShortcuts();
     m_projects->update();
     m_language->update();
+    m_docs->update();
     collectTextures();
     drawMenuBar();
+    m_editors.arrange();
     m_layout.draw();
     if (m_editors.count() == 0)
-        drawStartPage(*m_projects, m_layout.centralNode());
+        drawStartPage(*m_projects, m_layout.centralNode(),
+                      {.examples = [this] { m_commands.run("help.examples"); },
+                       .gettingStarted = [this] { m_commands.run("help.gettingStarted"); },
+                       .connect = [this] { m_commands.run("hub.connect"); },
+                       .checkSetup = [this] { checkSetup(); }});
     m_panels.draw();
     m_editors.draw(m_layout.centralNode());
     drawEditorTabBars();
@@ -900,7 +1000,16 @@ void MainUi::drawMenuBar()
         ImGui::Separator();
         item("view.clearConsole");
     });
-    menu("desktop.menu.help", [&] { item("help.about"); });
+    menu("desktop.menu.help", [&] {
+        item("help.context");
+        item("help.docs");
+        item("help.gettingStarted");
+        item("help.examples");
+        ImGui::Separator();
+        item("help.checkSetup");
+        ImGui::Separator();
+        item("help.about");
+    });
     drawTitleBar(ImGui::GetCursorScreenPos().x);
     ImGui::EndMainMenuBar();
 }

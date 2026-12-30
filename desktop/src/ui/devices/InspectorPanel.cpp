@@ -202,7 +202,8 @@ void InspectorPanel::draw()
     if (!session)
     {
         hidden();
-        emptyNote(tr("desktop.panels.inspectorEmpty"), icons::kSlidersHorizontal);
+        if (emptyNote(tr("desktop.panels.inspectorEmpty"), icons::kSlidersHorizontal, tr("desktop.commands.connect")))
+            m_ui.connect();
         return;
     }
     const std::string& key = session->key();

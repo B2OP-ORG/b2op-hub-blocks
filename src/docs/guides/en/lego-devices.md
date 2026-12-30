@@ -62,7 +62,7 @@ while True:
     time.sleep_ms(100)
 ```
 
-Use `port.isDeviceConnected()` if you want to know whether it's plugged in right now. The *Motor replug* example in the Examples tab shows a full program.
+Use `port.isDeviceConnected()` if you want to know whether it's plugged in right now. The *Motor replug* example under **Examples** shows a full program.
 
 ## Ask for one kind of device
 

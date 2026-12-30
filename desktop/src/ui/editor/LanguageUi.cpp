@@ -3,6 +3,7 @@
 #include "CodeEditor.h"
 #include "TextSearch.h"
 #include "base/Files.h"
+#include "docs/DocsUi.h"
 #include "base/Log.h"
 #include "base/Strings.h"
 #include "base/ToolLocator.h"
@@ -68,6 +69,15 @@ class StubDocument final : public Document
         m_editor.draw("##stub");
     }
     void reveal(lsp::Range range) { m_reveal = range; }
+    bool help() override
+    {
+        if (!m_ui.docs())
+            return false;
+        // The place is its own definition.
+        const lsp::Position at = m_editor.cursor();
+        m_ui.docs()->helpForName(m_editor.nameAt(at), {{m_file, {at, at}}});
+        return true;
+    }
 
   private:
     LanguageUi& m_ui;

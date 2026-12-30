@@ -33,6 +33,8 @@ class OpenProject
     const Project& project() const { return m_project; }
     /// Another program holds it, or it is from a newer version: nothing is saved.
     bool isReadOnly() const { return m_readOnly; }
+    /// Only in memory, see Workbench::openTemporary(). It has no folder.
+    bool isTemporary() const { return m_folder.empty(); }
     /// Counts every change, also from disk: whoever shows it can tell that it changed.
     unsigned revision() const { return m_revision; }
     /// Changes that are not on disk yet.
@@ -143,8 +145,13 @@ class Workbench
               std::function<void(base::Result<std::shared_ptr<Opening>>)> done);
     /// Opens what was read. `migrate`: an older project becomes this version's at the next save.
     OpenProject& adopt(Opening& opening, bool readOnly, bool migrate = false);
+    /// Makes a project that exists only in memory, to run it on a hub. It is read-only and not
+    /// among projects(); find() knows it until the program ends. One with the same Project::id
+    /// takes the place of the one before and keeps its number. Returns the number.
+    int openTemporary(Project project);
     /// Saves first. Its lock goes.
     void close(int id);
+    /// Also finds temporary ones.
     OpenProject* find(int id) const;
     OpenProject* findByFolder(const std::filesystem::path& folder) const;
     const std::vector<std::unique_ptr<OpenProject>>& projects() const { return m_projects; }
@@ -318,6 +325,7 @@ class Workbench
     std::vector<RecentProject> m_recent;
     std::vector<std::filesystem::path> m_lastOpen;
     std::vector<std::unique_ptr<OpenProject>> m_projects;
+    std::vector<std::unique_ptr<OpenProject>> m_temporary;
     std::vector<std::weak_ptr<Place>> m_places;
     int m_active = 0;
     int m_nextId = 1;

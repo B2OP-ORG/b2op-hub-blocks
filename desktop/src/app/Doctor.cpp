@@ -4,10 +4,12 @@
 #include "base/BuildInfo.h"
 #include "base/ErrorKeys.h"
 #include "base/Strings.h"
+#include "setup/Setup.h"
 
 #include <fmt/format.h>
 
 #include <iterator>
+#include <utility>
 
 namespace b2op::app
 {
@@ -49,7 +51,8 @@ std::string optionalPath(const std::optional<std::filesystem::path>& path, std::
 
 } // namespace
 
-std::string doctorReport(const base::Paths& paths, const base::ToolLocator& tools)
+std::string doctorReport(const base::Paths& paths, const base::ToolLocator::Options& tools, device::Bluetooth* bluetooth,
+                         device::SerialPorts* serial)
 {
     std::string text;
     auto out = std::back_inserter(text);
@@ -74,7 +77,7 @@ std::string doctorReport(const base::Paths& paths, const base::ToolLocator& tool
     fmt::format_to(out, "\nExternal programs\n");
     for (const base::Tool tool : base::allTools())
     {
-        const base::ToolLookup lookup = tools.locate(tool);
+        const base::ToolLookup lookup = base::ToolLocator(tools).locate(tool);
         if (lookup.tool)
         {
             row(base::toolName(tool),
@@ -90,6 +93,21 @@ std::string doctorReport(const base::Paths& paths, const base::ToolLocator& tool
             row("", fmt::format("skipped {}  ({}): {}", base::pathToUtf8(rejected.program), originText(rejected.origin),
                                 reasonText(rejected.reason)));
         }
+    }
+
+    // The same checks as on the page "Check setup".
+    fmt::format_to(out, "\nSetup\n");
+    const setup::Needs needs{.paths = paths, .tools = tools, .bluetooth = bluetooth, .serial = serial};
+    for (const auto& [item, name] : {std::pair(setup::Item::Program, "files"), std::pair(setup::Item::Bluetooth, "bluetooth"),
+                                     std::pair(setup::Item::UsbPorts, "USB ports")})
+    {
+        const setup::Finding finding = setup::check(item, needs);
+        if (finding.problem)
+            row(name, "PROBLEM: " + finding.problem->detail);
+        else if (finding.state == setup::Finding::State::Unknown)
+            row(name, "nothing is plugged in");
+        else
+            row(name, finding.detail.empty() ? "ok" : "ok, " + finding.detail);
     }
     return text;
 }

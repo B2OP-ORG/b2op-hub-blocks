@@ -45,6 +45,53 @@ void EditorHost::open(std::unique_ptr<Document> document, bool takeFocus)
         m_editors.push_back({.document = std::move(document), .focus = takeFocus, .front = !takeFocus, .used = ++m_clock});
 }
 
+void EditorHost::openBeside(std::unique_ptr<Document> document)
+{
+    const Document* neighbour = active();
+    if (!neighbour || has(document->id()))
+    {
+        open(std::move(document), !neighbour);
+        return;
+    }
+    m_editors.push_back({.document = std::move(document), .focus = false, .front = true, .beside = neighbour->id()});
+}
+
+void EditorHost::moveBeside(std::string_view id)
+{
+    const auto editor = find(id);
+    const Document* neighbour = active();
+    if (editor == m_editors.end() || !neighbour || neighbour->id() == id)
+        return;
+    const ImGuiWindow* window = windowOf(id);
+    const ImGuiWindow* other = windowOf(neighbour->id());
+    if (window && other && window->DockNode && window->DockNode == other->DockNode)
+        editor->beside = neighbour->id();
+}
+
+ImGuiWindow* EditorHost::windowOf(std::string_view id)
+{
+    return ImGui::FindWindowByName(("###doc:" + std::string(id)).c_str());
+}
+
+void EditorHost::arrange()
+{
+    for (Editor& editor : m_editors)
+    {
+        if (editor.beside.empty())
+            continue;
+        const ImGuiWindow* neighbour = windowOf(std::exchange(editor.beside, {}));
+        const ImGuiDockNode* node = neighbour ? neighbour->DockNode : nullptr;
+        // Two columns narrower than this help nobody.
+        if (!node || !node->IsLeafNode() || node->Size.x < px(480))
+            continue;
+        constexpr float kShare = 0.42f;
+        ImGuiID right = 0;
+        ImGuiID left = 0;
+        ImGui::DockBuilderSplitNode(node->ID, ImGuiDir_Right, kShare, &right, &left);
+        editor.node = right;
+    }
+}
+
 void EditorHost::remove(std::string_view id, bool focusNext)
 {
     if (const auto editor = find(id); editor != m_editors.end())
@@ -157,23 +204,34 @@ void EditorHost::draw(unsigned node)
     for (Editor& editor : m_editors)
     {
         Document& document = *editor.document;
-        if (editor.isNew)
-            ImGui::SetNextWindowDockID(node, ImGuiCond_Always);
+        // It is placed by arrange() before the next frame.
+        const bool waits = !editor.beside.empty();
+        if (waits && editor.isNew)
+            continue;
+        if (editor.isNew || editor.node != 0)
+            ImGui::SetNextWindowDockID(editor.node != 0 ? editor.node : node, ImGuiCond_Always);
         if (editor.focus)
         {
             ImGui::SetNextWindowFocus();
             editor.used = ++m_clock;
         }
         // A new window gets its place in the first frame and can take the focus after that.
-        const bool quiet = editor.front && !editor.focus;
+        const bool quiet = editor.front && !editor.focus && !waits;
         editor.focus = editor.focus && editor.isNew;
         const std::string name = std::string(document.icon()) + "  " + document.title() + "###doc:" + document.id();
         if (quiet)
         {
             showTab(name.c_str());
-            editor.used = ++m_clock;
+            // One that covers the active document takes its place; beside it, that stays active.
+            const Document* before = active();
+            const ImGuiWindow* window = windowOf(document.id());
+            const ImGuiWindow* covered = before ? windowOf(before->id()) : nullptr;
+            const unsigned goesTo = editor.node != 0 ? editor.node : window ? window->DockId : node;
+            if (!covered || covered->DockId == goesTo)
+                editor.used = ++m_clock;
         }
-        editor.front = quiet && editor.isNew;
+        editor.node = 0;
+        editor.front = waits || (quiet && editor.isNew);
         editor.isNew = false;
 
         bool open = true;

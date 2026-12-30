@@ -371,9 +371,9 @@ void ProjectUi::closeProject(int id)
 void ProjectUi::pickWorkspaceFor(const std::string& title, std::function<void(fs::path)> chosen)
 {
     const std::vector<fs::path>& workspaces = m_needs.bench.workspaces();
-    if (workspaces.size() == 1)
+    if (workspaces.size() <= 1)
     {
-        chosen(workspaces.front());
+        chosen(workspaces.empty() ? m_needs.bench.defaultWorkspace() : workspaces.front());
         return;
     }
     std::vector<Dialogs::ListItem> items;
@@ -386,7 +386,7 @@ void ProjectUi::pickWorkspaceFor(const std::string& title, std::function<void(fs
     });
 }
 
-void ProjectUi::newProject(const fs::path& workspace)
+void ProjectUi::newProject(const fs::path& workspace, project::FileMode kind)
 {
     struct State
     {
@@ -395,6 +395,7 @@ void ProjectUi::newProject(const fs::path& workspace)
         bool first = true;
     };
     auto state = std::make_shared<State>();
+    state->kind = kind;
     state->title = tr("projects.newDefaultName");
     m_needs.dialogs.custom(tr("projects.newTitle"), 440, [this, self = m_self, state, workspace] {
         richText(tr("projects.newBody"));
@@ -403,12 +404,12 @@ void ProjectUi::newProject(const fs::path& workspace)
         textField("##title", state->title, {.focus = state->first});
         state->first = false;
         ImGui::Dummy({0, px(4)});
-        for (const auto& [kind, key, icon] : {std::tuple{project::FileMode::Blocks, "files.kinds.blocks", icons::kBlocks},
+        for (const auto& [mode, key, icon] : {std::tuple{project::FileMode::Blocks, "files.kinds.blocks", icons::kBlocks},
                                               std::tuple{project::FileMode::Python, "files.kinds.python", icons::kFileCode}})
         {
-            if (button(tr(key) + "##" + key, {.kind = state->kind == kind ? ButtonKind::Primary : ButtonKind::Default,
+            if (button(tr(key) + "##" + key, {.kind = state->kind == mode ? ButtonKind::Primary : ButtonKind::Default,
                                               .icon = icon}))
-                state->kind = kind;
+                state->kind = mode;
             ImGui::SameLine();
         }
         ImGui::NewLine();
@@ -557,6 +558,24 @@ void ProjectUi::importZip(const fs::path& workspace)
                 openFolder(*folder);
             }
         });
+}
+
+void ProjectUi::createFrom(const std::string& title, std::vector<project::NewFile> files)
+{
+    pickWorkspaceFor(tr("examples.openAsProject"), [this, title, files = std::move(files)](const fs::path& workspace) {
+        project::Imported made{.project = project::newProject(title, project::FileMode::Python)};
+        made.project.files.clear();
+        project::mergeFiles(made.project, files, true);
+        base::Result<fs::path> folder = m_needs.bench.importProject(workspace, std::move(made));
+        if (!folder)
+        {
+            error(tr("projects.createFailed"), folder.error());
+            return;
+        }
+        // Code from elsewhere: live mode asks before it runs on this computer.
+        m_needs.trust.forget(*folder);
+        openFolder(*folder);
+    });
 }
 
 void ProjectUi::exportZip(int id)
@@ -823,6 +842,23 @@ void ProjectUi::newFile(int project, const std::string& folder, project::FileMod
             if (!created.empty())
                 openFile(project, created);
         });
+}
+
+bool ProjectUi::newFileWith(int project, const std::string& name, std::string content)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open || open->isReadOnly())
+        return false;
+    const std::string free = project::uniqueName(name, [&](const std::string& c) { return open->project().pathTaken(c); });
+    std::string created;
+    m_needs.bench.add(project, [&](project::Project& p) {
+        created = project::createFile(p, "", free, std::move(content), project::FileMode::Python);
+        return project::Outcome{};
+    });
+    if (created.empty())
+        return false;
+    openFile(project, created);
+    return true;
 }
 
 void ProjectUi::newScene(int project, const std::string& folder, bool openIt)
@@ -1242,7 +1278,13 @@ void ProjectUi::importFiles(int project, const std::string& folder, const std::v
             list += (list.empty() ? "" : ", ") + name;
         m_needs.notices.show(NoticeKind::Warning, tr("files.notText", {{"files", list}}));
     }
-    if (files.empty())
+    addFiles(project, files);
+}
+
+void ProjectUi::addFiles(int project, const std::vector<project::NewFile>& files)
+{
+    const OpenProject* open = m_needs.bench.find(project);
+    if (!open || open->isReadOnly() || files.empty())
         return;
     std::vector<std::string> existing;
     for (const project::NewFile& file : files)

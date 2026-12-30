@@ -38,6 +38,7 @@ class Sessions;
 namespace b2op::ui
 {
 
+class DocsUi;
 class LanguageUi;
 
 /// What the panels and editors for projects share, and what they do. Owned by MainUi.
@@ -92,6 +93,9 @@ class ProjectUi
     /// The language server, for the code editors.
     LanguageUi& language() { return *m_language; }
     void setLanguage(LanguageUi* language) { m_language = language; }
+    /// The documentation, for help in the editors.
+    DocsUi& docs() { return *m_docs; }
+    void setDocs(DocsUi* docs) { m_docs = docs; }
 
     /// The project of the active editor, else the one chosen last. 0 for none.
     int activeProject() const;
@@ -104,7 +108,7 @@ class ProjectUi
     /// Opens the projects that were open last time.
     void reopenLast();
     void closeProject(int id);
-    void newProject(const std::filesystem::path& workspace);
+    void newProject(const std::filesystem::path& workspace, project::FileMode kind = project::FileMode::Blocks);
     void pickProjectFolder();
     void pickWorkspace();
     /// New projects go there from now on; the setting changes with it.
@@ -112,6 +116,8 @@ class ProjectUi
     void importZip(const std::filesystem::path& workspace);
     void exportZip(int id);
     void openFromHub();
+    /// A new project from an example, in a workspace of the user's choice.
+    void createFrom(const std::string& title, std::vector<project::NewFile> files);
     void renameProject(const std::filesystem::path& folder);
     void duplicateProject(const std::filesystem::path& folder);
     void copyOrMove(const std::filesystem::path& folder, const std::filesystem::path& workspace, bool copy);
@@ -122,6 +128,9 @@ class ProjectUi
 
     void openFile(int project, const std::string& path, bool takeFocus = true);
     void newFile(int project, const std::string& folder, project::FileMode kind);
+    /// Adds a Python file with this content at the top of a project, under a free name, and
+    /// opens it. False if the project cannot take it.
+    bool newFileWith(int project, const std::string& name, std::string content);
     /// A scene's (or one of its widgets') old and new name.
     struct SceneRename
     {
@@ -157,6 +166,8 @@ class ProjectUi
     void duplicateFile(int project, const std::string& path);
     /// Files from the computer into a folder of the project. Asks before replacing.
     void importFiles(int project, const std::string& folder, const std::vector<std::filesystem::path>& files);
+    /// The same with files that were read already.
+    void addFiles(int project, const std::vector<project::NewFile>& files);
     void pickFilesToImport(int project, const std::string& folder);
 
     /// Where an open file is shown: its document id, or empty.
@@ -197,6 +208,7 @@ class ProjectUi
 
     Needs m_needs;
     LanguageUi* m_language = nullptr;
+    DocsUi* m_docs = nullptr;
     int m_activeProject = 0;
     /// (project, path) → document id.
     std::map<std::pair<int, std::string>, std::string> m_documents;

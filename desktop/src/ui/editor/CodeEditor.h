@@ -100,6 +100,8 @@ class CodeEditor
     /// The word at a place, or empty.
     std::string wordAt(lsp::Position position) const;
     lsp::Range wordRange(lsp::Position position) const;
+    /// The name with what is in front of its dots: "hub.lcd.on" at "on", "hub.lcd" at "lcd".
+    std::string nameAt(lsp::Position position) const;
     std::string line(std::size_t index) const;
     std::size_t lineCount() const;
 
@@ -182,6 +184,8 @@ class CodeEditor
     std::optional<bool> m_detectedSpaces;
     unsigned m_revision = 0;
     bool m_focused = false;
+    /// Where the hover popup was in the last frame.
+    std::optional<ImVec4> m_hoverRect;
     bool m_dark = true;
     std::optional<Options> m_applied;
     std::string m_triggers = ".";

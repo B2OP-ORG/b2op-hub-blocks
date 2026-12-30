@@ -39,6 +39,8 @@ class EditorAssist
     void afterDraw();
 
     void goToDefinition();
+    /// The documentation about the name at the cursor.
+    void showHelp();
     void findReferences();
     void startRename();
     void triggerParameterHints();
@@ -79,6 +81,9 @@ class EditorAssist
     int m_hoverRequest = 0;
     bool m_hoverAsked = false;
     std::optional<lsp::Hover> m_hover;
+    /// Page id of the documentation about it, or empty.
+    std::string m_hoverPage;
+    int m_hoverPlaceRequest = 0;
 
     // Parameter hints
     int m_signatureRequest = 0;

@@ -47,6 +47,8 @@ class SerialPorts
     /// Ports of USB devices, sorted by path. Fast enough to call it every second. From any
     /// thread.
     virtual std::vector<SerialPort> list() = 0;
+    /// Whether this user may open the port; it is not opened, so a hub on it notices nothing.
+    virtual base::Result<> check(const SerialPort& port) = 0;
     virtual std::unique_ptr<Transport> transport(const SerialPort& port) = 0;
 };
 
@@ -68,6 +70,8 @@ class Bluetooth
 {
   public:
     virtual ~Bluetooth() = default;
+    /// Whether this computer has Bluetooth and it is switched on. Blocking, but short.
+    virtual base::Result<> check(std::stop_token stop) = 0;
     /// Looks for hubs until a stop is requested. Calls `found` from some thread for each one,
     /// again when something changes. Returns early only with an error.
     virtual base::Result<> scan(std::function<void(const BleDevice& device)> found, std::stop_token stop) = 0;

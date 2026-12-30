@@ -18,6 +18,7 @@ import { blockExporters, blockGoldenExporters, blocklyNodePlugin } from "./deskt
 import { codegenExporters, codegenGoldenExporters } from "./desktop-codegen.mjs";
 import { sceneGoldenExporters } from "./desktop-scenes.mjs";
 import { remoteGoldenExporters } from "./desktop-remote.mjs";
+import { docsExporters, docsGoldenExporters } from "./desktop-docs.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEST = path.join(REPO_ROOT, "desktop/data/generated");
@@ -72,6 +73,7 @@ export const exporters = [
   })),
   ...blockExporters,
   ...codegenExporters,
+  ...docsExporters,
 ];
 
 /** Like `exporters`, for the folder of the C++ tests. */
@@ -90,6 +92,7 @@ export const goldenExporters = [
   ...codegenGoldenExporters,
   ...sceneGoldenExporters,
   ...remoteGoldenExporters,
+  ...docsGoldenExporters,
 ];
 
 // ── Code editor colours ──────────────────────────────────────────────────────────────────────
@@ -399,6 +402,8 @@ export async function buildFiles(list = exporters, root = REPO_ROOT) {
   });
   try {
     const files = new Map();
+    // One function for all: exporters keep what they collected by it.
+    const load = (module) => server.ssrLoadModule(module);
     for (const { file, data, tree, from } of list) {
       // A folder copied as it is (the live-mode shims).
       if (tree) {
@@ -407,7 +412,7 @@ export async function buildFiles(list = exporters, root = REPO_ROOT) {
         }
         continue;
       }
-      files.set(file, JSON.stringify(await data((module) => server.ssrLoadModule(module)), null, 2) + "\n");
+      files.set(file, JSON.stringify(await data(load), null, 2) + "\n");
     }
     return files;
   } finally {

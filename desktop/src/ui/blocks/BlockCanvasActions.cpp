@@ -260,10 +260,14 @@ void BlockCanvas::centreOn(Block& block)
     m_view.scrollBy({centre.x - middle.x, centre.y - middle.y});
 }
 
-void BlockCanvas::openHelp(const std::string& url)
+std::function<void()> BlockCanvas::helpAction(const Block& block) const
 {
-    if (!url.empty())
-        SDL_OpenURL(url.c_str());
+    // Our own documentation if it has the block, else Blockly's page about it.
+    if (const std::string page = m_environment.helpPage ? m_environment.helpPage(block.type()) : std::string(); !page.empty())
+        return [this, page] { m_environment.showHelp(page); };
+    if (block.definition() && !block.definition()->helpUrl.empty())
+        return [url = block.definition()->helpUrl] { SDL_OpenURL(url.c_str()); };
+    return {};
 }
 
 // ── Clipboard ────────────────────────────────────────────────────────────────────────────────
@@ -405,8 +409,8 @@ std::vector<BlockCanvas::MenuEntry> BlockCanvas::blockMenu(Block& block)
         out.push_back({count == 1 ? library.message("DELETE_BLOCK") : fill(library.message("DELETE_X_BLOCKS"), std::to_string(count)),
                        shortcutText(ImGuiKey_Delete), true, false, on([this](Block& b) { deleteBlock(b); })});
     }
-    if (block.definition() && !block.definition()->helpUrl.empty())
-        out.push_back({library.message("HELP"), {}, true, false, [this, url = block.definition()->helpUrl] { openHelp(url); }});
+    if (std::function<void()> help = helpAction(block))
+        out.push_back({library.message("HELP"), "F1", true, false, std::move(help)});
     // What the block's type adds.
     for (blocks::CustomItem& item : blocks::customMenuItems(block, false))
     {
@@ -481,8 +485,8 @@ std::vector<BlockCanvas::MenuEntry> BlockCanvas::flyoutMenu(Block& block)
         else if (item.kind == blocks::CustomItem::Kind::DeleteVariable)
             out.push_back({item.text, {}, true, false, [this, id = item.name] { askDeleteVariable(id); }});
     }
-    if (block.definition() && !block.definition()->helpUrl.empty())
-        out.push_back({m_library->message("HELP"), {}, true, false, [this, url = block.definition()->helpUrl] { openHelp(url); }});
+    if (std::function<void()> help = helpAction(block))
+        out.push_back({m_library->message("HELP"), {}, true, false, std::move(help)});
     return out;
 }
 

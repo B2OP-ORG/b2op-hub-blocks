@@ -62,6 +62,12 @@ b2op_add_test(python
     DEPENDS b2op_python)
 target_compile_definitions(b2op_test_python PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
+b2op_add_test(docs
+    SOURCES docs/DocsTest.cpp docs/ExamplesTest.cpp docs/MarkdownTest.cpp docs/SearchTest.cpp
+    DEPENDS b2op_docs)
+add_dependencies(b2op_test_docs b2op_stage_resources)
+target_compile_definitions(b2op_test_docs PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
 b2op_add_test(scene
     SOURCES scene/EditTest.cpp scene/ImagesTest.cpp scene/SceneTest.cpp
     DEPENDS b2op_scene)
@@ -80,6 +86,11 @@ b2op_add_test(preview
     SOURCES preview/PreviewTest.cpp
     DEPENDS b2op_preview b2op_picture_test_support b2op::stb_image)
 target_compile_definitions(b2op_test_preview PRIVATE B2OP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+
+b2op_add_test(setup
+    SOURCES setup/SetupTest.cpp
+    DEPENDS b2op_setup)
+add_dependencies(b2op_test_setup b2op_stage_resources)
 
 b2op_add_test(settings
     SOURCES settings/SettingsTest.cpp
@@ -114,8 +125,10 @@ b2op_add_test(ui
         ui/CommandsTest.cpp
         ui/DevicePanelsTest.cpp
         ui/DialogsTest.cpp
+        ui/DocViewTest.cpp
         ui/FramePacerTest.cpp
         ui/HardwareTestDialogTest.cpp
+        ui/HelpTest.cpp
         ui/MainUiTest.cpp
         ui/MainWindowTest.cpp
         ui/ProjectPanelsTest.cpp

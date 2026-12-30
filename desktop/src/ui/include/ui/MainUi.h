@@ -3,6 +3,7 @@
 #include "base/MainQueue.h"
 #include "base/Paths.h"
 #include "device/DeviceManager.h"
+#include "docs/Library.h"
 #include "lsp/LanguageService.h"
 #include "project/Workbench.h"
 #include "live/LiveRuns.h"
@@ -36,6 +37,8 @@ namespace b2op::ui
 class ProjectUi;
 class LanguageUi;
 class SearchPanel;
+class DocsUi;
+class ExamplesUi;
 
 /// Everything inside the main window. Knows nothing about the window itself, so that tests can
 /// run it in memory.
@@ -108,6 +111,15 @@ class MainUi
     class FirmwareUi& firmware() { return *m_firmware; }
     ProjectUi& projects() { return *m_projects; }
     LanguageUi& language() { return *m_language; }
+    DocsUi& docs() { return *m_docs; }
+    ExamplesUi& examples() { return *m_examples; }
+    /// Shows the page "Check setup".
+    void checkSetup();
+    /// F1: the documentation about what has the focus.
+    void contextHelp();
+    /// A traceback's place in a project's file, opened in its editor. `key`: the hub it came from.
+    /// False: no open project has it.
+    bool openSource(const std::string& key, const std::string& file, int line);
 
     Commands& commands() { return m_commands; }
     undo::Store& undoStore() { return m_undo; }
@@ -123,8 +135,6 @@ class MainUi
     SettingsWindow& settingsWindow() { return m_settingsWindow; }
 
   private:
-    /// A traceback's place in a project's file, opened in its editor.
-    bool openSource(const std::string& key, const std::string& file, int line);
     void addCommands();
     void addPanels();
     void applySettings();
@@ -183,6 +193,10 @@ class MainUi
     std::unique_ptr<class FirmwareUi> m_firmware;
     std::unique_ptr<LanguageUi> m_language;
     std::unique_ptr<ProjectUi> m_projects;
+    /// Guides and reference, read when they are first shown.
+    std::unique_ptr<docs::Library> m_library;
+    std::unique_ptr<DocsUi> m_docs;
+    std::unique_ptr<ExamplesUi> m_examples;
     /// Owned by m_panels.
     SearchPanel* m_search = nullptr;
     std::string m_focusedEditor;

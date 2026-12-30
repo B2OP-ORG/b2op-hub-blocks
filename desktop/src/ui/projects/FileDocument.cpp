@@ -1,4 +1,6 @@
 #include "FileDocument.h"
+#include "docs/DocsUi.h"
+#include "editor/EditorOptions.h"
 #include "ModeSwitch.h"
 #include "ProjectPanels.h"
 #include "projects/scene/ImageEditor.h"
@@ -142,6 +144,37 @@ void FileDocument::draw()
         drawText(*open, *file);
 }
 
+bool FileDocument::help()
+{
+    const OpenProject* open = m_ui.bench().find(m_project);
+    const ProjectFile* file = open ? open->project().file(m_path) : nullptr;
+    if (!file || file->binary)
+        return false;
+    DocsUi& docs = m_ui.docs();
+    using docs::HelpTable;
+    if (project::isSceneFile(*file) && !m_scenePython)
+        docs.helpFor(&HelpTable::places, "scene", "guide:scenes");
+    else if (project::isRemoteFile(file->path))
+        docs.helpFor(&HelpTable::places, "remote", "guide:app-controls");
+    else if (m_blocks && open->project().mode(*file) == project::FileMode::Blocks && !m_showPython &&
+             !(m_pythonBeside && m_editor && m_editor->isFocused()))
+    {
+        // The selected block, else the open category, else blocks in general.
+        const blocks::Block* block = m_blocks->selected();
+        if (block)
+            docs.helpFor(&HelpTable::blocks, block->type(), "guide:program-lifecycle");
+        else if (!m_blocks->openCategory().empty())
+            docs.helpFor(&HelpTable::categories, m_blocks->openCategory(), "guide:program-lifecycle");
+        else
+            docs.helpFor(&HelpTable::places, "blocks", "guide:program-lifecycle");
+    }
+    else if (m_assist)
+        m_assist->showHelp();
+    else
+        return false;
+    return true;
+}
+
 bool FileDocument::hasTabMenu() const
 {
     const OpenProject* open = m_ui.bench().find(m_project);
@@ -245,6 +278,8 @@ BlockCanvas::Environment FileDocument::blockEnvironment(const OpenProject& open)
     // The project's remote names (src/remote/registry.ts).
     env.remotes = m_ui.codegenContext(m_project).remotes;
     env.createRemoteName = [this] { m_ui.createRemoteName(m_project); };
+    env.helpPage = [&ui](const std::string& type) { return ui.docs().blockPage(type); };
+    env.showHelp = [&ui](const std::string& page) { ui.docs().help(page); };
     return env;
 }
 
@@ -419,39 +454,6 @@ std::string FileDocument::serverText() const
     const std::string text = m_editor ? m_editor->text() : m_synced;
     return m_prefix + (m_crlf ? withCr(text) : text);
 }
-
-namespace
-{
-
-CodeEditor::Options editorOptions(const settings::Settings& s, bool readOnly)
-{
-    using namespace settings;
-    CodeEditor::Options o;
-    o.fontSize = static_cast<float>(s.get(kFontSize));
-    o.lineHeight = static_cast<float>(s.get(kLineHeight));
-    o.tabSize = s.getInt(kTabSize);
-    o.insertSpaces = s.get(kInsertSpaces);
-    o.detectIndentation = s.get(kDetectIndentation);
-    o.wordWrap = s.get(kWordWrap) != "off";
-    o.lineNumbers = s.get(kLineNumbers) != "off";
-    o.relativeLineNumbers = s.get(kLineNumbers) == "relative";
-    o.minimap = s.get(kMinimap);
-    o.whitespace = s.get(kRenderWhitespace) == "all";
-    o.lineHighlight = s.get(kLineHighlight) != "none";
-    o.bracketColours = s.get(kBracketColours);
-    o.indentGuides = s.get(kIndentGuides);
-    o.closePairs = s.get(kAutoCloseBrackets) != "never" || s.get(kAutoCloseQuotes) != "never";
-    o.folding = s.get(kFolding);
-    o.smoothScrolling = s.get(kSmoothScrolling);
-    o.cursorStyle = std::string(s.get(kCursorStyle));
-    o.cursorBlinks = s.get(kCursorBlinking) != "solid";
-    o.quickSuggestions = s.get(kQuickSuggestions);
-    o.acceptOnEnter = s.get(kAcceptOnEnter) != "off";
-    o.readOnly = readOnly;
-    return o;
-}
-
-} // namespace
 
 void FileDocument::drawText(const OpenProject& open, const ProjectFile& file)
 {

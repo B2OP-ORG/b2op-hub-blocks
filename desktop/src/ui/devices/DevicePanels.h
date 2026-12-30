@@ -29,6 +29,8 @@ class ConnectDialog
 
     DeviceUi& m_ui;
     bool m_open = false;
+    /// "Check setup" was pressed: the dialog makes room for that page.
+    bool m_toSetup = false;
     std::string m_query;
     std::string m_connectingTo;
 };

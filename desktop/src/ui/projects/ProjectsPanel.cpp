@@ -250,12 +250,12 @@ void ProjectsPanel::drawProjectMenu(const fs::path& folder)
 
 // ── Start page ───────────────────────────────────────────────────────────────────────────
 
-void drawStartPage(ProjectUi& ui, unsigned dockNode)
+void drawStartPage(ProjectUi& ui, unsigned dockNode, const StartActions& actions)
 {
     const ImGuiDockNode* node = ImGui::DockBuilderGetNode(dockNode);
     if (!node || node->Size.x < px(200) || node->Size.y < px(200))
         return;
-    const float width = std::min(node->Size.x - px(40), px(440));
+    const float width = std::min(node->Size.x - px(40), px(480));
     ImGui::SetNextWindowPos({node->Pos.x + (node->Size.x - width) / 2, node->Pos.y + px(40)});
     ImGui::SetNextWindowSize({width, node->Size.y - px(80)});
     ImGui::PushStyleColor(ImGuiCol_WindowBg, 0);
@@ -270,18 +270,50 @@ void drawStartPage(ProjectUi& ui, unsigned dockNode)
         ImGui::PushFont(fonts().bold, ImGui::GetFontSize() * 1.4f);
         ImGui::TextUnformatted(tr("desktop.project.startTitle").c_str());
         ImGui::PopFont();
-        helpText(tr("desktop.project.startBody"));
-        ImGui::Dummy({0, px(10)});
-        if (button(tr("projects.new") + "##start-new", {.kind = ButtonKind::Primary, .icon = icons::kFilePlus}))
-            ui.newProject(bench.defaultWorkspace());
-        ImGui::SameLine();
-        if (button(tr("projects.openFolder") + "##start-open", {.icon = icons::kFolderOpen}))
+        // Buttons in a row, as many as fit.
+        const float right = ImGui::GetContentRegionAvail().x;
+        float used = 0;
+        const auto section = [&](const char* key) {
+            ImGui::Dummy({0, px(10)});
+            sectionTitle(tr(key));
+            ImGui::Dummy({0, px(3)});
+            used = 0;
+        };
+        const auto action = [&](const char* id, const std::string& label, const ButtonLook& look) {
+            const float needed = buttonWidth(label, look);
+            const float gap = ImGui::GetStyle().ItemSpacing.x;
+            if (used > 0 && used + gap + needed <= right)
+            {
+                ImGui::SameLine();
+                used += gap + needed;
+            }
+            else
+                used = needed;
+            return button(label + "##start-" + id, look);
+        };
+        section("desktop.project.startLearn");
+        if (action("guide", tr("docs.guideGroups.startHere"), {.kind = ButtonKind::Primary, .icon = icons::kBookOpen}))
+            actions.gettingStarted();
+        if (action("connect", tr("desktop.commands.connect"), {.icon = icons::kPlug}))
+            actions.connect();
+        if (action("examples", tr("sidebar.tabs.examples"), {.icon = icons::kLightbulb}))
+            actions.examples();
+        if (action("setup", tr("desktop.setup.command"), {.kind = ButtonKind::Muted, .icon = icons::kWrench}))
+            actions.checkSetup();
+        section("desktop.project.startNew");
+        if (action("blocks", tr("desktop.project.startBlocks"), {.icon = icons::kBlocks}))
+            ui.newProject(bench.defaultWorkspace(), project::FileMode::Blocks);
+        if (action("python", tr("desktop.project.startPython"), {.icon = icons::kFileCode}))
+            ui.newProject(bench.defaultWorkspace(), project::FileMode::Python);
+        section("desktop.project.startOpen");
+        if (action("open", tr("projects.openFolder"), {.icon = icons::kFolderOpen}))
             ui.pickProjectFolder();
-        if (button(tr("projects.importZip") + "##start-zip", {.kind = ButtonKind::Muted, .icon = icons::kFileArchive}))
+        if (action("zip", tr("projects.importZip"), {.kind = ButtonKind::Muted, .icon = icons::kFileArchive}))
             ui.importZip(bench.defaultWorkspace());
-        ImGui::SameLine();
-        if (button(tr("projects.openFromHub") + "##start-hub", {.kind = ButtonKind::Muted, .icon = icons::kCpu}))
+        if (action("hub", tr("projects.openFromHub"), {.kind = ButtonKind::Muted, .icon = icons::kCpu}))
             ui.openFromHub();
+        ImGui::Dummy({0, px(2)});
+        helpText(tr("desktop.project.startBody"));
         if (!bench.recent().empty())
         {
             ImGui::Dummy({0, px(14)});

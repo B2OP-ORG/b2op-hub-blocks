@@ -80,7 +80,9 @@ int runApplication(const std::vector<std::string>& arguments)
         base::ToolLocator::Options tools;
         tools.settings = application->settings().settings().tools();
         tools.bundledTools = application->paths().tools;
-        printOut(doctorReport(application->paths(), base::ToolLocator(std::move(tools))));
+        const std::unique_ptr<device::Bluetooth> bluetooth = device::systemBluetooth();
+        const std::unique_ptr<device::SerialPorts> serial = device::systemSerialPorts();
+        printOut(doctorReport(application->paths(), tools, bluetooth.get(), serial.get()));
         return 0;
     }
 

@@ -24,6 +24,8 @@ struct Palette
     ImU32 dimText;
     ImU32 accent;
     ImU32 accentText;
+    /// Links in running text.
+    ImU32 link;
     ImU32 hoverBg;
     ImU32 activeBg;
     ImU32 inputBg;

@@ -85,7 +85,7 @@ export function DocPage({ pageId, onNavigate, compact }: { pageId: string; onNav
     <div
       ref={ref}
       className={`doc-page ${p.dark ? "doc-dark" : "doc-light"}${compact ? " doc-compact" : ""}`}
-      style={{ ["--doc-text" as string]: p.text, ["--doc-dim" as string]: p.dimText, ["--doc-border" as string]: p.border, ["--doc-accent" as string]: p.dark ? "#38bdf8" : p.accent, ["--doc-code-bg" as string]: p.dark ? "#1e1e1e" : "#ffffff", ["--doc-card-bg" as string]: p.hoverBg }}
+      style={{ ["--doc-text" as string]: p.text, ["--doc-dim" as string]: p.dimText, ["--doc-border" as string]: p.border, ["--doc-accent" as string]: p.link, ["--doc-code-bg" as string]: p.dark ? "#1e1e1e" : "#ffffff", ["--doc-card-bg" as string]: p.hoverBg }}
       onClick={onClick}
       dangerouslySetInnerHTML={{ __html: html }}
     />

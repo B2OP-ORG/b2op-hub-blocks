@@ -112,7 +112,9 @@ void DevicesPanel::draw()
     }
     else if (keys.empty())
     {
-        emptyNote(tr("devices.noneConnected"), icons::kUsb);
+        // Connecting is the button above; this is for when that does not work.
+        if (emptyNote(tr("devices.noneConnected"), icons::kUsb, m_ui.checkSetup ? tr("desktop.setup.command") : std::string()))
+            m_ui.checkSetup();
     }
     ImGui::PopStyleVar();
     ImGui::EndChild();

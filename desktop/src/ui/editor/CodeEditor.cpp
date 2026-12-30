@@ -4,6 +4,7 @@
 #include "ui/Look.h"
 
 #include <TextEditor.h>
+#include <imgui_internal.h>
 
 #include <algorithm>
 #include <cmath>
@@ -468,14 +469,28 @@ void CodeEditor::draw(const char* id, ImVec2 size)
     TextEditor& w = *m_widget;
     // Hover help: only when there is something to show.
     const ImVec2 mouse = ImGui::GetMousePos();
-    if (onHover && w.IsMousePosOverGlyph(mouse) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
+    const bool overPopup = m_hoverRect && ImRect(*m_hoverRect).Contains(mouse);
+    m_hoverRect.reset();
+    const auto show = [this](lsp::Position at) {
+        m_widget->SetTextHoverCallback([this, at](TextEditor::PopupData&) {
+            if (hoverContent)
+                hoverContent(at);
+            const ImGuiWindow* popup = ImGui::GetCurrentWindow();
+            // With a little around it: the way from the word to it has no gap.
+            const float margin = px(4);
+            m_hoverRect = {popup->Pos.x - margin, popup->Pos.y - margin, popup->Pos.x + popup->Size.x + margin,
+                           popup->Pos.y + popup->Size.y + margin};
+        });
+    };
+    if (overPopup)
+    {
+        // The mouse is on the popup, which may have links: it stays.
+    }
+    else if (onHover && w.IsMousePosOverGlyph(mouse) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
     {
         const lsp::Position at = fromDoc(w.GetDocPosAtMousePos(mouse));
         if (onHover(at))
-            w.SetTextHoverCallback([this, at](TextEditor::PopupData&) {
-                if (hoverContent)
-                    hoverContent(at);
-            });
+            show(at);
         else
             w.ClearTextHoverCallback();
     }
@@ -546,6 +561,29 @@ lsp::Range CodeEditor::wordRange(lsp::Position position) const
     if (!m_widget->IsWord(toDoc(position)))
         return {position, position};
     return {fromDoc(m_widget->FindWordStart(toDoc(position))), fromDoc(m_widget->FindWordEnd(toDoc(position)))};
+}
+
+std::string CodeEditor::nameAt(lsp::Position position) const
+{
+    // Behind a word counts too, as where the cursor is after typing it.
+    if (!m_widget->IsWord(toDoc(position)) && position.column > 0)
+        --position.column;
+    const lsp::Range word = wordRange(position);
+    if (word.start == word.end)
+        return {};
+    const std::u32string text = python::toCodePoints(line(position.line));
+    std::size_t begin = std::min(word.start.column, text.size());
+    const auto inName = [](char32_t c) { return c == U'_' || (c >= U'0' && c <= U'9') || (c >= U'a' && c <= U'z') || (c >= U'A' && c <= U'Z') || c >= 0x80; };
+    while (begin > 1 && text[begin - 1] == U'.' && inName(text[begin - 2]))
+    {
+        --begin;
+        while (begin > 0 && inName(text[begin - 1]))
+            --begin;
+    }
+    std::string name;
+    for (std::size_t i = begin; i < word.start.column && i < text.size(); ++i)
+        name += text[i] < 0x80 ? static_cast<char>(text[i]) : '?';
+    return name + wordAt(position);
 }
 
 std::string CodeEditor::line(std::size_t index) const

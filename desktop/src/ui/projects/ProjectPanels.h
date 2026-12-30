@@ -77,7 +77,15 @@ class ProjectsPanel final : public Panel
 /// Which hub runs which file, the project's board and the boards per file.
 void showHubsDialog(ProjectUi& ui, int project);
 
-/// The start page in the middle while no file is open: new, open, recent projects.
-void drawStartPage(ProjectUi& ui, unsigned dockNode);
+/// What the start page offers besides projects.
+struct StartActions
+{
+    std::function<void()> examples;
+    std::function<void()> gettingStarted;
+    std::function<void()> connect;
+    std::function<void()> checkSetup;
+};
+/// The start page in the middle while no file is open: new, open, recent projects, first steps.
+void drawStartPage(ProjectUi& ui, unsigned dockNode, const StartActions& actions);
 
 } // namespace b2op::ui

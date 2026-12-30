@@ -37,4 +37,4 @@ Leállítás: `emu.stop()`.
 
 [Szimulált eszközöket](doc:guide:virtual-ports) is csatolhatsz — ilyenkor az alkalmazás a saját Python-kódodat vezérli.
 
-A Példák fül *Hub emu* példája egy teljes program.
+A *Hub emu* példa (a **Példák** között) egy teljes program.

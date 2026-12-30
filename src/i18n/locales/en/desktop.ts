@@ -39,6 +39,7 @@ export const desktop = {
     searchInProjects: "Search in projects",
     replaceInProjects: "Replace in projects",
     stopProject: "Stop the project's programs",
+    contextHelp: "Help on what is selected",
   },
 
   panels: {
@@ -444,7 +445,12 @@ export const desktop = {
     recent: "Opened lately",
     isOpen: "open",
     workspaceEmpty: "No projects yet.",
-    startTitle: "Projects",
+    startTitle: "Welcome",
+    startNew: "New project",
+    startOpen: "Open",
+    startLearn: "First steps",
+    startBlocks: "With blocks",
+    startPython: "With Python",
     startBody: "A project is a folder with its files and a <code>b2op-project.json</code>. The web app opens the same folders.",
     notSaved: "not saved",
     readOnly: "This project is open read-only.",
@@ -922,6 +928,77 @@ export const desktop = {
   problems: {
     none: "No problems found.",
     summary: "Errors: {{errors}} · Warnings: {{warnings}}",
+  },
+
+  docs: {
+    command: "Documentation",
+    loading: "Loading the documentation…",
+    damaged: "The documentation cannot be read: {{error}} Installing the program again may help.",
+    forward: "Forward",
+    openInNewTab: "Open in a new tab",
+    openAsFile: "Open as a new file",
+    selectAll: "Select all",
+    copyAddress: "Copy address",
+    more: "More in the documentation",
+    linkTitle: "Open this address outside the program?",
+    linkRefusedTitle: "This link cannot be opened",
+    linkRefused: "Only secure web addresses (https) and e-mail addresses are opened from here.",
+  },
+
+  examples: {
+    title: "Example",
+    run: "Run on the hub",
+    noHub: "Connect a hub first.",
+    filter: "Filter examples…",
+    missing: "The connected hub does not have what this example uses: {{features}}.",
+    damaged: "The examples cannot be read: {{error}} Installing the program again may help.",
+  },
+
+  // "Check setup": what the program needs on this computer. {{name}}.purpose: what for.
+  setup: {
+    title: "Check setup",
+    command: "Check setup",
+    intro: "What the program uses on this computer. Only what you want to use has to be there.",
+    checking: "checking…",
+    fine: "ready",
+    problem: "not ready",
+    unknown: "can't be told now",
+    again: "Check again",
+    choosePath: "Choose its path in Settings",
+    program: {
+      name: "The program's own files",
+      purpose: "Blocks, documentation, examples and fonts.",
+      fix: "The installation is not complete. Install the program again.",
+    },
+    python: {
+      name: "Python 3.10 or newer",
+      purpose: "Live mode: runs your programs on this computer. Also used to install firmware.",
+      fix_linux: "Install the package <code>python3</code>, then check again.",
+      fix_windows: "Install Python from python.org and tick <b>Add python.exe to PATH</b>, then check again.",
+    },
+    languageServer: {
+      name: "Language server (ty)",
+      purpose: "Completion, error marks and hints while you write Python. Everything else works without it.",
+      fix_linux: "Install it with <code>pip install ty</code> or <code>pipx install ty</code>, then check again.",
+      fix_windows: "Install it with <code>pip install ty</code>, then check again.",
+    },
+    esptool: {
+      name: "esptool",
+      purpose: "Installs firmware on a hub over USB.",
+      fix_linux: "Install the package <code>esptool</code> of your system or run <code>pipx install esptool</code>, then check again.",
+      fix_windows: "Install Python, run <code>pip install esptool</code>, then check again.",
+    },
+    bluetooth: {
+      name: "Bluetooth",
+      purpose: "Connects hubs without a cable.",
+      withoutIt: "Without Bluetooth, connect the hub with a USB cable.",
+    },
+    usbPorts: {
+      name: "USB ports",
+      purpose: "Connects hubs with a cable.",
+      plugIn_linux: "No hub is plugged in. Plug one in with a USB cable that also carries data, then check again: only then the permission for its port can be checked.",
+      plugIn_windows: "No hub is plugged in. Plug one in with a USB cable that also carries data, then check again.",
+    },
   },
 
   outline: {

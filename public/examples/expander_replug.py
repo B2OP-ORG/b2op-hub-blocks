@@ -30,7 +30,7 @@ while sub is not None and motor is None and not hub.buttons.center():
         time.sleep_ms(100)
 
 was_connected = True
-while motor is not None and not hub.buttons.center():
+while sub is not None and motor is not None and not hub.buttons.center():
     connected = sub.isDeviceConnected()
     if connected != was_connected:
         print("Motor reachable" if connected else "Expander or motor unplugged")

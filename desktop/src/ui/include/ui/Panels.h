@@ -71,6 +71,8 @@ class PanelRegistry
         bool open = true;
         bool focus = false;
         bool visible = false;
+        /// Dock node for its first appearance in a layout saved before it existed; 0: none.
+        unsigned dock = 0;
     };
 
     void add(std::unique_ptr<Panel> panel);
@@ -81,6 +83,8 @@ class PanelRegistry
     /// Opens a panel if needed and brings it to the front.
     void show(std::string_view id);
     void openAll();
+    /// After a layout was loaded: panels it does not know go beside others of their place.
+    void placeNewPanels();
 
     PanelLabel label(std::string_view id) const;
     void setLabel(std::string_view id, PanelLabel label);

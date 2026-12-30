@@ -296,3 +296,40 @@ TEST_CASE("ty: completion, hover, help, navigation and diagnostics" * doctest::t
         CHECK((*edit)->files.contains((f.project / "helper.py").lexically_normal()));
     }
 }
+
+TEST_CASE("The examples have no errors that ty finds")
+{
+    const std::optional<fs::path> ty = findTy();
+    if (!ty)
+    {
+        MESSAGE("ty is not installed, skipped");
+        return;
+    }
+    const test::TemporaryDirectory dir;
+    const StubLayout layout = prepareStubs(kStubs, dir.path() / "cache").value();
+    // JSON strings and lists are TOML too.
+    const base::Json environment = tyConfiguration(layout, {})["environment"];
+    std::string toml = "[environment]\n";
+    for (const auto& [key, value] : environment.items())
+        toml += key + " = " + value.dump() + "\n";
+    toml += "[rules]\nunused-type-ignore-comment = \"ignore\"\n";
+    REQUIRE(base::writeFile(dir.path() / "ty.toml", toml));
+    for (const fs::directory_entry& entry : fs::directory_iterator(fs::path(B2OP_SOURCE_DIR) / "../../public/examples"))
+    {
+        // Each like a project of its own, where modules beside main.py are found.
+        const fs::path project = dir.path() / "projects" / entry.path().stem();
+        fs::create_directories(project);
+        if (entry.is_directory())
+            fs::copy(entry.path(), project, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+        else
+            fs::copy_file(entry.path(), project / "main.py");
+        base::ProcessOptions options;
+        options.program = *ty;
+        options.arguments = {"check", "--config-file", base::pathToUtf8(dir.path() / "ty.toml"), "--output-format", "concise", "--project",
+                             base::pathToUtf8(project), base::pathToUtf8(project)};
+        const base::ProcessOutput output = base::runProcess(std::move(options), 60s).value();
+        CAPTURE(output.output);
+        CAPTURE(output.error);
+        CHECK_MESSAGE(output.exitCode == 0, entry.path().filename().string());
+    }
+}

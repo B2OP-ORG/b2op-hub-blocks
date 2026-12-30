@@ -47,6 +47,7 @@ class FileDocument final : public Document
     bool hasTabMenu() const override;
     void drawTabMenu() override;
     std::shared_ptr<undo::Scope> undoScope() override;
+    bool help() override;
 
     int project() const { return m_project; }
     const std::string& path() const { return m_path; }

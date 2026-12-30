@@ -3,6 +3,7 @@
 #include "CodeEditor.h"
 #include "CodeTheme.h"
 #include "LanguageUi.h"
+#include "docs/DocsUi.h"
 #include "Markdown.h"
 #include "i18n/Translations.h"
 #include "ui/Look.h"
@@ -100,8 +101,15 @@ EditorAssist::EditorAssist(LanguageUi& ui, CodeEditor& editor) : m_ui(ui), m_edi
     m_editor.onAccepted = [this](std::size_t index) { accepted(index); };
     m_editor.onHover = [this](lsp::Position at) { return hover(at); };
     m_editor.hoverContent = [this](lsp::Position) {
-        if (m_hover)
-            markdownView(m_hover->text, std::min(px(560), ImGui::GetMainViewport()->Size.x * 0.6f));
+        if (!m_hover)
+            return;
+        markdownView(m_hover->text, std::min(px(560), ImGui::GetMainViewport()->Size.x * 0.6f));
+        if (!m_hoverPage.empty() && ImGui::TextLink(tr("desktop.docs.more").c_str()))
+        {
+            m_ui.docs()->help(m_hoverPage);
+            m_hover.reset();
+            ImGui::CloseCurrentPopup();
+        }
     };
     m_editor.onControlClick = [this](lsp::Position at) {
         m_editor.setCursor(at);
@@ -109,6 +117,11 @@ EditorAssist::EditorAssist(LanguageUi& ui, CodeEditor& editor) : m_ui(ui), m_edi
     };
     m_editor.contextMenu = [this](lsp::Position at) {
         const bool ok = ready();
+        if (m_ui.docs() && ImGui::MenuItem(tr("desktop.docs.command").c_str(), "F1"))
+        {
+            m_editor.setCursor(at);
+            showHelp();
+        }
         if (ImGui::MenuItem(tr("desktop.editor.goToDefinition").c_str(), "F12", false, ok))
         {
             m_editor.setCursor(at);
@@ -130,7 +143,7 @@ EditorAssist::EditorAssist(LanguageUi& ui, CodeEditor& editor) : m_ui(ui), m_edi
 EditorAssist::~EditorAssist()
 {
     lsp::LanguageService& s = m_ui.service();
-    for (const int id : {m_completionRequest, m_hoverRequest, m_signatureRequest, m_tokensRequest})
+    for (const int id : {m_completionRequest, m_hoverRequest, m_hoverPlaceRequest, m_signatureRequest, m_tokensRequest})
         s.cancel(id);
     m_editor.onCompletion = nullptr;
     m_editor.onAccepted = nullptr;
@@ -338,8 +351,11 @@ bool EditorAssist::hover(lsp::Position at)
         m_hoverSince = now;
         m_hoverAsked = false;
         m_hover.reset();
+        m_hoverPage.clear();
         m_ui.service().cancel(m_hoverRequest);
+        m_ui.service().cancel(m_hoverPlaceRequest);
         m_hoverRequest = 0;
+        m_hoverPlaceRequest = 0;
     }
     if (!m_hoverAsked && now - m_hoverSince > 300ms)
     {
@@ -349,6 +365,13 @@ bool EditorAssist::hover(lsp::Position at)
             if (word == m_hoverWord)
                 m_hover = std::move(h);
         });
+        if (m_ui.docs())
+            m_hoverPlaceRequest = m_ui.service().definition(
+                m_file, toServer(at), [this, word, name = m_editor.nameAt(at)](const std::vector<lsp::Location>& places) {
+                    m_hoverPlaceRequest = 0;
+                    if (word == m_hoverWord)
+                        m_hoverPage = m_ui.docs()->pageOf(name, places);
+                });
     }
     return m_hover.has_value();
 }
@@ -502,6 +525,28 @@ void EditorAssist::goToDefinition()
             return;
         m_ui.reveal({found.front().file, found.front().range});
     });
+}
+
+void EditorAssist::showHelp()
+{
+    DocsUi* docs = m_ui.docs();
+    if (!docs)
+        return;
+    const std::string name = m_editor.nameAt(m_editor.cursor());
+    if (name.empty())
+    {
+        docs->helpFor(&docs::HelpTable::places, "python", "guide:getting-started");
+        return;
+    }
+    int asked = 0;
+    if (ready())
+    {
+        pushText();
+        asked = m_ui.service().definition(m_file, toServer(m_editor.cursor()),
+                                          [docs, name](const std::vector<lsp::Location>& places) { docs->helpForName(name, places); });
+    }
+    if (asked == 0)
+        docs->helpForName(name, {});
 }
 
 void EditorAssist::findReferences()

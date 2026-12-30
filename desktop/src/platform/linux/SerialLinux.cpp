@@ -97,6 +97,25 @@ std::string groupOf(const std::string& path)
     return entry ? entry->gr_name : "";
 }
 
+base::Result<> openError(const std::string& path, int code)
+{
+    const std::string detail = path + ": " + std::strerror(code);
+    switch (code)
+    {
+    case EACCES:
+    case EPERM:
+        return fail(errors::kPortDenied, detail, {{"port", path}, {"group", groupOf(path)}});
+    case EBUSY:
+        return fail(errors::kPortBusy, detail, {{"port", path}});
+    case ENOENT:
+    case ENODEV:
+    case ENXIO:
+        return fail(errors::kPortGone, detail, {{"port", path}});
+    default:
+        return fail(errors::kPortFailed, detail, {{"port", path}});
+    }
+}
+
 class SerialTransport final : public Transport
 {
   public:
@@ -187,24 +206,7 @@ class SerialTransport final : public Transport
     }
 
   private:
-    base::Result<> openError(int code) const
-    {
-        const std::string detail = m_path + ": " + std::strerror(code);
-        switch (code)
-        {
-        case EACCES:
-        case EPERM:
-            return fail(errors::kPortDenied, detail, {{"port", m_path}, {"group", groupOf(m_path)}});
-        case EBUSY:
-            return fail(errors::kPortBusy, detail, {{"port", m_path}});
-        case ENOENT:
-        case ENODEV:
-        case ENXIO:
-            return fail(errors::kPortGone, detail, {{"port", m_path}});
-        default:
-            return fail(errors::kPortFailed, detail, {{"port", m_path}});
-        }
-    }
+    base::Result<> openError(int code) const { return device::openError(m_path, code); }
 
     void read(const Callbacks& callbacks, const std::stop_token& stop)
     {
@@ -243,6 +245,11 @@ class SerialTransport final : public Transport
 class LinuxSerialPorts final : public SerialPorts
 {
   public:
+    base::Result<> check(const SerialPort& port) override
+    {
+        return ::access(port.path.c_str(), R_OK | W_OK) == 0 ? base::Result<>{} : openError(port.path, errno);
+    }
+
     std::vector<SerialPort> list() override
     {
         std::vector<SerialPort> ports;

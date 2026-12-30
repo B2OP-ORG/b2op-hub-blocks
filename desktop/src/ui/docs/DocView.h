@@ -61,6 +61,11 @@ class DocView
     void setBlockPictures(std::function<std::shared_ptr<BlockPicture>(const std::string& name)> find) { m_findBlocks = std::move(find); }
     /// Enlarges everything on the page; reading goes on at the same place.
     void setZoom(float zoom) { m_zoom = zoom; }
+    /// For a popup: little space around the text, no background and no buttons on code, a
+    /// scrollbar only when it is needed.
+    void setCompact(bool compact) { m_compact = compact; }
+    /// The size it takes with at most this width.
+    ImVec2 measure(float width);
     /// Fills the rest of the window.
     Events draw();
 
@@ -90,6 +95,8 @@ class DocView
 
     /// Where a text is on the screen, as drawn last: the middle of its first line.
     std::optional<ImVec2> find(std::string_view text) const;
+    /// The same for a place in the text, all of it.
+    std::optional<ImRect> rectOf(docs::Range range) const;
     float contentHeight() const { return m_height; }
     /// Everything with text is inside the page or inside something that scrolls.
     bool fits() const;
@@ -187,6 +194,7 @@ class DocView
     class Layouter;
 
     void layOut(float width);
+    bool isLaidOut(float width) const;
     /// Pixels of a size on the page.
     float units(float size) const;
     /// A name at a place in code that has help, or nothing.
@@ -233,6 +241,7 @@ class DocView
     std::optional<docs::Range> m_menuName;
     std::optional<docs::Range> m_reveal;
     float m_zoom = 1;
+    bool m_compact = false;
     float m_height = 0;
     /// What the layout was made for.
     struct
@@ -243,6 +252,10 @@ class DocView
         float zoom = 0;
         bool dark = false;
     } m_laidOut;
+    /// Laid out by measure() perhaps, but not scrolled to its place.
+    bool m_isNew = false;
+    ImVec2 m_measured{-1, 0};
+    float m_measuredFor = 0;
 
     std::string m_startAnchor;
     std::uint32_t m_position = 0;

@@ -71,6 +71,8 @@ struct Block
     Align align = Align::Left;
     /// Of code: "python".
     std::string language;
+    /// Of code: what it leaves out, for the language server. Never shown.
+    std::string setup;
     /// Of a picture: its name, "blocks/motor" (see docs/Pictures.h).
     std::string picture;
     /// The text, for blocks with text. A line break in it is one on the screen.
@@ -95,6 +97,7 @@ struct Document
 
 /// Markdown as GitHub knows it: with tables, struck-through text and bare web addresses. Of HTML
 /// it takes what the pages use: <a id="…"></a>, <span class="doc-meta">, <div class="doc-card">.
+/// The comment "<!-- setup", lines of Python, "-->" goes to the code block behind it.
 /// ![what it shows](picture:blocks/motor) alone in a paragraph is a picture.
 /// Headings that are not in a card or quote get "section-1", "section-2", … as their last anchor.
 Document parseMarkdown(std::string_view markdown);

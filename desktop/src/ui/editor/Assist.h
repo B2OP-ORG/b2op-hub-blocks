@@ -1,5 +1,6 @@
 #pragma once
 
+#include "HoverPopup.h"
 #include "lsp/Protocol.h"
 
 #include <chrono>
@@ -53,7 +54,8 @@ class EditorAssist
     void complete(lsp::Position at, const std::string& word, bool trigger);
     void showCompletion();
     void accepted(std::size_t index);
-    bool hover(lsp::Position at);
+    void updateHover();
+    void askHelp(lsp::Position at);
     void requestSignature();
     void drawSignature();
     void drawCompletionDetails();
@@ -84,11 +86,18 @@ class EditorAssist
     /// Page id of the documentation about it, or empty.
     std::string m_hoverPage;
     int m_hoverPlaceRequest = 0;
+    HoverPopup m_popup;
+    unsigned m_hoverRevision = 0;
+    /// Where the mouse was at the last change of the text.
+    std::optional<ImVec2> m_restingMouse;
 
     // Parameter hints
     int m_signatureRequest = 0;
     std::optional<lsp::SignatureHelp> m_signature;
     std::size_t m_signatureLine = 0;
+    /// In the last frame.
+    ImVec2 m_signatureSize;
+    float m_detailsHeight = 0;
     unsigned m_seenRevision = 0;
 
     // Marks

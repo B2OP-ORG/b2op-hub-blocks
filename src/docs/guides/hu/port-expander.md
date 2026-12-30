@@ -2,6 +2,9 @@
 
 A portbővítő egy portba csatlakozik, és négy újabbat ad.
 
+::: setup
+expander: lpf2.devices.port_expander
+:::
 ```python
 import hub
 from lpf2 import port_expander

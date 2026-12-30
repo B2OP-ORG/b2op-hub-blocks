@@ -4,6 +4,9 @@ A szenzort a portjáról kérd el: `dev = hub.ports.B.device()`, aztán használ
 
 ## Technic színszenzor
 
+::: setup
+sensor: lpf2.devices.color_sensor
+:::
 ```python
 import hub, time
 from lpf2 import color
@@ -30,6 +33,9 @@ while True:
 
 ## Technic távolságszenzor
 
+::: setup
+sensor: lpf2.devices.distance_sensor
+:::
 ```python
 sensor = hub.ports.D.device()
 cm = sensor.getDistance()
@@ -42,6 +48,9 @@ sensor.setLight(100, 100, 0, 0)   # a felső „szemöldökök” felkapcsolása
 
 ## BOOST szín- és távolságszenzor
 
+::: setup
+sensor: lpf2.devices.color_distance_sensor
+:::
 ```python
 sensor = hub.ports.C.device()
 print(sensor.getColorIdx(), sensor.getDistance())

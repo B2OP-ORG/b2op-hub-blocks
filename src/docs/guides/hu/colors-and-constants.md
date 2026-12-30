@@ -4,6 +4,9 @@ Néhány modul csak elnevezett számok listája, hogy ne kelljen fejben tartanod
 
 ## Színek
 
+::: setup
+sensor = hub.ports.B.device(lpf2.devices.color_sensor)
+:::
 ```python
 from lpf2 import color
 

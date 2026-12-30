@@ -4,6 +4,9 @@ Get the sensor from its port with `dev = hub.ports.B.device()`, then use its fun
 
 ## Technic Color Sensor
 
+::: setup
+sensor: lpf2.devices.color_sensor
+:::
 ```python
 import hub, time
 from lpf2 import color
@@ -30,6 +33,9 @@ while True:
 
 ## Technic Distance Sensor
 
+::: setup
+sensor: lpf2.devices.distance_sensor
+:::
 ```python
 sensor = hub.ports.D.device()
 cm = sensor.getDistance()
@@ -42,6 +48,9 @@ sensor.setLight(100, 100, 0, 0)   # light up the top "eyebrows"
 
 ## BOOST Color & Distance Sensor
 
+::: setup
+sensor: lpf2.devices.color_distance_sensor
+:::
 ```python
 sensor = hub.ports.C.device()
 print(sensor.getColorIdx(), sensor.getDistance())

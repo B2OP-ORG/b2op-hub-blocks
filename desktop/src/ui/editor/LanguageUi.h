@@ -125,7 +125,10 @@ class LanguageUi
     void start();
     std::filesystem::path snippetFolder() const;
     void syncProjects();
-    void syncRemote(const project::OpenProject& open);
+    /// The controls of the controllers among `files`, for the Python in `folder`.
+    void syncRemote(const std::filesystem::path& folder, const std::vector<project::ProjectFile>& files);
+    /// The scenes and the controller of the guides' pictures, which their code uses.
+    void prepareSnippetFolder();
     void onServiceChange();
     void updateSearch();
     void updateActiveFile();

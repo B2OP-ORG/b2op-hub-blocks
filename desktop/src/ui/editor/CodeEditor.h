@@ -152,10 +152,8 @@ class CodeEditor
     /// Characters that start completion, besides letters.
     void setCompletionTriggers(const std::string& characters);
 
-    /// The mouse rests on text: return true when there is something to show, and draw it in
-    /// hoverContent. Called every frame while the mouse is over a glyph.
-    std::function<bool(lsp::Position at)> onHover;
-    std::function<void(lsp::Position at)> hoverContent;
+    /// The place of the glyph under the mouse, as drawn last; nothing when something covers it.
+    std::optional<lsp::Position> hoveredPosition() const { return m_hovered; }
     /// Ctrl and a click.
     std::function<void(lsp::Position at)> onControlClick;
     /// Right click: entries for the context menu, drawn inside it.
@@ -184,8 +182,7 @@ class CodeEditor
     std::optional<bool> m_detectedSpaces;
     unsigned m_revision = 0;
     bool m_focused = false;
-    /// Where the hover popup was in the last frame.
-    std::optional<ImVec4> m_hoverRect;
+    std::optional<lsp::Position> m_hovered;
     bool m_dark = true;
     std::optional<Options> m_applied;
     std::string m_triggers = ".";

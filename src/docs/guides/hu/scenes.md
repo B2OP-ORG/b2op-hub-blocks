@@ -39,7 +39,7 @@ import menu, time
 import lvgl as lv
 
 menu.show()
-menu.label0.set_text("Szia!")
+menu.title.set_text("Szia!")
 
 def picked(index, text):
     print("választva:", text)
@@ -53,7 +53,7 @@ while True:
 
 A `while True` ciklus az `lv.timer_handler()` hívással kötelező: nélküle a jelenet soha nem jelenik meg, és az `on(...)` visszahívások soha nem futnak le.
 
-Minden elem egy szokásos LVGL-objektum (a `menu.label0` egy `lv.label`), így minden működik rajta, ami az LVGL dokumentációjában szerepel. A modulban ezek is vannak:
+Minden elem egy szokásos LVGL-objektum (a `menu.title` egy `lv.label`), így minden működik rajta, ami az LVGL dokumentációjában szerepel. A modulban ezek is vannak:
 
 | | |
 | --- | --- |

@@ -68,6 +68,8 @@ class DocsUi
     /// What a link leads to. `newTab` counts for pages only. False: the address is a page, and
     /// the caller shows it.
     bool openOutside(const std::string& address);
+    /// Follows a link in help beside code: pages open as in help().
+    void follow(const std::string& address);
 
     /// In the language in use. Null while it is read, or when it cannot be.
     const docs::Content* content();

@@ -56,7 +56,7 @@ Tartsd nyomva a **középső gombot 5 másodpercig**, vagy kódból:
 
 Egy projektben több fájl is lehet. A `main.py` a kezdőpont, és `import`-tal betöltheti a mellette lévő többi fájlt:
 
-```
+```text
 robot/
 ├── main.py      # import drive
 └── drive.py

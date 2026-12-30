@@ -37,7 +37,7 @@ import menu, time
 import lvgl as lv
 
 menu.show()
-menu.label0.set_text("Hello!")
+menu.title.set_text("Hello!")
 
 def picked(index, text):
     print("picked", text)
@@ -51,7 +51,7 @@ while True:
 
 The `while True` loop with `lv.timer_handler()` is required: without it the scene never appears and `on(...)` callbacks never run.
 
-Every widget is a normal LVGL object (`menu.label0` is an `lv.label`), so everything in the LVGL documentation works on it. The module also has:
+Every widget is a normal LVGL object (`menu.title` is an `lv.label`), so everything in the LVGL documentation works on it. The module also has:
 
 | | |
 | --- | --- |

@@ -55,6 +55,9 @@ A device object follows its port, so you only need to call `device()` once:
 - **Plugged back in** with the same kind of device — even a different motor of the same kind — the **same object** works again.
 - **A different kind of device** plugged in (say a sensor where the motor was) — the old object stays quiet for good. Call `device()` again to get the new one.
 
+::: setup
+motor: lpf2.devices.basic_motor
+:::
 ```python
 motor = hub.ports.A.device()
 while True:

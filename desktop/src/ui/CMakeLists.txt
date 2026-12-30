@@ -36,6 +36,8 @@ b2op_add_module(ui
         editor/CodeTheme.h
         editor/EditorOptions.cpp
         editor/EditorOptions.h
+        editor/HoverPopup.cpp
+        editor/HoverPopup.h
         editor/LanguagePanels.cpp
         editor/LanguagePanels.h
         editor/LanguageUi.cpp

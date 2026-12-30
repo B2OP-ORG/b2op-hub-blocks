@@ -163,6 +163,11 @@ describe("sections for one app", () => {
     expect(onlyFor(md, "web")).toBe("# T\n\nBoth.\n\nW\nEnd.");
     expect(onlyFor(md, "desktop")).toBe("# T\n\nBoth.\n\nD\n\n::: api hub.exit\nEnd.");
     expect(onlyFor("no sections\n:::", "web")).toBe("no sections\n:::");
+    const code = "A\n\n::: setup\nx: int\n:::\n```python\nx\n```";
+    expect(onlyFor(code, "web")).toBe("A\n\n```python\nx\n```");
+    expect(onlyFor(code, "desktop")).toBe("A\n\n<!-- setup\nx: int\n-->\n```python\nx\n```");
+    expect(onlyProblems(code)).toEqual([]);
+    expect(onlyProblems("::: setup\nx\n:::\ntext")).toEqual(["line 3: a setup without Python code behind it"]);
   });
 
   it("finds mistakes", () => {

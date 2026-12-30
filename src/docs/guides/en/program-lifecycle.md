@@ -56,7 +56,7 @@ Hold the **center button for 5 seconds**, or from code:
 
 A project can have more than one file. `main.py` is where it starts, and it can `import` the other files next to it:
 
-```
+```text
 robot/
 ├── main.py      # import drive
 └── drive.py

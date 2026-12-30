@@ -4,6 +4,7 @@
 #include "TextSearch.h"
 #include "base/Files.h"
 #include "docs/DocsUi.h"
+#include "docs/Pictures.h"
 #include "base/Log.h"
 #include "base/Sha256.h"
 #include "base/Strings.h"
@@ -13,6 +14,8 @@
 #include "projects/ProjectUi.h"
 #include "project/Paths.h"
 #include "remote/Edit.h"
+#include "scene/Codegen.h"
+#include "scene/Model.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
 
@@ -150,13 +153,37 @@ fs::path LanguageUi::addSnippet(const std::string& source)
     if (base::readFile(file).value_or("") != source && !base::writeFile(file, source))
         return {};
     m_snippets[file] = 1;
-    m_hasSnippets = true;
+    if (!std::exchange(m_hasSnippets, true))
+        prepareSnippetFolder();
     if (!m_started)
         m_quiet = true;
     syncProjects();
     m_service->setExample(file, source);
     start();
     return file;
+}
+
+void LanguageUi::prepareSnippetFolder()
+{
+    if (!m_needs.paths.resources)
+        return;
+    const fs::path sources = docs::pictureSources(*m_needs.paths.resources);
+    std::error_code ec;
+    for (const fs::directory_entry& entry : fs::directory_iterator(sources / "screens", ec))
+    {
+        const base::Result<scene::SceneDoc> doc = scene::parseScene(base::readFile(entry.path()).value_or(""));
+        if (!doc)
+            continue;
+        const std::string name = base::pathToUtf8(entry.path().stem());
+        const std::string text = scene::sceneToPython(*doc, name);
+        const fs::path file = snippetFolder() / (name + ".py");
+        if (base::readFile(file).value_or("") != text && !base::writeFile(file, text))
+            base::log::warning("Cannot write {}", base::pathToUtf8(file));
+    }
+    project::ProjectFile controller;
+    controller.path = "controller.remote";
+    controller.content = base::readFile(sources / "app" / "controller.remote").value_or("");
+    syncRemote(snippetFolder(), {controller});
 }
 
 void LanguageUi::removeSnippet(const fs::path& file)
@@ -301,11 +328,11 @@ void LanguageUi::syncProjects()
             files.push_back({path, file.content, m_onDisk.contains(path)});
         }
         m_service->syncFiles(open->folder(), files);
-        syncRemote(*open);
+        syncRemote(open->folder(), open->project().files);
     }
 }
 
-void LanguageUi::syncRemote(const project::OpenProject& open)
+void LanguageUi::syncRemote(const fs::path& folder, const std::vector<project::ProjectFile>& files)
 {
     // src/remote/sync.ts: the firmware's remote.pyi with the project's controls as typed
     // attributes, so `remote.speed` completes and is checked.
@@ -319,7 +346,7 @@ void LanguageUi::syncRemote(const project::OpenProject& open)
     if (m_remoteBase->empty())
         return;
     std::vector<lsp::RemoteControl> controls;
-    for (const remote::Symbol& s : remote::projectSymbols(open.project().files))
+    for (const remote::Symbol& s : remote::projectSymbols(files))
     {
         if (s.role != "control")
             continue;
@@ -329,7 +356,7 @@ void LanguageUi::syncRemote(const project::OpenProject& open)
                                                                : "int";
         controls.push_back({s.name, type, i18n::tr("remote.kinds." + s.kind), s.id, s.file});
     }
-    m_service->setRemoteControls(open.folder(), *m_remoteBase, controls);
+    m_service->setRemoteControls(folder, *m_remoteBase, controls);
 }
 
 void LanguageUi::update()

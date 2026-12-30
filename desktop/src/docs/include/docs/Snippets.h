@@ -12,7 +12,8 @@ namespace b2op::docs
 {
 
 /// One code block. Many are not complete: they use the modules and names of the blocks above.
-/// So a header goes in front, with their imports and simple assignments.
+/// So a header goes in front, with their imports and simple assignments, and with what the guide
+/// gives in a "::: setup" section.
 struct Snippet
 {
     /// The code in Document::text.

@@ -25,7 +25,7 @@ A `device()` által adott objektumnak olyan függvényei vannak, amelyek illenek
 ```python
 from lpf2 import device_type
 
-if hub.ports.A.getDeviceType() == device_type.TECHNIC_LARGE_MOTOR:
+if hub.ports.A.getDeviceType() == device_type.TECHNIC_LARGE_LINEAR_MOTOR:
     print("Egy nagy Technic motor!")
 ```
 

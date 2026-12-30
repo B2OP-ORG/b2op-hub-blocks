@@ -458,41 +458,15 @@ void CodeEditor::draw(const char* id, ImVec2 size)
 {
     applyLook();
     TextEditor& w = *m_widget;
-    // Hover help: only when there is something to show.
     const ImVec2 mouse = ImGui::GetMousePos();
-    const bool overPopup = m_hoverRect && ImRect(*m_hoverRect).Contains(mouse);
-    m_hoverRect.reset();
-    const auto show = [this](lsp::Position at) {
-        m_widget->SetTextHoverCallback([this, at](TextEditor::PopupData&) {
-            if (hoverContent)
-                hoverContent(at);
-            const ImGuiWindow* popup = ImGui::GetCurrentWindow();
-            // With a little around it: the way from the word to it has no gap.
-            const float margin = px(4);
-            m_hoverRect = {popup->Pos.x - margin, popup->Pos.y - margin, popup->Pos.x + popup->Size.x + margin,
-                           popup->Pos.y + popup->Size.y + margin};
-        });
-    };
-    if (overPopup)
-    {
-        // The mouse is on the popup, which may have links: it stays.
-    }
-    else if (onHover && w.IsMousePosOverGlyph(mouse) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
-    {
-        const lsp::Position at = fromDoc(w.GetDocPosAtMousePos(mouse));
-        if (onHover(at))
-            show(at);
-        else
-            w.ClearTextHoverCallback();
-    }
-    else
-        w.ClearTextHoverCallback();
-
     // Scaled by ImGui with the rest of the text.
     ImGui::PushFont(fonts().code, m_options.fontSize);
     w.Render(id, size);
     ImGui::PopFont();
     m_focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    m_hovered.reset();
+    if (w.IsMousePosOverGlyph(mouse) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
+        m_hovered = fromDoc(w.GetDocPosAtMousePos(mouse));
 
     // Ctrl and a click: go to the definition instead of another cursor.
     const ImGuiIO& io = ImGui::GetIO();

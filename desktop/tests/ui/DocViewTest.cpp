@@ -9,6 +9,7 @@
 #include "docs/Library.h"
 #include "docs/Pages.h"
 #include "docs/Pictures.h"
+#include "docs/Snippets.h"
 #include "editor/LanguageUi.h"
 #include "i18n/Translations.h"
 #include "lsp/Stubs.h"
@@ -21,6 +22,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -526,14 +528,23 @@ TEST_CASE("Python in a page: colours, help and definitions from the language ser
     REQUIRE(h.waitFor([&] { return page->snippets().hover().has_value(); }));
     CHECK(page->snippets().hover()->text.contains("startPower"));
 
+    // The help can be read, and leads to its page.
+    const ui::HoverPopup& popup = page->snippets().popup();
+    const std::string more = i18n::tr("desktop.docs.more");
+    REQUIRE(h.waitFor([&] { return popup.isOpen() && popup.view().document().text.contains(more); }));
+    h.ui.frames(2);
+    h.ui.click(popup.view().find(more).value());
+    CHECK(page->page().ends_with("#port.startPower"));
+    page->step(-1);
+    h.ui.frames(5);
+
     // A fragment without imports has help as well.
     const auto fragment = static_cast<std::uint32_t>(text.find("startSpeedForTime(2000"));
     view.reveal({fragment, fragment});
     h.ui.frames(5);
     ImVec2 there = view.find("startSpeedForTime(2000").value();
     h.ui.moveMouse({there.x - 30, there.y});
-    REQUIRE(h.waitFor([&] { return page->snippets().hover().has_value(); }));
-    CHECK(page->snippets().hover()->text.contains("startSpeedForTime"));
+    REQUIRE(h.waitFor([&] { return page->snippets().hover() && page->snippets().hover()->text.contains("startSpeedForTime"); }));
 
     // F1: its page, in the same tab.
     h.ui.key(ImGuiKey_F1);
@@ -565,6 +576,77 @@ TEST_CASE("Python in a page: colours, help and definitions from the language ser
     h.ui.moveMouse({-10, -10});
     h.ui.key(ImGuiKey_F12);
     CHECK(h.waitFor([&] { return view.selection() == "m"; }));
+}
+
+TEST_CASE("The language server understands every example in the guides")
+{
+    const std::vector<std::filesystem::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());
+    if (ty.empty())
+    {
+        MESSAGE("ty is not installed, skipped");
+        return;
+    }
+    const test::TemporaryDirectory cache;
+    const std::filesystem::path resources = base::locatePaths().value().resources.value();
+    test::MainUiHarness h({1280, 800}, 1, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+        base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(resources / "stubs", cache.path());
+        if (!stubs)
+            return base::fail(stubs.error());
+        return lsp::LanguageService::Setup{{ty.front(), {"server"}, {}}, *stubs, ""};
+    });
+    // A line that is wrong for certain, to know when the server is done.
+    const std::string wrong = "not_defined_anywhere";
+    struct Checked
+    {
+        std::string name;
+        std::string source;
+        std::size_t headerLines;
+    };
+    std::map<std::filesystem::path, Checked> files;
+    ui::LanguageUi& language = h.main.language();
+    for (const std::string id : {"en", "hu"})
+    {
+        const docs::Content content = docs::loadContent(resources, id).value();
+        for (const docs::Guide& guide : content.guides)
+        {
+            const docs::Document document = docs::parseMarkdown(docs::expandGuide(guide.markdown, *content.reference));
+            for (const docs::Snippet& snippet : docs::pythonSnippets(document))
+            {
+                const std::filesystem::path example = language.addSnippet(snippet.source);
+                REQUIRE_FALSE(example.empty());
+                // A file of the user's, which has diagnostics.
+                const std::filesystem::path file = example.parent_path() / ("check_" + std::to_string(files.size()) + ".py");
+                const std::string source = wrong + "\n" + snippet.source;
+                REQUIRE(base::writeFile(file, source));
+                files[file] = {id + "/" + guide.id, source, snippet.headerLines + 1};
+            }
+        }
+    }
+    CHECK(files.size() > 100);
+    lsp::LanguageService& service = language.service();
+    REQUIRE(h.waitFor([&] { return service.status() == lsp::LanguageService::Status::Ready; }));
+    for (const auto& [file, checked] : files)
+        service.setFile(file, checked.source, true);
+    for (const auto& [file, checked] : files)
+    {
+        CAPTURE(file);
+        REQUIRE(h.waitFor([&] {
+            const auto found = service.diagnostics().find(file);
+            return found != service.diagnostics().end() &&
+                   std::ranges::any_of(found->second, [&](const lsp::Diagnostic& d) { return d.message.contains(wrong); });
+        }));
+        for (const lsp::Diagnostic& d : service.diagnostics().at(file))
+        {
+            // Names without a meaning have the wrong colours. Something that may be None has one.
+            const bool isKnown = d.message.contains(wrong) || d.message.contains("is not defined on `None` in") ||
+                                 d.message.contains("`I2C` has no attribute `init`"); // not in the stubs
+            const bool counts = d.range.start.line >= checked.headerLines &&
+                                (d.code.starts_with("unresolved") || d.code.contains("missing-") || d.code == "invalid-syntax");
+            // A declaration that came too late for the name.
+            if (!isKnown && (counts || d.code == "invalid-declaration"))
+                FAIL_CHECK(checked.name, " line ", d.range.start.line - checked.headerLines, ": ", d.message, "\n", checked.source);
+        }
+    }
 }
 
 TEST_CASE("Without a language server pages say nothing about it")

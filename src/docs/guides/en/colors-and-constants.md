@@ -4,6 +4,9 @@ Some modules are just lists of named numbers, so you don't have to remember them
 
 ## Colors
 
+::: setup
+sensor = hub.ports.B.device(lpf2.devices.color_sensor)
+:::
 ```python
 from lpf2 import color
 

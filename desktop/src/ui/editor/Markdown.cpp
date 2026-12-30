@@ -2,13 +2,16 @@
 
 #include "CodeTheme.h"
 #include "base/Strings.h"
+#include "i18n/Translations.h"
 #include "python/Tokenizer.h"
 #include "ui/Look.h"
 #include "ui/RichText.h"
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <cctype>
+#include <string>
 #include <vector>
 
 namespace b2op::ui
@@ -221,6 +224,127 @@ void markdownView(std::string_view markdown, float width)
         paragraph += line;
     }
     flush();
+}
+
+namespace
+{
+
+/// Roles become code, and nothing outside of code is HTML.
+std::string plainInline(std::string_view text)
+{
+    std::string out;
+    for (std::size_t i = 0; i < text.size();)
+    {
+        const char c = text[i];
+        if (c == ':')
+        {
+            const std::size_t tick = text.find(":`", i + 1);
+            bool role = tick != std::string_view::npos && tick > i + 1 && tick - i < 20 && text.find('`', tick + 2) != std::string_view::npos;
+            for (std::size_t k = i + 1; role && k < tick; ++k)
+                role = (text[k] >= 'a' && text[k] <= 'z') || text[k] == ':';
+            if (role)
+            {
+                i = tick + 1;
+                continue;
+            }
+        }
+        if (c == '`')
+        {
+            const std::size_t ticks = std::min(text.find_first_not_of('`', i), text.size()) - i;
+            const std::size_t close = text.find(std::string(ticks, '`'), i + ticks);
+            const std::size_t end = close == std::string_view::npos ? i + ticks : close + ticks;
+            out += text.substr(i, end - i);
+            i = end;
+            continue;
+        }
+        if (c == '<')
+            out += '\\';
+        out += c;
+        ++i;
+    }
+    return out;
+}
+
+} // namespace
+
+std::string helpMarkdown(std::string_view text)
+{
+    std::string out;
+    enum class Before
+    {
+        Nothing,
+        Text,
+        OwnLine,
+        Bullet,
+    } before = Before::Nothing;
+    // Ends the paragraph before.
+    const auto apart = [&] {
+        if (before != Before::Nothing)
+            out += '\n';
+        before = Before::Nothing;
+    };
+    const std::vector<std::string_view> lines = base::splitLines(text);
+    for (std::size_t i = 0; i < lines.size(); ++i)
+    {
+        const std::string_view raw = lines[i];
+        const std::string_view line = base::trim(raw);
+        if (line.starts_with("```"))
+        {
+            apart();
+            const std::string_view language = base::trim(line.substr(3));
+            out += "```" + std::string(language.empty() || language == "pycon" ? "python" : language) + "\n";
+            for (++i; i < lines.size() && !base::trim(lines[i]).starts_with("```"); ++i)
+                out += std::string(lines[i]) + "\n";
+            out += "```\n\n";
+        }
+        else if (line.empty())
+        {
+            apart();
+        }
+        else if (line == "---" || line == "***" || line == "___")
+        {
+            apart();
+            out += "---\n\n";
+        }
+        else if (line.starts_with('#'))
+        {
+            apart();
+            const std::size_t title = std::min(line.find_first_not_of('#'), line.size());
+            out += "### " + plainInline(base::trim(line.substr(title))) + "\n\n";
+        }
+        else if (line.starts_with("- ") || line.starts_with("* ") || line.starts_with("+ "))
+        {
+            if (before != Before::Bullet)
+                apart();
+            out += "- " + plainInline(line.substr(2)) + "\n";
+            before = Before::Bullet;
+        }
+        else if (line.starts_with(':') || raw.starts_with("    "))
+        {
+            // reST field lists and indented lines keep their own line.
+            if (before == Before::Bullet)
+                apart();
+            else if (before != Before::Nothing)
+                out.insert(out.size() - 1, "  ");
+            out += plainInline(line) + "\n";
+            before = Before::OwnLine;
+        }
+        else
+        {
+            if (before == Before::Bullet)
+                apart();
+            else if (before == Before::OwnLine)
+                out.insert(out.size() - 1, "  ");
+            out += plainInline(line) + "\n";
+            before = Before::Text;
+        }
+    }
+    return out;
+}
+
+std::string helpWithPage(const std::string& markdown, const std::string& page)
+{
+    return page.empty() ? markdown : markdown + "\n\n[" + i18n::tr("desktop.docs.more") + "](doc:" + page + ")";
 }
 
 } // namespace b2op::ui

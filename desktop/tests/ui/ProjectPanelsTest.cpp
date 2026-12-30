@@ -163,6 +163,73 @@ TEST_CASE("The outline follows when the file it shows is deleted")
     CHECK(outline->symbols().empty());
 }
 
+TEST_CASE("Help under the mouse in an editor stays on the screen and can be used")
+{
+    const std::vector<fs::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());
+    if (ty.empty())
+    {
+        MESSAGE("ty is not installed, skipped");
+        return;
+    }
+    const test::TemporaryDirectory cache;
+    test::MainUiHarness h({1280, 800}, 1, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+        base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(base::locatePaths().value().resources.value() / "stubs", cache.path());
+        if (!stubs)
+            return base::fail(stubs.error());
+        return lsp::LanguageService::Setup{{ty.front(), {"server"}, {}}, *stubs, ""};
+    });
+    project::Workbench& bench = h.main.workbench();
+    const fs::path folder = bench.createProject(bench.defaultWorkspace(), "Robot", project::FileMode::Python).value();
+    int id = 0;
+    h.main.projects().openFolder(folder, [&](int opened) { id = opened; });
+    REQUIRE(h.waitFor([&] { return id != 0; }));
+    // The name is in the first line, below the tabs.
+    h.main.projects().addFiles(id, {{.path = "example.py", .content = "import hub; hub.ports.A.startPower(60)\n"}});
+    lsp::LanguageService& service = h.main.language().service();
+    REQUIRE(h.waitFor([&] { return service.status() == lsp::LanguageService::Status::Ready && !bench.find(id)->isDirty(); }));
+    h.ui.frames(5);
+    const auto* document = dynamic_cast<const ui::FileDocument*>(h.main.editors().active());
+    REQUIRE(document);
+    ui::CodeEditor& editor = *document->editor();
+    const auto popup = []() -> const ImGuiWindow* {
+        for (const ImGuiWindow* w : ImGui::GetCurrentContext()->Windows)
+        {
+            if (w->WasActive && std::string_view(w->Name).starts_with("##help") && !(w->Flags & ImGuiWindowFlags_ChildWindow))
+                return w;
+        }
+        return nullptr;
+    };
+    ImVec2 at = editor.screenPosition({0, 26});
+    at.y += editor.lineHeight() / 2;
+    h.ui.moveMouse(at);
+    REQUIRE(h.waitFor([&] { return popup() != nullptr; }));
+    h.ui.frames(5);
+    CHECK(ImRect({0, 0}, {1280, 800}).Contains(popup()->Rect()));
+    CHECK_FALSE(popup()->Rect().Contains(at));
+
+    const ImVec2 inside = popup()->Rect().GetCenter();
+    h.ui.moveMouse(inside);
+    std::this_thread::sleep_for(300ms);
+    h.ui.frames(3);
+    REQUIRE(popup());
+    h.ui.click(inside);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_A);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_C);
+    CHECK(std::string(ImGui::GetClipboardText()).contains("startPower"));
+    CHECK_FALSE(std::string(ImGui::GetClipboardText()).contains("import hub;"));
+
+    // Escape gives the keys back to the code, and typing does not bring the help back.
+    h.ui.key(ImGuiKey_Escape);
+    h.ui.frames(3);
+    CHECK_FALSE(popup());
+    h.ui.click(at);
+    h.ui.type("x");
+    std::this_thread::sleep_for(400ms);
+    h.ui.frames(5);
+    CHECK_FALSE(popup());
+    CHECK(editor.text().contains("x"));
+}
+
 TEST_CASE("A file added to an open project reaches the language server without an edit")
 {
     const std::vector<fs::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());

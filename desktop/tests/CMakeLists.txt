@@ -130,6 +130,7 @@ b2op_add_test(ui
         ui/FramePacerTest.cpp
         ui/HardwareTestDialogTest.cpp
         ui/HelpTest.cpp
+        ui/HoverPopupTest.cpp
         ui/MainUiTest.cpp
         ui/MainWindowTest.cpp
         ui/ProjectPanelsTest.cpp

@@ -221,7 +221,12 @@ class Builder
             break;
         case MD_BLOCK_CODE: {
             const MD_ATTRIBUTE& language = static_cast<MD_BLOCK_CODE_DETAIL*>(detail)->lang;
-            startText(Block::Kind::Code).language = language.size ? std::string(language.text, language.size) : "python";
+            Block& code = startText(Block::Kind::Code);
+            code.language = language.size ? std::string(language.text, language.size) : "python";
+            code.setup = std::exchange(m_setup, {});
+            // The end of the comment's first line.
+            if (code.setup.starts_with('\n'))
+                code.setup.erase(0, 1);
             break;
         }
         case MD_BLOCK_P:
@@ -352,13 +357,33 @@ class Builder
             }
             break;
         case MD_TEXT_HTML:
-            html(trimBoth(text));
+            comment(text);
             break;
         default:
             append(text);
             break;
         }
         return 0;
+    }
+
+    /// Lines of a setup comment as they are; everything else is a tag.
+    void comment(std::string_view text)
+    {
+        const std::string_view line = trimBoth(text);
+        if (m_inSetup)
+        {
+            if (line == "-->")
+                m_inSetup = false;
+            else
+                m_setup += text;
+        }
+        else if (line == "<!-- setup")
+        {
+            m_inSetup = true;
+            m_setup.clear();
+        }
+        else
+            html(line);
     }
 
     void html(std::string_view tag)
@@ -393,6 +418,9 @@ class Builder
     bool m_meta = false;
     bool m_header = false;
     bool m_inPicture = false;
+    bool m_inSetup = false;
+    /// For the next code block.
+    std::string m_setup;
     int m_link = -1;
     std::vector<std::string> m_anchors;
     /// Headings so far, without those in quotes and cards.

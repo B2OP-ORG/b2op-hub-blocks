@@ -25,7 +25,7 @@ The object you get from `device()` has functions that fit that device — see [M
 ```python
 from lpf2 import device_type
 
-if hub.ports.A.getDeviceType() == device_type.TECHNIC_LARGE_MOTOR:
+if hub.ports.A.getDeviceType() == device_type.TECHNIC_LARGE_LINEAR_MOTOR:
     print("A big Technic motor!")
 ```
 

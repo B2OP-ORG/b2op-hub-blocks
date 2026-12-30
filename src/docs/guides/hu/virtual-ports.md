@@ -39,6 +39,10 @@ class MyMotor(lpf2.virtual.device):
 
 ## 3. Tedd egy portba
 
+::: setup
+class MyMotor(lpf2.virtual.device):
+    pass
+:::
 ```python
 port = lpf2.virtual.port()
 motor = MyMotor(d)

@@ -348,15 +348,26 @@ TEST_CASE("code of a page as files: with the names of the blocks above")
                                      "```python\nport.startPower(pw: int) -> None\n```\n\n```python\nport.name()\n```\n");
     const std::vector<Snippet> all = pythonSnippets(d);
     REQUIRE(all.size() == 3);
-    CHECK(all[0].headerLines == 1);
-    CHECK(all[0].source.ends_with("time\nfrom lpf2 import color\nport = hub.ports.A\nwhile True:\n    x = 1\n"));
+    CHECK(all[0].headerLines == 2);
+    CHECK(all[0].source.ends_with(")\nfrom lpf2 import color\nport = hub.ports.A\nwhile True:\n    x = 1\n"));
     // Nothing that is indented, goes on in the next line or is no assignment.
-    CHECK(all[2].headerLines == 3);
-    CHECK(all[2].source.ends_with("time\nfrom lpf2 import color\nport = hub.ports.A\nport.name()\n"));
+    CHECK(all[2].headerLines == 4);
+    CHECK(all[2].source.ends_with(")\nfrom lpf2 import color\nport = hub.ports.A\nport.name()\n"));
     CHECK(d.text.substr(all[2].range.begin, all[2].range.end - all[2].range.begin) == "port.name()");
-    REQUIRE(all[2].origins.size() == 3);
+    REQUIRE(all[2].origins.size() == 4);
     CHECK_FALSE(all[2].origins[0]);
-    CHECK(d.text.substr(*all[2].origins[2]).starts_with("port = hub"));
+    CHECK(d.text.substr(*all[2].origins[3]).starts_with("port = hub"));
+
+    // What the guide adds is for the server only.
+    const Document hidden = parseMarkdown(withoutWebParts("Text.\n\n::: setup\nclass A:\n    b = 1\n\na: A\n:::\n```python\na.b\n```\n\n```python\nc\n```\n"));
+    CHECK(hidden.problems.empty());
+    CHECK(hidden.text == "Text.\n\na.b\n\nc");
+    const std::vector<Snippet> with = pythonSnippets(hidden);
+    REQUIRE(with.size() == 2);
+    CHECK(with[0].source.contains("time\nclass A:\n    b = 1\n\na: A\nmotor = "));
+    CHECK(with[0].headerLines == 6);
+    CHECK_FALSE(with[0].origins[5]);
+    CHECK(with[1].headerLines == 2);
 }
 
 TEST_CASE("sections for one app")

@@ -940,7 +940,6 @@ export const desktop = {
     selectAll: "Select all",
     copyAddress: "Copy address",
     more: "More in the documentation",
-    codeHint: "F1: documentation · Ctrl + click: definition",
     linkTitle: "Open this address outside the program?",
     linkRefusedTitle: "This link cannot be opened",
     linkRefused: "Only secure web addresses (https) and e-mail addresses are opened from here.",

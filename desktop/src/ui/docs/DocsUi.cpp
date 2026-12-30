@@ -212,6 +212,12 @@ bool DocsUi::openOutside(const std::string& address)
     return true;
 }
 
+void DocsUi::follow(const std::string& address)
+{
+    if (!openOutside(address))
+        help(address.substr(kPageScheme.size()));
+}
+
 std::string DocsUi::currentPage() const
 {
     const auto* last = dynamic_cast<const DocDocument*>(m_needs.editors.document(m_lastTab));
@@ -382,8 +388,12 @@ void DocDocument::draw()
         return;
     }
     m_view.setZoom(m_ui.zoom());
-    const DocView::Events events = m_view.draw();
-    m_snippets.update();
+    DocView::Events events = m_view.draw();
+    if (const DocView::Events inHelp = m_snippets.update(); !inHelp.link.empty())
+    {
+        events.link = inHelp.link;
+        events.newTab = inHelp.newTab;
+    }
     if (events.definition)
         m_snippets.goToDefinition(*events.definition);
     if (events.help)

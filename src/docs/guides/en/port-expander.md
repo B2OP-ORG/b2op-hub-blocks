@@ -2,6 +2,9 @@
 
 A port expander plugs into one port and gives you four more.
 
+::: setup
+expander: lpf2.devices.port_expander
+:::
 ```python
 import hub
 from lpf2 import port_expander

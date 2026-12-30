@@ -14,6 +14,9 @@
 //                                   in a paragraph of its own
 //   ::: only web … :::              text for this app only, or for the desktop
 //                                   app with `only desktop` (see ../only.ts)
+//   ::: setup … :::                 before a Python code block: what it leaves
+//                                   out, for the desktop app's language server;
+//                                   never shown
 
 import { onlyFor } from "../only";
 

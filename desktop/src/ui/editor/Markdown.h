@@ -15,4 +15,9 @@ std::string markdownInline(std::string_view text);
 /// width in pixels.
 void markdownView(std::string_view markdown, float width);
 
+/// The same as Markdown for docs::parseMarkdown(), which keeps to the rules.
+std::string helpMarkdown(std::string_view text);
+/// Help with a link to the documentation page `page` below it, unless that is empty.
+std::string helpWithPage(const std::string& markdown, const std::string& page);
+
 } // namespace b2op::ui

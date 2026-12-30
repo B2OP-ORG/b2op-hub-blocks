@@ -13,8 +13,10 @@ namespace b2op::docs
 namespace
 {
 
-/// What every guide takes for granted.
-constexpr std::string_view kImports = "import hub, lpf2, machine, remote, time";
+/// What every page takes for granted: the modules, and a motor in the short examples of the
+/// reference. What a guide leaves out besides stands in its "::: setup".
+constexpr std::string_view kImports = "import hub, lpf2, machine, remote, time\n";
+constexpr std::string_view kMotor = "motor = hub.ports.A.device(lpf2.devices.encoder_motor)\n";
 /// Lines a page hands on at most; long pages of the reference have many examples.
 constexpr std::size_t kMaxCarried = 40;
 
@@ -71,12 +73,12 @@ bool isSignature(std::string_view code)
     return line.contains(") -> ") && !line.starts_with("def ") && !line.starts_with("async ") && !line.ends_with(':');
 }
 
-void collect(const std::vector<Block>& blocks, std::vector<Range>& codes)
+void collect(const std::vector<Block>& blocks, std::vector<const Block*>& codes)
 {
     for (const Block& block : blocks)
     {
         if (block.kind == Block::Kind::Code && (block.language == "python" || block.language == "py"))
-            codes.push_back(block.range);
+            codes.push_back(&block);
         collect(block.children, codes);
     }
 }
@@ -90,21 +92,29 @@ std::vector<Snippet> pythonSnippets(const Document& document)
         std::string_view text;
         std::uint32_t origin;
     };
-    std::vector<Range> codes;
+    std::vector<const Block*> codes;
     collect(document.blocks, codes);
     std::deque<Line> carried;
     std::vector<Snippet> out;
-    for (const Range& range : codes)
+    for (const Block* block : codes)
     {
+        const Range& range = block->range;
         const std::string_view code = std::string_view(document.text).substr(range.begin, range.end - range.begin);
         if (base::trim(code).empty() || isSignature(code))
             continue;
-        Snippet snippet{.range = range, .source = std::string(kImports) + "\n", .headerLines = 1 + carried.size(), .origins = {std::nullopt}};
+        Snippet snippet{.range = range, .source = std::string(kImports), .origins = {}};
+        // Types it gives to names have to stand before the assignments.
+        snippet.source += block->setup;
+        if (!snippet.source.ends_with('\n'))
+            snippet.source += '\n';
+        snippet.source += kMotor;
+        snippet.origins.resize(static_cast<std::size_t>(std::ranges::count(snippet.source, '\n')));
         for (const Line& line : carried)
         {
             snippet.source += std::string(line.text) + "\n";
             snippet.origins.emplace_back(line.origin);
         }
+        snippet.headerLines = snippet.origins.size();
         snippet.source += std::string(code) + "\n";
         out.push_back(std::move(snippet));
 

@@ -62,7 +62,7 @@ class DocView::Layouter
     float run(float left, float width, float pictures)
     {
         m_pictureWidth = pictures;
-        return blocks(v.m_document.blocks, left, width, v.units(14));
+        return blocks(v.m_document.blocks, left, width, v.units(v.m_compact ? 8 : 14));
     }
 
   private:
@@ -495,14 +495,41 @@ void DocView::layOut(float width)
     m_codes.clear();
     m_pictures.clear();
     m_anchors.clear();
-    const float side = std::max(px(12), std::min(px(28), width * 0.04f));
+    const float side = m_compact ? px(10) : std::max(px(12), std::min(px(28), width * 0.04f));
     const float room = std::max(px(120), width - 2 * side);
-    m_height = Layouter(*this).run(std::floor(side), std::floor(std::min(room, units(kPageWidth))), std::floor(std::min(room, px(kPageWidth)))) + units(40);
+    m_height = Layouter(*this).run(std::floor(side), std::floor(std::min(room, units(kPageWidth))), std::floor(std::min(room, px(kPageWidth)))) + units(m_compact ? 8 : 40);
     // The same ones scroll at another width more often than not.
     for (std::size_t i = 0; i < std::min(scrolls.size(), m_regions.size()); ++i)
         m_regions[i].scroll = std::clamp(scrolls[i], 0.0f, m_regions[i].content - (m_regions[i].max.x - m_regions[i].min.x));
     m_laidOut = {width, ImGui::GetFontSize(), scale(), m_zoom, isDark()};
     m_marksChanged = false;
+}
+
+bool DocView::isLaidOut(float width) const
+{
+    return width == m_laidOut.width && ImGui::GetFontSize() == m_laidOut.fontSize && scale() == m_laidOut.scale && m_zoom == m_laidOut.zoom &&
+           isDark() == m_laidOut.dark;
+}
+
+ImVec2 DocView::measure(float width)
+{
+    if (isLaidOut(m_measured.x) && m_measuredFor == width)
+        return m_measured;
+    layOut(width);
+    const float height = m_height;
+    float right = 0;
+    for (const Line& line : m_lines)
+    {
+        const Run& last = m_runs[line.endRun - 1];
+        right = std::max(right, last.x + last.width + (last.token ? units(12) : 0));
+    }
+    const float needed = std::min(width, std::ceil(right) + px(10) + 1);
+    layOut(needed);
+    // Something breaks that did not before.
+    if (m_height > height)
+        layOut(width);
+    m_measuredFor = width;
+    return m_measured = {m_laidOut.width, m_height};
 }
 
 float DocView::units(float size) const
@@ -523,6 +550,7 @@ void DocView::show(docs::Document document, std::string_view anchor, std::uint32
     m_menuName.reset();
     m_reveal.reset();
     m_laidOut.width = -1;
+    m_isNew = true;
     m_startAnchor = anchor;
     m_position = position;
     m_selection = {};
@@ -685,6 +713,13 @@ std::optional<ImVec2> DocView::find(std::string_view text) const
     const std::size_t at = m_document.text.find(text);
     if (at == std::string::npos)
         return std::nullopt;
+    const std::optional<ImRect> rect = rectOf({static_cast<std::uint32_t>(at), static_cast<std::uint32_t>(at + text.size())});
+    return rect ? std::optional(rect->GetCenter()) : std::nullopt;
+}
+
+std::optional<ImRect> DocView::rectOf(Range range) const
+{
+    const std::uint32_t at = range.begin;
     for (const Line& line : m_lines)
     {
         for (std::size_t i = line.firstRun; i < line.endRun; ++i)
@@ -692,11 +727,12 @@ std::optional<ImVec2> DocView::find(std::string_view text) const
             const Run& run = m_runs[i];
             if (at < run.range.begin || at >= run.range.end)
                 continue;
-            const auto end = std::min<std::size_t>(at + text.size(), run.range.end);
+            const std::uint32_t end = std::min(range.end, run.range.end);
             const std::string_view all = m_document.text;
             const float left = run.x + run.before + textWidth(run.font, run.size, all.substr(run.range.begin, at - run.range.begin));
             const float width = textWidth(run.font, run.size, all.substr(at, end - at));
-            return ImVec2(m_origin.x + left + width / 2 - shift(line.region), m_origin.y + line.y + line.height / 2);
+            const ImVec2 min(m_origin.x + left - shift(line.region), m_origin.y + line.y);
+            return ImRect(min, {min.x + width, min.y + line.height});
         }
     }
     return std::nullopt;
@@ -1129,7 +1165,7 @@ void DocView::drawMenu(Events& events)
         ImGui::Separator();
         if (ImGui::MenuItem(tr("docs.copyCode").c_str()))
             ImGui::SetClipboardText(code.c_str());
-        if (ImGui::MenuItem(tr("desktop.docs.openAsFile").c_str()))
+        if (!m_compact && ImGui::MenuItem(tr("desktop.docs.openAsFile").c_str()))
             events.openCode = code;
     }
     ImGui::EndPopup();
@@ -1138,10 +1174,13 @@ void DocView::drawMenu(Events& events)
 DocView::Events DocView::draw()
 {
     Events events;
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, palette().surface);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, m_compact ? 0 : palette().surface);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
-    // Always with a scrollbar, so that the width does not depend on the height.
-    const bool visible = ImGui::BeginChild("page", {0, 0}, ImGuiChildFlags_None, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+    // Always with a scrollbar, so that the width does not depend on the height. A popup has
+    // measured it.
+    const bool scrolls = !m_compact || m_height > ImGui::GetContentRegionAvail().y + 0.5f;
+    const bool visible = ImGui::BeginChild("page", {0, 0}, ImGuiChildFlags_None,
+                                           scrolls ? ImGuiWindowFlags_AlwaysVerticalScrollbar : ImGuiWindowFlags_NoScrollbar);
     ImGui::PopStyleVar();
     ImGui::PopStyleColor();
     if (!visible)
@@ -1151,10 +1190,11 @@ DocView::Events DocView::draw()
     }
     const float width = ImGui::GetContentRegionAvail().x;
     const float view = ImGui::GetWindowHeight();
-    if (width != m_laidOut.width || ImGui::GetFontSize() != m_laidOut.fontSize || scale() != m_laidOut.scale || m_zoom != m_laidOut.zoom ||
-        isDark() != m_laidOut.dark)
+    if (!isLaidOut(width) || std::exchange(m_isNew, false))
     {
-        layOut(width);
+        if (!isLaidOut(width))
+            layOut(width);
+        m_isNew = false;
         // Reading goes on at the same place.
         const auto anchor = m_anchors.find(m_startAnchor);
         const bool atAnchor = !m_startAnchor.empty() && anchor != m_anchors.end();
@@ -1263,7 +1303,7 @@ DocView::Events DocView::draw()
         if (code.max.y >= top && code.min.y <= top + view)
             m_visibleCodes.push_back(code.range.begin);
     }
-    if (!io.MouseDown[0] || !ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+    if (!m_compact && (!io.MouseDown[0] || !ImGui::IsMouseDragging(ImGuiMouseButton_Left)))
         drawCodeButtons(origin, events);
     drawMenu(events);
     handleKeys(events, view);

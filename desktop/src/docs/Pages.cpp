@@ -277,9 +277,18 @@ std::string withoutWebParts(std::string_view markdown)
         const auto words = marker(line);
         if (words && words->size() == 2 && words->front() == "only")
             section = words->back();
+        else if (words && words->size() == 1 && words->front() == "setup")
+        {
+            section = "setup";
+            out.emplace_back("<!-- setup");
+        }
         else if (section && words && words->empty())
+        {
+            if (*section == "setup")
+                out.emplace_back("-->");
             section.reset();
-        else if (!section || *section == "desktop")
+        }
+        else if (!section || *section == "desktop" || *section == "setup")
             out.push_back(line);
     }
     return join(out, "\n");

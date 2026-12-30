@@ -6,6 +6,7 @@
 #include "docs/DocsUi.h"
 #include "Markdown.h"
 #include "i18n/Translations.h"
+#include "ui/FramePacer.h"
 #include "ui/Look.h"
 #include "ui/Notices.h"
 
@@ -13,6 +14,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <utility>
 
 namespace b2op::ui
 {
@@ -23,6 +25,8 @@ using Status = lsp::LanguageService::Status;
 
 namespace
 {
+
+constexpr auto kHoverDelay = 300ms;
 
 std::string_view base_trim(std::string_view text)
 {
@@ -99,18 +103,6 @@ EditorAssist::EditorAssist(LanguageUi& ui, CodeEditor& editor) : m_ui(ui), m_edi
 {
     m_editor.onCompletion = [this](lsp::Position at, const std::string& word, bool trigger) { complete(at, word, trigger); };
     m_editor.onAccepted = [this](std::size_t index) { accepted(index); };
-    m_editor.onHover = [this](lsp::Position at) { return hover(at); };
-    m_editor.hoverContent = [this](lsp::Position) {
-        if (!m_hover)
-            return;
-        markdownView(m_hover->text, std::min(px(560), ImGui::GetMainViewport()->Size.x * 0.6f));
-        if (!m_hoverPage.empty() && ImGui::TextLink(tr("desktop.docs.more").c_str()))
-        {
-            m_ui.docs()->help(m_hoverPage);
-            m_hover.reset();
-            ImGui::CloseCurrentPopup();
-        }
-    };
     m_editor.onControlClick = [this](lsp::Position at) {
         m_editor.setCursor(at);
         goToDefinition();
@@ -147,8 +139,6 @@ EditorAssist::~EditorAssist()
         s.cancel(id);
     m_editor.onCompletion = nullptr;
     m_editor.onAccepted = nullptr;
-    m_editor.onHover = nullptr;
-    m_editor.hoverContent = nullptr;
     m_editor.onControlClick = nullptr;
     m_editor.contextMenu = nullptr;
 }
@@ -309,10 +299,11 @@ void EditorAssist::drawCompletionDetails()
         return;
     }
     const float width = px(380);
-    const ImVec2 viewport = ImGui::GetMainViewport()->Size;
+    const ImGuiViewport& viewport = *ImGui::GetMainViewport();
     ImVec2 at{view->position.x + view->size.x + px(4), view->position.y};
-    if (at.x + width > viewport.x)
-        at.x = std::max(0.0f, view->position.x - width - px(4));
+    if (at.x + width > viewport.WorkPos.x + viewport.WorkSize.x)
+        at.x = std::max(viewport.WorkPos.x, view->position.x - width - px(4));
+    at.y = std::max(viewport.WorkPos.y, std::min(at.y, viewport.WorkPos.y + viewport.WorkSize.y - m_detailsHeight));
     ImGui::SetNextWindowPos(at);
     ImGui::SetNextWindowSizeConstraints({width, 0}, {width, view->size.y * 2});
     ImGui::PushStyleColor(ImGuiCol_PopupBg, codeTheme().widgetBackground);
@@ -332,6 +323,7 @@ void EditorAssist::drawCompletionDetails()
                 ImGui::Separator();
             markdownView(item.documentation, width - px(16));
         }
+        m_detailsHeight = ImGui::GetWindowHeight();
         ImGui::EndTooltip();
     }
     ImGui::PopStyleColor();
@@ -339,41 +331,76 @@ void EditorAssist::drawCompletionDetails()
 
 // ── Hover ────────────────────────────────────────────────────────────────────────────────────
 
-bool EditorAssist::hover(lsp::Position at)
+void EditorAssist::updateHover()
 {
-    const lsp::Range word = m_editor.wordRange(at);
-    if (word.start == word.end || !ready())
-        return false;
+    const std::optional<lsp::Position> at = m_editor.hoveredPosition();
+    const lsp::Range word = at ? m_editor.wordRange(*at) : lsp::Range{};
+    const bool isSame = at && word == m_hoverWord;
+    if (m_editor.revision() != m_hoverRevision)
+    {
+        // While typing the mouse only lies there.
+        m_hoverRevision = m_editor.revision();
+        m_restingMouse = ImGui::GetMousePos();
+        m_popup.close();
+    }
+    if (m_popup.isOpen())
+    {
+        const DocView::Events events = m_popup.draw(isSame);
+        if (!events.link.empty() && m_ui.docs())
+            m_ui.docs()->follow(events.link);
+        // Other words wait until it is closed; on its own word it stays closed then.
+        if (!m_popup.isOpen())
+            m_hover.reset();
+        else if (m_hover)
+            m_popup.show(helpWithPage(m_hover->text, m_hoverPage), {});
+        return;
+    }
+    const ImVec2 mouse = ImGui::GetMousePos();
+    if (m_restingMouse && m_restingMouse->x == mouse.x && m_restingMouse->y == mouse.y)
+        return;
+    m_restingMouse.reset();
     const auto now = std::chrono::steady_clock::now();
-    if (!(word == m_hoverWord))
+    if (!isSame)
     {
         m_hoverWord = word;
         m_hoverSince = now;
         m_hoverAsked = false;
         m_hover.reset();
         m_hoverPage.clear();
-        m_ui.service().cancel(m_hoverRequest);
-        m_ui.service().cancel(m_hoverPlaceRequest);
-        m_hoverRequest = 0;
-        m_hoverPlaceRequest = 0;
+        m_ui.service().cancel(std::exchange(m_hoverRequest, 0));
+        m_ui.service().cancel(std::exchange(m_hoverPlaceRequest, 0));
     }
-    if (!m_hoverAsked && now - m_hoverSince > 300ms)
+    if (!at || word.start == word.end || !ready())
+        return;
+    if (!m_hoverAsked)
     {
-        m_hoverAsked = true;
-        m_hoverRequest = m_ui.service().hover(m_file, toServer(at), [this, word](std::optional<lsp::Hover> h) {
-            m_hoverRequest = 0;
-            if (word == m_hoverWord)
-                m_hover = std::move(h);
-        });
-        if (m_ui.docs())
-            m_hoverPlaceRequest = m_ui.service().definition(
-                m_file, toServer(at), [this, word, name = m_editor.nameAt(at)](const std::vector<lsp::Location>& places) {
-                    m_hoverPlaceRequest = 0;
-                    if (word == m_hoverWord)
-                        m_hoverPage = m_ui.docs()->pageOf(name, places);
-                });
+        if (now - m_hoverSince < kHoverDelay)
+            wantFrameIn(std::chrono::duration<double>(kHoverDelay - (now - m_hoverSince)).count());
+        else
+            askHelp(*at);
     }
-    return m_hover.has_value();
+    if (m_hover && !m_hover->text.empty() && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    {
+        const ImVec2 begin = m_editor.screenPosition(word.start);
+        const ImVec2 end = m_editor.screenPosition(word.end);
+        m_popup.show(helpWithPage(m_hover->text, m_hoverPage), {begin, {end.x, begin.y + m_editor.lineHeight()}});
+        m_popup.draw(true);
+    }
+}
+
+void EditorAssist::askHelp(lsp::Position at)
+{
+    m_hoverAsked = true;
+    m_hoverRequest = m_ui.service().hover(m_file, toServer(at), [this](std::optional<lsp::Hover> h) {
+        m_hoverRequest = 0;
+        m_hover = std::move(h);
+    });
+    if (m_ui.docs())
+        m_hoverPlaceRequest =
+            m_ui.service().definition(m_file, toServer(at), [this, name = m_editor.nameAt(at)](const std::vector<lsp::Location>& places) {
+                m_hoverPlaceRequest = 0;
+                m_hoverPage = m_ui.docs()->pageOf(name, places);
+            });
 }
 
 // ── Parameter hints ──────────────────────────────────────────────────────────────────────────
@@ -412,7 +439,7 @@ void EditorAssist::drawSignature()
     const lsp::SignatureInfo& signature = help.signatures[help.activeSignature];
     const std::size_t active = signature.activeParameter.value_or(help.activeParameter);
     const ImVec2 cursor = m_editor.screenPosition(m_editor.cursor());
-    ImGui::SetNextWindowPos({cursor.x, cursor.y - px(4)}, ImGuiCond_Always, {0, 1});
+    ImGui::SetNextWindowPos(placeBeside({cursor, {cursor.x, cursor.y + m_editor.lineHeight()}}, m_signatureSize).Min);
     ImGui::SetNextWindowSizeConstraints({0, 0}, {px(640), FLT_MAX});
     ImGui::PushStyleColor(ImGuiCol_PopupBg, codeTheme().widgetBackground);
     if (ImGui::BeginTooltip())
@@ -458,6 +485,7 @@ void EditorAssist::drawSignature()
             ImGui::Separator();
             markdownView(end == std::string::npos ? doc : doc.substr(0, end), width);
         }
+        m_signatureSize = ImGui::GetWindowSize();
         ImGui::EndTooltip();
     }
     ImGui::PopStyleColor();
@@ -643,6 +671,7 @@ void EditorAssist::afterDraw()
         if (before == '(' || before == ',' || m_signature)
             requestSignature();
     }
+    updateHover();
     drawSignature();
     drawCompletionDetails();
     drawRename();

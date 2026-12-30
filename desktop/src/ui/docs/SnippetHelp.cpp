@@ -1,12 +1,10 @@
 #include "SnippetHelp.h"
 
-#include "editor/CodeTheme.h"
+#include "docs/DocsUi.h"
 #include "editor/LanguageUi.h"
 #include "editor/Markdown.h"
-#include "i18n/Translations.h"
 #include "lsp/LanguageService.h"
 #include "ui/FramePacer.h"
-#include "ui/Look.h"
 
 #include <imgui.h>
 
@@ -54,6 +52,7 @@ void SnippetHelp::release()
 {
     lsp::LanguageService& service = m_language.service();
     service.cancel(std::exchange(m_hoverRequest, 0));
+    service.cancel(std::exchange(m_hoverPlaceRequest, 0));
     service.cancel(std::exchange(m_placeRequest, 0));
     for (const auto& [place, snippet] : m_snippets)
     {
@@ -64,6 +63,8 @@ void SnippetHelp::release()
     m_snippets.clear();
     m_hovered.reset();
     m_hover.reset();
+    m_hoverPage.clear();
+    m_popup.close();
 }
 
 void SnippetHelp::show(const docs::Document& document)
@@ -148,7 +149,7 @@ void SnippetHelp::askColours(Snippet& snippet)
     snippet.isAsked = snippet.tokensRequest != 0;
 }
 
-void SnippetHelp::update()
+DocView::Events SnippetHelp::update()
 {
     for (const std::uint32_t code : m_view.visibleCodes())
     {
@@ -161,50 +162,75 @@ void SnippetHelp::update()
         if (!snippet.isAsked && !snippet.file.empty() && m_language.service().status() == Status::Ready)
             askColours(snippet);
     }
-    updateHover();
+    return updateHover();
 }
 
-void SnippetHelp::updateHover()
+DocView::Events SnippetHelp::updateHover()
 {
     const std::optional<Range> name = m_view.hoveredName();
     const bool isSame = name && m_hovered && name->begin == m_hovered->begin && name->end == m_hovered->end;
+    if (m_popup.isOpen())
+    {
+        const DocView::Events events = m_popup.draw(isSame);
+        // Other names wait until it is closed.
+        if (m_popup.isOpen())
+        {
+            if (m_hover)
+                m_popup.show(helpWithPage(m_hover->text, m_hoverPage), {});
+            return events;
+        }
+        // Closed on its name: it stays closed there.
+        m_hover.reset();
+        return events;
+    }
     const auto now = std::chrono::steady_clock::now();
     if (!isSame)
     {
         m_language.service().cancel(std::exchange(m_hoverRequest, 0));
+        m_language.service().cancel(std::exchange(m_hoverPlaceRequest, 0));
         m_hovered = name;
         m_hoverSince = now;
         m_hoverAsked = false;
         m_hover.reset();
+        m_hoverPage.clear();
     }
     if (!name)
-        return;
+        return {};
     if (!m_hoverAsked)
     {
         if (now - m_hoverSince < kHoverDelay)
-        {
             wantFrameIn(std::chrono::duration<double>(kHoverDelay - (now - m_hoverSince)).count());
-            return;
-        }
-        const Snippet* snippet = snippetAt(name->begin);
-        if (!snippet || snippet->file.empty() || m_language.service().status() != Status::Ready)
-            return;
-        m_hoverRequest = m_language.service().hover(snippet->file, toFile(*snippet, name->begin), [this](std::optional<lsp::Hover> hover) {
-            m_hoverRequest = 0;
-            m_hover = std::move(hover);
-        });
-        m_hoverAsked = m_hoverRequest != 0;
+        else
+            askHelp(*name);
     }
-    if (!m_hover || m_hover->text.empty())
-        return;
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, codeTheme().widgetBackground);
-    if (ImGui::BeginTooltip())
+    const std::optional<ImRect> place = m_view.rectOf(*name);
+    if (m_hover && !m_hover->text.empty() && place && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
     {
-        markdownView(m_hover->text, std::min(px(560), ImGui::GetMainViewport()->Size.x * 0.6f));
-        ImGui::TextDisabled("%s", i18n::tr("desktop.docs.codeHint").c_str());
-        ImGui::EndTooltip();
+        m_popup.show(helpWithPage(m_hover->text, m_hoverPage), *place);
+        return m_popup.draw(true);
     }
-    ImGui::PopStyleColor();
+    return {};
+}
+
+void SnippetHelp::askHelp(Range name)
+{
+    const Snippet* snippet = snippetAt(name.begin);
+    lsp::LanguageService& service = m_language.service();
+    if (!snippet || snippet->file.empty() || service.status() != Status::Ready)
+        return;
+    const lsp::Position at = toFile(*snippet, name.begin);
+    m_hoverRequest = service.hover(snippet->file, at, [this](std::optional<lsp::Hover> hover) {
+        m_hoverRequest = 0;
+        m_hover = std::move(hover);
+    });
+    m_hoverAsked = m_hoverRequest != 0;
+    if (m_hoverAsked && m_language.docs())
+    {
+        m_hoverPlaceRequest = service.definition(snippet->file, at, [this, full = fullName(name)](const std::vector<lsp::Location>& places) {
+            m_hoverPlaceRequest = 0;
+            m_hoverPage = m_language.docs()->pageOf(full, places);
+        });
+    }
 }
 
 void SnippetHelp::goToDefinition(Range name)
@@ -232,7 +258,7 @@ void SnippetHelp::goToDefinition(Range name)
     });
 }
 
-void SnippetHelp::find(Range name, Found then)
+std::string SnippetHelp::fullName(Range name) const
 {
     std::uint32_t begin = name.begin;
     while (begin > 1 && m_text[begin - 1] == '.' && isNameCharacter(m_text[begin - 2]))
@@ -241,7 +267,12 @@ void SnippetHelp::find(Range name, Found then)
         while (begin > 0 && isNameCharacter(m_text[begin - 1]))
             --begin;
     }
-    const std::string full = m_text.substr(begin, name.end - begin);
+    return m_text.substr(begin, name.end - begin);
+}
+
+void SnippetHelp::find(Range name, Found then)
+{
+    const std::string full = fullName(name);
     const Snippet* snippet = snippetAt(name.begin);
     lsp::LanguageService& service = m_language.service();
     service.cancel(std::exchange(m_placeRequest, 0));

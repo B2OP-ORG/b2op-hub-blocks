@@ -464,6 +464,21 @@ Text for this program.
 :::
 ```
 
+Many code blocks are fragments. What the language server has to know to colour one and to help with it goes in front of
+it, in both languages; neither program shows it. The usual modules, a `motor`, the imports and the simple assignments of
+the blocks above are there already. `port.device()` can be any device, so its type is given:
+
+````text
+::: setup
+sensor: lpf2.devices.color_sensor
+:::
+```python
+sensor = hub.ports.B.device()
+```
+````
+
+A test in `tests/ui/DocViewTest.cpp` fails when a guide uses a name that the server does not know.
+
 Links to addresses outside show the address and ask first; only `https` and `mailto` are opened.
 
 ### Pictures in guides
@@ -496,11 +511,16 @@ with the focus takes these keys from the zoom of the window. A picture that gets
 
 `SnippetHelp` gives a code block to the language server when it is first seen: colours, help under the mouse,
 Ctrl and a click or F12 for the definition, F1 for the documentation. `docs::pythonSnippets()` puts the imports and simple
-assignments of the blocks above in front, since many blocks are fragments. The server needs files that exist, so they
+assignments of the blocks above in front, since many blocks are fragments. `::: setup` sections (above) go there too.
+The scenes and the controller that the guides use are written beside them. The server needs files that exist, so they
 are written to `lsp/docs/` in the cache folder, named after their content. They never have diagnostics
 (`LanguageService::setExample()`), and a missing server is only reported once an editor needs it.
 
 ## Python editor
+
+Help under the mouse is a `HoverPopup`, here and in documentation pages: a window of its own with a `DocView` in it, so
+that its text can be selected and copied and long help scrolls. It goes above or below the name, wherever it fits on the
+window, and stays while the mouse or the keyboard is on it; Escape closes it.
 
 | Part | |
 |---|---|

@@ -55,6 +55,9 @@ Egy eszközobjektum követi a portját, ezért a `device()`-t elég egyszer megh
 - **Visszadugva** ugyanolyan fajta eszközzel — akár egy másik, ugyanolyan fajta motorral — **ugyanaz az objektum** újra működik.
 - **Más fajta eszközt** dugsz be (mondjuk szenzort oda, ahol a motor volt) — a régi objektum végleg csendben marad. Hívd meg újra a `device()`-t az újért.
 
+::: setup
+motor: lpf2.devices.basic_motor
+:::
 ```python
 motor = hub.ports.A.device()
 while True:

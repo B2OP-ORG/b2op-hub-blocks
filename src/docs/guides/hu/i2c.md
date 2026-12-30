@@ -28,8 +28,11 @@ A *Grove i2c mpu6050* példa (a **Példák** között) egy teljes program egy mo
 ## Sebesség
 
 ```python
-hub.i2c.init(freq=100_000)    # lassabb, hosszú kábelekhez
+import machine
+machine.I2C(hub.board.HUB_I2C_MODULE_BUS, freq=100_000)    # lassabb, hosszú kábelekhez
 ```
+
+Ez magát a `hub.i2c`-t állítja át. Az 1.0-s hubon a `hub.board.HUB_I2C_MODULE_BUS` helyére `0`-t írj.
 
 A `hub.i2c` egy szokásos MicroPython `machine.I2C`, így bármelyik MicroPython I2C-útmutató vagy -könyvtár működik vele.
 

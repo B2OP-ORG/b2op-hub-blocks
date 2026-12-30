@@ -28,8 +28,11 @@ The *Grove i2c mpu6050* example under **Examples** is a complete program for a m
 ## Speed
 
 ```python
-hub.i2c.init(freq=100_000)    # slower, for long cables
+import machine
+machine.I2C(hub.board.HUB_I2C_MODULE_BUS, freq=100_000)    # slower, for long cables
 ```
+
+This changes `hub.i2c` itself. On hub version 1.0, write `0` in place of `hub.board.HUB_I2C_MODULE_BUS`.
 
 `hub.i2c` is a regular MicroPython `machine.I2C`, so any MicroPython I2C guide or library works with it.
 

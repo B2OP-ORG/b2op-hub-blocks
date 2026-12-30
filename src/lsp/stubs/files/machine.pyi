@@ -97,6 +97,10 @@ class I2C:
     ) -> None:
         """Open native I2C bus ``id`` (0 or 1).
 
+        There is one object per bus: ``I2C(id, freq=...)`` also changes the
+        speed of a bus that is open already, such as ``hub.i2c``. ``init()``
+        is not supported and raises ``OSError``.
+
         ``scl`` / ``sda`` (native ESP32 GPIO numbers or :class:`Pin`) are
         used only on a runtime-configurable bus — one the board declares
         with ``-1`` pins (``hub.board.I2C0_SDA_PIN == -1``). Passing them

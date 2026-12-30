@@ -638,8 +638,7 @@ TEST_CASE("The language server understands every example in the guides")
         for (const lsp::Diagnostic& d : service.diagnostics().at(file))
         {
             // Names without a meaning have the wrong colours. Something that may be None has one.
-            const bool isKnown = d.message.contains(wrong) || d.message.contains("is not defined on `None` in") ||
-                                 d.message.contains("`I2C` has no attribute `init`"); // not in the stubs
+            const bool isKnown = d.message.contains(wrong) || d.message.contains("is not defined on `None` in");
             const bool counts = d.range.start.line >= checked.headerLines &&
                                 (d.code.starts_with("unresolved") || d.code.contains("missing-") || d.code == "invalid-syntax");
             // A declaration that came too late for the name.

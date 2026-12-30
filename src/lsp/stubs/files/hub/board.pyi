@@ -26,6 +26,10 @@ controller (ESP32-C2, C3, C5, C6, C61)."""
 I2C1_SDA_PIN: int
 I2C1_SCL_PIN: int
 I2C1_FREQ: int
+HUB_I2C_MODULE_BUS: int
+"""Number of the bus behind ``hub.i2c``, for ``machine.I2C``. ``-1`` on
+boards without one. Not exported by b2op_hub v1.0.x boards, where it is
+bus 0."""
 
 # SPI buses
 HAS_SPI2: int

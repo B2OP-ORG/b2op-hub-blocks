@@ -1055,6 +1055,107 @@ class SDCard:
         ...
 
 # ---------------------------------------------------------------------------
+# machine.Counter / machine.Encoder
+# ---------------------------------------------------------------------------
+
+class Counter:
+    """Counts pulses on a pin, without using the processor.
+
+    Missing on the ESP32-C2, ESP32-C3 and ESP32-C61.
+
+    Counters and encoders share the pulse counting units of the chip: 8 on the
+    ESP32, 4 on the others. ``Counter(id)`` with a unit that is in use returns
+    the same object again.
+    """
+
+    RISING: int
+    """``edge``: count when the pin goes high."""
+    FALLING: int
+    """``edge``: count when the pin goes low. ``RISING | FALLING`` counts both."""
+    UP: int
+    """``direction``: count up."""
+    DOWN: int
+    """``direction``: count down."""
+
+    def __init__(
+        self,
+        unit_id: int,
+        src: Union[int, Pin] = ...,
+        edge: int = ...,
+        direction: int = ...,
+        *,
+        filter_ns: int = 0,
+    ) -> None:
+        """``unit_id`` is the pulse counting unit, from 0.
+
+        ``src`` must be a pin of the ESP32 itself; it can only be left out for a
+        unit that already counts. ``edge`` is :attr:`RISING` and ``direction``
+        :attr:`UP` if not given. Pulses shorter than ``filter_ns`` nanoseconds
+        are ignored, up to about 12800.
+        """
+    def init(
+        self,
+        src: Union[int, Pin] = ...,
+        edge: int = ...,
+        direction: int = ...,
+        *,
+        filter_ns: int = 0,
+    ) -> None:
+        """Start again from 0 with other settings. Without arguments nothing changes."""
+        ...
+    def deinit(self) -> None:
+        """Stop and free the unit."""
+        ...
+    def value(self, value: Optional[int] = None) -> int:
+        """Read the count. With ``value``, also set the count to it; the old one is returned."""
+        ...
+
+class Encoder:
+    """Follows a quadrature encoder (two signals, A and B), without using the processor.
+
+    Missing on the ESP32-C2, ESP32-C3 and ESP32-C61.
+
+    Uses the same units as :class:`Counter`. LEGO motors have their own
+    encoders, read those with the classes of ``lpf2.devices``.
+    """
+
+    def __init__(
+        self,
+        unit_id: int,
+        phase_a: Union[int, Pin] = ...,
+        phase_b: Union[int, Pin] = ...,
+        phases: Literal[1, 2, 4] = 1,
+        *,
+        filter_ns: int = 0,
+    ) -> None:
+        """``unit_id`` is the pulse counting unit, from 0.
+
+        ``phase_a`` and ``phase_b`` must be pins of the ESP32 itself; they can
+        only be left out for a unit that already counts. ``phases`` is how many
+        steps are counted for each full period of the signals. Pulses shorter
+        than ``filter_ns`` nanoseconds are ignored, up to about 12800.
+        """
+    def init(
+        self,
+        phase_a: Union[int, Pin] = ...,
+        phase_b: Union[int, Pin] = ...,
+        phases: Literal[1, 2, 4] = 1,
+        *,
+        filter_ns: int = 0,
+    ) -> None:
+        """Start again from 0 with other settings. Without arguments nothing changes."""
+        ...
+    def deinit(self) -> None:
+        """Stop and free the unit."""
+        ...
+    def value(self, value: Optional[int] = None) -> int:
+        """Read the position. With ``value``, also set the position to it; the old one is returned."""
+        ...
+    def phases(self) -> int:
+        """The ``phases`` setting: 1, 2 or 4."""
+        ...
+
+# ---------------------------------------------------------------------------
 # machine.Timer / machine.WDT / machine.RTC
 # ---------------------------------------------------------------------------
 
@@ -1106,7 +1207,7 @@ class Timer:
         ...
 
 class WDT:
-    """A watchdog: restarts the chip if the program stops calling :meth:`feed`.
+    """A watchdog: restarts the chip if the program stops calling :meth:`WDT.feed`.
 
     It can't be switched off again.
     """

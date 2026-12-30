@@ -63,13 +63,7 @@ m.gotoAbsPosition(180, 40, endState=126)
 
 ## How it stops
 
-The `endState` option says what happens at the end of a move:
-
-| endState | What happens |
-|---|---|
-| `0` | Coast — the motor spins down freely |
-| `127` | Brake — stops quickly |
-| `126` | Hold — stops and stays in place |
+The `endState` option says what happens at the end of a move: the motor can coast (spin down freely), brake (stop quickly) or hold (stop and stay in place). The numbers for it are in the descriptions above.
 
 ## Smooth starts and stops
 

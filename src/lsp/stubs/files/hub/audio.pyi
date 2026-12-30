@@ -65,8 +65,15 @@ def set_wave_type(wave: "Literal['sine', 'square', 'sawtooth']") -> None:
 def play_melody(name: str, *, block: bool = True) -> None:
     """Play a built-in tune.
 
-    Choose from ``"startup"``, ``"shutdown"``, ``"success"``, ``"error"``,
-    ``"dadadum"``, ``"mario"`` and ``"nokia"``.
+    Choose from:
+
+    * ``"startup"`` — three notes going up,
+    * ``"shutdown"`` — three notes going down,
+    * ``"success"`` — a short happy tune,
+    * ``"error"`` — a short sad tune,
+    * ``"dadadum"`` — the start of Beethoven's 5th symphony,
+    * ``"mario"`` — the start of Super Mario Bros,
+    * ``"nokia"`` — the Nokia ringtone.
     """
     ...
 

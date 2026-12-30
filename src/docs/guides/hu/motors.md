@@ -63,13 +63,7 @@ m.gotoAbsPosition(180, 40, endState=126)
 
 ## Hogyan áll meg
 
-Az `endState` beállítás mondja meg, mi történik egy mozgás végén:
-
-| endState | Mi történik |
-|---|---|
-| `0` | Kifutás — a motor szabadon lelassul |
-| `127` | Fékezés — gyorsan megáll |
-| `126` | Tartás — megáll és a helyén marad |
+Az `endState` beállítás mondja meg, mi történik egy mozgás végén: a motor kifuthat (szabadon lelassul), fékezhet (gyorsan megáll) vagy tarthat (megáll és a helyén marad). A hozzá tartozó számok a fenti leírásokban vannak.
 
 ## Lágy indulás és megállás
 

@@ -130,7 +130,8 @@ class Checker
     void extra(const std::string& path, const std::set<std::string, std::less<>>& left)
     {
         for (const std::string& name : left)
-            m_result.notInStubs.push_back(path + "." + name);
+            if (!name.starts_with('_')) // the inner parts of a class written in Python
+                m_result.notInStubs.push_back(path + "." + name);
     }
 
     const docs::Reference& m_stubs;

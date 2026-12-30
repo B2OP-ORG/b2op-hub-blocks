@@ -53,7 +53,7 @@ const std::map<std::string, Names> kHub{
     {"hub.imu", {"__name__", "pitch"}},
     {"machine", {"__name__", "I2C", "SoftI2C"}},
     {"machine.I2C", {"__name__", "FAST", "scan"}},
-    {"machine.SoftI2C", {"__name__", "FAST", "scan", "stop"}},
+    {"machine.SoftI2C", {"__name__", "FAST", "_instances", "scan", "stop"}},
 };
 
 } // namespace

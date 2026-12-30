@@ -1,0 +1,158 @@
+--- a/TextEditor.h
++++ b/TextEditor.h
+@@ -962,6 +962,12 @@
+ 		// if a token is found, function should return an iterator to the codepoint after the token and set the color
+ 		std::function<Iterator(Iterator start, Iterator end, Color& color)> customTokenizer;
+ 
++		// function that colors a whole line itself, replacing the built-in tokenizer (can be nullptr)
++		// line is zero-based; state is the value returned for the line before (0 for the first line, at most 8)
++		// the function writes one color per glyph and returns the state at the end of the line
++		// a non-zero state means the line ends inside a string that continues on the next line
++		std::function<uint8_t(size_t line, uint8_t state, const ImWchar* codepoints, size_t count, Color* colors)> lineColorizer;
++
+ 		// don't touch the following properties (they are for internal optimizations only)
+ 		std::unordered_map<std::string, uint8_t> preprocessorMarker2Index;
+ 		std::unordered_map<uint8_t, std::string> preprocessorIndex2Marker;
+@@ -992,6 +998,9 @@
+ 	};
+ 
+ 	void SetLanguage(const Language* language);
++
++	// color every line again on the next Render (e.g. when the line colorizer's data changed)
++	inline void Recolorize() { colorizer.invalidate(); }
+ 	inline const Language* GetLanguage() const { return config.language; };
+ 	inline bool HasLanguage() const { return config.language != nullptr; }
+ 	inline std::string GetLanguageName() const { return config.language == nullptr ? "None" : config.language->name; }
+@@ -1877,10 +1886,16 @@
+ 		// update state (if required)
+ 		bool update(const Config& config, Document& document);
+ 
++		// color all lines on the next update
++		inline void invalidate() { invalid = true; }
++
+ 	private:
+ 		// update color in a single line
+ 		LineState updateLine(Line& line);
+ 
++		// update color in a single line with the language's line colorizer
++		LineState updateLineExternally(Document& document, size_t index);
++
+ 		// see if string matches part of line
+ 		static bool matches(Line::iterator start, Line::iterator end, const std::string_view& text);
+ 
+@@ -1894,6 +1909,7 @@
+ 
+ 		// current state
+ 		const Language* language = nullptr;
++		bool invalid = false;
+ 	} colorizer;
+ 
+ 	// overlay to manage details about bracketed text
+--- a/TextEditor.cpp
++++ b/TextEditor.cpp
+@@ -5567,16 +5567,44 @@
+ //	TextEditor::Colorizer::update
+ //
+ 
++TextEditor::LineState TextEditor::Colorizer::updateLineExternally(Document& document, size_t index) {
++	auto& line = document[index];
++	const auto state = line.state;
++	const uint8_t stateIn = (state >= LineState::inStringLevel0 && state <= LineState::inStringLevel7) ?
++		static_cast<uint8_t>(static_cast<int>(state) - static_cast<int>(LineState::inStringLevel0) + 1) : 0;
++
++	std::vector<ImWchar> codepoints(line.size());
++	std::vector<Color> colors(line.size(), Color::text);
++
++	for (size_t i = 0; i < line.size(); i++) {
++		codepoints[i] = line[i].codepoint;
++	}
++
++	const auto stateOut = language->lineColorizer(index, stateIn, codepoints.data(), codepoints.size(), colors.data());
++
++	for (size_t i = 0; i < line.size(); i++) {
++		line[i].blockMarker = 0;
++		line[i].color = colors[i];
++	}
++
++	return (stateOut == 0 || stateOut > 8) ?
++		LineState::inText :
++		static_cast<LineState>(static_cast<int>(LineState::inStringLevel0) + stateOut - 1);
++}
++
+ bool TextEditor::Colorizer::update(const Config& config, Document& document) {
+ 	// update all lines on configuration change
+-	const bool configChanged = language != config.language;
++	const bool configChanged = language != config.language || invalid;
++	invalid = false;
+ 
+ 	if (configChanged) {
+ 		language = config.language;
+ 
+ 		if (language) {
+ 			for (auto line = document.begin(); line < document.end(); line++) {
+-				const auto state = updateLine(*line);
++				const auto state = language->lineColorizer ?
++					updateLineExternally(document, static_cast<size_t>(line - document.begin())) :
++					updateLine(*line);
+ 				line->needsColorizing = false;
+ 				const auto next = line + 1;
+ 
+@@ -5601,7 +5629,9 @@
+ 		for (auto line = document.begin(); line < document.end(); line++) {
+ 			if (line->needsColorizing) {
+ 				if (language) {
+-					const auto state = updateLine(*line);
++					const auto state = language->lineColorizer ?
++						updateLineExternally(document, static_cast<size_t>(line - document.begin())) :
++						updateLine(*line);
+ 					line->needsColorizing = false;
+ 					const auto next = line + 1;
+ 
+--- a/TextEditorLanguages.h
++++ b/TextEditorLanguages.h
+@@ -20,22 +20,7 @@
+ //	the compiler can find them and add an include and RegisterLanguage statement below below for each
+ //	language. Any of the language definitions in the languages folder can be used as a template.
+ 
+-#include "languages/TextEditorAngelScript.h"
+-#include "languages/TextEditorC.h"
+-#include "languages/TextEditorCpp.h"
+-#include "languages/TextEditorCs.h"
+-#include "languages/TextEditorGcode.h"
+-#include "languages/TextEditorGlsl.h"
+-#include "languages/TextEditorHlsl.h"
+-#include "languages/TextEditorJavaScript.h"
+-#include "languages/TextEditorJson.h"
+-#include "languages/TextEditorJulia.h"
+-#include "languages/TextEditorLua.h"
+-#include "languages/TextEditorMarkdown.h"
+-#include "languages/TextEditorPython.h"
+-#include "languages/TextEditorShell.h"
+-#include "languages/TextEditorSql.h"
+-#include "languages/TextEditorWgsl.h"
++// b2op: the editor brings its own Python colorizer; no built-in language is registered.
+ 
+ 
+ //
+@@ -44,21 +29,5 @@
+ 
+ struct TextEditorLanguages {
+ 	static void registerLanguages() {
+-		TextEditor::RegisterLanguage("AngelScript", TextEditorAngelScript::getDefinition, {".as"});
+-		TextEditor::RegisterLanguage("C", TextEditorC::getDefinition, {".c"});
+-		TextEditor::RegisterLanguage("C++", TextEditorCpp::getDefinition, {".cpp", ".h", ".hpp"});
+-		TextEditor::RegisterLanguage("C#", TextEditorCs::getDefinition, {".cs"});
+-		TextEditor::RegisterLanguage("G-code", TextEditorGcode::getDefinition, {".gcode", ".nc", "ncc"});
+-		TextEditor::RegisterLanguage("GLSL", TextEditorGlsl::getDefinition, {".glsl"});
+-		TextEditor::RegisterLanguage("HLSL", TextEditorHlsl::getDefinition, {".hlsl"});
+-		TextEditor::RegisterLanguage("JavaScript", TextEditorJavaScript::getDefinition, {".js", ".mjs"});
+-		TextEditor::RegisterLanguage("JSON", TextEditorJson::getDefinition, {".json"});
+-		TextEditor::RegisterLanguage("Julia", TextEditorJulia::getDefinition, {".jl"});
+-		TextEditor::RegisterLanguage("Lua", TextEditorLua::getDefinition, {".lua"});
+-		TextEditor::RegisterLanguage("Markdown", TextEditorMarkdown::getDefinition, {".md"});
+-		TextEditor::RegisterLanguage("Python", TextEditorPython::getDefinition, {".py"});
+-		TextEditor::RegisterLanguage("Shell", TextEditorShell::getDefinition, {".sh", ".bash"});
+-		TextEditor::RegisterLanguage("SQL", TextEditorSql::getDefinition, {".sql"});
+-		TextEditor::RegisterLanguage("WGSL", TextEditorWgsl::getDefinition, {".wgsl"});
+ 	}
+ };

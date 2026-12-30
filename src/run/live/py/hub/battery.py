@@ -8,8 +8,7 @@ FULLY_CHARGED = 3
 
 
 def _batt():
-    b = _live.mirror().battery
-    return b.to_py() if b is not None else None
+    return _live.battery()
 
 
 def voltage():

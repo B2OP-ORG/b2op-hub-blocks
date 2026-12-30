@@ -1,0 +1,2 @@
+Build programs for B2OP hubs from blocks or write them in Python, then upload
+and run them over Bluetooth or USB.

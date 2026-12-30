@@ -74,7 +74,9 @@
   background: color-mix(in srgb, var(--doc-card-bg) 50%, transparent);
 }
 .doc-card h4 { margin-top: 0.8em; }
-.doc-page img { max-width: 100%; }
+.doc-page img { display: block; max-width: 100%; height: auto; margin: 0.8em 0; }
+/* The app in the app: without an edge it would melt into the page. */
+.doc-page img.doc-app { box-sizing: border-box; border: 1px solid var(--doc-border); border-radius: 6px; }
 .doc-page hr { border: none; border-top: 1px solid var(--doc-border); margin: 1.5em 0; }
 /* Narrow sidebar: wrap long signatures (example code keeps its indentation and scrolls). */
 .doc-compact .doc-card .doc-code pre { white-space: pre-wrap; overflow-wrap: anywhere; }

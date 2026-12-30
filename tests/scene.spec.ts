@@ -264,6 +264,9 @@ describe("scene shapes and styles", () => {
     expect(py).toMatch(/^line0_tris = \((\d+, ){11}\d+\)$/m);
     expect(py).toContain("line0.add_event_cb(lambda e: _fill_tris(e, line0_tris, lv.color_hex(0xFF0000)), lv.EVENT.DRAW_MAIN_BEGIN, None)");
     expect(py).toContain("def _fill_tris(e, tris, color):");
+    // The binding hands out d.p as a new list: only assigning all three points reaches LVGL.
+    expect(py).toContain('d.p = [{"x": x + tris[i], "y": y + tris[i + 1]}');
+    expect(py).not.toMatch(/d\.p\[\d\] =/);
     expect(one({ points: square, closed: true }, "line")).not.toContain("_fill_tris");
   });
 

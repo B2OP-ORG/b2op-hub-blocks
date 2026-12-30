@@ -2,9 +2,13 @@
 
 A **scene** is a screen layout for the hub's 160 × 128 screen, made in the scene editor instead of in code. A project can have as many scenes as you like: a start menu, a game screen, a settings page, …
 
+![A scene on the hub's screen: a title, a menu with two items and a bar](picture:screens/menu)
+
 ## Make a scene
 
 Right-click in the file explorer and pick **New scene (screen layout)…**, or press **Create scene…** in the *Scenes* block category. Give it a short name, like `menu`. You get a file `menu.py`, which opens in the scene editor.
+
+![The scene editor: widgets on the left, the screen in the middle, properties on the right](picture:app/scene-editor)
 
 - Drag widgets from the bar onto the screen (or click one to add it).
 - Move them with the mouse or the arrow keys (Shift = bigger steps), resize them with the handle in the bottom-right corner, rotate them with the round handle in the top-right corner (big steps close to the widget, small steps further away; set the steps in Settings › Scene & remote) or the Rotation property. Drag one onto the bin in the corner (or press Delete) to remove it.
@@ -19,6 +23,8 @@ The *Scenes* category has blocks for your scenes: **show scene**, **set text of 
 
 1. **when program starts** → **show scene** `menu`
 2. **repeat forever** → whatever should keep happening, like **set text of …**. Every round ends with a screen update, added for you.
+
+![Showing a scene, then setting a bar's value again and again](picture:blocks/scene)
 
 Don't want that update in a loop? Put **don't update screen in this loop** in it and use **update screen** where you want it — see [Screen](doc:guide:screen).
 
@@ -72,5 +78,7 @@ Holding center for 2 seconds still stops the program. `on button pressed` blocks
 | On the screen | Used with the buttons |
 | --- | --- |
 | Label, Panel, Line, Bar, Arc, LED, Spinner, Image (PNG on the SD card), QR code, Chart, Scale, Table, Text box | Button, Menu list, Roller, Dropdown, Slider, Checkbox, Switch, Scroll box, Tabs |
+
+![Some widgets on the hub's screen](picture:screens/widgets)
 
 Only the font sizes 14, 16 and 24 exist on the hub. The editor draws widgets close to how the hub does; the hub itself is the real reference.

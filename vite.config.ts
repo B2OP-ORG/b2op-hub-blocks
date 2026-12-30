@@ -70,4 +70,8 @@ export default defineConfig({
   worker: {
     format: 'es',
   },
+  server: {
+    // The C++ app's sources, submodules and build folders: many files, none of them ours.
+    watch: { ignored: [path.resolve(__dirname, 'desktop') + '/**'] },
+  },
 })

@@ -1,0 +1,81 @@
+--- a/TextEditor.h
++++ b/TextEditor.h
+@@ -1890,6 +1890,10 @@
+ 		size_t undoIndex = 0;
+ 		size_t version = 0;
+ 		bool aggregating = false;
++
++		// b2op: typing goes into one transaction, as in other editors (see add())
++		bool mergeable = false;
++		std::chrono::steady_clock::time_point lastAdd;
+ 		size_t aggregationIndex;
+ 		Cursors aggregationBefore;
+ 		std::function<void(Changes&)> callback;
+--- a/TextEditor.cpp
++++ b/TextEditor.cpp
+@@ -4988,6 +4988,7 @@
+ 
+ void TextEditor::Transactions::reset() {
+ 	clear();
++	mergeable = false;
+ 	undoIndex = 0;
+ 	version = 0;
+ 	aggregating = false;
+@@ -4999,6 +5000,41 @@
+ //
+ 
+ void TextEditor::Transactions::add(std::shared_ptr<Transaction> transaction) {
++	// b2op: text typed in one go (single inserts without a line break, each where the one
++	// before ended, less than two seconds apart) becomes one transaction, so undo takes back
++	// a whole word or line instead of one character
++	const auto now = std::chrono::steady_clock::now();
++	const auto isTyping = [](const Transaction& t) {
++		return t.size() == 1 && t[0].type == Action::Type::insertText && t[0].start.line == t[0].end.line;
++	};
++	const bool typing = !aggregating && isTyping(*transaction);
++
++	if (typing && mergeable && undoIndex == size() && undoIndex > 0 && now - lastAdd < std::chrono::seconds(2)) {
++		auto& previous = *at(undoIndex - 1);
++
++		if (isTyping(previous) && previous[0].end == (*transaction)[0].start) {
++			previous[0].text += (*transaction)[0].text;
++			previous[0].end = (*transaction)[0].end;
++			previous.setAfterState(transaction->getAfterState());
++			lastAdd = now;
++			version++;
++
++			if (callback) {
++				Changes changes;
++				auto& change = changes.emplace_back();
++				change.insert = true;
++				change.start = (*transaction)[0].start;
++				change.end = (*transaction)[0].end;
++				change.text = (*transaction)[0].text;
++				callback(changes);
++			}
++
++			return;
++		}
++	}
++
++	mergeable = typing;
++	lastAdd = now;
+ 	resize(undoIndex);
+ 	push_back(transaction);
+ 	undoIndex++;
+@@ -5025,6 +5061,7 @@
+ //
+ 
+ void TextEditor::Transactions::undo(const Config& config, Document& document, Cursors& cursors) {
++	mergeable = false;
+ 	const auto transaction = at(--undoIndex);
+ 
+ 	for (auto action = transaction->rbegin(); action < transaction->rend(); action++) {
+@@ -5060,6 +5097,7 @@
+ //
+ 
+ void TextEditor::Transactions::redo(const Config& config, Document& document, Cursors& cursors) {
++	mergeable = false;
+ 	const auto transaction = at(undoIndex++);
+ 
+ 	for (auto action = transaction->begin(); action < transaction->end(); action++) {

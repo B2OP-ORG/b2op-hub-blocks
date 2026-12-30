@@ -6,7 +6,7 @@ _BITS = {"center": 0, "up": 1, "down": 2, "left": 3, "right": 4}
 
 
 def _held(name):
-    return bool(int(_live.mirror().buttons) & (1 << _BITS[name]))
+    return bool(_live.buttons() & (1 << _BITS[name]))
 
 
 def center():

@@ -10,10 +10,14 @@ import type { PyodideInterface } from "pyodide";
 import { applyMirrorPatch, emptyMirror, type Mirror, type MirrorPatch } from "./mirror";
 import type { RemoteEvent } from "../../device/protocol";
 
+/** The desktop app's own files among the shims (its host for CPython and its start). */
+const DESKTOP_ONLY = new Set(["_host_pipe.py", "_live_main.py"]);
+
 /** Python sources of the shims, by path relative to py/ (e.g. "hub/__init__.py"). */
 const SHIMS: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob("./py/**/*.py", { query: "?raw", import: "default", eager: true }) as Record<string, string>)
-    .map(([k, v]) => [k.replace(/^\.\/py\//, ""), v]),
+    .map(([k, v]) => [k.replace(/^\.\/py\//, ""), v] as [string, string])
+    .filter(([k]) => !DESKTOP_ONLY.has(k)),
 );
 
 /** Hub calls a program makes (answered by the editor). */
@@ -172,6 +176,8 @@ export class LivePyRuntime {
 import os, sys
 sys.path[:0] = [${JSON.stringify(entryDir)}, ${JSON.stringify(LIB)}]
 os.chdir(${JSON.stringify(ROOT)})
+import _host_pyodide
+sys.modules["_live_host"] = _host_pyodide
 import _live, _time_patch
 `);
     const live = py.pyimport("_live");

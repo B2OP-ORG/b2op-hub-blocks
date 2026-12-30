@@ -34,11 +34,13 @@ while True:
     time.sleep_ms(5)
 ```
 
+![A hub képernyője, középen a Hello! felirattal](picture:screens/hello)
+
 Ha a programod abbahagyja a hívását — egy hosszú `time.sleep`, egy ciklus nélküle, vagy a program véget ért —, a képernyő megfagy az utolsó képén.
 
 > **Megjegyzés:** a hub beépített betűtípusaiban nincsenek ékezetes betűk, ezért a képernyőre írt szövegekben ékezet nélkül írj (`"Szia!"`, `"Kesz"`).
 
-A Példák fül *Lcd* példája többet is mutat.
+A *Lcd* példa (a **Példák** között) többet is mutat.
 
 ### Blokkokkal
 

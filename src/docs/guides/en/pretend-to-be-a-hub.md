@@ -37,4 +37,4 @@ Call `emu.stop()` to stop.
 
 You can attach [pretend devices](doc:guide:virtual-ports) too — then the app controls your own Python code.
 
-The *Hub emu* example in the Examples tab is a full program.
+The *Hub emu* example under **Examples** is a full program.

@@ -2,9 +2,13 @@
 
 A **jelenet** egy képernyőelrendezés a hub 160 × 128-as képernyőjére, amelyet kód helyett a jelenetszerkesztőben készítesz. Egy projektben annyi jelenet lehet, amennyit csak akarsz: kezdőmenü, játékképernyő, beállítások oldal, …
 
+![Egy jelenet a hub képernyőjén: cím, kételemes menü és egy sáv](picture:screens/menu)
+
 ## Jelenet készítése
 
 Kattints jobb gombbal az Intézőben, és válaszd az **Új jelenet (képernyőelrendezés)…** pontot, vagy nyomd meg a **Jelenet létrehozása…** gombot a *Jelenetek* blokk-kategóriában. Adj neki rövid nevet, például `menu`. Kapsz egy `menu.py` fájlt, amely a jelenetszerkesztőben nyílik meg.
+
+![A jelenetszerkesztő: balra az elemek, középen a képernyő, jobbra a tulajdonságok](picture:app/scene-editor)
 
 - Húzz elemeket a sávról a képernyőre (vagy kattints egyre a hozzáadásához).
 - Mozgasd őket egérrel vagy a nyílbillentyűkkel (Shift = nagyobb lépések), méretezd át a jobb alsó sarokban lévő fogantyúval, forgasd a jobb felső sarokban lévő kerek fogantyúval (az elem közelében nagy lépések, távolabb kis lépések; a lépéseket a Beállítások › Jelenet és távirányító részben állíthatod be) vagy az Elforgatás tulajdonsággal. Törléshez húzd a sarokban lévő kukába (vagy nyomd meg a Delete billentyűt).
@@ -21,6 +25,8 @@ A *Jelenetek* kategóriában vannak a jeleneteid blokkjai: **jelenítsd meg a je
 
 1. **amikor a program elindul** → **jelenítsd meg a(z)** `menu` **jelenetet**
 2. **ismételd örökké** → aminek folyamatosan történnie kell, például **… szövege legyen**. Minden kör egy képernyőfrissítéssel végződik, amelyet a szerkesztő tesz hozzá helyetted.
+
+![Egy jelenet megjelenítése, majd egy sáv értékének beállítása újra és újra](picture:blocks/scene)
 
 Nem kell ez a frissítés egy ciklusban? Tedd bele a **ne frissítsd a képernyőt ebben a ciklusban** blokkot, és használd a **frissítsd a képernyőt** blokkot ott, ahol szeretnéd — lásd: [Képernyő](doc:guide:screen).
 
@@ -74,5 +80,7 @@ A középső gomb 2 másodperces nyomva tartása ilyenkor is leállítja a progr
 | A képernyőn | A gombokkal használható |
 | --- | --- |
 | Felirat, Panel, Vonal, Sáv, Ív, LED, Pörgettyű, Kép (PNG az SD-kártyán), QR-kód, Diagram, Skála, Táblázat, Szövegdoboz | Gomb, Menülista, Görgető, Legördülő lista, Csúszka, Jelölőnégyzet, Kapcsoló, Görgethető doboz, Fülek |
+
+![Néhány elem a hub képernyőjén](picture:screens/widgets)
 
 A hubon csak a 14-es, 16-os és 24-es betűméret létezik. A szerkesztő közel úgy rajzolja az elemeket, ahogy a hub; a valódi mérce maga a hub.

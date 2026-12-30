@@ -1,0 +1,6 @@
+#!/bin/sh
+# Applies the udev rules to hubs that are plugged in right now. debtap copies these lines
+# into an Arch package one by one: keep them plain, without "case" and Debian helpers.
+set -e
+if command -v udevadm >/dev/null 2>&1; then udevadm control --reload >/dev/null 2>&1 || true; fi
+if command -v udevadm >/dev/null 2>&1; then udevadm trigger --subsystem-match=tty >/dev/null 2>&1 || true; fi

@@ -1,0 +1,22 @@
+--- a/TextEditor.h
++++ b/TextEditor.h
+@@ -1575,7 +1575,8 @@
+ 						CodePoint::write(utf8, glyph->codepoint)));
+ 				}
+ 
+-				if (line != std::prev(end()) || line->size()) {
++				// b2op: the text comes back as it was given: no line break is added at its end
++				if (line != std::prev(end())) {
+ 					text += static_cast<T>('\n');
+ 				}
+ 			}
+@@ -1593,7 +1594,8 @@
+ 					text += static_cast<T>(glyph->codepoint);
+ 				}
+ 
+-				if (line != std::prev(end()) || line->size()) {
++				// b2op: the text comes back as it was given: no line break is added at its end
++				if (line != std::prev(end())) {
+ 					text += static_cast<T>('\n');
+ 				}
+ 			}

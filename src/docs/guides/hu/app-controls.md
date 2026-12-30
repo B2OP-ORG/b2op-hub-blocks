@@ -6,12 +6,14 @@
 
 Kattints az Intéző menüjében az *Új távirányító* (vagy *Távirányító megnyitása*) pontra. Ez a projekt `controller.remote` fájlját saját fülön nyitja meg.
 
+![A távirányító szerkesztője: vezérlők és kijelzők a vásznon](picture:app/remote-controller)
+
 - Húzz egy vezérlőt vagy kijelzőt a sávról a vászonra (vagy kattints rá, hogy a többi alá kerüljön).
 - Húzd az elemeket a mozgatásukhoz; a kijelölt elem sarkában lévő kis négyzetet húzva átméretezheted. A nyílbillentyűk finoman mozgatnak, a Delete töröl.
 - Jelölj ki egy elemet, hogy beállítsd a **nevét**, az **azonosítóját** és a lehetőségeit (tartomány, típus, szín, …). A panel azt a Python-kódot is mutatja, amely használja.
 - Több hely kell? Ejts egy elemet a vászon szélén túlra: a vászon megnő mögötte, így odagörgethetsz, és tovább húzhatod.
 - Mozgás: húzás a középső egérgombbal, a **Szóköz** nyomva tartása és húzás, vagy a görgetősávok. Érintőképernyőn két ujjal húzd. Az egérgörgő nem görgeti a vásznat; a **Ctrl**-lal nagyít.
-- Nagyítás: **Ctrl** + egérgörgő (vagy csippentés érintőpadon vagy érintőképernyőn), **Ctrl +** / **Ctrl −** / **Ctrl 0**, vagy a fül eszköztárának jobb oldalán lévő gombok. Az **Igazítás** minden elemet a bal felső sarokba visz, és úgy nagyít, hogy kitöltsék a nézetet, a vásznat pedig a legkisebb méretére vágja. A nagyítást ez a böngésző megjegyzi.
+- Nagyítás: **Ctrl** + egérgörgő (vagy csippentés érintőpadon vagy érintőképernyőn), **Ctrl +** / **Ctrl −** / **Ctrl 0**, vagy a fül eszköztárának jobb oldalán lévő gombok. Az **Igazítás** minden elemet a bal felső sarokba visz, és úgy nagyít, hogy kitöltsék a nézetet, a vásznat pedig a legkisebb méretére vágja. A nagyítást a szerkesztő ezen a gépen megjegyzi.
 
 A **vezérlők** olyan értékek, amelyeket a programod olvas (és módosíthat is). A **kijelzők** a programod által küldött értékeket mutatják. A vezérlők és a kijelzők közös neveket és azonosítókat használnak: minden elemnek olyan név és azonosító kell, amelyet más elem nem használ. Az ütköző elemek pirossal vannak jelölve.
 
@@ -27,7 +29,7 @@ Nyomd meg a **Futtatás** gombot (a szerkesztő jobb felső sarkában, a fájlf�
 
 Futás közben másik fülekre is válthatsz. Az elrendezés módosításához nyomd meg a **Leállítás** gombot: amikor a program véget ér (akkor is, ha magától ér véget), a távirányító visszaáll szerkesztő módba. Az **Újratöltés** (a Futtatás mellett) leállítja és újra elindítja a programot; a vezérlők megtartják jelenlegi értéküket (az a vezérlő, amelynek értékfajtája megváltozott, elölről kezd).
 
-Egy másképp elindított program (az Eszköz részletei fül Fájlok részéből, vagy amely már futott, amikor csatlakoztál) akkor kapja meg a vezérlőket, amikor a szerkesztő látja, hogy fut.
+Egy másképp elindított program (a hub fájljai közül, vagy amely már futott, amikor csatlakoztál) akkor kapja meg a vezérlőket, amikor a szerkesztő látja, hogy fut.
 
 ### Több hub
 
@@ -38,6 +40,8 @@ Ha a projekt hubjai különböző fájlokat futtatnak, minden hubnak saját táv
 ## Blokkokkal
 
 A **Távirányító** kategóriában minden vezérlőhöz van egy blokk (`távirányító speed`), és minden kijelzőhöz és vezérlőhöz egy beállító blokk (`távirányító level legyen …`). A **Távirányító-név létrehozása…** gombbal a blokkok elhagyása nélkül adhatsz hozzá új vezérlőt vagy kijelzőt — ez bekerül a távirányítóba.
+
+![Egy motor, amely a speed nevű csúszkát követi](picture:blocks/remote)
 
 Egy program használhat olyan nevet is, amely nincs a távirányítóban (például miután egy elemet töröltek). A blokk megtartja, és figyelmeztetést mutat.
 

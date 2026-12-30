@@ -1,0 +1,69 @@
+--- a/TextEditor.h
++++ b/TextEditor.h
+@@ -1296,6 +1296,9 @@
+ 		// options
+ 		size_t tabSize = 4;
+ 		bool insertSpacesOnTabs = false;
++		// b2op: set while the Tab key is handled: only then a tab becomes spaces (not in pasted or
++		// programmatic text, nor when undo puts text back)
++		mutable bool typingTab = false;
+ 		float lineSpacing = 1.0f;
+ 		bool wordWrap = false;
+ 		bool readOnly = false;
+@@ -1435,7 +1438,7 @@
+ 				if (codepoint == '\n') {
+ 					appendLine();
+ 
+-				} else if (config.insertSpacesOnTabs && codepoint == '\t') {
++				} else if (config.insertSpacesOnTabs && config.typingTab && codepoint == '\t') {
+ 					const auto spaces = getSpacesToTab(config, back(), back().size());
+ 
+ 					for (size_t s = 0; s < spaces; s++) {
+@@ -1470,7 +1473,7 @@
+ 						ImWchar codepoint;
+ 						i = CodePoint::read(i, end, &codepoint);
+ 
+-						if (config.insertSpacesOnTabs && codepoint == '\t') {
++						if (config.insertSpacesOnTabs && config.typingTab && codepoint == '\t') {
+ 							const auto spaces = getSpacesToTab(config, back(), back().size());
+ 
+ 							for (size_t s = 0; s < spaces; s++) {
+@@ -1505,7 +1508,7 @@
+ 				if (codepoint == '\n') {
+ 					appendLine();
+ 
+-				} else if (config.insertSpacesOnTabs && codepoint == '\t') {
++				} else if (config.insertSpacesOnTabs && config.typingTab && codepoint == '\t') {
+ 					const auto spaces = getSpacesToTab(config, back(), back().size());
+ 
+ 					for (size_t s = 0; s < spaces; s++) {
+@@ -1536,7 +1539,7 @@
+ 					for (auto i = line.begin(); i < line.end(); i++) {
+ 						const auto codepoint = static_cast<ImWchar>(*i);
+ 
+-						if (config.insertSpacesOnTabs && codepoint == '\t') {
++						if (config.insertSpacesOnTabs && config.typingTab && codepoint == '\t') {
+ 							const auto spaces = getSpacesToTab(config, back(), back().size());
+ 
+ 							for (size_t s = 0; s < spaces; s++) {
+--- a/TextEditor.cpp
++++ b/TextEditor.cpp
+@@ -2773,7 +2773,9 @@
+ 		indentLines();
+ 
+ 	} else {
++		config.typingTab = true;
+ 		handleCharacter('\t');
++		config.typingTab = false;
+ 	}
+ }
+ 
+@@ -4011,7 +4013,7 @@
+ 			line = nextLine;
+ 			index = 0;
+ 
+-		} else if (config.insertSpacesOnTabs && codepoint == '\t') {
++		} else if (config.insertSpacesOnTabs && config.typingTab && codepoint == '\t') {
+ 			const auto spaces = getSpacesToTab(config, *line, index);
+ 
+ 			for (size_t s = 0; s < spaces; s++) {

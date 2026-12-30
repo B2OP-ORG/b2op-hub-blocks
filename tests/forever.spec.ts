@@ -108,6 +108,49 @@ describe("don't update screen in this loop", () => {
     expect(py).toContain("hub.imu.reset()");
   });
 
+  it("in a function it emits nothing", () => {
+    const def = {
+      type: "procedures_defnoreturn", fields: { NAME: "tick" }, x: 400,
+      inputs: { STACK: { block: reset(noUpdate()) } },
+    };
+    const w = new Blockly.Workspace();
+    Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [def] } }, w);
+    const py = workspaceToPython(w);
+    expect(py).not.toContain("no-screen-update");
+    expect(py).toContain("def tick():\n    hub.imu.reset()\n");
+  });
+
+  it("alone in a branch leaves a valid branch", () => {
+    const ifElse: Spec = {
+      type: "controls_if", extraState: { hasElse: true },
+      inputs: {
+        IF0: { block: { type: "logic_boolean", fields: { BOOL: "TRUE" } } },
+        DO0: { block: noUpdate() },
+        ELSE: { block: noUpdate(noUpdate()) },
+      },
+    };
+    const py = workspaceToPython(ws(ifElse));
+    expect(py).toBe("if True:\n    pass\nelse:\n    pass\n");
+  });
+
+  it("alone in a branch of a function, with a comment", () => {
+    const def = {
+      type: "procedures_defnoreturn", fields: { NAME: "tick" },
+      inputs: { STACK: { block: {
+        type: "controls_if",
+        inputs: {
+          IF0: { block: { type: "logic_boolean", fields: { BOOL: "TRUE" } } },
+          DO0: { block: { ...noUpdate(), icons: { comment: { text: "quiet", pinned: false, height: 80, width: 160 } } } },
+        },
+        next: { block: reset() },
+      } } },
+    };
+    const w = new Blockly.Workspace();
+    Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [def] } }, w);
+    const py = workspaceToPython(w);
+    expect(py).toContain("def tick():\n    if True:\n        # quiet\n        pass\n    hub.imu.reset()\n");
+  });
+
   it("alone in a loop leaves a valid body", () => {
     const py = workspaceToPython(ws(whileTrue(noUpdate())));
     expect(py).toMatch(/while True:\n {4}pass\n$/);

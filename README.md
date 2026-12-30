@@ -46,6 +46,10 @@ npm test
 
 Runs the Vitest suite (protocol, LSP, codegen, project format, mock device).
 
+## Desktop version
+
+A native version for Linux and Windows is being built in C++ in [desktop/](desktop/README.md). The web app does not need its git submodules. After changing web sources that it uses, run `npm run export-desktop`.
+
 ## Documentation
 
 | Document | What it covers |
@@ -61,4 +65,4 @@ Runs the Vitest suite (protocol, LSP, codegen, project format, mock device).
 
 Copyright (C) 2026 — [Rbel12b](https://github.com/Rbel12b)
 
-Licensed under the GNU Affero General Public License. See [LICENSE](LICENSE.txt).
+Licensed under the GNU Affero General Public License, version 3 or (at your option) any later version (`AGPL-3.0-or-later`). See [LICENSE](LICENSE.txt).

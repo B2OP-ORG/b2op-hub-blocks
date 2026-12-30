@@ -9,6 +9,7 @@ import {
   LIVE_OP, decodeLive, encodeLiveState, type LiveFrame,
 } from "../src/device/protocol";
 import { MockTransport } from "../src/device/sim/mockHub";
+import { MOCK_PROTO_VER } from "../src/device/sim/mockFrames";
 import { PROTO_FEATURES, protoFeatures, supportsFlag, supportsKind } from "../src/device/protocolFeatures";
 import { CmdId } from "../src/device/cmdHelpers";
 
@@ -113,6 +114,22 @@ describe("HubProtocol binary frame IO", () => {
     await transport.disconnect();
   });
 
+  it("LS leaves out the folders the hub keeps its trash in", async () => {
+    const files = { "/.trash/f1": enc.encode(""), "/sd/.trash/s1": enc.encode(""), "/sd/p/.trash/x": enc.encode("") };
+    for (const protoVer of [0x01070000, MOCK_PROTO_VER]) {
+      const transport = new MockTransport({ files, protoVer });
+      await transport.connect();
+      const proto = new HubProtocol(transport);
+      await proto.requestHello();
+      expect((await proto.ls("/")).map((e) => e.name)).toEqual(["sd"]);
+      expect((await proto.ls("/sd/")).map((e) => e.name)).toEqual(["p"]);
+      // Anywhere else it is a name like any other.
+      expect((await proto.ls("/sd/p")).map((e) => e.name)).toEqual([".trash"]);
+      proto.dispose();
+      await transport.disconnect();
+    }
+  });
+
   it("LS returns parsed dir entries via mock", async () => {
     const transport = new MockTransport({
       files: {
@@ -133,8 +150,24 @@ describe("HubProtocol binary frame IO", () => {
     await transport.disconnect();
   });
 
+  it("LS gets big folders page by page from 1.8 on", async () => {
+    const files = Object.fromEntries(Array.from({ length: 120 }, (_, i) =>
+      [`/sd/a file with a long name ${String(i).padStart(3, "0")}.txt`, enc.encode("")]));
+    for (const [protoVer, count] of [[0x01070000, 62], [0x01080000, 120]]) {
+      const transport = new MockTransport({ files, protoVer });
+      await transport.connect();
+      const proto = new HubProtocol(transport);
+      await proto.requestHello();
+      const entries = await proto.ls("/sd");
+      expect(entries).toHaveLength(count); // older firmware cuts the list
+      expect(new Set(entries.map((e) => e.name)).size).toBe(count);
+      proto.dispose();
+      await transport.disconnect();
+    }
+  });
+
   it("LS parses injected [is_dir:u8][name\\0] payload", async () => {
-    const transport = new MockTransport();
+    const transport = new MockTransport({ protoVer: 0x01070000 });
     // Intercept writes so LS request never reaches mock; we reply manually.
     const proto = new HubProtocol(transport);
     await transport.connect();
@@ -242,7 +275,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01070000);
+    expect(proto.protocolVersion).toBe(0x01080000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -255,7 +288,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.boardName).toBe("B2OP Hub");
     expect(proto.boardVersion).toBe("1.0.0");
     expect(proto.fwVersion).toBe("v1.1.0");
-    expect(proto.protocolVersion).toBe(0x01070000);
+    expect(proto.protocolVersion).toBe(0x01080000);
     proto.dispose();
     await transport.disconnect();
   });
@@ -324,7 +357,7 @@ describe("HELLO / requestHello", () => {
     expect(proto.chipId).toBe("");
     const extra = enc.encode("B\0" + "1\0" + "f\0" + "Bolt\0" + "0011223344FF\0" + "future\0");
     const p = new Uint8Array(4 + extra.length);
-    new DataView(p.buffer).setUint32(0, 0x01070000, false);
+    new DataView(p.buffer).setUint32(0, 0x01080000, false);
     p.set(extra, 4);
     inject(transport, makeFrame(KIND.HELLO, 0xFF, 0, p));
     expect(proto.deviceName).toBe("Bolt");
@@ -354,7 +387,7 @@ describe("protocol feature table", () => {
   });
 
   it("allows everything before HELLO, blocks disabled kinds / cmds after", async () => {
-    const table = PROTO_FEATURES[PROTO_FEATURES.length - 1]; // mock speaks the newest minor
+    const table = protoFeatures(MOCK_PROTO_VER);
     const transport = new MockTransport();
     await transport.connect();
     const proto = new HubProtocol(transport);
@@ -367,7 +400,7 @@ describe("protocol feature table", () => {
     try {
       const write = vi.spyOn(transport, "write");
       await expect(proto.mv("/sd/a", "/sd/b")).rejects.toBeInstanceOf(UnsupportedFeatureError);
-      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.7\.0/);
+      await expect(proto.mv("/sd/a", "/sd/b")).rejects.toThrow(/MV is not supported.*v1\.8\.0/);
       await expect(proto.cmd(Uint8Array.of(CmdId.HUB_GET_BATTERY))).rejects.toThrow(/HUB_GET_BATTERY/);
       expect(write).not.toHaveBeenCalled();
     } finally {
@@ -1226,10 +1259,10 @@ describe("REMOTE", () => {
 describe("LIVE (1.7)", () => {
   it("feature table: LIVE, GPIO / NeoPixel CMDs and EXEC_EVAL from 1.7 only", () => {
     expect(supportsKind(0x01060000, "LIVE")).toBe(false);
-    expect(supportsKind(0x01070000, "LIVE")).toBe(true);
-    expect(protoFeatures(0x01070000).cmds.NEOPIXEL_WRITE).toBe(true);
+    expect(supportsKind(0x01080000, "LIVE")).toBe(true);
+    expect(protoFeatures(0x01080000).cmds.NEOPIXEL_WRITE).toBe(true);
     expect(protoFeatures(0x01060000).cmds.GPIO_WRITE).toBe(false);
-    expect(supportsFlag(0x01070000, "EXEC_EVAL")).toBe(true);
+    expect(supportsFlag(0x01080000, "EXEC_EVAL")).toBe(true);
     expect(supportsFlag(0x01060000, "EXEC_EVAL")).toBe(false);
     expect(supportsFlag(0x01060000, "FAST_UPLOAD")).toBe(true);
   });

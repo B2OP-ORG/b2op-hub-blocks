@@ -25,3 +25,6 @@ dist-ssr
 *.code-workspace
 
 .TODO.md
+
+/plans/
+__pycache__/

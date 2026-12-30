@@ -9,6 +9,13 @@
 //   ::: api hub.lcd.backlight       embed that function's reference card
 //                                   (docstring comes from the stubs, so the
 //                                   text stays in sync with editor hovers)
+//   ![what it shows](picture:blocks/motor-run)
+//                                   a generated picture (see ../pictures/),
+//                                   in a paragraph of its own
+//   ::: only web … :::              text for this app only, or for the desktop
+//                                   app with `only desktop` (see ../only.ts)
+
+import { onlyFor } from "../only";
 
 const english = import.meta.glob("./en/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const others = import.meta.glob(["./*/*.md", "!./en/*.md"], { query: "?raw", import: "default" }) as Record<string, () => Promise<string>>;
@@ -25,7 +32,8 @@ export interface Guide {
   lang: string;
 }
 
-const ORDER: { group: GuideGroup; ids: string[] }[] = [
+/** Also exported for the desktop app (scripts/desktop-docs.mjs). */
+export const GUIDE_ORDER: { group: GuideGroup; ids: string[] }[] = [
   { group: "startHere", ids: ["getting-started", "program-lifecycle", "live-mode", "examples"] },
   { group: "hub", ids: ["ports", "light", "buttons", "motion-sensor", "screen", "scenes", "sound", "battery", "i2c", "board", "messages", "app-controls"] },
   { group: "lego", ids: ["lego-devices", "motors", "sensors", "colors-and-constants", "remote-control", "port-expander", "virtual-ports", "pretend-to-be-a-hub"] },
@@ -55,11 +63,13 @@ export async function loadGuideTranslations(lang: string): Promise<void> {
 
 /** All guides in Docs-tab order, in the active language where translated. */
 export function guides(): Guide[] {
-  cache ??= ORDER.flatMap(({ group, ids }) =>
+  cache ??= GUIDE_ORDER.flatMap(({ group, ids }) =>
     ids.flatMap((id) => {
       const own = translated[id];
-      const md = own ?? english[`./en/${id}.md`];
-      return typeof md === "string" ? [{ id, group, title: titleOf(md, id), markdown: md, lang: own ? translatedLang : "en" }] : [];
+      const source = own ?? english[`./en/${id}.md`];
+      if (typeof source !== "string") return [];
+      const md = onlyFor(source, "web");
+      return [{ id, group, title: titleOf(md, id), markdown: md, lang: own ? translatedLang : "en" }];
     }),
   );
   return cache;

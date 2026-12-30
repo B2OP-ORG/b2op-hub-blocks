@@ -1,0 +1,22 @@
+# Converts the .deb into an Arch package with debtap.
+FROM archlinux:latest
+
+RUN pacman -Syu --noconfirm --needed binutils curl fakeroot file namcap pacman-contrib pkgfile which \
+    && pacman -Scc --noconfirm
+
+# debtap is one script; the AUR package does nothing but install it.
+RUN set -eu; \
+    cd /tmp; \
+    curl --fail --silent --show-error --location --output debtap.tar.gz \
+        https://github.com/helixarch/debtap/archive/3.6.3.tar.gz; \
+    echo "3f4ecd8de3ef12a1fab122e9259081e01cb8604f4581e51df16f9c01fcfcc8d0  debtap.tar.gz" \
+        | sha256sum --check --strict; \
+    tar -xzf debtap.tar.gz; \
+    install -m755 debtap-3.6.3/debtap /usr/local/bin/debtap; \
+    rm -r debtap.tar.gz debtap-3.6.3
+
+# Lists of all Debian, Ubuntu and Arch packages with their files: more than 1 GB.
+# debtap only runs when pkgfile's cache has a file named like this, as it had before
+# pkgfile 27. It reads the cache through the pkgfile program, which works.
+ENV TERM=dumb
+RUN debtap -u && touch /var/cache/pkgfile/debtap.files.000

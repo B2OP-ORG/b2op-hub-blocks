@@ -62,7 +62,7 @@ while True:
     time.sleep_ms(100)
 ```
 
-A `port.isDeviceConnected()` megmondja, hogy éppen be van-e dugva. A Példák fül *Motor replug* példája egy teljes programot mutat.
+A `port.isDeviceConnected()` megmondja, hogy éppen be van-e dugva. A *Motor replug* példa (a **Példák** között) egy teljes programot mutat.
 
 ## Kérj egy bizonyos fajta eszközt
 

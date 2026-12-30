@@ -14,7 +14,7 @@ if sub.isDeviceConnected():
 
 ::: api lpf2.devices.port_expander.getPort
 
-A bővítő minden portja ugyanúgy működik, mint a `hub.ports.A`. A Példák fül *Expander* példája többet is mutat.
+A bővítő minden portja ugyanúgy működik, mint a `hub.ports.A`. Az *Expander* példa (a **Példák** között) többet is mutat.
 
 ## A bővítő kihúzása
 

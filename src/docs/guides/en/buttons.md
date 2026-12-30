@@ -34,6 +34,8 @@ while True:          # keep the program running
     time.sleep_ms(50)
 ```
 
+![In blocks: one stack for the left button, one for the right button](picture:blocks/button-pressed)
+
 ::: api hub.buttons.on
 
 ::: api hub.buttons.off

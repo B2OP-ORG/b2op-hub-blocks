@@ -5,8 +5,9 @@ import { usePalette } from "../theme";
 import { DARK_THEME, LIGHT_THEME } from "../../highlight/shiki";
 import { loadHighlighter } from "../../highlight/core";
 import { pageContent } from "../../docs/pages";
+import { findPicture } from "../../docs/pictures";
 import "./docs.css";
-import { t } from "../../i18n";
+import { currentLanguage, t } from "../../i18n";
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -25,6 +26,14 @@ function makeMarked(hl: HighlighterCore | null, dark: boolean): Marked {
         const text = this.parser.parseInline(tokens);
         if (href.startsWith("doc:")) return `<a href="#" data-doc="${escapeHtml(href.slice(4))}">${text}</a>`;
         return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+      },
+      image({ href, text }) {
+        const picture = href.startsWith("picture:") ? findPicture(href.slice(8), currentLanguage(), dark) : null;
+        if (!picture) return escapeHtml(text);
+        // srcset with one entry: the density makes it as large as it was drawn for.
+        const url = escapeHtml(picture.url);
+        const frame = href.startsWith("picture:app/") ? ' class="doc-app"' : "";
+        return `<img${frame} src="${url}" srcset="${url} ${picture.density}x" alt="${escapeHtml(text)}">`;
       },
     },
   });
@@ -85,7 +94,7 @@ export function DocPage({ pageId, onNavigate, compact }: { pageId: string; onNav
     <div
       ref={ref}
       className={`doc-page ${p.dark ? "doc-dark" : "doc-light"}${compact ? " doc-compact" : ""}`}
-      style={{ ["--doc-text" as string]: p.text, ["--doc-dim" as string]: p.dimText, ["--doc-border" as string]: p.border, ["--doc-accent" as string]: p.dark ? "#38bdf8" : p.accent, ["--doc-code-bg" as string]: p.dark ? "#1e1e1e" : "#ffffff", ["--doc-card-bg" as string]: p.hoverBg }}
+      style={{ ["--doc-text" as string]: p.text, ["--doc-dim" as string]: p.dimText, ["--doc-border" as string]: p.border, ["--doc-accent" as string]: p.link, ["--doc-code-bg" as string]: p.dark ? "#1e1e1e" : "#ffffff", ["--doc-card-bg" as string]: p.hoverBg }}
       onClick={onClick}
       dangerouslySetInnerHTML={{ __html: html }}
     />

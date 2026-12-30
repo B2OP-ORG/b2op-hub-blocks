@@ -46,4 +46,4 @@ other.setName("Train 1")           # átnevezés
 other.shutDownHub()                # kikapcsolás
 ```
 
-A Példák fül *Remote* példája egy teljes programot mutat.
+A *Remote* példa (a **Példák** között) egy teljes programot mutat.

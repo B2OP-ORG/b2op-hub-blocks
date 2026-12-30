@@ -80,7 +80,7 @@ describe("B2OP hub driver", () => {
     expect(isB2opHandle(h)).toBe(true);
     expect(h.identity).toMatchObject({
       friendlyName: "Rex", chipId: "0011223344AA", transportName: "MockDevice", transportId: "mock:0011223344AA",
-      model: { name: "B2OP Hub", version: "1.0.0", fw: "v1.1.0" }, protocolVersion: 0x01070000,
+      model: { name: "B2OP Hub", version: "1.0.0", fw: "v1.1.0" }, protocolVersion: 0x01080000,
     });
     expect(h.program && h.files && h.live && h.remote && h.naming && h.firmware).toBeTruthy();
     expect(h.echo).toBeUndefined(); // BLE echo is a USB-link feature

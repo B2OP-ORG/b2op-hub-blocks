@@ -29,6 +29,8 @@ Egy új blokkfájl két blokkal indul:
 - **amikor a program elindul** — egyszer fut le, legelőször. Ide jönnek a kezdő beállítások: jelenet megjelenítése, a mozgásérzékelő nullázása, kezdőértékek beállítása.
 - **ismételd örökké** — ezután fut újra és újra, amíg a programot le nem állítják.
 
+![Az „amikor a program elindul” és az „ismételd örökké” blokk, bennük további blokkokkal](picture:blocks/start-forever)
+
 Nem kell mindkettőt használnod: az a program, amelyben csak **amikor a program elindul** van, véget ér, amikor az utolsó blokkja lefutott. Pythonban az **ismételd örökké** egy `while True:` ciklus lesz a program végén. A szerkesztő minden kör végére tesz helyetted egy 10 ms-os szünetet — kivéve, ha a benne lévő utolsó blokk már egy **várj** blokk.
 
 ## A képernyő a tiéd
@@ -62,7 +64,7 @@ robot/
 
 Feltöltéskor a projekt a saját mappájába kerül a hub SD-kártyáján. A hubon a **Run program** menü ▶ ikonnal mutatja a projektmappákat: a középső gombbal a projekt indul, a jobb gombbal a mappa nyílik meg.
 
-Ha a projekt hubjai különböző fájlokat futtatnak (ezt a szerkesztő **Eszközök** fülén választod ki), minden hub tudja, melyik fájl az övé: a menüben a középső gomb az adott hub fájlját indítja, a projektben nem szereplő hub pedig a `main.py`-t.
+Ha a projekt hubjai különböző fájlokat futtatnak (ezt a szerkesztőben az **Eszközök** között választod ki), minden hub tudja, melyik fájl az övé: a menüben a középső gomb az adott hub fájlját indítja, a projektben nem szereplő hub pedig a `main.py`-t.
 
 ## Háttérben futó dolgok
 

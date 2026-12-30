@@ -7,7 +7,7 @@ import { LEGACY_VERSION_TAG, chain, walkSpecs } from "./helpers";
 import { parsePython } from "./parser";
 import { dump } from "./ast";
 import { getTemplates } from "./templates";
-import { type ModuleTranslation, translateModule } from "./translate";
+import { type ModuleTranslation, endsChain, translateModule } from "./translate";
 import type { BlockSpec, Translation } from "./types";
 
 /**
@@ -73,7 +73,11 @@ export function pythonToBlocks(source: string): Translation {
       else {
         let last = head;
         while (last.next) last = last.next.block;
-        last.next = { block: marker };
+        if (endsChain(last, t.ctx)) {
+          // Nothing may follow `break`: the marker goes first (where it sits in the loop doesn't matter).
+          marker.next = { block: head };
+          fix.spec.inputs![fix.input] = { block: marker };
+        } else last.next = { block: marker };
       }
     }
   }

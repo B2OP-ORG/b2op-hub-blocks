@@ -21,8 +21,10 @@ export type CmdName = keyof typeof CmdId;
  *                frame: 8 KiB BLE RX ring, 32-chunk reorder window (1.1).
  *   EXEC_EVAL    EXEC honours FLAGS EVAL (repr of one expression in OK) and
  *                works inside a live session (1.7).
+ *   PAGED_LS     LS takes a start index and says whether more entries follow;
+ *                without it the hub cuts a listing at 2 KiB (1.8).
  */
-export type FlagName = "FAST_UPLOAD" | "EXEC_EVAL";
+export type FlagName = "FAST_UPLOAD" | "EXEC_EVAL" | "PAGED_LS";
 
 export interface ProtoFeatures {
   kinds: Record<KindName, boolean>;
@@ -47,6 +49,7 @@ const PROTO_1_0: ProtoFeatures = {
     ABORT:      true,
     ECHO_BLE:   true,
     REMOTE:     false,
+    TRASH:      false,
     HELLO:      true,
     OK:         true,
     ERR:        true,
@@ -89,6 +92,7 @@ const PROTO_1_0: ProtoFeatures = {
   flags: {
     FAST_UPLOAD: false,
     EXEC_EVAL:   false,
+    PAGED_LS:    false,
   },
 };
 
@@ -168,6 +172,26 @@ const PROTO_1_7: ProtoFeatures = {
   flags: { ...PROTO_1_6.flags, EXEC_EVAL: true },
 };
 
+/**
+ * 1.8: complete listings of big folders. LS takes [path NUL start:u16] and
+ * then answers [more:u8][entries].
+ */
+const PROTO_1_8: ProtoFeatures = {
+  kinds: { ...PROTO_1_7.kinds },
+  cmds:  { ...PROTO_1_7.cmds },
+  flags: { ...PROTO_1_7.flags, PAGED_LS: true },
+};
+
+/**
+ * 1.9: a trash on the hub. TRASH kind: move to the trash, list, restore, delete
+ * and empty. RM still deletes for good.
+ */
+const PROTO_1_9: ProtoFeatures = {
+  kinds: { ...PROTO_1_8.kinds, TRASH: true },
+  cmds:  { ...PROTO_1_8.cmds },
+  flags: { ...PROTO_1_8.flags },
+};
+
 /** Index = minor version. */
 export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_0,
@@ -178,6 +202,8 @@ export const PROTO_FEATURES: readonly ProtoFeatures[] = [
   PROTO_1_5,
   PROTO_1_6,
   PROTO_1_7,
+  PROTO_1_8,
+  PROTO_1_9,
 ];
 
 /**

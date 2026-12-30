@@ -1,39 +1,29 @@
 # Live-mode runtime: the bridge between the shim modules (hub, lpf2, time,
-# ...) and the editor. The program runs here, in Pyodide; every hub call goes
-# to the editor through the JS module `_b2op`, which talks to the hub.
-#
-# Blocking calls use JSPI (pyodide.ffi.run_sync): the Python stack is
-# suspended until the editor answers. While it is suspended the JS event loop
-# runs: the hub's state stream updates the mirror and button callbacks start
-# (as asyncio tasks, which run_sync lets block too — like threads on the hub).
+# ...) and the app. The program runs on the computer; every hub call goes to
+# the app through the host module `_live_host`, which talks to the hub:
+# _host_pyodide.py in the web app (Pyodide in a Web Worker), _host_pipe.py in
+# the desktop app (CPython, messages over pipes). This module and the shims
+# are the same in both.
 
 import ast
-import asyncio
 import contextvars
 import sys
+import threading
 import traceback
 
-import js
-from pyodide.ffi import run_sync, to_js
-
-import _b2op
-
-PROJECT_ROOT = "/project/"
-
+import _live_host as _host
 
 class HubError(Exception):
     """A hub-side call failed (the hub's error text)."""
 
 
-# Set when the program must end (hub.exit() in a callback, editor stop).
+# Set when the program must end (hub.exit() in a callback, the app's stop).
 _stopping = False
 # Callback generation: stop_callbacks() bumps it; older callbacks stop.
 _cb_gen = 0
 _task_gen = contextvars.ContextVar("_task_gen", default=None)
 _tasks = set()
-_last_yield = 0.0
-# Freshness of mirror reads: yield to the event loop at least this often (ms).
-_YIELD_MS = 10
+_tasks_lock = threading.Lock()
 
 
 class _CallbackStopped(BaseException):
@@ -58,49 +48,72 @@ def _err_text(e):
     return lines[-1] if lines else s
 
 
-def wait(promise):
-    """Block until a JS promise settles (the program is suspended meanwhile)."""
-    global _last_yield
+def call(op, arg):
+    """A hub call through the host; blocks until the app answers."""
     _check()
     try:
-        r = run_sync(promise)
+        r = _host.call(op, arg)
+    except _host.Stopped:
+        _check()
+        raise SystemExit from None
     except Exception as e:
-        _last_yield = _b2op.now()
         _check()
         raise HubError(_err_text(e)) from None
-    _last_yield = _b2op.now()
     _check()
     return r
 
 
 def fresh():
-    """Before reading the mirror: let pending hub updates in, every few ms."""
-    if _b2op.now() - _last_yield >= _YIELD_MS:
-        wait(_b2op.tick())
-    else:
-        _check()
+    """Before reading the mirror: let pending hub updates in."""
+    _check()
+    _host.fresh()
+    _check()
+
+
+def sleep_ms(ms):
+    """Wait, letting hub updates and callbacks in; 0 just lets them in."""
+    _check()
+    _host.sleep(max(0, int(ms)))
+    _check()
+
+
+def now():
+    """Milliseconds since the program started."""
+    return _host.now()
+
+
+def wall_now():
+    return _host.wall_now()
+
+
+def fw_version():
+    return _host.fw_version()
+
+
+def port_list():
+    """The board's ports: [(name, index)]."""
+    return _host.port_list()
 
 
 # ── Hub calls ───────────────────────────────────────────────────────────────
 
 def cmd(*payload):
     """Binary CMD [CmdId, args…] → reply bytes."""
-    r = wait(_b2op.cmd(to_js(bytes(payload))))
-    return bytes(r.to_py()) if r is not None else b""
-
-
-def js_obj(v):
-    """A Python value as a plain JS value (dicts → objects)."""
-    return to_js(v, dict_converter=js.Object.fromEntries)
+    return call("cmd", bytes(payload))
 
 
 def hub_exec(code):
     """Python statements on the hub, in the session's context."""
-    wait(_b2op.exec_(code))
+    call("exec", code)
 
 
 def hub_eval_raw(expr):
-    return str(wait(_b2op.eval_(expr)))
+    return str(call("eval", expr))
+
+
+def remote_event(ev):
+    """A remote controller event for the app (create / send / set / clear)."""
+    call("remote", ev)
 
 
 def hub_eval(expr):
@@ -233,17 +246,54 @@ def hub_object(expr):
 
 # ── Mirror of the hub's state (filled by its LIVE stream) ───────────────────
 
-def mirror():
+def buttons():
+    """Held buttons: bit 0 center, 1 up, 2 down, 3 left, 4 right."""
     fresh()
-    return _b2op.mirror
+    return _host.buttons()
 
 
-# ── Callbacks (hub.buttons.on, ...): asyncio tasks, like threads on the hub ─
+def battery():
+    """[mv, pct, state] or None."""
+    fresh()
+    return _host.battery()
+
+
+def orientation():
+    """[pitch, yaw, roll] or None."""
+    fresh()
+    return _host.orientation()
+
+
+def motion():
+    """[ax, ay, az, gx, gy, gz, calibrated] or None."""
+    fresh()
+    return _host.motion()
+
+
+def port(i):
+    """(known, device type) of port i, or None."""
+    fresh()
+    return _host.port(i)
+
+
+def port_values(i, mode):
+    """The values of port i in an active mode, or None."""
+    fresh()
+    return _host.port_values(i, mode)
+
+
+def remote_controls():
+    """The remote controller's controls: [{id, name, type, value, at}]."""
+    fresh()
+    return _host.remote_controls()
+
+
+# ── Callbacks (hub.buttons.on, ...): like threads on the hub ───────────────
 
 def spawn(fn, *args):
     gen = _cb_gen
 
-    async def run():
+    def run():
         _task_gen.set(gen)
         try:
             fn(*args)
@@ -252,16 +302,19 @@ def spawn(fn, *args):
         except BaseException:
             print_exception(*sys.exc_info())
 
-    t = asyncio.get_event_loop().create_task(run())
-    _tasks.add(t)
-    t.add_done_callback(_tasks.discard)
+    t = _host.start(run)
+    with _tasks_lock:
+        _tasks.add(t)
+        for done in [x for x in _tasks if x.done()]:
+            _tasks.discard(done)
     return t
 
 
 def stop_callbacks():
     """Stop every running callback at its next hub call; returns how many."""
     global _cb_gen
-    n = sum(1 for t in _tasks if not t.done())
+    with _tasks_lock:
+        n = sum(1 for t in _tasks if not t.done())
     _cb_gen += 1
     return n
 
@@ -296,12 +349,14 @@ def _on_net(name, value, sender):
 def request_exit():
     global _stopping
     _stopping = True
+    _host.stopping()
 
 
 # ── Running the program ─────────────────────────────────────────────────────
 
 def _shown(filename):
-    return filename[len(PROJECT_ROOT):] if filename.startswith(PROJECT_ROOT) else filename
+    root = _host.PROJECT_ROOT
+    return filename[len(root):].replace("\\", "/") if filename.startswith(root) else filename
 
 
 def print_exception(etype, value, tb):
@@ -311,7 +366,7 @@ def print_exception(etype, value, tb):
         value.filename = _shown(value.filename)
         out.write("".join(traceback.format_exception_only(etype, value)))
         return
-    frames = [f for f in traceback.extract_tb(tb) if f.filename.startswith(PROJECT_ROOT)]
+    frames = [f for f in traceback.extract_tb(tb) if f.filename.startswith(_host.PROJECT_ROOT)]
     out.write("Traceback (most recent call last):\n")
     for f in frames:
         out.write('  File "%s", line %d, in %s\n' % (_shown(f.filename), f.lineno, f.name))
@@ -322,7 +377,7 @@ def run_main(path):
     """Run the program file `path`. Returns "" when it ended normally, else the error line."""
     g = {"__name__": "__main__", "__file__": path}
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             src = f.read()
         exec(compile(src, path, "exec"), g)
         return ""

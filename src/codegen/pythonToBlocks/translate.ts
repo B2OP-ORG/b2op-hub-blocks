@@ -545,28 +545,48 @@ function withComments(spec: BlockSpec | undefined, comments: string[], trailing?
   return spec;
 }
 
+/** Blocks nothing can follow (no next connection): `break` / `continue`, `quit the program`. */
+export function endsChain(spec: BlockSpec, ctx: Ctx): boolean {
+  return spec.type === "controls_flow_statements" || ctx.tpl.noNext.has(spec.type);
+}
+
 export function translateBody(stmts: Stmt[], ctx: Ctx): BlockSpec | undefined {
   const specs: BlockSpec[] = [];
-  const push = (b: BlockSpec) => {
-    const prev = specs[specs.length - 1];
-    if (b.type === "raw_python" && prev?.type === "raw_python" && !prev.icons && !b.icons) prev.data = `${prev.data}\n${b.data}`;
-    else specs.push(b);
+  /** The statements each spec was made from. */
+  const origins: Stmt[][] = [];
+  const push = (b: BlockSpec, from: Stmt[]) => {
+    let prev = specs[specs.length - 1];
+    if (prev && endsChain(prev, ctx)) {
+      // Code after `break` (or the like) has no place below its block: the block stays as
+      // written Python, which may be followed.
+      specs.pop();
+      const src = origins.pop()!;
+      push(raw(src.map((x) => rawStmt(x, ctx).data).join("\n")), src);
+      prev = specs[specs.length - 1];
+    }
+    if (b.type === "raw_python" && prev?.type === "raw_python" && !prev.icons && !b.icons) {
+      prev.data = `${prev.data}\n${b.data}`;
+      origins[origins.length - 1].push(...from);
+    } else {
+      specs.push(b);
+      origins.push([...from]);
+    }
   };
   for (let i = 0; i < stmts.length; ) {
     const s = stmts[i];
-    if (s.kind === "Comment") { push(rawStmt(s, ctx)); i++; continue; }
+    if (s.kind === "Comment") { push(rawStmt(s, ctx), [s]); i++; continue; }
     if (s.kind === "Pass" && !s.comments.length && !s.trailing) { i++; continue; }
     // Multi-statement templates (e.g. LVGL widgets).
     const multi = tryStmtTemplates(stmts.slice(i), ctx, true);
     if (multi) {
       const n = multi.count;
       const trailing = stmts.slice(i, i + n).map((x) => x.trailing).filter((x) => x !== undefined) as string[];
-      push(withComments(multi.spec, s.comments, trailing.length ? trailing.join(" ") : undefined)!);
+      push(withComments(multi.spec, s.comments, trailing.length ? trailing.join(" ") : undefined)!, stmts.slice(i, i + n));
       i += n;
       continue;
     }
     const b = translateStmt(s, ctx);
-    if (b) push(b.type === "raw_python" ? b : withComments(b, s.comments, s.trailing)!);
+    if (b) push(b.type === "raw_python" ? b : withComments(b, s.comments, s.trailing)!, [s]);
     i++;
   }
   return chain(specs);
@@ -613,10 +633,10 @@ function translateStmt(s: Stmt, ctx: Ctx): BlockSpec | null {
       if (s.target.kind !== "Name" || !isVar(ctx, s.target.id) || (!ops[s.op] && s.op !== "%")) return rawStmt(s, ctx);
       ctx.vars.add(s.target.id);
       const get: BlockSpec = { type: "variables_get", fields: { VAR: { id: s.target.id } } };
-      const rhs = translateExpr(s.value, ctx);
+      const rhs = checkedInput(s.value, ctx, ["Number"]);
       const value: BlockSpec = s.op === "%"
-        ? { type: "math_modulo", inputs: { DIVIDEND: { block: get }, DIVISOR: valueInput(rhs) } }
-        : { type: "math_arithmetic", fields: { OP: ops[s.op] }, inputs: { A: { block: get }, B: valueInput(rhs) } };
+        ? { type: "math_modulo", inputs: { DIVIDEND: { block: get }, DIVISOR: rhs } }
+        : { type: "math_arithmetic", fields: { OP: ops[s.op] }, inputs: { A: { block: get }, B: rhs } };
       return { type: "variables_set", data: AUG_ASSIGN, fields: { VAR: { id: s.target.id } }, inputs: { VALUE: { block: value } } };
     }
     case "If": return tryStmtTemplates([s], ctx, false)?.spec ?? translateIf(s, ctx);
@@ -626,7 +646,7 @@ function translateStmt(s: Stmt, ctx: Ctx): BlockSpec | null {
       if (s.orelse.length) return rawStmt(s, ctx);
       const until = s.test.kind === "UnaryOp" && s.test.op === "not";
       const test = until ? (s.test as Expr & { kind: "UnaryOp" }).operand : s.test;
-      const spec: BlockSpec = { type: "controls_whileUntil", fields: { MODE: until ? "UNTIL" : "WHILE" }, inputs: { BOOL: valueInput(translateExpr(test, ctx)) } };
+      const spec: BlockSpec = { type: "controls_whileUntil", fields: { MODE: until ? "UNTIL" : "WHILE" }, inputs: { BOOL: checkedInput(test, ctx, ["Boolean"]) } };
       return loopBody(spec, s.body, ctx);
     }
     case "For": return tryStmtTemplates([s], ctx, false)?.spec ?? translateFor(s, ctx);
@@ -646,7 +666,7 @@ function translateIf(s: Stmt & { kind: "If" }, ctx: Ctx): BlockSpec {
   let n = 0;
   let hasElse = false;
   for (;;) {
-    inputs[`IF${n}`] = valueInput(translateExpr(cur.test, ctx));
+    inputs[`IF${n}`] = checkedInput(cur.test, ctx, ["Boolean"]);
     const body = translateBody(cur.body, ctx);
     if (body) inputs[`DO${n}`] = { block: body };
     n++;
@@ -696,7 +716,7 @@ function translateFor(s: Stmt & { kind: "For" }, ctx: Ctx): BlockSpec {
       const a = it.args[0];
       const times = nums[0] !== null ? a
         : a.kind === "Call" && a.func.kind === "Name" && a.func.id === "int" && a.args.length === 1 && !a.keywords.length ? a.args[0] : null;
-      if (times) return loopBody({ type: "controls_repeat_ext", inputs: { TIMES: valueInput(translateExpr(times, ctx)) } }, s.body, ctx);
+      if (times) return loopBody({ type: "controls_repeat_ext", inputs: { TIMES: checkedInput(times, ctx, ["Number"]) } }, s.body, ctx);
     }
     if (nums.every((n) => n !== null) && isVar(ctx, v)) {
       const [a, b, c] = nums as number[];
@@ -715,7 +735,7 @@ function translateFor(s: Stmt & { kind: "For" }, ctx: Ctx): BlockSpec {
   }
   if (!isVar(ctx, v)) return rawStmt(s, ctx);
   ctx.vars.add(v);
-  return loopBody({ type: "controls_forEach", fields: { VAR: { id: v } }, inputs: { LIST: valueInput(translateExpr(it, ctx), ["Array"]) } }, s.body, ctx);
+  return loopBody({ type: "controls_forEach", fields: { VAR: { id: v } }, inputs: { LIST: checkedInput(it, ctx, ["Array"]) } }, s.body, ctx);
 }
 
 function procCall(c: Expr & { kind: "Call" }, ctx: Ctx, type: string): BlockSpec | null {
@@ -774,10 +794,15 @@ function compatible(out: string[] | null, input: string[] | null): boolean {
   return !out || !input || out.some((c) => input.includes(c));
 }
 
-/** Value input holding `b` (literals as shadows); raw expression when the types don't fit. */
-function valueInput(b: Built, check?: string[] | null): { block?: BlockSpec; shadow?: BlockSpec } {
-  if (check !== undefined && !compatible(b.check, check)) return { block: b.spec };
+/** Value input holding `b` (literals as shadows). */
+function valueInput(b: Built): { block?: BlockSpec; shadow?: BlockSpec } {
   return LITERALS.has(b.spec.type) ? { shadow: b.spec } : { block: b.spec };
+}
+
+/** Value input of type `check` for `e`: a raw expression when its block doesn't fit there. */
+function checkedInput(e: Expr, ctx: Ctx, check: string[]): { block?: BlockSpec; shadow?: BlockSpec } {
+  const b = translateExpr(e, ctx);
+  return valueInput(compatible(b.check, check) ? b : rawExpr(e, ctx));
 }
 
 function rawExpr(e: Expr, ctx: Ctx): Built {

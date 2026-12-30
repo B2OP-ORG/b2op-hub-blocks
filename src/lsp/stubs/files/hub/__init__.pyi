@@ -11,7 +11,7 @@ from lpf2.devices import accelerometer as _accelerometer
 from lpf2.devices import gyroscope as _gyroscope
 from machine import SDCard, I2C
 from typing import NoReturn, Optional
-from . import ports as ports, log as log, buttons as buttons, battery as battery, board as board, imu as imu, lcd as lcd, video as video, audio as audio, settings as settings, net as net
+from . import ports as ports, log as log, buttons as buttons, battery as battery, board as board, imu as imu, lcd as lcd, video as video, audio as audio, net as net
 
 fw_version: str
 """Which firmware version the hub is running, e.g. ``"2.1.0"``."""
@@ -27,7 +27,7 @@ i2c: I2C
 """The I2C connection on the hub's Grove connector, for extra sensors and gadgets.
 
 It is a ready-to-use ``machine.I2C`` — try ``hub.i2c.scan()`` to list
-what's connected. Some built-in parts of the hub share this connection.
+what's connected. On some hubs built-in parts share this connection.
 Missing on boards without a fixed I2C bus (the generic and devkit boards:
 ``generic_esp32s3``, ``esp32c3_devkitm_1``, ...): use
 ``machine.I2C(0, scl=..., sda=...)`` there.
@@ -43,13 +43,17 @@ def sd_card() -> Optional[SDCard]:
 def sd_remount() -> None:
     """Re-connect the SD card at ``/sd``.
 
-    Use it after turning off USB drive mode (see :func:`set_usb_msc`) so
-    your program can use the card again.
+    Use it after putting in another card, or after turning off USB drive
+    mode (see :func:`set_usb_msc`). Close your files on the card first.
     """
     ...
 
 def usb_msc_mode() -> bool:
-    """``True`` while the SD card is shown as a USB drive on your computer."""
+    """``True`` while the SD card is shown as a USB drive on your computer.
+
+    Only on hubs that can do this; the B2OP Hub v1.x can't, and has neither
+    this function nor :func:`set_usb_msc`.
+    """
     ...
 
 def set_usb_msc(enabled: bool) -> None:

@@ -34,6 +34,8 @@ while True:          # a program fusson tovább
     time.sleep_ms(50)
 ```
 
+![Blokkokból: egy blokksor a bal gombhoz, egy a jobb gombhoz](picture:blocks/button-pressed)
+
 ::: api hub.buttons.on
 
 ::: api hub.buttons.off

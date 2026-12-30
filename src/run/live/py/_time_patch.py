@@ -1,11 +1,10 @@
 # MicroPython's time functions on top of CPython's `time` module (patched in
 # place, so `import time` and `from time import sleep_ms` both see them).
-# sleep() really waits without blocking the editor, and lets hub updates and
+# sleep() really waits without blocking the app, and lets hub updates and
 # button callbacks in.
 
 import time as _t
 
-import _b2op
 import _live
 
 _PERIOD = 1 << 30  # MicroPython ticks wrap at 2**30
@@ -13,8 +12,7 @@ _HALF = _PERIOD // 2
 
 
 def sleep_ms(ms):
-    ms = max(0, int(ms))
-    _live.wait(_b2op.sleep(ms) if ms else _b2op.tick())
+    _live.sleep_ms(ms)
 
 
 def sleep(s):
@@ -26,11 +24,11 @@ def sleep_us(us):
 
 
 def ticks_ms():
-    return int(_b2op.now()) % _PERIOD
+    return int(_live.now()) % _PERIOD
 
 
 def ticks_us():
-    return int(_b2op.now() * 1000) % _PERIOD
+    return int(_live.now() * 1000) % _PERIOD
 
 
 def ticks_cpu():

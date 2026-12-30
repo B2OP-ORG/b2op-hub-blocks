@@ -1,0 +1,587 @@
+{
+  "features": [
+    "lpf2",
+    "lcd",
+    "buttons",
+    "imu",
+    "rgb_led",
+    "power",
+    "battery",
+    "sd",
+    "audio",
+    "net",
+    "live",
+    "pins"
+  ],
+  "blocks": {
+    "basic_motor_power": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "color_distance_get_color": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "color_distance_get_distance": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "color_get_color": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "color_get_reflectivity": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "color_get_rgb": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "color_literal": {
+      "any": [
+        {
+          "features": [
+            "lcd",
+            "rgb_led"
+          ],
+          "report": [
+            "rgb_led"
+          ]
+        }
+      ]
+    },
+    "color_set_light": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "distance_get": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "distance_set_light": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "hub_button_pressed": {
+      "all": [
+        "buttons"
+      ]
+    },
+    "hub_imu_accel": {
+      "all": [
+        "imu"
+      ]
+    },
+    "hub_imu_axis": {
+      "all": [
+        "imu"
+      ]
+    },
+    "hub_imu_calibrated": {
+      "all": [
+        "imu"
+      ]
+    },
+    "hub_imu_gyro": {
+      "all": [
+        "imu"
+      ]
+    },
+    "hub_imu_reset": {
+      "all": [
+        "imu"
+      ]
+    },
+    "hub_lcd_backlight": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "hub_lcd_backlight_duty": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "hub_lcd_fill": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "hub_led_color": {
+      "all": [
+        "rgb_led"
+      ]
+    },
+    "hub_led_rgb": {
+      "all": [
+        "rgb_led"
+      ]
+    },
+    "hub_poweroff": {
+      "all": [
+        "power"
+      ]
+    },
+    "hub_stop_callbacks": {
+      "any": [
+        {
+          "features": [
+            "buttons",
+            "net"
+          ],
+          "report": [
+            "buttons"
+          ]
+        }
+      ]
+    },
+    "lvgl_circle": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_clear_screen": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_hex_color": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_label": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_line": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_no_screen_update": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_rect": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_screen_bg": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "lvgl_update_screen": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "motor_get_position": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_get_speed": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_goto_position": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_reset_encoder": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_run_for_degrees": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_run_for_time": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_set_acc_time": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_set_dec_time": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_start_power": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_start_speed": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "motor_stop": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "neopixel_clear": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "neopixel_fill": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "neopixel_init": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "neopixel_init_pin": {
+      "all": [
+        "pins"
+      ]
+    },
+    "neopixel_length": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "neopixel_rainbow": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "neopixel_set_hsv": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "neopixel_set_rgb": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "neopixel_write": {
+      "any": [
+        {
+          "features": [
+            "lpf2",
+            "pins"
+          ],
+          "report": [
+            "lpf2",
+            "pins"
+          ]
+        }
+      ]
+    },
+    "net_hub_name": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_last_value": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_message_sender": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_message_value": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_on_message": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_received": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_send": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_send_value": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_wait": {
+      "all": [
+        "net"
+      ]
+    },
+    "net_wait_timeout": {
+      "all": [
+        "net"
+      ]
+    },
+    "on_button_pressed": {
+      "all": [
+        "buttons"
+      ]
+    },
+    "pin_analog_read": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_input_mode": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_number": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_number_adc": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_pwm": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_pwm_off": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_read": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_toggle": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_write": {
+      "all": [
+        "pins"
+      ]
+    },
+    "pin_write_value": {
+      "all": [
+        "pins"
+      ]
+    },
+    "port_disable": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "port_enable": {
+      "all": [
+        "lpf2"
+      ]
+    },
+    "scene_chart_add": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_chart_points": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_event_index": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_event_text": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_event_value": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_focus": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_get_value": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_hide": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_is_checked": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_is_shown": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_move": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_on_event": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_selected_text": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_set_checked": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_set_color": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_set_items": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_set_text": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_set_value": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_set_visible": {
+      "all": [
+        "lcd"
+      ]
+    },
+    "scene_show": {
+      "all": [
+        "lcd"
+      ]
+    }
+  },
+  "categories": {
+    "neopixel": {
+      "any": [
+        [
+          "lpf2",
+          "pins"
+        ]
+      ]
+    },
+    "scenes": {
+      "all": [
+        "lcd"
+      ]
+    }
+  }
+}

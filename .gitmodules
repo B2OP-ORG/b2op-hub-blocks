@@ -1,0 +1,44 @@
+[submodule "desktop/third_party/fmt"]
+	path = desktop/third_party/fmt
+	url = https://github.com/fmtlib/fmt.git
+	shallow = true
+[submodule "desktop/third_party/json"]
+	path = desktop/third_party/json
+	url = https://github.com/nlohmann/json.git
+	shallow = true
+[submodule "desktop/third_party/doctest"]
+	path = desktop/third_party/doctest
+	url = https://github.com/doctest/doctest.git
+	shallow = true
+[submodule "desktop/third_party/SDL"]
+	path = desktop/third_party/SDL
+	url = https://github.com/libsdl-org/SDL.git
+	shallow = true
+[submodule "desktop/third_party/imgui"]
+	path = desktop/third_party/imgui
+	url = https://github.com/ocornut/imgui.git
+	shallow = true
+[submodule "desktop/third_party/miniz"]
+	path = desktop/third_party/miniz
+	url = https://github.com/richgel999/miniz.git
+	shallow = true
+[submodule "desktop/third_party/stb"]
+	path = desktop/third_party/stb
+	url = https://github.com/nothings/stb.git
+	shallow = true
+[submodule "desktop/third_party/ImGuiColorTextEdit"]
+	path = desktop/third_party/ImGuiColorTextEdit
+	url = https://github.com/goossens/ImGuiColorTextEdit.git
+	shallow = true
+[submodule "desktop/third_party/freetype"]
+	path = desktop/third_party/freetype
+	url = https://github.com/freetype/freetype.git
+	shallow = true
+[submodule "desktop/third_party/lvgl"]
+	path = desktop/third_party/lvgl
+	url = https://github.com/lvgl/lvgl.git
+	shallow = true
+[submodule "desktop/third_party/md4c"]
+	path = desktop/third_party/md4c
+	url = https://github.com/mity/md4c.git
+	shallow = true

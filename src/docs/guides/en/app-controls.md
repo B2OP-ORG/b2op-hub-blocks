@@ -6,12 +6,14 @@ Build a control panel for your program: sliders, switches, buttons, a joystick, 
 
 Click *New remote controller* (or *Open remote controller*) in the Explorer menu. This opens the project's `controller.remote` file in its own tab.
 
+![The controller's editor: controls and indicators on the canvas](picture:app/remote-controller)
+
 - Drag a control or indicator from the bar onto the canvas (or click it to add it below the others).
 - Drag widgets to move them; drag the small square at the corner of the selected widget to resize it. Arrow keys nudge, Delete removes.
 - Select a widget to set its **name** and **id** and its options (range, type, colour, …). The panel also shows the Python code that uses it.
 - Need more room? Drop a widget past the edge of the canvas: the canvas grows beyond it, so you can scroll there and drag it further.
 - Move around: drag with the middle mouse button, hold **Space** and drag, or use the scrollbars. On a touchscreen, drag with two fingers. The mouse wheel doesn't scroll the canvas; with **Ctrl** it zooms.
-- Zoom: **Ctrl** + mouse wheel (or pinch on a trackpad or touchscreen), **Ctrl +** / **Ctrl −** / **Ctrl 0**, or the buttons at the right of the tab's toolbar. **Fit** moves all widgets to the top-left corner and zooms so they fill the view, trimming the canvas to its smallest size. The zoom is remembered in this browser.
+- Zoom: **Ctrl** + mouse wheel (or pinch on a trackpad or touchscreen), **Ctrl +** / **Ctrl −** / **Ctrl 0**, or the buttons at the right of the tab's toolbar. **Fit** moves all widgets to the top-left corner and zooms so they fill the view, trimming the canvas to its smallest size. The zoom is remembered on this computer.
 
 **Controls** are values your program reads (and may also change). **Indicators** show values your program sends. Controls and indicators share names and ids: every widget needs a name and an id no other widget uses. Widgets that clash are marked in red.
 
@@ -38,6 +40,8 @@ In a project whose hubs run different files you can give each hub its own contro
 ## In blocks
 
 The **Remote** category has a block for every control (`remote speed`) and a set block for every indicator and control (`set remote level to …`). Use **Create remote name…** to add a new control or indicator without leaving the blocks — it is added to the controller.
+
+![A motor that follows the slider called speed](picture:blocks/remote)
 
 A program may use a name that the controller doesn't have (for example after a widget was deleted). The block keeps it and shows a warning.
 

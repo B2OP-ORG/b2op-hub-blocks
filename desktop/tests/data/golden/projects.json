@@ -1,0 +1,188 @@
+{
+  "written": [
+    {
+      "name": "robots",
+      "files": {
+        ".b2op-originals/b291718f02f0f1fdd9722bae925d901e0d34df13a7680c5bca7a626517552a5f": {
+          "base64": "/9j/CQgH"
+        },
+        "b2op-project.json": {
+          "text": "{\n  \"format\": \"b2op-project\",\n  \"version\": 3,\n  \"id\": \"4b3f2a1e-0000-4000-8000-000000000001\",\n  \"title\": \"Árvíztűrő \\\"robots\\\"\",\n  \"settings\": {\n    \"liveMode\": false,\n    \"board\": \"Generic ESP32-S3\",\n    \"fileBoards\": {\n      \"lib/b.py\": \"B2OP Hub\"\n    }\n  },\n  \"modes\": {\n    \"main.py\": \"python\",\n    \"lib/b.py\": \"python\"\n  },\n  \"folders\": [\n    \"empty\",\n    \"lib\",\n    \"notes\"\n  ],\n  \"hubs\": [\n    {\n      \"chipId\": \"3C84AABBCCDD\",\n      \"entry\": \"main.py\",\n      \"name\": \"Rex\"\n    },\n    {\n      \"chipId\": \"3C84AABBCCEE\",\n      \"entry\": \"lib/b.py\"\n    }\n  ],\n  \"unassigned\": [\n    {\n      \"name\": \"Robot 3\",\n      \"entry\": \"lib/b.py\"\n    }\n  ],\n  \"sources\": {\n    \"pic.png\": {\n      \"hash\": \"b291718f02f0f1fdd9722bae925d901e0d34df13a7680c5bca7a626517552a5f\",\n      \"type\": \"image/jpeg\",\n      \"size\": 6,\n      \"width\": 300,\n      \"height\": 200,\n      \"crop\": {\n        \"x\": 1,\n        \"y\": 2,\n        \"w\": 30,\n        \"h\": 20\n      }\n    }\n  },\n  \"editorVersion\": \"2.20.0\"\n}\n"
+        },
+        "ctl.remote": {
+          "text": "{\n  \"files\": [\n    \"main.py\"\n  ]\n}\n"
+        },
+        "lib/b.py": {
+          "text": "B = 1\n"
+        },
+        "main.py": {
+          "text": "from hub import port\r\nprint('Windows line ends')\r\n"
+        },
+        "notes/ő.txt": {
+          "text": ""
+        },
+        "pic.png": {
+          "base64": "iVBORw0KGgoBAgM="
+        }
+      },
+      "emptyDirs": [
+        "empty"
+      ]
+    },
+    {
+      "name": "blocks",
+      "files": {
+        "b2op-project.json": {
+          "text": "{\n  \"format\": \"b2op-project\",\n  \"version\": 3,\n  \"id\": \"4b3f2a1e-0000-4000-8000-000000000002\",\n  \"title\": \"Blocks\",\n  \"settings\": {\n    \"liveMode\": false\n  },\n  \"modes\": {\n    \"main.py\": \"blocks\"\n  },\n  \"folders\": [],\n  \"editorVersion\": \"2.20.0\"\n}\n"
+        },
+        "main.py": {
+          "text": "# __blocks__: {\"blocks\":{\"languageVersion\":0,\"blocks\":[]}}\nprint(1)\n"
+        }
+      },
+      "emptyDirs": []
+    }
+  ],
+  "read": [
+    {
+      "name": "version 2 with roles",
+      "input": {
+        "main.py": {
+          "text": "x"
+        },
+        "b.py": {
+          "text": ""
+        },
+        "ctl.remote": {
+          "text": "{\"format\":\"b2op-remote\",\"version\":1,\"widgets\":[],\"roles\":[\"r1\",\"gone\"]}"
+        },
+        "b2op-project.json": {
+          "text": "{\"format\":\"b2op-project\",\"version\":2,\"id\":\"old\",\"title\":\"Old\",\"settings\":{},\"modes\":{\"main.py\":\"blocks\"},\"folders\":[],\"targets\":[{\"id\":\"r1\",\"role\":\"Robot 1\",\"entry\":\"main.py\",\"board\":\"Generic ESP32-S3\"},{\"id\":\"r2\",\"role\":\"Robot 2\",\"entry\":\"b.py\"}]}"
+        }
+      },
+      "dirs": [],
+      "result": {
+        "title": "Old",
+        "id": "old",
+        "version": "",
+        "settings": {
+          "liveMode": false,
+          "fileBoards": {
+            "main.py": "Generic ESP32-S3"
+          }
+        },
+        "folders": [],
+        "hubs": [],
+        "unassigned": [
+          {
+            "name": "Robot 1",
+            "entry": "main.py"
+          },
+          {
+            "name": "Robot 2",
+            "entry": "b.py"
+          }
+        ],
+        "files": [
+          {
+            "name": "b.py",
+            "content": ""
+          },
+          {
+            "name": "ctl.remote",
+            "content": "{\n  \"format\": \"b2op-remote\",\n  \"version\": 1,\n  \"widgets\": [],\n  \"files\": [\n    \"main.py\"\n  ]\n}\n"
+          },
+          {
+            "name": "main.py",
+            "mode": "blocks",
+            "content": "x"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "name": "version 1 zip manifest",
+      "input": {
+        "main.py": {
+          "text": "x"
+        },
+        "b2op-project.json": {
+          "text": "{\"format\":\"b2op-project-zip\",\"version\":1,\"title\":\"Zip\",\"settings\":{\"liveMode\":true},\"modes\":{\"main.py\":\"python\"},\"folders\":[\"a\"]}"
+        }
+      },
+      "dirs": [
+        "lib"
+      ],
+      "result": {
+        "title": "Zip",
+        "version": "",
+        "settings": {
+          "liveMode": true
+        },
+        "folders": [
+          "a",
+          "lib"
+        ],
+        "hubs": [],
+        "unassigned": [],
+        "files": [
+          {
+            "name": "main.py",
+            "mode": "python",
+            "content": "x"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "name": "no manifest",
+      "input": {
+        "main.py": {
+          "text": "print(1)"
+        },
+        "lib/x.py": {
+          "text": ""
+        },
+        "data.bin": {
+          "base64": "//4AgA=="
+        },
+        "pic.gif": {
+          "text": "GIF89a"
+        }
+      },
+      "dirs": [
+        "empty"
+      ],
+      "result": {
+        "title": "fallback",
+        "version": "",
+        "settings": {
+          "liveMode": false
+        },
+        "folders": [
+          "empty"
+        ],
+        "hubs": [],
+        "unassigned": [],
+        "files": [
+          {
+            "name": "lib/x.py",
+            "content": ""
+          },
+          {
+            "name": "main.py",
+            "content": "print(1)"
+          },
+          {
+            "name": "pic.gif",
+            "hash": "610f5ae4d76e332636a17bd357fd6ce99029316a99d320280d4d77a746bf29e8"
+          }
+        ],
+        "skipped": [
+          "data.bin"
+        ]
+      }
+    }
+  ]
+}

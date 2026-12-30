@@ -1,5 +1,6 @@
 import * as Blockly from "blockly/core";
 import "blockly/blocks";
+import { registerPlusMinus } from "./plusMinus";
 import { pythonGenerator } from "blockly/python";
 import { getBlocklyMessages, messageFor } from "../i18n";
 import { EVENT_BLOCKS, HUB_BLOCKS } from "./defs/hub";
@@ -82,6 +83,8 @@ export function registerAllBlocks(): void {
   if (registered) return;
   registered = true;
   Blockly.setLocale(getBlocklyMessages());
+  // Plus and minus buttons instead of mutator dialogs (after setLocale: it sets a message).
+  registerPlusMinus();
   registerRemoteField();
   registerSceneField();
   registerPinField();

@@ -29,6 +29,8 @@ A new blocks file starts with two blocks:
 - **when program starts** — runs once, first. Put setup here: show a scene, reset the motion sensor, set starting values.
 - **repeat forever** — runs again and again after that, until the program is stopped.
 
+![When program starts and repeat forever, each with blocks inside](picture:blocks/start-forever)
+
 You don't have to use both: a program with only **when program starts** ends when its last block is done. In Python, **repeat forever** becomes a `while True:` loop at the end of the program. The editor adds a 10 ms pause at the end of each round for you — unless the last block in it is already a **wait** block.
 
 ## The screen is yours
@@ -62,7 +64,7 @@ robot/
 
 When you upload a project, it goes into its own folder on the hub's SD card. On the hub, the **Run program** menu shows project folders with a ▶ icon: press center to run the project, or right to open the folder.
 
-When the project's hubs run different files (picked in the editor's **Devices** tab), each hub knows which file is its own: pressing center in the menu runs that hub's file, and a hub that isn't in the project runs `main.py`.
+When the project's hubs run different files (picked under **Devices** in the editor), each hub knows which file is its own: pressing center in the menu runs that hub's file, and a hub that isn't in the project runs `main.py`.
 
 ## Doing things in the background
 

@@ -16,6 +16,8 @@ while True:
     time.sleep_ms(100)
 ```
 
+![Watching for a color in blocks](picture:blocks/sensor-color)
+
 ::: api lpf2.devices.color_sensor.getColorIdx
 
 ::: api lpf2.devices.color_sensor.getReflectivity

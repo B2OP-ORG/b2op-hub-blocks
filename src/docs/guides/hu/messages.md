@@ -33,6 +33,8 @@ while True:          # a program fusson tovább
 
 A függvény megkapja az üzenet értékét és a küldő hub nevét. Ahogy a gombfüggvények, ez is saját szálon fut, miközben a program többi része megy tovább. Blokkokban az **üzenet értéke** és a **küldő hub** blokkot az **amikor megkapom az üzenetet** blokkba tedd.
 
+![Blokkokból: a „go” elküldése az 50 értékkel, és ami a „go” érkezésekor történik](picture:blocks/message)
+
 ::: api hub.net.on
 
 ## Üzenet ellenőrzése vagy kivárása
@@ -57,9 +59,9 @@ while True:
 
 ## Mely hubok hallják az üzenetet?
 
-- Csak azok a hubok, amelyek **ugyanannak a projektnek** egy fájlját futtatják. Az **Eszközök** fülön add meg minden hubnak a fájlját, majd nyomd meg a **Futtatás** gombot (vagy indítsd a projektet a hub menüjéből, vagy hagyd, hogy a képernyő nélküli hub magától elindítsa).
+- Csak azok a hubok, amelyek **ugyanannak a projektnek** egy fájlját futtatják. Az **Eszközök** között add meg minden hubnak a fájlját, majd nyomd meg a **Futtatás** gombot (vagy indítsd a projektet a hub menüjéből, vagy hagyd, hogy a képernyő nélküli hub magától elindítsa).
 - Egy hub sosem kapja meg a saját üzeneteit.
-- A `to=` a hub nevét használja. A hubokat az **Eszközök** fülön nevezheted át; a `hub.net.name()` megmondja a hubnak a saját nevét.
+- A `to=` a hub nevét használja. A hubokat az **Eszközök** között nevezheted át; a `hub.net.name()` megmondja a hubnak a saját nevét.
 - Egy hub csak akkor figyel, ha fut a programja, és az már egyszer használta a `hub.net`-et. Az előtte küldött üzenetek elvesznek, ezért egy hub előbb mondja, hogy `"ready"`, mielőtt a többiek üzenni kezdenek neki.
 - A rádióüzenetek néha elveszhetnek. A fontosakat küldd el újra, vagy várj válaszra.
 

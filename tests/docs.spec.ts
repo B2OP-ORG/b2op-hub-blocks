@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseStub, logicalLines, cleanDoc } from "../src/docs/stubParser";
 import { apiModules, publicMembers, resolveName, resolveQualified, searchIndex, summary } from "../src/docs/apiModel";
 import { rstToMarkdown } from "../src/docs/rst";
+import { findPicture } from "../src/docs/pictures";
 
 const SRC = `"""Module doc.
 
@@ -148,8 +149,79 @@ describe("rstToMarkdown", () => {
 
 import { guides } from "../src/docs/guides";
 import { pageContent } from "../src/docs/pages";
+import { onlyFor, onlyProblems } from "../src/docs/only";
 import { apiModules as allModules } from "../src/docs/apiModel";
 import { exampleTitle, groupExamples, exampleDescription, pathInExample } from "../src/examples/model";
+
+// Every language, as text files: also the desktop app reads them.
+const guideFiles = import.meta.glob("../src/docs/guides/*/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+describe("sections for one app", () => {
+  const md = "# T\n\nBoth.\n\n::: only desktop\nD\n\n::: api hub.exit\n:::\n::: only web\nW\n:::\nEnd.";
+
+  it("keeps those of the app and drops the others", () => {
+    expect(onlyFor(md, "web")).toBe("# T\n\nBoth.\n\nW\nEnd.");
+    expect(onlyFor(md, "desktop")).toBe("# T\n\nBoth.\n\nD\n\n::: api hub.exit\nEnd.");
+    expect(onlyFor("no sections\n:::", "web")).toBe("no sections\n:::");
+  });
+
+  it("finds mistakes", () => {
+    expect(onlyProblems(md)).toEqual([]);
+    expect(onlyProblems("::: only web\nx")).toEqual(["line 1: the section is not closed"]);
+    expect(onlyProblems("::: only phone\n:::")).toEqual(['line 1: unknown app "phone"']);
+    expect(onlyProblems(":::")).toEqual(['line 1: ":::" without a section']);
+    expect(onlyProblems("::: only web\n::: only desktop\n:::")).toEqual(["line 2: a section inside the one of line 1"]);
+    expect(onlyProblems("::: note")).toEqual(['line 1: unknown marker "::: note"']);
+  });
+
+  it("are written correctly in every guide of every language", () => {
+    expect(Object.keys(guideFiles).length).toBeGreaterThanOrEqual(48);
+    for (const [path, text] of Object.entries(guideFiles)) expect(onlyProblems(text), path).toEqual([]);
+  });
+});
+
+describe("pictures of the guides", () => {
+  // Every file, those of the desktop app too.
+  const files = new Set(Object.keys(import.meta.glob("../src/docs/pictures/{blocks,screens,app}/*.png", { query: "?url", import: "default" })).map((f) => f.replace("../src/docs/pictures/", "")));
+  const uses = Object.entries(guideFiles).flatMap(([path, text]) =>
+    [...text.matchAll(/!\[([^\]]*)\]\(([^)]*)\)/g)].map((m) => ({ path, lang: /\/(\w+)\/[^/]+$/.exec(path)![1], alt: m[1], address: m[2] })));
+  const names = [...new Set(uses.map((u) => u.address.replace("picture:", "")))];
+  const languages = ["en", "hu"];
+  const variants = (name: string) =>
+    name.startsWith("screens/") ? [`${name}.png`]
+    : name.startsWith("blocks/") ? languages.map((l) => `${name}.${l}.png`)
+    : languages.flatMap((l) => ["web", "desktop"].flatMap((app) => ["light", "dark"].map((look) => `${name}.${app}.${l}.${look}.png`)));
+
+  it("are named and described, each in a paragraph of its own", () => {
+    expect(uses.length).toBeGreaterThan(30);
+    for (const u of uses) {
+      expect(u.address, u.path).toMatch(/^picture:(blocks|screens|app)\/[a-z0-9-]+$/);
+      expect(u.alt.length, `${u.path}: ${u.address}`).toBeGreaterThan(10);
+      expect(guideFiles[u.path]).toContain(`\n\n![${u.alt}](${u.address})\n\n`.trimEnd());
+    }
+  });
+
+  it("are the same ones in every language", () => {
+    const of = (lang: string) => uses.filter((u) => u.lang === lang).map((u) => `${u.path.replace(/.*\//, "")} ${u.address}`);
+    expect(of("hu")).toEqual(of("en"));
+  });
+
+  it("exist for both apps, languages and themes, and no other files do (npm run guide-pictures)", () => {
+    expect([...files].sort()).toEqual(names.flatMap(variants).sort());
+  });
+
+  it("are found by the web app", () => {
+    for (const name of names) for (const lang of languages) for (const dark of [false, true]) {
+      const url = findPicture(name, lang, dark)?.url;
+      expect(url, name).toContain(`${name}.`);
+      if (name.startsWith("app/")) expect(url).toContain(`.web.${lang}.${dark ? "dark" : "light"}.png`);
+      if (name.startsWith("blocks/")) expect(url).toContain(`.${lang}.png`);
+    }
+    expect(findPicture("blocks/motor-run", "xx", false)?.url).toContain("motor-run.en.png");
+    expect(findPicture("blocks/nothing", "en", false)).toBeNull();
+    expect(findPicture("../guides/en", "en", false)).toBeNull();
+  });
+});
 
 describe("guides", () => {
   it("has all listed guides", () => {
@@ -209,5 +281,45 @@ describe("remote module reference", () => {
     for (const n of ["get", "age_ms", "items", "create_message", "send", "INT", "FLOAT", "BOOL", "STR"]) expect(names).toContain(n);
     expect(names).not.toContain("__getattr__");
     expect(resolveQualified("remote.send")).toEqual({ module: "remote", member: "send" });
+  });
+});
+
+import { CATEGORY_HELP, GENERAL_CATEGORIES, PLACE_HELP, blockHelp } from "../src/docs/blockHelp";
+import toolbox from "../desktop/data/generated/blocks/toolbox.json";
+
+describe("context help", () => {
+  /** A page id whose page and anchor exist. */
+  const exists = (id: string) => {
+    const [page, anchor] = id.split("#");
+    if (page.startsWith("api:")) return !!resolveQualified(`${page.slice(4)}.${anchor}`)?.member;
+    const name = page.slice("guide:".length);
+    const files = Object.entries(guideFiles).filter(([path]) => path.endsWith(`/${name}.md`));
+    return files.length >= 2 && files.every(([, text]) => !anchor || text.includes(`<a id="${anchor}"></a>`));
+  };
+
+  it("has a page for every toolbox category, and no others", () => {
+    expect(Object.keys(CATEGORY_HELP).sort()).toEqual(toolbox.categories.flatMap((c) => (c.id ? [c.id] : [])).sort());
+    for (const id of [...Object.values(CATEGORY_HELP), ...Object.values(PLACE_HELP)]) expect(exists(id), id).toBe(true);
+  });
+
+  it("has a page for every block of the toolbox, except general ones", () => {
+    for (const category of toolbox.categories.filter((c) => c.id)) {
+      if (GENERAL_CATEGORIES.includes(category.id!)) continue;
+      for (const item of (Array.isArray(category.contents) ? category.contents : []) as { type?: string }[]) {
+        if (!item.type) continue;
+        const page = blockHelp(item.type);
+        expect(page, item.type).not.toBeNull();
+        expect(exists(page!), `${item.type}: ${page}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("guide wording", () => {
+  it("fits both apps: what only one has is in a section of its own", () => {
+    for (const [path, text] of Object.entries(guideFiles)) {
+      if (path.endsWith("/live-mode.md")) continue; // tells how the two differ
+      expect(onlyFor(text, "desktop"), path).not.toMatch(/browser|böngész|sidebar|oldalsáv|(Examples|Devices|Docs)\W* tab|(Példák|Eszközök|Súgó)\W* fül|▾|Letölt|ownload/);
+    }
   });
 });

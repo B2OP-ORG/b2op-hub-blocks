@@ -46,4 +46,4 @@ other.setName("Train 1")           # rename it
 other.shutDownHub()                # turn it off
 ```
 
-The *Remote* example in the Examples tab shows a full program.
+The *Remote* example under **Examples** shows a full program.

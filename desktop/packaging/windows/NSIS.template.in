@@ -1,0 +1,133 @@
+; Installer script. CPack replaces the variables between at signs and runs makensis.
+;
+; Standard users install for themselves without a password prompt. Administrators choose
+; between "only me" and "everyone".
+; Silent: setup.exe /S /CurrentUser (or /AllUsers)   Uninstall.exe /S /CurrentUser
+
+Unicode true
+SetCompressor @CPACK_NSIS_COMPRESSOR@
+ManifestDPIAware true
+@CPACK_NSIS_DEFINES@
+
+!define APP_NAME "@CPACK_NSIS_DISPLAY_NAME@"
+!define APP_EXE "@CPACK_PACKAGE_NAME@.exe"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\@CPACK_PACKAGE_INSTALL_REGISTRY_KEY@"
+
+!define MULTIUSER_EXECUTIONLEVEL Highest
+!define MULTIUSER_MUI
+!define MULTIUSER_USE_PROGRAMFILES64
+!define MULTIUSER_INSTALLMODE_COMMANDLINE
+!define MULTIUSER_INSTALLMODE_DEFAULT_CURRENTUSER
+!define MULTIUSER_INSTALLMODE_INSTDIR "@CPACK_PACKAGE_INSTALL_DIRECTORY@"
+; An update finds the folder and mode of the installed version.
+!define MULTIUSER_INSTALLMODE_INSTDIR_REGISTRY_KEY "${UNINSTALL_KEY}"
+!define MULTIUSER_INSTALLMODE_INSTDIR_REGISTRY_VALUENAME "InstallLocation"
+!define MULTIUSER_INSTALLMODE_DEFAULT_REGISTRY_KEY "${UNINSTALL_KEY}"
+!define MULTIUSER_INSTALLMODE_DEFAULT_REGISTRY_VALUENAME "InstallLocation"
+
+!include MultiUser.nsh
+!include MUI2.nsh
+!include FileFunc.nsh
+!include LogicLib.nsh
+!include x64.nsh
+!include WinVer.nsh
+
+Name "${APP_NAME}"
+OutFile "@CPACK_TOPLEVEL_DIRECTORY@/@CPACK_OUTPUT_FILE_NAME@"
+BrandingText "${APP_NAME} @CPACK_PACKAGE_VERSION@"
+
+VIProductVersion "${VERSION_NUMBERS}"
+VIAddVersionKey "ProductName" "${APP_NAME}"
+VIAddVersionKey "FileDescription" "${APP_NAME} installer"
+VIAddVersionKey "FileVersion" "@CPACK_PACKAGE_VERSION@"
+VIAddVersionKey "ProductVersion" "@CPACK_PACKAGE_VERSION@"
+VIAddVersionKey "CompanyName" "@CPACK_PACKAGE_VENDOR@"
+VIAddVersionKey "LegalCopyright" "@CPACK_PACKAGE_VENDOR@, AGPL-3.0-or-later"
+
+!define MUI_ICON "${APP_ICON}"
+!define MUI_UNICON "${APP_ICON}"
+!define MUI_ABORTWARNING
+
+!insertmacro MULTIUSER_PAGE_INSTALLMODE
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+
+!insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Hungarian"
+LangString NEEDS_WINDOWS_10 ${LANG_ENGLISH} "${APP_NAME} needs a 64-bit Windows 10 or newer."
+LangString NEEDS_WINDOWS_10 ${LANG_HUNGARIAN} "A(z) ${APP_NAME} használatához 64 bites Windows 10 vagy újabb szükséges."
+
+; MultiUser.nsh answers /AllUsers without administrator rights with a message box, even in
+; silent mode, where nobody would ever close it. End with ERROR_ELEVATION_REQUIRED instead.
+!macro REFUSE_SILENTLY
+  ${If} ${Silent}
+    UserInfo::GetAccountType
+    Pop $0
+    ${GetParameters} $1
+    ClearErrors
+    ${GetOptions} $1 "/AllUsers" $2
+    ${IfNot} ${Errors}
+    ${AndIf} $0 != "Admin"
+      SetErrorLevel 740
+      Quit
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+Function .onInit
+  ${IfNot} ${RunningX64}
+  ${OrIfNot} ${AtLeastWin10}
+    MessageBox MB_OK|MB_ICONSTOP "$(NEEDS_WINDOWS_10)" /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  SetRegView 64
+  !insertmacro REFUSE_SILENTLY
+  !insertmacro MULTIUSER_INIT
+FunctionEnd
+
+Function un.onInit
+  SetRegView 64
+  !insertmacro REFUSE_SILENTLY
+  !insertmacro MULTIUSER_UNINIT
+FunctionEnd
+
+Section
+  SetOutPath "$INSTDIR"
+  ; Files an older version had and this one does not. Only in a folder that really holds the
+  ; app: the user may have chosen any.
+  ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
+    RMDir /r "$INSTDIR\resources"
+    RMDir /r "$INSTDIR\tools"
+  ${EndIf}
+  File /r "@CPACK_TEMPORARY_DIRECTORY@/*.*"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  CreateShortCut "$SMPROGRAMS\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
+
+  ; SHCTX is the user's or the computer's part of the registry, depending on the mode.
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "${APP_NAME}"
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayVersion" "@CPACK_PACKAGE_VERSION@"
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${APP_EXE}"
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "Publisher" "@CPACK_PACKAGE_VENDOR@"
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "URLInfoAbout" "@CPACK_NSIS_URL_INFO_ABOUT@"
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe" /$MultiUser.InstallMode'
+  WriteRegStr SHCTX "${UNINSTALL_KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /$MultiUser.InstallMode /S'
+  WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "NoRepair" 1
+  SectionGetSize 0 $0
+  WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "EstimatedSize" $0
+SectionEnd
+
+Section "Uninstall"
+  ; Listed one by one, so that nothing of the user's is deleted. Settings stay.
+@CPACK_NSIS_DELETE_FILES@
+  Delete "$INSTDIR\Uninstall.exe"
+@CPACK_NSIS_DELETE_DIRECTORIES@
+  RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\${APP_NAME}.lnk"
+  DeleteRegKey SHCTX "${UNINSTALL_KEY}"
+SectionEnd

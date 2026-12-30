@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=B2OP Hub Editor
+GenericName=Robot Programming
+GenericName[hu]=Robotprogramozás
+Comment=Program B2OP hubs with blocks or Python
+Comment[hu]=B2OP hubok programozása blokkokkal vagy Pythonban
+Exec=b2op-hub-editor
+Icon=b2op-hub-editor
+Terminal=false
+Categories=Development;IDE;Education;
+Keywords=robot;ESP32;MicroPython;blocks;LEGO;
+Keywords[hu]=robot;ESP32;MicroPython;blokkok;LEGO;
+StartupWMClass=b2op-hub-editor

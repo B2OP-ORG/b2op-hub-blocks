@@ -1,0 +1,222 @@
+{
+  "input": {
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "hub_wait",
+          "icons": {
+            "comment": {
+              "text": "Wait a bit\nthen go on",
+              "pinned": true,
+              "height": 80,
+              "width": 160
+            }
+          },
+          "inputs": {
+            "SECONDS": {
+              "shadow": {
+                "type": "math_number",
+                "fields": {
+                  "NUM": 2
+                },
+                "id": "b2"
+              }
+            }
+          },
+          "id": "b1",
+          "x": 10,
+          "y": 10
+        },
+        {
+          "type": "when_program_starts",
+          "collapsed": true,
+          "data": "custom data",
+          "inputs": {
+            "DO": {
+              "block": {
+                "type": "hub_quit",
+                "disabledReasons": [
+                  "MANUALLY_DISABLED"
+                ],
+                "id": "b4"
+              }
+            }
+          },
+          "id": "b3",
+          "x": 10,
+          "y": 200
+        },
+        {
+          "type": "math_arithmetic",
+          "inline": false,
+          "deletable": false,
+          "movable": false,
+          "editable": false,
+          "fields": {
+            "OP": "MULTIPLY"
+          },
+          "id": "b5",
+          "x": 300,
+          "y": 10
+        }
+      ]
+    },
+    "workspaceComments": [
+      {
+        "id": "c1",
+        "text": "A note on the workspace",
+        "x": 400,
+        "y": 300,
+        "width": 200,
+        "height": 100
+      }
+    ],
+    "variables": [
+      {
+        "name": "item",
+        "id": "v-item"
+      },
+      {
+        "name": "i",
+        "id": "v-i"
+      },
+      {
+        "name": "j",
+        "id": "v-j"
+      },
+      {
+        "name": "count",
+        "id": "v-count"
+      },
+      {
+        "name": "strip",
+        "id": "v-strip",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "leds",
+        "id": "v-leds",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "x",
+        "id": "v-x"
+      },
+      {
+        "name": "y",
+        "id": "v-y"
+      }
+    ]
+  },
+  "saved": {
+    "workspaceComments": [
+      {
+        "height": 100,
+        "width": 200,
+        "id": "c1",
+        "x": 400,
+        "y": 300,
+        "text": "A note on the workspace"
+      }
+    ],
+    "blocks": {
+      "languageVersion": 0,
+      "blocks": [
+        {
+          "type": "hub_wait",
+          "id": "b1",
+          "x": 10,
+          "y": 10,
+          "icons": {
+            "comment": {
+              "text": "Wait a bit\nthen go on",
+              "pinned": true,
+              "height": 80,
+              "width": 160
+            }
+          },
+          "inputs": {
+            "SECONDS": {
+              "shadow": {
+                "type": "math_number",
+                "id": "b2",
+                "fields": {
+                  "NUM": 2
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "when_program_starts",
+          "id": "b3",
+          "x": 10,
+          "y": 200,
+          "collapsed": true,
+          "data": "custom data",
+          "inputs": {
+            "DO": {
+              "block": {
+                "type": "hub_quit",
+                "id": "b4",
+                "disabledReasons": [
+                  "MANUALLY_DISABLED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "type": "math_arithmetic",
+          "id": "b5",
+          "x": 300,
+          "y": 10,
+          "deletable": false,
+          "movable": false,
+          "editable": false,
+          "inline": false,
+          "fields": {
+            "OP": "MULTIPLY"
+          }
+        }
+      ]
+    },
+    "variables": [
+      {
+        "name": "item",
+        "id": "v-item"
+      },
+      {
+        "name": "i",
+        "id": "v-i"
+      },
+      {
+        "name": "j",
+        "id": "v-j"
+      },
+      {
+        "name": "count",
+        "id": "v-count"
+      },
+      {
+        "name": "x",
+        "id": "v-x"
+      },
+      {
+        "name": "y",
+        "id": "v-y"
+      },
+      {
+        "name": "strip",
+        "id": "v-strip",
+        "type": "NeoPixel"
+      },
+      {
+        "name": "leds",
+        "id": "v-leds",
+        "type": "NeoPixel"
+      }
+    ]
+  }
+}

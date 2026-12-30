@@ -121,7 +121,8 @@ export function symbolCard(qualified: string): string {
   return `<div class="doc-card">\n\n${body.replace(/<a id="[^"]*"><\/a>\n\n/g, "")}\n${link}\n\n</div>`;
 }
 
-function expandGuide(md: string): string {
+/** A guide's Markdown with its `::: api` lines replaced by reference cards. */
+export function expandGuide(md: string): string {
   return md.replace(/^:::[ \t]*api[ \t]+([\w.]+)[ \t]*$/gm, (_, name: string) => symbolCard(name));
 }
 

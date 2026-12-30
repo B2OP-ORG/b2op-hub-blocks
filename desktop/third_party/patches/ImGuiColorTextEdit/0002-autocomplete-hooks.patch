@@ -1,0 +1,106 @@
+--- a/TextEditor.h
++++ b/TextEditor.h
+@@ -1068,6 +1068,9 @@
+ 		// specifies whether typing by the user triggers autocomplete
+ 		bool triggerOnTyping = true;
+ 
++		// specifies whether Enter accepts a suggestion (Tab always does)
++		bool acceptOnEnter = true;
++
+ 		// specifies whether the specified shortcut triggers autocomplete
+ 		bool triggerOnShortcut = true;
+ 
+@@ -1106,6 +1109,9 @@
+ 
+ 		// opaque void* that must be managed externally but passed to callback
+ 		void* userData = nullptr;
++
++		// called after a suggestion was inserted, with its index (e.g. to apply further edits)
++		std::function<void(size_t suggestion)> accepted;
+ 	};
+ 
+ 	// configure and activate autocomplete (passing nullptr deactivates it)
+@@ -1115,6 +1121,13 @@
+ 	// this call is not threadsafe and must be called from the rendering thread (you must synchronize with your lookup thread yourself)
+ 	inline void SetAutoCompleteSuggestions(const std::vector<std::string>& suggestions, const std::vector<std::string>& labels={}) { autocomplete.setSuggestions(suggestions, labels); }
+ 
++	// state of the autocomplete popup: whether it shows, the selected suggestion and where it is on the screen
++	inline bool IsAutoCompleteActive() const { return autocomplete.isActive(); }
++	inline size_t GetAutoCompleteSelection() const { return autocomplete.getSelection(); }
++	inline ImVec2 GetAutoCompletePopupPos() const { return autocomplete.getPopupPos(); }
++	inline ImVec2 GetAutoCompletePopupSize() const { return autocomplete.getPopupSize(); }
++	inline void CancelAutoComplete() { autocomplete.cancel(); }
++
+ 	// support functions for unicode codepoints
+ 	struct CodePoint {
+ 		static std::string_view::const_iterator skipBOM(std::string_view::const_iterator i, std::string_view::const_iterator end);
+@@ -2196,11 +2209,15 @@
+ 		inline bool isConfigured() const { return configured; }
+ 		inline bool isActive() const { return active; }
+ 		inline bool hasSuggestions() const { return state.suggestions.size() > 0 || state.suggestionsPromise; }
+-		static bool isSpecialKeyPressed();
++		bool isSpecialKeyPressed() const;
+ 		bool isTriggerCodePoint(ImWchar codepoint) const;
+ 		DocPos getReplacementStart() const;
+ 		DocPos getReplacementEnd(const Document& document) const;
+ 		inline std::string getReplacement() { return currentSelection < state.suggestions.size() ? state.suggestions[currentSelection] : ""; }
++		inline size_t getSelection() const { return currentSelection; }
++		inline ImVec2 getPopupPos() const { return popupPos; }
++		inline ImVec2 getPopupSize() const { return popupSize; }
++		inline void accepted(size_t index) const { if (configuration.accepted) { configuration.accepted(index); } }
+ 
+ 	private:
+ 		// properties
+@@ -2215,6 +2232,8 @@
+ 		AutoCompleteState state;
+ 		bool triggeredManually = false;
+ 		size_t currentSelection = 0;
++		ImVec2 popupPos;
++		ImVec2 popupSize;
+ 		std::vector<ImWchar> triggerCodepoints;
+ 		std::vector<ImWchar> wordCodepoints;
+ 
+--- a/TextEditor.cpp
++++ b/TextEditor.cpp
+@@ -1178,7 +1178,9 @@
+ 		const auto start = autocomplete.getReplacementStart();
+ 		const auto end = autocomplete.getReplacementEnd(document);
+ 		const auto replacement = autocomplete.getReplacement();
++		const auto index = autocomplete.getSelection();
+ 		replaceSectionText(start, end, replacement);
++		autocomplete.accepted(index);
+ 	}
+ }
+ 
+@@ -9863,6 +9865,8 @@
+ 
+ 	ImGui::SetNextWindowPos(ImVec2(x, y));
+ 	ImGui::SetNextWindowSize(size);
++	popupPos = ImVec2(x, y);
++	popupSize = size;
+ 
+ 	const ImGuiWindowFlags flags =
+ 		ImGuiWindowFlags_NoFocusOnAppearing |
+@@ -9907,7 +9911,7 @@
+ 					}
+ 
+ 				// use selected suggestion if user hit tab of return
+-				} else if (ImGui::IsKeyPressed(ImGuiKey_Tab) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)) {
++				} else if (ImGui::IsKeyPressed(ImGuiKey_Tab) || (configuration.acceptOnEnter && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)))) {
+ 					requestDeactivation = true;
+ 					result = true;
+ 
+@@ -10017,9 +10021,11 @@
+ //	TextEditor::AutoComplete::isSpecialKeyPressed
+ //
+ 
+-bool TextEditor::AutoComplete::isSpecialKeyPressed() {
++bool TextEditor::AutoComplete::isSpecialKeyPressed() const {
+ 	for (const auto key : {ImGuiKey_Tab, ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_UpArrow, ImGuiKey_DownArrow}) {
+-		if (ImGui::IsKeyPressed(key)) {
++		const bool enter = key == ImGuiKey_Enter || key == ImGuiKey_KeypadEnter;
++
++		if (ImGui::IsKeyPressed(key) && (!enter || configuration.acceptOnEnter)) {
+ 			return true;
+ 		}
+ 	}

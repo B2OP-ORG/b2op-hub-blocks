@@ -42,7 +42,7 @@ def refresh():
     pct_lbl.set_text("{} %".format(pct))
     volt_lbl.set_text("{}.{:03d} V".format(mv // 1000, mv % 1000))
     state_lbl.set_text(STATE_NAMES.get(st, "?"))
-    bar.set_value(pct, 0)
+    bar.set_value(pct, False)
 
     if hub.battery.charging():
         color = 0x00A0FF

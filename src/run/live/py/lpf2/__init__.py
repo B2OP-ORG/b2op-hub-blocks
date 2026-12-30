@@ -6,7 +6,6 @@
 
 import struct
 
-import _b2op
 import _live
 from . import devices  # noqa: F401  (lpf2.devices, like on the hub)
 
@@ -71,8 +70,8 @@ class port:
         return _live.hub_eval("%s.%s(%s)" % (self._hub_expr, method, ", ".join(_live.lit(a) for a in args)))
 
     def _mirror(self):
-        m = _live.mirror()
-        return m.ports[self._idx] if self._idx < len(m.ports) else None
+        """(known, device type) from the hub's state stream, or None."""
+        return _live.port(self._idx)
 
     # ── Setup ───────────────────────────────────────────────────────────────
     def init(self):
@@ -96,14 +95,14 @@ class port:
 
     def getDeviceType(self):
         p = self._mirror()
-        if p is not None and p.known:
-            return int(p.type)
+        if p is not None and p[0]:
+            return p[1]
         return int(self._call("getDeviceType"))
 
     def isDeviceConnected(self):
         p = self._mirror()
-        if p is not None and p.known:
-            return int(p.type) != 0
+        if p is not None and p[0]:
+            return p[1] != 0
         return bool(self._call("isDeviceConnected"))
 
     # ── Output ──────────────────────────────────────────────────────────────
@@ -188,7 +187,7 @@ class port:
     def getValue(self, mode, dataSet=0):
         p = self._mirror()
         if p is not None:
-            vals = _b2op.portValues(self._idx, int(mode))
+            vals = _live.port_values(self._idx, int(mode))
             if vals is not None and dataSet < len(vals):
                 return float(vals[dataSet])
         r = self._cmd(_PORT_GET_VALUE, mode & 0xFF, dataSet & 0xFF)

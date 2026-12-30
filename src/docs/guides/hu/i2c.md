@@ -23,7 +23,7 @@ hub.i2c.writeto_mem(ADDR, 0x6B, b"\x00")      # 0 írása a 0x6B regiszterbe
 
 Hogy melyik regisztereket kell használni, az a modul adatlapjában áll — vagy keress hozzá MicroPython-könyvtárat.
 
-A Példák fül *Grove i2c mpu6050* példája egy teljes program egy mozgásérzékelő-modulhoz.
+A *Grove i2c mpu6050* példa (a **Példák** között) egy teljes program egy mozgásérzékelő-modulhoz.
 
 ## Sebesség
 

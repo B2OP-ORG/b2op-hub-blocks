@@ -66,7 +66,7 @@ describe("device identity (protocol 1.3+)", () => {
     await client.connect();
     expect(client.deviceName).toBe("Rex");
     expect(client.chipId).toBe("0011223344AA");
-    expect(infos[0]).toMatchObject({ boardName: "B2OP Hub", deviceName: "Rex", chipId: "0011223344AA", protocolVersion: 0x01070000 });
+    expect(infos[0]).toMatchObject({ boardName: "B2OP Hub", deviceName: "Rex", chipId: "0011223344AA", protocolVersion: 0x01080000 });
     expect(transport.info.id).toBe("mock:0011223344AA");
     await client.disconnect();
   });

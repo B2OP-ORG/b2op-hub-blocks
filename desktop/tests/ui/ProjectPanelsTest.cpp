@@ -5,6 +5,7 @@
 #include "base/Strings.h"
 #include "device/MockHub.h"
 #include "editor/CodeEditor.h"
+#include "editor/LanguagePanels.h"
 #include "editor/LanguageUi.h"
 #include "editor/ProjectSearch.h"
 #include "i18n/Translations.h"
@@ -110,6 +111,57 @@ struct Setup
 };
 
 } // namespace
+
+TEST_CASE("The outline follows when the file it shows is deleted")
+{
+    const std::vector<fs::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());
+    if (ty.empty())
+    {
+        MESSAGE("ty is not installed, skipped");
+        return;
+    }
+    const test::TemporaryDirectory cache;
+    test::MainUiHarness h({1280, 800}, 1, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+        base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(base::locatePaths().value().resources.value() / "stubs", cache.path());
+        if (!stubs)
+            return base::fail(stubs.error());
+        return lsp::LanguageService::Setup{{ty.front(), {"server"}, {}}, *stubs, ""};
+    });
+    project::Workbench& bench = h.main.workbench();
+    const fs::path folder = bench.createProject(bench.defaultWorkspace(), "Robot", project::FileMode::Python).value();
+    int id = 0;
+    h.main.projects().openFolder(folder, [&](int opened) { id = opened; });
+    REQUIRE(h.waitFor([&] { return id != 0; }));
+    h.main.panels().show("outline");
+    const ui::OutlinePanel* outline = nullptr;
+    for (const auto& entry : h.main.panels().all())
+    {
+        if (const auto* found = dynamic_cast<const ui::OutlinePanel*>(entry.panel.get()))
+            outline = found;
+    }
+    REQUIRE(outline);
+    const auto shows = [&](std::string_view name) {
+        return outline->symbols().size() == 1 && outline->symbols().front().name == name;
+    };
+    h.main.projects().addFiles(id, {{.path = "one.py", .content = "def first():\n    pass\n"}});
+    REQUIRE(h.waitFor([&] { return shows("first"); }));
+    h.main.projects().addFiles(id, {{.path = "two.py", .content = "def second():\n    pass\n"}});
+    REQUIRE(h.waitFor([&] { return shows("second"); }));
+
+    // Deleted in a panel, which keeps the focus: the editor behind it is in front now.
+    h.main.panels().show("explorer");
+    h.ui.frames(3);
+    bench.deleteFile(id, "two.py");
+    CHECK(h.waitFor([&] { return shows("first"); }));
+    CHECK(h.main.language().activeFile() == (folder / "one.py").lexically_normal());
+
+    bench.deleteFile(id, "one.py");
+    if (bench.find(id)->project().file("main.py"))
+        bench.deleteFile(id, "main.py");
+    h.ui.frames(3);
+    CHECK(h.main.language().activeFile().empty());
+    CHECK(outline->symbols().empty());
+}
 
 TEST_CASE("A file added to an open project reaches the language server without an edit")
 {

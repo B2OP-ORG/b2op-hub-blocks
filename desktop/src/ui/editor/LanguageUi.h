@@ -91,7 +91,7 @@ class LanguageUi
     void removeEditor(CodeEditor* editor);
     CodeEditor* editorOf(const std::filesystem::path& file) const;
 
-    /// The file of the editor used last; for the outline.
+    /// The file of the editor used last, for the outline; empty when none is open.
     const std::filesystem::path& activeFile() const { return m_activeFile; }
     void setActiveFile(const std::filesystem::path& file) { m_activeFile = file; }
 
@@ -120,6 +120,7 @@ class LanguageUi
     void syncRemote(const project::OpenProject& open);
     void onServiceChange();
     void updateSearch();
+    void updateActiveFile();
 
     Needs m_needs;
     ProjectUi* m_projects = nullptr;

@@ -286,9 +286,25 @@ void LanguageUi::syncRemote(const project::OpenProject& open)
 void LanguageUi::update()
 {
     updateSearch();
+    updateActiveFile();
     if (!m_started)
         return;
     syncProjects();
+}
+
+void LanguageUi::updateActiveFile()
+{
+    if (!m_activeFile.empty() && editorOf(m_activeFile))
+        return;
+    // Its editor closed, or the file was deleted or renamed: the document that is in front now
+    // counts, even when a panel has the focus.
+    m_activeFile.clear();
+    const auto* document = dynamic_cast<const FileDocument*>(m_needs.editors.active());
+    if (!document)
+        return;
+    fs::path file = pathOf(document->project(), document->path());
+    if (!file.empty() && editorOf(file))
+        m_activeFile = std::move(file);
 }
 
 void LanguageUi::updateSearch()

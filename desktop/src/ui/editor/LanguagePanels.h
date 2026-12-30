@@ -44,6 +44,7 @@ class OutlinePanel final : public Panel
     const char* icon() const override;
     PanelPlace place() const override { return PanelPlace::LeftBottom; }
     void draw() override;
+    const std::vector<lsp::Symbol>& symbols() const { return m_symbols; }
 
   private:
     LanguageUi& m_ui;
@@ -51,6 +52,8 @@ class OutlinePanel final : public Panel
     std::filesystem::path m_file;
     int m_version = -1;
     int m_request = 0;
+    /// Of the text that m_request is about.
+    int m_requestVersion = 0;
     std::chrono::steady_clock::time_point m_due;
     std::vector<lsp::Symbol> m_symbols;
 };

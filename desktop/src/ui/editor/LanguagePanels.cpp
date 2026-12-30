@@ -183,6 +183,9 @@ void OutlinePanel::draw()
     const fs::path& file = m_ui.activeFile();
     if (file.empty())
     {
+        // A file that comes back under the same name is asked about again.
+        m_file.clear();
+        m_symbols.clear();
         emptyNote(tr("desktop.outline.noFile"), icons::kListTree);
         return;
     }
@@ -190,6 +193,13 @@ void OutlinePanel::draw()
         return;
     const auto now = std::chrono::steady_clock::now();
     const int version = service.version(file);
+    if (m_request != 0 && (file != m_file || version != m_requestVersion))
+    {
+        // No answer comes for a text that changed or a file that is gone.
+        service.cancel(m_request);
+        m_request = 0;
+        m_version = -1;
+    }
     if (file != m_file)
     {
         m_file = file;
@@ -205,6 +215,7 @@ void OutlinePanel::draw()
         }
         else if (now >= m_due)
         {
+            m_requestVersion = version;
             m_request = service.symbols(file, [this, version, file](std::vector<lsp::Symbol> symbols) {
                 m_request = 0;
                 if (file != m_file)

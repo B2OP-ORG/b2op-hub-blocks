@@ -1,4 +1,4 @@
-import { KIND } from "./constants";
+import { KIND } from "./ids";
 import { dec, enc } from "./framing";
 import type { DirEntry, EchoFrame } from "./types";
 import { KIND_NAMES } from "./version";

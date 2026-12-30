@@ -1,3 +1,5 @@
+import { FRAME_MAGIC } from "./ids";
+
 export const enc = new TextEncoder();
 export const dec = new TextDecoder("utf-8", { fatal: false });
 
@@ -41,7 +43,7 @@ export function makeFrame(
 ): Uint8Array {
   const lenBytes = encodeVarint(payload.length);
   const frame = new Uint8Array(1 + lenBytes.length + 3 + payload.length);
-  frame[0] = 0x7E;
+  frame[0] = FRAME_MAGIC;
   frame.set(lenBytes, 1);
   frame[1 + lenBytes.length]     = seq;
   frame[1 + lenBytes.length + 1] = flags;

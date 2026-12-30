@@ -1,4 +1,5 @@
 import { dec, enc } from "./framing";
+import { REMOTE_OP } from "./ids";
 
 // ── REMOTE (kind 0x1D) ────────────────────────────────────────────────────────
 //
@@ -6,8 +7,6 @@ import { dec, enc } from "./framing";
 // creates messages, and either side SETs any of them (the device sends a SET
 // for a control when the program changed it). Host CLEAR removes controls
 // only; the device's CLEAR (empty = all) removes program messages only.
-
-export const REMOTE_OP = { DEFINE: 0x01, SET: 0x02, CLEAR: 0x03 } as const;
 
 /** Slot value type; the number is the wire encoding. */
 export const RemoteType = { Int: 0, Float: 1, Bool: 2, Str: 3 } as const;

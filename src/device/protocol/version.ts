@@ -1,6 +1,5 @@
-import { CmdId } from "../cmdHelpers";
 import type { CmdName, KindName } from "../protocolFeatures";
-import { KIND } from "./constants";
+import { CmdId, KIND } from "./ids";
 
 /** Protocol major version this app implements. */
 export const SUPPORTED_PROTO_MAJOR = 1;

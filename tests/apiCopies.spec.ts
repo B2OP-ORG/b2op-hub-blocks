@@ -32,6 +32,12 @@ describe("sync-fw", () => {
     await put("ports/b2op/fs/lib/util.py", "pass\n");
     await put("ports/b2op/fs/lib/__pycache__/util.pyc", "no");
     await put("ports/b2op/fs/main.py", "pass\n");
+    const entry = (name: string, value: number, since = "1.0") => [{ name, value, since, direction: "both", payload: "empty", text: "``x``" }];
+    await put("docs/source/hub/protocol_ids.json", JSON.stringify({
+      version: "1.2.0", frameMagic: 0x7E, seqUnsolicited: 0xFF, flags: entry("NO_ACK", 1), kinds: entry("HELLO_REQ", 1, "1.2"),
+      commands: entry("GPIO_READ", 0x25), remoteOps: entry("SET", 2), trashOps: entry("PUT", 1), liveOps: entry("WATCH", 1),
+      liveFields: entry("PORT_TYPE", 4),
+    }));
   });
   afterEach(() => fs.rm(dir, { recursive: true }));
 
@@ -39,10 +45,15 @@ describe("sync-fw", () => {
     const root = path.join(dir, "editor");
     let files: Map<string, Buffer> = await buildCopies(src, { overlay: path.join(dir, "none") });
     expect([...files.keys()].sort()).toEqual([
-      "src/device/firmwareFs.json", "src/lsp/stubs/files/hub/__init__.pyi", "src/lsp/stubs/files/lib/util.py",
+      "desktop/src/device/include/device/ProtocolIds.h", "src/device/firmwareFs.json",
+      "src/device/protocol/ids.ts", "src/device/protocol/protocolIds.json", "src/lsp/stubs/files/hub/__init__.pyi", "src/lsp/stubs/files/lib/util.py",
       "src/lsp/stubs/files/lpf2/color.pyi", "src/lsp/stubs/files/main.py", "src/lsp/stubs/files/typings/time.pyi",
     ]);
     expect(JSON.parse(files.get("src/device/firmwareFs.json")!.toString()).files).toEqual(["/lib/util.mpy", "/lib/util.py", "/main.py"]);
+    expect(files.get("src/device/protocol/ids.ts")!.toString()).toContain("  HELLO_REQ: 0x01,\n");
+    const header = files.get("desktop/src/device/include/device/ProtocolIds.h")!.toString();
+    expect(header).toContain('    X(HelloReq, 0x01, "HELLO_REQ", 2)');
+    expect(header).toContain("kReserved = 0xFE;");
     await writeCopies(files, root);
     expect(await findDifferences(files, root)).toEqual([]);
 
@@ -56,6 +67,11 @@ describe("sync-fw", () => {
     await writeCopies(files, root);
     expect(await findDifferences(files, root)).toEqual([]);
     expect(existsSync(path.join(root, "src/lsp/stubs/files/lib"))).toBe(false);
+  });
+
+  it("refuses a firmware repo without the protocol numbers", async () => {
+    await fs.rm(path.join(src, "docs"), { recursive: true });
+    await expect(buildCopies(src)).rejects.toThrow(/protocol_ids\.json/);
   });
 
   it("refuses a firmware repo without one of the folders", async () => {

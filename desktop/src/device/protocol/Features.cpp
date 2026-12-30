@@ -11,7 +11,7 @@ std::optional<std::string_view> kindName(std::uint8_t kind)
 {
     switch (kind)
     {
-#define B2OP_NAME(name, number, text)                                                                                  \
+#define B2OP_NAME(name, number, text, since)                                                                           \
     case number:                                                                                                       \
         return text;
         B2OP_KINDS(B2OP_NAME)
@@ -41,9 +41,9 @@ std::string ProtocolVersion::toString() const
     return fmt::format("{}.{}.{}", major, minor, patch);
 }
 
-// The minor version that introduced each message. There is no `default` in these functions: a
-// new message that has no entry here does not compile (kNever makes it an error outside of a
-// constant expression, see the checks below).
+// The minor version that introduced each message, compared below with what the firmware says (the
+// last value in the generated lists). There is no `default` in these functions: a new message that
+// has no entry here does not compile. Whoever adds it also looks at what the app does with it.
 
 namespace
 {
@@ -140,12 +140,14 @@ constexpr int introducedIn(Capability capability)
     return kNever;
 }
 
-#define B2OP_CHECK_KIND(name, number, text)                                                                            \
-    static_assert(introducedIn(Kind::name) != kNever, "Features.cpp does not say since when a hub has " text);
+#define B2OP_CHECK_KIND(name, number, text, since)                                                                     \
+    static_assert(introducedIn(Kind::name) == since,                                                                   \
+                  "Features.cpp and the firmware differ: since when a hub has " text);
 B2OP_KINDS(B2OP_CHECK_KIND)
 #undef B2OP_CHECK_KIND
-#define B2OP_CHECK_COMMAND(name, number, text)                                                                         \
-    static_assert(introducedIn(Command::name) != kNever, "Features.cpp does not say since when a hub has " text);
+#define B2OP_CHECK_COMMAND(name, number, text, since)                                                                  \
+    static_assert(introducedIn(Command::name) == since,                                                                \
+                  "Features.cpp and the firmware differ: since when a hub has " text);
 B2OP_COMMANDS(B2OP_CHECK_COMMAND)
 #undef B2OP_CHECK_COMMAND
 

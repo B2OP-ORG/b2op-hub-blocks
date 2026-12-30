@@ -70,14 +70,14 @@ std::vector<Frame> parse(ByteView bytes, std::size_t pieceSize = SIZE_MAX)
 TEST_CASE("Message types and commands are those of the web app")
 {
     std::size_t kinds = 0;
-#define CHECK_KIND(name, number, text)                                                                                 \
+#define CHECK_KIND(name, number, text, since)                                                                          \
     CHECK(golden()["kinds"][text] == number);                                                                          \
     CHECK(kindName(number) == text);                                                                                   \
     ++kinds;
     B2OP_KINDS(CHECK_KIND)
     CHECK(kinds == golden()["kinds"].size());
     std::size_t commands = 0;
-#define CHECK_COMMAND(name, number, text)                                                                              \
+#define CHECK_COMMAND(name, number, text, since)                                                                       \
     CHECK(golden()["commands"][text] == number);                                                                       \
     CHECK(commandName(number) == text);                                                                                \
     ++commands;
@@ -96,9 +96,9 @@ TEST_CASE("The feature table is that of the web app")
         CAPTURE(minor);
         const base::Json& expected = versions[static_cast<std::size_t>(minor)];
         const Features& features = Features::of({1, minor, 300});
-#define CHECK_KIND_FEATURE(name, number, text) CHECK(features.has(Kind::name) == expected["kinds"][text]);
+#define CHECK_KIND_FEATURE(name, number, text, since) CHECK(features.has(Kind::name) == expected["kinds"][text]);
         B2OP_KINDS(CHECK_KIND_FEATURE)
-#define CHECK_COMMAND_FEATURE(name, number, text) CHECK(features.has(Command::name) == expected["cmds"][text]);
+#define CHECK_COMMAND_FEATURE(name, number, text, since) CHECK(features.has(Command::name) == expected["cmds"][text]);
         B2OP_COMMANDS(CHECK_COMMAND_FEATURE)
         CHECK(features.has(Capability::FastUpload) == expected["flags"]["FAST_UPLOAD"]);
         CHECK(features.has(Capability::ExecEval) == expected["flags"]["EXEC_EVAL"]);

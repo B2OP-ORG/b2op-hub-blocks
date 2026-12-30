@@ -265,7 +265,7 @@
             "COLOR": {
               "shadow": {
                 "type": "color_literal",
-                "id": "W)ql@`2uD`-(vvsVHs.m",
+                "id": "AT5nDy},ljmt%ZmU#[vY",
                 "fields": {
                   "COLOR": "GREEN"
                 }
@@ -280,7 +280,7 @@
           "y": 0,
           "fields": {
             "STRIP": {
-              "id": "b8v(H^z]KrH7*`[F]iGe"
+              "id": "K`5My:{GCTx0g}31QM!5"
             }
           },
           "inputs": {
@@ -327,7 +327,7 @@
                   "COLOR": {
                     "shadow": {
                       "type": "color_literal",
-                      "id": "subfcJ|ssQ{FVl{Tv+Js",
+                      "id": "FEJghpQhe}g2=mO~AE+|",
                       "fields": {
                         "COLOR": "BLUE"
                       }
@@ -340,7 +340,7 @@
                     "id": "b9",
                     "fields": {
                       "STRIP": {
-                        "id": "b8v(H^z]KrH7*`[F]iGe"
+                        "id": "K`5My:{GCTx0g}31QM!5"
                       }
                     }
                   }
@@ -378,7 +378,7 @@
       },
       {
         "name": "leds",
-        "id": "b8v(H^z]KrH7*`[F]iGe",
+        "id": "K`5My:{GCTx0g}31QM!5",
         "type": "NeoPixel"
       }
     ]

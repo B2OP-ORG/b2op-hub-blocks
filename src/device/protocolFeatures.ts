@@ -1,5 +1,4 @@
-import type { KIND } from "./protocol/constants";
-import type { CmdId } from "./cmdHelpers";
+import type { CmdId, KIND } from "./protocol/ids";
 
 /**
  * Per-minor-version feature table for protocol major 1.

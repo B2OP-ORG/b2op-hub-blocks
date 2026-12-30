@@ -1,14 +1,15 @@
 import { type FlagName, type ProtoFeatures, protoFeatures } from "../protocolFeatures";
 import type { Transport, Unsubscribe } from "../transport/types";
-import { DATA_FRAME_OVERHEAD, FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_EVAL, FLAGS_NO_ACK, KIND, MIN_FAST_UPLOAD_CHUNK, SEQ_UNSOLICITED, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
+import { DATA_FRAME_OVERHEAD, MIN_FAST_UPLOAD_CHUNK, UPLOAD_CHUNK, UPLOAD_WINDOW } from "./constants";
+import { FLAGS_ECHO, FLAGS_ECHO_RX, FLAGS_EVAL, FLAGS_NO_ACK, KIND, LIVE_OP, REMOTE_OP, SEQ_UNSOLICITED } from "./ids";
 import { dec, enc, makeFrame } from "./framing";
 import { FrameParser } from "./frameParser";
 import { encodeHelloReq, encodeLsPage, encodeTwoPaths, parseLsPayload } from "./payloads";
-import { REMOTE_OP, type RemoteDef, type RemoteEvent, type RemoteSetEntry, type RemoteSink, RemoteType, checkRemoteId, decodeRemote, encodeRemoteDef, encodeRemoteSet, packRemote } from "./remote";
+import { type RemoteDef, type RemoteEvent, type RemoteSetEntry, type RemoteSink, RemoteType, checkRemoteId, decodeRemote, encodeRemoteDef, encodeRemoteSet, packRemote } from "./remote";
 import { CancelledError, DEFAULT_TIMEOUT_MS, type DirEntry, type EchoSink, type FrameReply, type HelloSink, type IHubProtocol, type ProgramEndSink, type ProgramStartSink, type ProgressSink, type StderrSink, type StdoutSink } from "./types";
 import { CMD_NAMES, KIND_NAMES, UnsupportedFeatureError } from "./version";
 import { type NetSink, decodeNet } from "./net";
-import { LIVE_OP, type LiveSink, decodeLive } from "./live";
+import { type LiveSink, decodeLive } from "./live";
 import { type BoardCaps, parseFeatureList, parsePinList } from "./boardCaps";
 
 // ── Waiter ────────────────────────────────────────────────────────────────────

@@ -12,6 +12,7 @@ import { MockTransport } from "../src/device/sim/mockHub";
 import { MOCK_PROTO_VER } from "../src/device/sim/mockFrames";
 import { PROTO_FEATURES, protoFeatures, supportsFlag, supportsKind } from "../src/device/protocolFeatures";
 import { CmdId } from "../src/device/cmdHelpers";
+import protocolIds from "../src/device/protocol/protocolIds.json";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -370,6 +371,18 @@ describe("HELLO / requestHello", () => {
 // ── Feature gating ───────────────────────────────────────────────────────────
 
 describe("protocol feature table", () => {
+  // `since` comes from the firmware (ProtocolIds.h, copied by `npm run sync-fw`).
+  it("says the same as the firmware about every kind and command", () => {
+    const newest = Number(protocolIds.version.split(".")[1]);
+    expect(PROTO_FEATURES).toHaveLength(newest + 1);
+    PROTO_FEATURES.forEach((features, minor) => {
+      const expected = (list: { name: string; since: string }[]) =>
+        Object.fromEntries(list.map((e) => [e.name, minor >= Number(e.since.split(".")[1])]));
+      expect(features.kinds, `kinds of 1.${minor}`).toEqual(expected(protocolIds.kinds));
+      expect(features.cmds, `commands of 1.${minor}`).toEqual(expected(protocolIds.commands));
+    });
+  });
+
   it("newer minors fall back to the newest known table", () => {
     expect(protoFeatures(0x01000000)).toBe(PROTO_FEATURES[0]);
     expect(protoFeatures(0x01FF0000)).toBe(PROTO_FEATURES[PROTO_FEATURES.length - 1]);

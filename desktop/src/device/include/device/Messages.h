@@ -62,15 +62,6 @@ std::optional<std::pair<std::string, std::string>> decodeTwoPaths(ByteView paylo
 
 // ── Trash, since 1.9 ─────────────────────────────────────────────────────────────────────
 
-enum class TrashOp : std::uint8_t
-{
-    Put = 0x01,
-    List = 0x02,
-    Restore = 0x03,
-    Delete = 0x04,
-    Empty = 0x05,
-};
-
 /// A deleted file or folder that can be brought back.
 struct TrashItem
 {
@@ -101,15 +92,6 @@ Bytes encodeTrashRequest(TrashOp op, std::string_view argument = {});
 std::optional<Bytes> encodeTrashRestore(std::string_view id, std::string_view path);
 
 // ── Live state, since 1.7 ────────────────────────────────────────────────────────────────
-
-enum class LiveOp : std::uint8_t
-{
-    Unwatch = 0x00,
-    Watch = 0x01,
-    SessionBegin = 0x10,
-    SessionEnd = 0x11,
-    State = 0x80,
-};
 
 struct Orientation
 {

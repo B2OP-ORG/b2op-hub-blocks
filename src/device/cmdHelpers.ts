@@ -3,41 +3,16 @@
  * Each Cmd.* function returns a Uint8Array to pass as `args` to DeviceClient.cmd().
  */
 
+import { CmdId } from "./protocol/ids";
+
+export { CmdId };
+
 export type PortIdx = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 // 0=A  1=B  2=C  3=D  4=E  5=F  6=LED  7=Accel  8=Gyro
 
 export const PORT_IDX: Record<"A" | "B" | "C" | "D" | "E" | "F" | "LED" | "Accel" | "Gyro", PortIdx> = {
   A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, LED: 6, Accel: 7, Gyro: 8,
 };
-
-export const CmdId = {
-  MOTOR_START_POWER:      0x01,
-  MOTOR_START_SPEED:      0x02,
-  MOTOR_START_SPEED_TIME: 0x03,
-  MOTOR_START_SPEED_DEG:  0x04,
-  MOTOR_GOTO_ABS_POS:     0x05,
-  MOTOR_PRESET_ENCODER:   0x06,
-  MOTOR_SET_ACC_TIME:     0x07,
-  MOTOR_SET_DEC_TIME:     0x08,
-  PORT_SET_RGB:           0x09,
-  PORT_SET_RGB_IDX:       0x0A,
-  PORT_SET_MODE:          0x0B,
-  PORT_WRITE_DATA:        0x0C,
-  PORT_GET_VALUE:         0x10,
-  PORT_GET_DEVICE_TYPE:   0x11,
-  PORT_FORCE_DEVICE_TYPE: 0x12,
-  HUB_GET_BATTERY:        0x20,
-  HUB_GET_BUTTONS:        0x21,
-  HUB_GET_ORIENTATION:    0x22,
-  /** 1.3+: [name:utf8] → DATA [name:utf8] (the name now in use). */
-  HUB_SET_NAME:           0x23,
-  /** 1.7+: [gpio:u8][level:u8] → OK (pin set up as output via EXEC first). */
-  GPIO_WRITE:             0x24,
-  /** 1.7+: [gpio:u8] → DATA [level:u8]. */
-  GPIO_READ:              0x25,
-  /** 1.7+: [gpio:u8][bytes…] WS2812 800 kHz → OK. */
-  NEOPIXEL_WRITE:         0x26,
-} as const;
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 

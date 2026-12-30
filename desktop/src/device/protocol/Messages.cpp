@@ -241,15 +241,10 @@ std::optional<Bytes> encodeTrashRestore(std::string_view id, std::string_view pa
 namespace
 {
 
-enum LiveField : std::uint8_t
+constexpr std::uint8_t byteOf(LiveField field)
 {
-    kButtons = 0x01,
-    kOrientation = 0x02,
-    kBattery = 0x03,
-    kPortType = 0x04,
-    kPortValue = 0x05,
-    kMotion = 0x06,
-};
+    return static_cast<std::uint8_t>(field);
+}
 
 } // namespace
 
@@ -289,10 +284,9 @@ std::optional<LiveFrame> decodeLive(ByteView payload)
     const auto has = [&](std::size_t count) { return at + count <= payload.size(); };
     while (at < payload.size())
     {
-        const std::uint8_t field = payload[at++];
-        switch (field)
+        switch (static_cast<LiveField>(payload[at++]))
         {
-        case kButtons: {
+        case LiveField::Buttons: {
             if (!has(2))
                 return std::nullopt;
             const std::uint8_t before = frame.buttons ? frame.buttons->pressed : 0;
@@ -300,26 +294,26 @@ std::optional<LiveFrame> decodeLive(ByteView payload)
             at += 2;
             break;
         }
-        case kOrientation:
+        case LiveField::Orient:
             if (!has(12))
                 return std::nullopt;
             frame.orientation =
                 Orientation{readFloat(payload, at), readFloat(payload, at + 4), readFloat(payload, at + 8)};
             at += 12;
             break;
-        case kBattery:
+        case LiveField::Battery:
             if (!has(4))
                 return std::nullopt;
             frame.battery = LiveFrame::Battery{readBig16(payload, at), payload[at + 2], payload[at + 3]};
             at += 4;
             break;
-        case kPortType:
+        case LiveField::PortType:
             if (!has(3))
                 return std::nullopt;
             frame.portTypes[payload[at]] = readBig16(payload, at + 1);
             at += 3;
             break;
-        case kPortValue: {
+        case LiveField::PortValue: {
             if (!has(3))
                 return std::nullopt;
             LiveFrame::PortValue value{payload[at], payload[at + 1], {}};
@@ -332,7 +326,7 @@ std::optional<LiveFrame> decodeLive(ByteView payload)
             frame.portValues.push_back(std::move(value));
             break;
         }
-        case kMotion: {
+        case LiveField::Motion: {
             if (!has(25))
                 return std::nullopt;
             LiveFrame::Motion motion;
@@ -357,34 +351,35 @@ Bytes encodeLive(const LiveFrame& frame)
 {
     Bytes out{static_cast<std::uint8_t>(LiveOp::State)};
     if (frame.buttons)
-        out.insert(out.end(), {kButtons, frame.buttons->held, frame.buttons->pressed});
+        out.insert(out.end(), {byteOf(LiveField::Buttons), frame.buttons->held, frame.buttons->pressed});
     if (frame.orientation)
     {
-        out.push_back(kOrientation);
+        out.push_back(byteOf(LiveField::Orient));
         for (const float angle : {frame.orientation->pitch, frame.orientation->yaw, frame.orientation->roll})
             appendFloat(out, angle);
     }
     if (frame.battery)
     {
-        out.push_back(kBattery);
+        out.push_back(byteOf(LiveField::Battery));
         appendBig(out, static_cast<std::uint64_t>(frame.battery->millivolts), 2);
         out.push_back(static_cast<std::uint8_t>(frame.battery->percent));
         out.push_back(static_cast<std::uint8_t>(frame.battery->state));
     }
     for (const auto& [port, type] : frame.portTypes)
     {
-        out.insert(out.end(), {kPortType, port});
+        out.insert(out.end(), {byteOf(LiveField::PortType), port});
         appendBig(out, type, 2);
     }
     for (const LiveFrame::PortValue& value : frame.portValues)
     {
-        out.insert(out.end(), {kPortValue, value.port, value.mode, static_cast<std::uint8_t>(value.values.size())});
+        out.insert(out.end(), {byteOf(LiveField::PortValue), value.port, value.mode,
+                               static_cast<std::uint8_t>(value.values.size())});
         for (const float number : value.values)
             appendFloat(out, number);
     }
     if (frame.motion)
     {
-        out.push_back(kMotion);
+        out.push_back(byteOf(LiveField::Motion));
         for (const float number : frame.motion->acceleration)
             appendFloat(out, number);
         for (const float number : frame.motion->rotation)

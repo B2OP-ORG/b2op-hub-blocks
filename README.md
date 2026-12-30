@@ -56,7 +56,7 @@ A native version for Linux and Windows is being built in C++ in [desktop/](deskt
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | High-level architecture: three layers, data flow, key design decisions |
 | [docs/PROGRAM_MODEL.md](docs/PROGRAM_MODEL.md) | How programs execute on the hub, block categories, Hub Python API reference |
-| [docs/HUB_PROTOCOL.md](docs/HUB_PROTOCOL.md) | Full HubProtocol spec: frame format, command semantics, firmware requirements |
+| [docs/HUB_PROTOCOL.md](docs/HUB_PROTOCOL.md) | How the app uses the hub protocol, where its numbers come from |
 | [docs/PYTHON_EDITOR_LSP.md](docs/PYTHON_EDITOR_LSP.md) | LSP pipeline, file map, how to extend completions, known limits |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Deferred features: LVGL blocks, advanced hub/motor, backend, scratch-blocks migration |
 | [docs/lsp-server/README.md](docs/lsp-server/README.md) | Running the optional remote Pyright server for full type checking |

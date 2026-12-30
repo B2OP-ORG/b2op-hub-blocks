@@ -1,6 +1,7 @@
 #pragma once
 
 #include "device/Bytes.h"
+#include "device/ProtocolIds.h"
 
 #include <cstdint>
 #include <map>
@@ -26,13 +27,6 @@ enum class RemoteType : std::uint8_t
 };
 
 using RemoteValue = std::variant<bool, std::int32_t, float, std::string>;
-
-enum class RemoteOp : std::uint8_t
-{
-    Define = 1,
-    Set = 2,
-    Clear = 3,
-};
 
 inline constexpr std::size_t kRemoteMaxName = 32;
 inline constexpr std::size_t kRemoteMaxText = 255;

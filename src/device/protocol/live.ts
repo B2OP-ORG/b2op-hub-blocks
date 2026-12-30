@@ -1,34 +1,6 @@
-// ── LIVE (kind 0x37, protocol 1.7+) ──────────────────────────────────────────
-//
-// host → device [op:u8][args]:
-//   0x01 WATCH          start this link's state stream (first frames: snapshot)
-//   0x00 UNWATCH        stop it (a dropped link stops it too)
-//   0x10 SESSION_BEGIN  [name utf8]: live session (the editor runs the program)
-//   0x11 SESSION_END    end it
-// device → host [0x80 STATE][field…], SEQ 0xFF, each field [id:u8][data]:
-//   0x01 BUTTONS     [mask:u8][edges:u8]   bits 0 center 1 up 2 down 3 left 4 right
-//   0x02 ORIENT      [pitch, yaw, roll: f32 LE]
-//   0x03 BATTERY     [mv:u16 BE][pct:u8][state:u8]
-//   0x04 PORT_TYPE   [port:u8][type:u16 BE]       port 0..5 = A..F, 0 = none
-//   0x05 PORT_VALUE  [port:u8][mode:u8][n:u8][f32 LE × n]
-//   0x06 MOTION      [ax, ay, az mg; gx, gy, gz °/s: f32 LE][calibrated:u8] (live sessions)
+// ── LIVE (protocol 1.7+): layouts of the ops and fields in ids.ts ────────────
 
-export const LIVE_OP = {
-  UNWATCH: 0x00,
-  WATCH: 0x01,
-  SESSION_BEGIN: 0x10,
-  SESSION_END: 0x11,
-  STATE: 0x80,
-} as const;
-
-const LF = {
-  BUTTONS: 0x01,
-  ORIENT: 0x02,
-  BATTERY: 0x03,
-  PORT_TYPE: 0x04,
-  PORT_VALUE: 0x05,
-  MOTION: 0x06,
-} as const;
+import { LIVE_FIELD as LF, LIVE_OP } from "./ids";
 
 /** Button names by mask bit (bit 0 = center). */
 export const LIVE_BUTTONS = ["center", "up", "down", "left", "right"] as const;

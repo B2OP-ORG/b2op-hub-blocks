@@ -64,7 +64,7 @@ The LSP client is agnostic — same requests, same Monaco providers, only the tr
 | [vite.config.ts](../vite.config.ts) | `worker: { format: 'es' }` so the Pyright worker bundles as an ES module. |
 | [docs/lsp-server/index.js](lsp-server/index.js) | WebSocket ↔ Pyright stdio bridge. Adds/strips `Content-Length` framing. |
 | [docs/lsp-server/package.json](lsp-server/package.json) | Standalone deps (`pyright`, `ws`). |
-| [scripts/sync-fw.mjs](../scripts/sync-fw.mjs) | `npm run sync-fw`: makes the copies above and `src/device/firmwareFs.json`, then runs `export-desktop`. |
+| [scripts/sync-fw.mjs](../scripts/sync-fw.mjs) | `npm run sync-fw`: makes the copies above, `src/device/firmwareFs.json` and the protocol numbers ([HUB_PROTOCOL.md](HUB_PROTOCOL.md)), then runs `export-desktop`. |
 
 ---
 

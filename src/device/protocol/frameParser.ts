@@ -1,6 +1,8 @@
 // Streaming frame parser shared by the host protocol and the mock hub.
 // Wire format: MAGIC(0x7E) · LEN(varint) · SEQ · FLAGS · KIND · PAYLOAD[LEN]
 
+import { FRAME_MAGIC } from "./ids";
+
 const Phase = { Idle: 0, Varint: 1, Fixed: 2, Payload: 3 } as const;
 type Phase = typeof Phase[keyof typeof Phase];
 
@@ -48,7 +50,7 @@ export class FrameParser {
       switch (this.phase) {
         case Phase.Idle: {
           // Scan for MAGIC 0x7E
-          while (i < chunk.length && chunk[i] !== 0x7E) i++;
+          while (i < chunk.length && chunk[i] !== FRAME_MAGIC) i++;
           if (i < chunk.length) {
             i++; // consume 0x7E
             this.phase = Phase.Varint;

@@ -11,18 +11,27 @@ from lpf2.devices import accelerometer as _accelerometer
 from lpf2.devices import gyroscope as _gyroscope
 from machine import SDCard, I2C
 from typing import NoReturn, Optional
-from . import ports as ports, log as log, buttons as buttons, battery as battery, board as board, imu as imu, lcd as lcd, video as video, audio as audio, net as net
+from . import ports as ports, log as log, buttons as buttons, battery as battery, board as board, imu as imu, lcd as lcd, video as video, audio as audio, net as net, peripherals as peripherals, pins as pins
 
 fw_version: str
 """Which firmware version the hub is running, e.g. ``"2.1.0"``."""
 
 
 led: _hub_led
-"""The hub's built-in colored light. Try ``hub.led.setColor(255, 0, 0)`` for red."""
+"""The hub's built-in colored light. Try ``hub.led.setColor(255, 0, 0)`` for red.
+
+Missing on boards without such a light (the generic boards).
+"""
 accelerometer: _accelerometer
-"""The built-in accelerometer: measures pushes and gravity along x, y and z."""
+"""The built-in accelerometer: measures pushes and gravity along x, y and z.
+
+Missing on boards without a motion sensor (the generic and devkit boards).
+"""
 gyro: _gyroscope
-"""The built-in gyroscope: measures how fast the hub spins around x, y and z."""
+"""The built-in gyroscope: measures how fast the hub spins around x, y and z.
+
+Missing on boards without a motion sensor (the generic and devkit boards).
+"""
 i2c: I2C
 """The I2C connection on the hub's Grove connector, for extra sensors and gadgets.
 
@@ -37,6 +46,8 @@ def sd_card() -> Optional[SDCard]:
     """The SD card, or ``None`` if there is no card.
 
     Files on the card are found under ``/sd``, e.g. ``/sd/song.mid``.
+
+    Missing on boards without a card slot (the generic and devkit boards).
     """
     ...
 
@@ -45,14 +56,15 @@ def sd_remount() -> None:
 
     Use it after putting in another card, or after turning off USB drive
     mode (see :func:`set_usb_msc`). Close your files on the card first.
+
+    Missing on boards without a card slot (the generic and devkit boards).
     """
     ...
 
 def usb_msc_mode() -> bool:
     """``True`` while the SD card is shown as a USB drive on your computer.
 
-    Only on hubs that can do this; the B2OP Hub v1.x can't, and has neither
-    this function nor :func:`set_usb_msc`.
+    Missing on every board so far, like :func:`set_usb_msc`.
     """
     ...
 
@@ -61,6 +73,8 @@ def set_usb_msc(enabled: bool) -> None:
 
     While it's shown as a drive, your program can't use the card. After
     hiding it, call :func:`sd_remount` to use it again.
+
+    Missing on every board so far.
     """
     ...
 

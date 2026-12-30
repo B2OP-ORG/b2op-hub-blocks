@@ -591,6 +591,10 @@ panel → menu of a hub → *Run hardware tests…*, or `b2op_hardware_check`, w
 try the whole protocol and the Python modules on the hub, measure speeds, and skip what a board does not
 have. They write to the folder `b2op-test` on the hub, delete it again, and restart the user's program.
 
+`python.names` compares the names of `hub`, `lpf2`, `machine` and `remote` on the hub with the stubs of the
+app. A name that a board lacks is fine when its docstring says "Missing on ...". Firmware older or newer than
+the stubs fails this test.
+
 ```sh
 build/linux-debug/bin/b2op_hardware_check                             # lists ports and hubs nearby
 build/linux-debug/bin/b2op_hardware_check /dev/ttyACM0                # or COM3, or a Bluetooth address

@@ -9,6 +9,8 @@
 Wait until :data:`calibrated` is ``True`` before trusting the values.
 On some hubs yaw slowly drifts over time; call :func:`reset` to set it
 back to 0.
+
+Missing on boards without a motion sensor (the generic and devkit boards).
 """
 
 class _vec3:

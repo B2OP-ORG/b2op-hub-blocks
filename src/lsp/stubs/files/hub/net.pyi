@@ -29,6 +29,8 @@ Example::
     hub.net.send("stop", to="Bolt")        # only the hub named "Bolt"
     if hub.net.wait("ready", 5000):        # wait up to 5 s
         print("ready:", hub.net.last("ready"))
+
+Missing on boards without Wi-Fi (ESP32-H2, ESP32-P4).
 """
 
 from typing import Callable, Optional, Union, overload

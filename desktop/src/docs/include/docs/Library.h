@@ -67,6 +67,9 @@ struct Content
     std::optional<Page> page(std::string_view id) const;
 };
 
+/// Reads the packages of `names` from the stubs folder. Blocking.
+base::Result<std::shared_ptr<const Reference>> loadReference(const std::filesystem::path& stubs, const ReferenceNames& names);
+
 /// Reads guides, stubs and docs.json from the resources folder. Blocking. `reference`: made
 /// before, as it is the same in every language.
 base::Result<Content> loadContent(const std::filesystem::path& resources, std::string_view language,

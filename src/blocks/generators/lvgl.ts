@@ -35,8 +35,9 @@ function widgetVar(gen: PythonGenerator, prefix: string, block: Block): string {
   return name;
 }
 
-/** RGB fallbacks for lpf2 color enum. lpf2.color.* are 0..10 indices, not RGB. */
-const LPF2_TO_RGB: Record<string, string> = {
+/** RGB fallbacks for lpf2 color enum. lpf2.color.* are 0..10 indices, not RGB.
+ * The desktop app gets the table through export-desktop. */
+export const LPF2_TO_RGB: Record<string, string> = {
   BLACK: "0x000000",
   PINK: "0xFF69B4",
   PURPLE: "0x800080",

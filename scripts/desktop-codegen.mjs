@@ -70,7 +70,7 @@ export const codegenExporters = [
   {
     // What Python → blocks needs besides the block definitions: the order the web app's
     // generators were registered in (templates are tried in that order) and the widget kinds
-    // each kind of scene field lists.
+    // each kind of scene field lists. And the RGB values of the lpf2.color names for the screen.
     file: "blocks/generators.json",
     data: async () => withOwnServer(async (load) => {
       const Blockly = require("blockly/core");
@@ -80,6 +80,7 @@ export const codegenExporters = [
       const { SCENE_FIELD_KINDS, SCENE_BLOCKS } = await load("/src/blocks/defs/scene.ts");
       const { REMOTE_BLOCKS } = await load("/src/blocks/defs/remote.ts");
       const { NEOPIXEL_BLOCKS } = await load("/src/blocks/defs/neopixel.ts");
+      const { LPF2_TO_RGB } = await load("/src/blocks/generators/lvgl.ts");
       const { buildToolbox } = await load("/src/blocks/toolbox.ts");
       // As toolboxTypes() in src/codegen/pythonToBlocks/templates.ts.
       const toolbox = new Set();
@@ -92,7 +93,7 @@ export const codegenExporters = [
       };
       visit(buildToolbox(true));
       for (const d of [...SCENE_BLOCKS, ...REMOTE_BLOCKS, ...NEOPIXEL_BLOCKS]) toolbox.add(d.type);
-      return { order: Object.keys(python.pythonGenerator.forBlock), sceneFieldKinds: SCENE_FIELD_KINDS, toolboxTypes: [...toolbox].sort() };
+      return { order: Object.keys(python.pythonGenerator.forBlock), sceneFieldKinds: SCENE_FIELD_KINDS, toolboxTypes: [...toolbox].sort(), colors: LPF2_TO_RGB };
     }),
   },
 ];

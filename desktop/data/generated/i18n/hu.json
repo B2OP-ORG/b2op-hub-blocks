@@ -519,6 +519,7 @@
   "desktop.hwTests.python.interrupt": "A konzol megszakítása",
   "desktop.hwTests.python.memory": "Memória",
   "desktop.hwTests.python.imports": "Minden modul megvan",
+  "desktop.hwTests.python.names": "A hub moduljainak nevei",
   "desktop.hwTests.python.library": "Szabványos könyvtár",
   "desktop.hwTests.python.files": "Fájlok Pythonban",
   "desktop.hwTests.python.chip": "Chip",

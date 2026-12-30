@@ -5,7 +5,7 @@
 import _live
 from lpf2 import devices as _devices
 from . import ports, buttons, battery, imu, board  # noqa: F401
-from . import log, lcd, video, audio, net  # noqa: F401
+from . import log, lcd, video, audio, net, peripherals, pins  # noqa: F401
 
 fw_version = _live.fw_version()
 

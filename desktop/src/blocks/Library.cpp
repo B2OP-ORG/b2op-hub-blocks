@@ -430,6 +430,7 @@ base::Result<std::shared_ptr<const Library>> Library::load(const std::filesystem
         GeneratorInfo& g = library->m_generators;
         g.order = generators->at("order").get<std::vector<std::string>>();
         g.toolboxTypes = generators->at("toolboxTypes").get<std::vector<std::string>>();
+        g.colors = generators->at("colors").get<decltype(g.colors)>();
         for (const auto& [name, kinds] : generators->at("sceneFieldKinds").items())
             g.sceneFieldKinds[name] = kinds.is_null() ? std::nullopt : std::optional(kinds.get<std::vector<std::string>>());
     }

@@ -154,7 +154,7 @@ The version tag older editors wrote (`# b2op-hub-blocks v2.0.0`) is ignored.
 | Reset IMU | `hub.imu.reset()` |
 | Power off | `hub.powerOff()` |
 
-Full type stubs for `hub`, `lpf2`, `lvgl`, and MicroPython stdlib live in `src/lsp/stubs/files/`. Refresh them with `npm run sync-stubs -- --src ../Lpf2-micropython` after any firmware stub change.
+Full type stubs for `hub`, `lpf2`, `lvgl`, and MicroPython stdlib live in `src/lsp/stubs/files/`. Refresh them with `npm run sync-fw` after any firmware stub change.
 
 ---
 

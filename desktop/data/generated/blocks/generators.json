@@ -373,5 +373,19 @@
     "text_reverse",
     "text_trim",
     "when_program_starts"
-  ]
+  ],
+  "colors": {
+    "BLACK": "0x000000",
+    "PINK": "0xFF69B4",
+    "PURPLE": "0x800080",
+    "BLUE": "0x0000FF",
+    "LIGHTBLUE": "0xADD8E6",
+    "CYAN": "0x00FFFF",
+    "GREEN": "0x00FF00",
+    "YELLOW": "0xFFFF00",
+    "ORANGE": "0xFFA500",
+    "RED": "0xFF0000",
+    "WHITE": "0xFFFFFF",
+    "NONE": "0x000000"
+  }
 }

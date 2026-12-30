@@ -4,8 +4,8 @@ Turn the backlight on and off or change its brightness. To draw on the
 screen use the ``lvgl`` module, which is ready as soon as your program
 starts. While your program runs, call ``lvgl.timer_handler()`` regularly
 (for example every 5 ms in your main loop) so the screen keeps updating.
-Boards without a screen (``hub.board.HAS_LCD == 0``) have no ``lvgl``
-module.
+Missing on boards without a screen (``hub.board.HAS_LCD == 0``), which have
+no ``lvgl`` module either.
 
 The hub buttons work as an LVGL encoder input device, so focusable
 widgets (buttons, lists, rollers, sliders, dropdowns, checkboxes,

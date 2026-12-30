@@ -175,6 +175,29 @@ except NotImplementedError:
     expect(hubT.evalLog).toContain("_lv(_lo[1234].duty(512))");
   });
 
+  it("enumerations: the values come from the hub, once", async () => {
+    hubT.evalLog = [];
+    hubT.evalHandler = (e) => {
+      if (e.endsWith("(lpf2.port_num.poweredup)")) return "{'A': 0, 'B': 1}";
+      if (e.endsWith("(hub.peripherals)")) return "{'ESP32': 0, 'CH9434': 5}";
+      return "None";
+    };
+    const { res, out, err } = await run(`
+import hub
+from lpf2 import port_num
+print(port_num.poweredup.A, port_num.poweredup.B, hub.peripherals.CH9434)
+try:
+    port_num.nothing
+except AttributeError as e:
+    print(e)
+`);
+    hubT.evalHandler = () => "None";
+    expect(err).toBe("");
+    expect(res).toEqual({ ok: true });
+    expect(out).toBe("0 1 5\nmodule 'lpf2.port_num' has no attribute 'nothing'\n");
+    expect(hubT.evalLog.filter((e) => e.includes("port_num"))).toHaveLength(1);
+  });
+
   it("neopixel: the buffer is kept here and written with one CMD (GRB order)", async () => {
     hubT.cmdLog = []; hubT.execLog = [];
     const { res, err } = await run(`

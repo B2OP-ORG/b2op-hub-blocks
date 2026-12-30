@@ -238,6 +238,7 @@ export const desktop: Section<"desktop"> = {
       interrupt: "A konzol megszakítása",
       memory: "Memória",
       imports: "Minden modul megvan",
+      names: "A hub moduljainak nevei",
       library: "Szabványos könyvtár",
       files: "Fájlok Pythonban",
       chip: "Chip",

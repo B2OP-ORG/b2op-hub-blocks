@@ -237,7 +237,7 @@ struct Features
     std::map<std::string, FeatureRule> categories;
 };
 
-/// What Python → blocks needs from the web app's generators (generators.json).
+/// What the generator and Python → blocks need from the web app's generators (generators.json).
 struct GeneratorInfo
 {
     /// Block types in the order the web app registered their generators.
@@ -246,6 +246,8 @@ struct GeneratorInfo
     std::map<std::string, std::optional<std::vector<std::string>>, std::less<>> sceneFieldKinds;
     /// Types the toolbox offers (preferred when two blocks write the same code).
     std::vector<std::string> toolboxTypes;
+    /// RGB as Python code ("0xFF0000") for each name in lpf2.color.
+    std::map<std::string, std::string, std::less<>> colors;
 };
 
 /// Everything about blocks for one language.

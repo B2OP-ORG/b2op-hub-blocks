@@ -519,6 +519,7 @@
   "desktop.hwTests.python.interrupt": "Interrupt the console",
   "desktop.hwTests.python.memory": "Memory",
   "desktop.hwTests.python.imports": "All modules are there",
+  "desktop.hwTests.python.names": "Names of the hub's modules",
   "desktop.hwTests.python.library": "Standard library",
   "desktop.hwTests.python.files": "Files in Python",
   "desktop.hwTests.python.chip": "Chip",

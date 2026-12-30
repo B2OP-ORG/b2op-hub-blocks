@@ -5,6 +5,8 @@ the full path, for example ``"/sd/clip.avi"``.
 
 If the hub is short of memory (Wi-Fi and many threads need a lot), starting
 a video raises ``MemoryError``.
+
+Missing on boards without a screen (the generic and devkit boards).
 """
 
 def play(path: str, *, block: bool = True) -> None:

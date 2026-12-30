@@ -432,12 +432,9 @@ std::string widgetVar(Generator& gen, const std::string& prefix, const Block& bl
     return name;
 }
 
-std::string coerceColor(std::string_view expr, std::string_view fallback)
+std::string coerceColor(const Generator& gen, std::string_view expr, std::string_view fallback)
 {
-    static const std::map<std::string, std::string, std::less<>> rgb = {
-        {"BLACK", "0x000000"}, {"PINK", "0xFF69B4"},  {"PURPLE", "0x800080"}, {"BLUE", "0x0000FF"}, {"LIGHTBLUE", "0xADD8E6"}, {"CYAN", "0x00FFFF"},
-        {"GREEN", "0x00FF00"}, {"YELLOW", "0xFFFF00"}, {"ORANGE", "0xFFA500"}, {"RED", "0xFF0000"},  {"WHITE", "0xFFFFFF"},     {"NONE", "0x000000"},
-    };
+    const auto& rgb = gen.workspace().library().generators().colors;
     const std::string e(py::trim(expr.empty() ? fallback : expr));
     static constexpr std::string_view prefix = "lpf2.color.";
     if (e.starts_with(prefix) && e.size() > prefix.size() && std::ranges::all_of(e.substr(prefix.size()), [](char c) { return c >= 'A' && c <= 'Z'; }))
@@ -450,7 +447,7 @@ std::string coerceColor(std::string_view expr, std::string_view fallback)
 
 void lvgl(Table& t)
 {
-    const auto color = [](Generator& gen, const Block& b, const char* fallback) { return coerceColor(val(gen, b, "COLOR"), fallback); };
+    const auto color = [](Generator& gen, const Block& b, const char* fallback) { return coerceColor(gen, val(gen, b, "COLOR"), fallback); };
     t["lvgl_screen_bg"] = [color](const Block& b, Generator& gen) {
         needsLvgl(gen);
         return statement("_scr.set_style_bg_color(lv.color_hex(" + color(gen, b, "0x000000") + "), 0)\n");
@@ -924,7 +921,7 @@ void scene(Table& t)
         const WidgetRef r = widgetRef(gen, b);
         if (r.name.empty())
             return statement(missing(b));
-        const std::string c = "lv.color_hex(" + coerceColor(val(gen, b, "COLOR"), "0xFFFFFF") + ")";
+        const std::string c = "lv.color_hex(" + coerceColor(gen, val(gen, b, "COLOR"), "0xFFFFFF") + ")";
         if (fieldText(b, "PART") == "BG")
             return statement(r.w + ".set_style_bg_color(" + c + ", 0)\n" + r.w + ".set_style_bg_opa(lv.OPA.COVER, 0)\n");
         const std::string& k = r.kind;

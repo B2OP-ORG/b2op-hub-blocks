@@ -101,6 +101,7 @@ void HardwareTestDialog::start()
         return;
     m_stop = {};
     m_shown = -1;
+    m_options.stubs = resourcesPath() / "stubs";
     m_tests = std::make_shared<HardwareTests>(m_options);
     // An empty job is enough to wake the window.
     m_tests->changed = [&queue = m_ui.queue] { queue.post([] {}); };

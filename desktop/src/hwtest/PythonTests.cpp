@@ -1,9 +1,15 @@
 #include "TestList.h"
 
+#include "base/Strings.h"
 #include "device/ErrorKeys.h"
+#include "docs/Library.h"
+#include "hwtest/ApiNames.h"
+
+#include <fmt/ranges.h>
 
 #include <algorithm>
 #include <cctype>
+#include <span>
 #include <thread>
 
 namespace b2op::hwtest
@@ -107,6 +113,42 @@ std::string imports(Context& t)
     return {};
 }
 
+/// Every name of the hub's own modules, against the stubs that the editor completes and explains.
+std::string names(Context& t)
+{
+    const auto stubs =
+        t.need(docs::loadReference(t.options().stubs, {.roots = {"hub", "lpf2", "machine", "remote"}, .titles = {}}));
+    const NameCheck result = checkNames(*stubs, [&](const std::string& path) {
+        // Not dir() for a module: `remote` has a value for every name.
+        const std::string printed = t.python(fmt::format("import sys,{}\nm={}\n"
+                                                         "print(*(m.__dict__ if isinstance(m,type(sys)) else dir(m)))",
+                                                         path.substr(0, path.find('.')), path));
+        std::vector<std::string> found;
+        for (const std::string_view name : base::split(printed, ' '))
+        {
+            if (!name.empty())
+                found.emplace_back(name);
+        }
+        return found;
+    });
+    const auto list = [](const std::vector<std::string>& all) {
+        constexpr std::size_t kMost = 30;
+        const std::span<const std::string> shown(all.data(), std::min(all.size(), kMost));
+        return fmt::format("{}{}", fmt::join(shown, ", "),
+                           all.size() > kMost ? fmt::format(" and {} more", all.size() - kMost) : "");
+    };
+    std::string problems;
+    if (!result.notOnHub.empty())
+        problems = "not on the hub: " + list(result.notOnHub);
+    if (!result.notInStubs.empty())
+        problems += (problems.empty() ? "" : "; ") + ("not in the stubs: " + list(result.notInStubs));
+    t.check(problems.empty(), "{}", problems);
+    std::string note = fmt::format("{} names", result.found);
+    if (!result.missingHere.empty())
+        note += "; this board has no " + list(result.missingHere);
+    return note;
+}
+
 std::string library(Context& t)
 {
     t.python("import json,struct,re,hashlib,binascii,math\n"
@@ -193,11 +235,17 @@ std::string temperature(Context& t)
 }
 
 constexpr Test kTests[] = {
-    {"python", "console", console, {.python = true}},     {"python", "values", values, {.python = true}},
-    {"python", "interrupt", interrupt, {.python = true}}, {"python", "memory", memory, {.python = true}},
-    {"python", "imports", imports, {.python = true}},     {"python", "library", library, {.python = true}},
-    {"python", "files", files, {.python = true}},         {"python", "chip", chip, {.python = true}},
-    {"python", "timers", timers, {.python = true}},       {"python", "temperature", temperature, {.python = true}},
+    {"python", "console", console, {.python = true}},
+    {"python", "values", values, {.python = true}},
+    {"python", "interrupt", interrupt, {.python = true}},
+    {"python", "memory", memory, {.python = true}},
+    {"python", "imports", imports, {.python = true}},
+    {"python", "names", names, {.python = true}},
+    {"python", "library", library, {.python = true}},
+    {"python", "files", files, {.python = true}},
+    {"python", "chip", chip, {.python = true}},
+    {"python", "timers", timers, {.python = true}},
+    {"python", "temperature", temperature, {.python = true}},
 };
 
 } // namespace

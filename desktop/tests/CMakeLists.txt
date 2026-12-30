@@ -114,7 +114,9 @@ add_dependencies(b2op_test_device b2op_stage_resources)
 target_compile_definitions(b2op_test_device PRIVATE B2OP_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 b2op_add_test(hwtest
-    SOURCES hwtest/HardwareTestsTest.cpp
+    SOURCES
+        hwtest/ApiNamesTest.cpp
+        hwtest/HardwareTestsTest.cpp
     DEPENDS b2op_hwtest)
 add_dependencies(b2op_test_hwtest b2op_stage_resources)
 

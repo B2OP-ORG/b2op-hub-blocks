@@ -27,9 +27,9 @@ Both ends must stay in sync. If you change the framing in `transport.ts`, update
 
 ## Stubs
 
-Working directory is set to `src/lsp/stubs/files/`, which contains `pyrightconfig.json` pointing `stubPath` at itself. Pyright resolves `import hub`, `import lpf2`, `import lvgl as lv` against the same vendored stubs the worker uses, so completion behavior is consistent between modes.
+Working directory is set to `src/lsp/stubs/files/`. Pyright resolves `import hub`, `import lpf2`, `import lvgl as lv` against the same vendored stubs the worker uses, so completion behavior is consistent between modes.
 
-Stubs are shared with the worker — refresh both at once with `npm run sync-stubs -- --src ../Lpf2-micropython` from the repo root.
+Stubs are shared with the worker — refresh both at once with `npm run sync-fw` from the repo root.
 
 ## Updating Pyright
 

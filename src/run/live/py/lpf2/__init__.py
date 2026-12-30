@@ -50,7 +50,7 @@ class mode:
 
 
 _MODE_FIELDS = ("name", "min", "max", "PCTmin", "PCTmax", "SImin", "SImax", "inMapping", "outMapping",
-                "dataSets", "format", "figures", "decimals", "motorBias", "flags")
+                "dataSets", "format", "figures", "decimals", "motorBias", "flags", "rawData")
 
 
 class port:
@@ -219,8 +219,9 @@ class port:
 
 # ── Enumerations (device_type, color, ...): values come from the hub once ──
 
-_ENUMS = ("device_type", "color", "port_num", "hub_type", "alerts", "battery_type", "button_state",
-          "brake", "motor_setting", "log_level")
+_ENUMS = ("device_type", "color", "hub_type", "hub_property", "alerts", "battery_type", "button_state",
+          "motor_setting")
+_PORT_NUMS = ("controlplus", "duplotrain", "mario", "movehub", "poweredup", "poweredupremote")
 _enum_cache = {}
 
 
@@ -242,6 +243,18 @@ def _enum(name):
     return _enum_cache[name]
 
 
+class _PortNum:
+    """lpf2.port_num: one enumeration for each kind of hub."""
+
+    def __getattr__(self, name):
+        if name in _PORT_NUMS:
+            return _enum("port_num." + name)
+        raise AttributeError("module 'lpf2.port_num' has no attribute %r" % name)
+
+
+port_num = _PortNum()
+
+
 def __getattr__(name):
     if name == "__version__":
         v = _live.hub_eval("lpf2.__version__")
@@ -249,6 +262,6 @@ def __getattr__(name):
         return v
     if name in _ENUMS:
         return _enum(name)
-    if name in ("hub", "hub_emulation", "device_manager", "battery", "version", "device_descriptor"):
+    if name in ("hub", "hub_emulation", "battery", "version", "device_descriptor", "remote"):
         raise NotImplementedError("lpf2.%s is not available in live mode" % name)
     raise AttributeError("module 'lpf2' has no attribute %r" % name)

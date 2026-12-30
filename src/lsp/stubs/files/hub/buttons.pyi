@@ -6,6 +6,8 @@ friends, or have a function run every time a button is pressed with
 
 Holding the center button for 2 seconds stops the running program;
 holding it for 5 seconds turns the hub off.
+
+Missing on boards without these buttons (the generic and devkit boards).
 """
 
 from typing import Callable, Literal, Optional, overload

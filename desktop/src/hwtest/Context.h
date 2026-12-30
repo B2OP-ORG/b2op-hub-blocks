@@ -68,6 +68,7 @@ class Context final : public device::HubListener
     const device::BoardProfile& board() const { return m_board; }
     const std::stop_token& stop() const { return m_stop; }
     bool isSimulated() const;
+    const Options& options() const { return m_tests.options(); }
     /// Folder for the tests.
     const std::string& folder() const { return m_folder; }
     std::string path(std::string_view name) const { return m_folder + "/" + std::string(name); }

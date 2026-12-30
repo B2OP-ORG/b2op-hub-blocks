@@ -1305,6 +1305,8 @@ int main(int argc, char** argv)
                                               : std::filesystem::path(B2OP_TEST_DATA) / "pictures" / "scenes");
 
     hwtest::Options options;
+    if (const auto paths = base::locatePaths(); paths && paths->resources)
+        options.stubs = *paths->resources / "stubs";
     for (int i = 2; i < argc; ++i)
     {
         const std::string_view argument = argv[i];

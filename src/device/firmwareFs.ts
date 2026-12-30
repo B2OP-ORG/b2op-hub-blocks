@@ -1,5 +1,5 @@
 // Files the firmware build puts on the flash file system (generated from the
-// firmware repo by `npm run sync-fw-fs`). Boards without an SD card keep one
+// firmware repo by `npm run sync-fw`). Boards without an SD card keep one
 // project in / next to them: replacing or importing that project leaves them
 // alone.
 

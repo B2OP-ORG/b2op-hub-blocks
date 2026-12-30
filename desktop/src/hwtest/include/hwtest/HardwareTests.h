@@ -4,6 +4,7 @@
 #include "device/HubClient.h"
 
 #include <condition_variable>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -33,6 +34,8 @@ struct Options
     bool restart = false;
     /// Only these groups ("files") and tests ("files.upload"); empty for all.
     std::set<std::string, std::less<>> only;
+    /// The app's folder of stubs, to compare the hub's Python modules with.
+    std::filesystem::path stubs;
 };
 
 enum class State

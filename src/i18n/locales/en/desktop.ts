@@ -238,6 +238,7 @@ export const desktop = {
       interrupt: "Interrupt the console",
       memory: "Memory",
       imports: "All modules are there",
+      names: "Names of the hub's modules",
       library: "Standard library",
       files: "Files in Python",
       chip: "Chip",

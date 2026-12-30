@@ -1,6 +1,7 @@
 """Make sounds: beeps, notes, tunes, music files and sound files.
 
-Only available on hubs with a speaker (``hub.board.HAS_AUDIO == 1``).
+Missing on boards without a speaker (``hub.board.HAS_AUDIO == 0``): the B2OP
+Hub v1.0.x, the generic and the devkit boards.
 Only one sound plays at a time — starting a new one stops the old one.
 
 Most functions wait until the sound is finished. Add ``block=False`` to

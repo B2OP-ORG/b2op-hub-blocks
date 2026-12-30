@@ -1,6 +1,8 @@
 """The hub's own battery: how full it is and whether it is charging.
 
 Values update about every 2 seconds.
+
+Missing on boards without a battery (the generic and devkit boards).
 """
 
 UNKNOWN: int

@@ -15,9 +15,6 @@ namespace b2op::docs
 
 namespace fs = std::filesystem;
 
-namespace
-{
-
 base::Result<std::shared_ptr<const Reference>> loadReference(const fs::path& stubs, const ReferenceNames& names)
 {
     // Only the packages shown: lvgl.pyi alone is larger than all of them.
@@ -52,8 +49,6 @@ base::Result<std::shared_ptr<const Reference>> loadReference(const fs::path& stu
     }
     return std::make_shared<const Reference>(sources, names);
 }
-
-} // namespace
 
 std::string HelpTable::find(const Pages& pages, std::string_view key)
 {

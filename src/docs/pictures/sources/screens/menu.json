@@ -1,0 +1,47 @@
+{
+  "format": "b2op-scene",
+  "version": 1,
+  "bg": "#000000",
+  "widgets": [
+    {
+      "uid": "u0",
+      "kind": "label",
+      "name": "title",
+      "x": 8,
+      "y": 6,
+      "w": 144,
+      "h": 18,
+      "text": "My robot",
+      "color": "#ffd54f"
+    },
+    {
+      "uid": "u1",
+      "kind": "list",
+      "name": "list0",
+      "x": 8,
+      "y": 28,
+      "w": 144,
+      "h": 72,
+      "items": [
+        "Start",
+        "Settings"
+      ],
+      "icons": [
+        "PLAY",
+        "SETTINGS"
+      ]
+    },
+    {
+      "uid": "u2",
+      "kind": "bar",
+      "name": "speed_bar",
+      "x": 8,
+      "y": 110,
+      "w": 144,
+      "h": 8,
+      "min": 0,
+      "max": 100,
+      "value": 60
+    }
+  ]
+}

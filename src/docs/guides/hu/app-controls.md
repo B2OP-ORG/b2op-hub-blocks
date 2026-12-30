@@ -6,6 +6,8 @@
 
 Kattints az Intéző menüjében az *Új távirányító* (vagy *Távirányító megnyitása*) pontra. Ez a projekt `controller.remote` fájlját saját fülön nyitja meg.
 
+![A távirányító szerkesztője: vezérlők és kijelzők a vásznon](picture:app/remote-controller)
+
 - Húzz egy vezérlőt vagy kijelzőt a sávról a vászonra (vagy kattints rá, hogy a többi alá kerüljön).
 - Húzd az elemeket a mozgatásukhoz; a kijelölt elem sarkában lévő kis négyzetet húzva átméretezheted. A nyílbillentyűk finoman mozgatnak, a Delete töröl.
 - Jelölj ki egy elemet, hogy beállítsd a **nevét**, az **azonosítóját** és a lehetőségeit (tartomány, típus, szín, …). A panel azt a Python-kódot is mutatja, amely használja.
@@ -38,6 +40,8 @@ Ha a projekt hubjai különböző fájlokat futtatnak, minden hubnak saját táv
 ## Blokkokkal
 
 A **Távirányító** kategóriában minden vezérlőhöz van egy blokk (`távirányító speed`), és minden kijelzőhöz és vezérlőhöz egy beállító blokk (`távirányító level legyen …`). A **Távirányító-név létrehozása…** gombbal a blokkok elhagyása nélkül adhatsz hozzá új vezérlőt vagy kijelzőt — ez bekerül a távirányítóba.
+
+![Egy motor, amely a speed nevű csúszkát követi](picture:blocks/remote)
 
 Egy program használhat olyan nevet is, amely nincs a távirányítóban (például miután egy elemet töröltek). A blokk megtartja, és figyelmeztetést mutat.
 

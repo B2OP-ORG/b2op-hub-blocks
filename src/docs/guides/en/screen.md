@@ -34,6 +34,8 @@ while True:
     time.sleep_ms(5)
 ```
 
+![The hub's screen with Hello! in the middle](picture:screens/hello)
+
 If your program stops calling it — a long `time.sleep`, a loop without it, or the program has ended — the screen freezes on its last picture.
 
 The *Lcd* example under **Examples** shows more.

@@ -15,7 +15,11 @@ hub.led.setColor(255, 0, 0)   # red light
 
 Connect your hub (**Devices** → **Connect**), then press **Run** at the top right of the editor. The light turns green, then red, and the program ends.
 
+![The program in the editor, with the console below it](picture:app/run)
+
 Prefer blocks? A new blocks file has a **when program starts** block (runs once) and a **repeat forever** block (runs again and again after it). Snap blocks into them and press **Run** the same way.
+
+![The same program in blocks: green light, wait one second, red light](picture:blocks/first-program)
 
 ## Two modules do (almost) everything
 

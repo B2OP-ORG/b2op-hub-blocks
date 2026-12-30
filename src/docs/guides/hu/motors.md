@@ -20,6 +20,8 @@ time.sleep(2)
 hub.ports.A.startPower(0)     # állj
 ```
 
+![Ugyanez blokkokból: a motor előre forog, aztán hátra, majd megáll](picture:blocks/motor-run)
+
 ## Forgásérzékelős motorok
 
 A Technic és BOOST motorok tudják, mennyit fordultak, ezért többre is képesek.
@@ -44,6 +46,8 @@ hub.ports.A.startSpeedForTime(2000, 50)    # 2 másodperc 50-es sebességgel
 hub.ports.A.startSpeedForDegrees(360, 40)     # egy teljes fordulat
 hub.ports.A.startSpeedForDegrees(90, -40)     # negyed fordulat vissza
 ```
+
+![Ugyanez blokkokból: egy teljes fordulat, aztán negyed fordulat vissza](picture:blocks/motor-turn)
 
 ### Pozícióba állás
 

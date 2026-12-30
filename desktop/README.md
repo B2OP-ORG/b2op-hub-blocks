@@ -465,7 +465,28 @@ Text for this program.
 ```
 
 Links to addresses outside show the address and ask first; only `https` and `mailto` are opened.
-Pictures in guides are not drawn yet; the tests fail on a guide that has one.
+
+### Pictures in guides
+
+A guide names a picture in a paragraph of its own: `![what it shows](picture:blocks/motor-run)`. The text is
+shown when the file is missing, and is what is copied and searched. The files are in `src/docs/pictures/` of the
+repository and are generated from `src/docs/pictures/sources/`; never edit them by hand:
+
+| Pictures | Source | Files |
+|---|---|---|
+| `blocks/` | a Python program, turned into blocks | one per language, transparent |
+| `screens/` | a scene | one |
+| `app/` | a small project | one per app (`desktop`, `web`), language and theme |
+
+```sh
+npm run guide-pictures              # in the repository's root; also with `-- desktop` or `-- web`
+```
+
+It needs a `linux-debug` build and `ty`, and Chrome or Chromium for the web app. After a change to how blocks, the
+scene stage or the app look, the test `guide_pictures` fails until this is run (Linux only; without `ty` it leaves out
+the app itself). **Nothing checks the pictures of the web app**: run it after changing how that looks. A new
+picture needs its source and, in `app/`, a few lines in `tests/guide-pictures/guidePictures.cpp` and
+`scripts/guide-pictures.mjs`. `tests/docs.spec.ts` of the repository checks that all files exist and are used.
 
 ## Python editor
 

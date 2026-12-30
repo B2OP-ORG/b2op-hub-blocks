@@ -41,3 +41,5 @@ for i in range(10):
     hub.led.setColor(0, 0, 0)
     time.sleep_ms(200)
 ```
+
+![Blinking ten times in blocks](picture:blocks/light-blink)

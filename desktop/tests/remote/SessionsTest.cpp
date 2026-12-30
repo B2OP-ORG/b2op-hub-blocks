@@ -310,6 +310,32 @@ TEST_CASE_FIXTURE(Setup, "A program started on the hub itself gets the controlle
     CHECK(hub->remoteSlots().size() == 4);
 }
 
+TEST_CASE_FIXTURE(Setup, "A program that starts and ends between two looks leaves the controller idle")
+{
+    auto [hub, key] = plug("/dev/ttyACM0", "0000000000AA");
+    runner.runFile(id, "main.py", key);
+    const auto end = std::chrono::steady_clock::now() + 5s;
+    // Everything but the look of the sessions, until the program has come and gone.
+    const auto step = [&](auto condition) {
+        while (!condition() && std::chrono::steady_clock::now() < end)
+        {
+            queue.run();
+            runner.tick();
+            std::this_thread::sleep_for(1ms);
+        }
+        return condition();
+    };
+    REQUIRE(step([&] { return manager->find(key)->isRunning(); }));
+    REQUIRE(sessions.of(key).phase == Phase::Starting);
+    hub->programEnds();
+    REQUIRE(step([&] { return !manager->find(key)->isRunning(); }));
+    sessions.tick();
+    CHECK(sessions.of(key).phase == Phase::Idle);
+    CHECK(notes(key).back() == "[remote controller: program ended]");
+    // The next run works as always.
+    run(key);
+}
+
 TEST_CASE_FIXTURE(OtherFileSetup, "Layouts for other files stay out")
 {
     auto [hub, key] = plug("/dev/ttyACM0", "0000000000AA");

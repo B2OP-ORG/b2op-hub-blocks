@@ -50,6 +50,11 @@ const docs::Content* DocsUi::content()
     return m_needs.library.content();
 }
 
+std::optional<docs::PictureFile> DocsUi::picture(const std::string& name, bool dark) const
+{
+    return docs::findPicture(m_needs.library.resources(), name, i18n::translations().language(), dark);
+}
+
 void DocsUi::drawMissing()
 {
     if (const std::optional<base::Error>& error = m_needs.library.error())
@@ -190,6 +195,7 @@ std::string DocsUi::currentPage() const
 
 DocDocument::DocDocument(DocsUi& ui, int number, std::string page) : m_ui(ui), m_number(number), m_history{{std::move(page), std::nullopt}}
 {
+    m_view.setPictures([this](const std::string& name, bool dark) { return m_ui.picture(name, dark); });
     update();
 }
 

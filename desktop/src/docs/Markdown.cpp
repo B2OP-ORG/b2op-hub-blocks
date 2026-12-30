@@ -109,7 +109,8 @@ class Builder
 
     static bool hasText(Block::Kind kind)
     {
-        return kind == Block::Kind::Paragraph || kind == Block::Kind::Heading || kind == Block::Kind::Code || kind == Block::Kind::Cell;
+        return kind == Block::Kind::Paragraph || kind == Block::Kind::Heading || kind == Block::Kind::Code || kind == Block::Kind::Cell ||
+               kind == Block::Kind::Picture;
     }
 
     /// Starts a block with text, and what separates it from the text before.
@@ -165,6 +166,8 @@ class Builder
             m_open.pop_back();
             return;
         }
+        if (block.kind == Block::Kind::Picture && block.range.empty())
+            problem("a picture without a description");
         block.anchors = std::exchange(m_anchors, {});
         if (block.kind == Block::Kind::Heading && m_open.size() == 2)
             block.anchors.push_back("section-" + std::to_string(++m_sections));
@@ -176,6 +179,8 @@ class Builder
         if (!hasText(m_open.back().kind) || m_open.size() < 2)
             startText(Block::Kind::Paragraph); // the text of an item in a tight list
         Block& block = m_open.back();
+        if (block.kind == Block::Kind::Picture && !m_inPicture)
+            problem("text beside a picture");
         const std::uint32_t begin = here();
         m_document.text += text;
         std::uint8_t style = m_meta ? Inline::Meta : 0;
@@ -297,9 +302,28 @@ class Builder
                 m_document.links.emplace_back(href.text, href.size);
             }
             break;
+        case MD_SPAN_IMG: {
+            m_inPicture = enter;
+            if (!enter)
+                break;
+            constexpr std::string_view kScheme = "picture:";
+            const MD_ATTRIBUTE& source = static_cast<MD_SPAN_IMG_DETAIL*>(detail)->src;
+            const std::string_view address(source.text, source.size);
+            if (!hasText(m_open.back().kind) || m_open.size() < 2)
+                startText(Block::Kind::Paragraph);
+            Block& block = m_open.back();
+            if (!address.starts_with(kScheme) || block.kind != Block::Kind::Paragraph || block.range.begin != here())
+            {
+                problem("an image");
+                break;
+            }
+            block.kind = Block::Kind::Picture;
+            block.picture = address.substr(kScheme.size());
+            break;
+        }
         default:
             if (enter)
-                problem(type == MD_SPAN_IMG ? "an image" : "an unknown span");
+                problem("an unknown span");
             break;
         }
         return 0;
@@ -368,6 +392,7 @@ class Builder
     std::array<int, 4> m_styles{};
     bool m_meta = false;
     bool m_header = false;
+    bool m_inPicture = false;
     int m_link = -1;
     std::vector<std::string> m_anchors;
     /// Headings so far, without those in quotes and cards.

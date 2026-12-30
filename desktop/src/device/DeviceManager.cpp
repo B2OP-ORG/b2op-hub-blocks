@@ -699,6 +699,7 @@ void DeviceManager::handleEvent(Session& session, const HubEvent& event)
     else if (const auto* started = std::get_if<ProgramStarted>(&event))
     {
         session.m_running = true;
+        ++session.m_programStarts;
         m_console.note(tr("runs.log.programRunning", {{"path", started->path}}), key);
     }
     else if (const auto* ended = std::get_if<ProgramEnded>(&event))

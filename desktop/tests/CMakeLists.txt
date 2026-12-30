@@ -26,6 +26,7 @@ add_dependencies(b2op_ui_test_support b2op_stage_resources)
 add_subdirectory(benchmark)
 add_subdirectory(hardware)
 add_subdirectory(screenshots)
+add_subdirectory(guide-pictures)
 
 b2op_add_test(base
     SOURCES

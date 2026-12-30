@@ -1,0 +1,79 @@
+{
+  "format": "b2op-remote",
+  "version": 1,
+  "widgets": [
+    {
+      "uid": "u0",
+      "kind": "slider",
+      "name": "speed",
+      "id": 0,
+      "x": 24,
+      "y": 24,
+      "w": 240,
+      "h": 72,
+      "valueType": "int",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "initial": 0,
+      "springBack": false
+    },
+    {
+      "uid": "u1",
+      "kind": "button",
+      "name": "go",
+      "id": 1,
+      "x": 24,
+      "y": 120,
+      "w": 112,
+      "h": 64
+    },
+    {
+      "uid": "u2",
+      "kind": "switch",
+      "name": "light",
+      "id": 2,
+      "x": 152,
+      "y": 120,
+      "w": 112,
+      "h": 64
+    },
+    {
+      "uid": "u3",
+      "kind": "joystick",
+      "name": "stick",
+      "id": 3,
+      "x": 288,
+      "y": 24,
+      "w": 160,
+      "h": 184,
+      "max": 100,
+      "idY": 4
+    },
+    {
+      "uid": "u4",
+      "kind": "gauge",
+      "name": "battery",
+      "id": 5,
+      "x": 24,
+      "y": 208,
+      "w": 240,
+      "h": 88,
+      "valueType": "int",
+      "min": 0,
+      "max": 100,
+      "style": "bar"
+    },
+    {
+      "uid": "u5",
+      "kind": "led",
+      "name": "ready",
+      "id": 6,
+      "x": 288,
+      "y": 224,
+      "w": 104,
+      "h": 72,
+      "color": "#22c55e"
+    }
+  ]
+}

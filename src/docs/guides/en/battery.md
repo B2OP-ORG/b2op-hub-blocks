@@ -18,6 +18,8 @@ if hub.battery.charging():
 
 Values update about every two seconds.
 
+![A battery display made with the scene editor](picture:screens/battery)
+
 ## Custom batteries (advanced)
 
 If you measure a different battery yourself, `lpf2.battery` can turn its voltage into a percentage. See [lpf2.battery](doc:api:lpf2#battery).

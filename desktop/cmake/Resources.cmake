@@ -14,6 +14,11 @@ install(DIRECTORY "${_web}/src/lsp/stubs/files/"
 install(DIRECTORY "${_web}/src/docs/guides/"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/guides" COMPONENT resources
     FILES_MATCHING PATTERN "*.md")
+install(DIRECTORY "${_web}/src/docs/pictures/"
+    DESTINATION "${B2OP_INSTALL_RESOURCES}/pictures" COMPONENT resources
+    FILES_MATCHING PATTERN "*.png"
+    PATTERN "*.web.*" EXCLUDE
+    PATTERN "sources" EXCLUDE)
 install(DIRECTORY "${_web}/public/examples/"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/examples" COMPONENT resources
     PATTERN "__pycache__" EXCLUDE

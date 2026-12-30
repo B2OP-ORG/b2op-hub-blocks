@@ -33,6 +33,8 @@ while True:          # a program fusson tovább
 
 A függvény megkapja az üzenet értékét és a küldő hub nevét. Ahogy a gombfüggvények, ez is saját szálon fut, miközben a program többi része megy tovább. Blokkokban az **üzenet értéke** és a **küldő hub** blokkot az **amikor megkapom az üzenetet** blokkba tedd.
 
+![Blokkokból: a „go” elküldése az 50 értékkel, és ami a „go” érkezésekor történik](picture:blocks/message)
+
 ::: api hub.net.on
 
 ## Üzenet ellenőrzése vagy kivárása

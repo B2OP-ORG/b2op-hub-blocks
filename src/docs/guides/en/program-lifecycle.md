@@ -29,6 +29,8 @@ A new blocks file starts with two blocks:
 - **when program starts** — runs once, first. Put setup here: show a scene, reset the motion sensor, set starting values.
 - **repeat forever** — runs again and again after that, until the program is stopped.
 
+![When program starts and repeat forever, each with blocks inside](picture:blocks/start-forever)
+
 You don't have to use both: a program with only **when program starts** ends when its last block is done. In Python, **repeat forever** becomes a `while True:` loop at the end of the program. The editor adds a 10 ms pause at the end of each round for you — unless the last block in it is already a **wait** block.
 
 ## The screen is yours

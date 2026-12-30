@@ -50,6 +50,22 @@ TEST_CASE("looks and links inside a paragraph")
     CHECK(d.links == std::vector<std::string>{"doc:guide:x", "https://example.com/y"});
 }
 
+TEST_CASE("pictures stand alone and have a description")
+{
+    const Document d = parseMarkdown("Before.\n\n![A *red* light](picture:blocks/light)\n\nAfter.");
+    CHECK(d.problems.empty());
+    REQUIRE(d.blocks.size() == 3);
+    CHECK(d.blocks[1].kind == Kind::Picture);
+    CHECK(d.blocks[1].picture == "blocks/light");
+    // The description is what is copied and searched.
+    CHECK(d.text == "Before.\n\nA red light\n\nAfter.");
+    CHECK(text(d, d.blocks[1].range) == "A red light");
+
+    CHECK(parseMarkdown("![](picture:blocks/light)").problems == std::vector<std::string>{"a picture without a description"});
+    CHECK(parseMarkdown("See ![light](picture:blocks/light)").problems == std::vector<std::string>{"an image"});
+    CHECK(parseMarkdown("![light](picture:blocks/light) here").problems == std::vector<std::string>{"text beside a picture"});
+}
+
 TEST_CASE("the HTML that pages use, and nothing else")
 {
     const Document d = parseMarkdown("<a id=\"one\"></a>\n\n### One\n\n<span class=\"doc-meta\">value = `1`</span>\n\n<div class=\"doc-card\">\n\n#### In it\n\nx\n\n</div>\n\n"

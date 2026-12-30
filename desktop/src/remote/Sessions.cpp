@@ -50,6 +50,7 @@ struct Sessions::Runtime
     /// What the last tick saw.
     bool running = false;
     bool reloading = false;
+    unsigned starts = 0; // Session::programStarts()
     int number = 0;
 };
 
@@ -138,7 +139,7 @@ std::vector<std::string> Sessions::liveOn(int project, const std::string& file) 
 
 void Sessions::note(const std::string& key, const std::string& reason, bool error)
 {
-    m_needs.devices.console().note("[" + tr("remote.session.log", {{"reason", reason}}) + "]", key, error);
+    m_needs.devices.console().note(tr("remote.session.log", {{"reason", reason}}), key, error);
 }
 
 int Sessions::projectFor(const std::string& key, const std::optional<run::RunTarget>& target) const
@@ -392,6 +393,7 @@ void Sessions::tick()
             // A new connection: what the hub reports comes here.
             r.number = session->number();
             r.running = false;
+            r.starts = session->programStarts();
             r.reloading = false;
             session->onRemote = [self = m_self, key](const device::RemoteEvent& event) {
                 if (*self)
@@ -418,6 +420,13 @@ void Sessions::tick()
                     attachLate(key);
             }
         }
+        else if (!running && r.starts != session->programStarts())
+        {
+            // A program so short that it started and ended since the last look.
+            r.prepared = false;
+            ended(key, "programEnded");
+        }
+        r.starts = session->programStarts();
         // A reload that did not start the program again: now it is over.
         const bool reloading = m_needs.runner.isReloading(key);
         if (r.reloading && !reloading && of(key).phase != Phase::Idle && !running)

@@ -33,6 +33,8 @@ while True:          # keep the program running
 
 The function gets the message's value and the name of the hub that sent it. Like a button function, it runs in its own thread while the rest of your program keeps going. In blocks, put **message value** and **sender hub** inside the **when I receive message** block.
 
+![In blocks: sending "go" with the value 50, and what happens when "go" arrives](picture:blocks/message)
+
 ::: api hub.net.on
 
 ## Check or wait for a message

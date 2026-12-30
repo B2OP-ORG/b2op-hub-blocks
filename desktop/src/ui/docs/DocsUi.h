@@ -65,6 +65,8 @@ class DocsUi
 
     /// In the language in use. Null while it is read, or when it cannot be.
     const docs::Content* content();
+    /// A picture of a page, in the language in use.
+    std::optional<docs::PictureFile> picture(const std::string& name, bool dark) const;
     /// Says why there is no content yet.
     void drawMissing();
     unsigned revision() const { return m_needs.library.revision(); }

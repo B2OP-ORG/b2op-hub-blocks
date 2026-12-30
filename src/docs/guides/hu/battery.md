@@ -18,6 +18,8 @@ if hub.battery.charging():
 
 Az értékek körülbelül kétmásodpercenként frissülnek.
 
+![Akkumulátorkijelző, a jelenetszerkesztővel készítve](picture:screens/battery)
+
 ## Saját akkumulátorok (haladó)
 
 Ha egy másik akkumulátort magad mérsz, az `lpf2.battery` a feszültségét százalékká tudja alakítani. Lásd: [lpf2.battery](doc:api:lpf2#battery).

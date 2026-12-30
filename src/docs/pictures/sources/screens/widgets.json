@@ -1,0 +1,94 @@
+{
+  "format": "b2op-scene",
+  "version": 1,
+  "bg": "#dfe7ee",
+  "widgets": [
+    {
+      "uid": "u0",
+      "kind": "button",
+      "name": "button0",
+      "x": 6,
+      "y": 6,
+      "w": 64,
+      "h": 26,
+      "text": "OK"
+    },
+    {
+      "uid": "u1",
+      "kind": "switch",
+      "name": "switch0",
+      "x": 88,
+      "y": 8,
+      "w": 44,
+      "h": 22,
+      "checked": true
+    },
+    {
+      "uid": "u2",
+      "kind": "slider",
+      "name": "slider0",
+      "x": 14,
+      "y": 46,
+      "w": 120,
+      "h": 8,
+      "min": 0,
+      "max": 100,
+      "value": 40
+    },
+    {
+      "uid": "u3",
+      "kind": "checkbox",
+      "name": "checkbox0",
+      "x": 6,
+      "y": 66,
+      "w": 80,
+      "h": 20,
+      "text": "Lights",
+      "checked": true
+    },
+    {
+      "uid": "u4",
+      "kind": "led",
+      "name": "led0",
+      "x": 130,
+      "y": 66,
+      "w": 18,
+      "h": 18,
+      "color": "#ff0000",
+      "checked": true
+    },
+    {
+      "uid": "u5",
+      "kind": "chart",
+      "name": "chart0",
+      "x": 6,
+      "y": 92,
+      "w": 90,
+      "h": 34,
+      "min": 0,
+      "max": 100,
+      "values": [
+        10,
+        40,
+        30,
+        70,
+        50
+      ],
+      "chartType": "line",
+      "pointCount": 5
+    },
+    {
+      "uid": "u6",
+      "kind": "arc",
+      "name": "arc0",
+      "x": 108,
+      "y": 88,
+      "w": 38,
+      "h": 38,
+      "min": 0,
+      "max": 100,
+      "value": 65,
+      "width": 5
+    }
+  ]
+}

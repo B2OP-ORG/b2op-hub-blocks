@@ -6,6 +6,8 @@ Build a control panel for your program: sliders, switches, buttons, a joystick, 
 
 Click *New remote controller* (or *Open remote controller*) in the Explorer menu. This opens the project's `controller.remote` file in its own tab.
 
+![The controller's editor: controls and indicators on the canvas](picture:app/remote-controller)
+
 - Drag a control or indicator from the bar onto the canvas (or click it to add it below the others).
 - Drag widgets to move them; drag the small square at the corner of the selected widget to resize it. Arrow keys nudge, Delete removes.
 - Select a widget to set its **name** and **id** and its options (range, type, colour, …). The panel also shows the Python code that uses it.
@@ -38,6 +40,8 @@ In a project whose hubs run different files you can give each hub its own contro
 ## In blocks
 
 The **Remote** category has a block for every control (`remote speed`) and a set block for every indicator and control (`set remote level to …`). Use **Create remote name…** to add a new control or indicator without leaving the blocks — it is added to the controller.
+
+![A motor that follows the slider called speed](picture:blocks/remote)
 
 A program may use a name that the controller doesn't have (for example after a widget was deleted). The block keeps it and shows a warning.
 

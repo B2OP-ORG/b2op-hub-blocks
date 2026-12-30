@@ -6,6 +6,7 @@
 #include "docs/DocsUi.h"
 #include "docs/Library.h"
 #include "docs/Pages.h"
+#include "docs/Pictures.h"
 #include "i18n/Translations.h"
 #include "project/Workbench.h"
 #include "projects/ProjectUi.h"
@@ -45,6 +46,13 @@ struct ViewHarness
             ImGui::End();
         };
     }
+    /// The pictures of the guides, as in the app.
+    void withPictures(std::string language = "en")
+    {
+        view.setPictures([language = std::move(language)](const std::string& name, bool dark) {
+            return docs::findPicture(base::locatePaths().value().resources.value(), name, language, dark);
+        });
+    }
     void show(const std::string& markdown, std::string_view anchor = {}, std::uint32_t position = 0)
     {
         view.show(docs::parseMarkdown(markdown), anchor, position);
@@ -66,10 +74,11 @@ struct ViewHarness
         return -1;
     }
 
+    test::UiHarness ui;
+    // After it: the textures of its pictures go before ImGui does.
     DocView view;
     std::vector<std::string> links;
     std::string code;
-    test::UiHarness ui;
 };
 
 docs::Content load(const char* language)
@@ -134,6 +143,7 @@ TEST_CASE("Every page of the documentation fits at every width")
         for (const ImVec2 size : {ImVec2{180, 300}, ImVec2{420, 600}, ImVec2{1400, 600}})
         {
             ViewHarness h(size);
+            h.withPictures(language);
             for (const std::string& id : pages)
             {
                 CAPTURE(language);
@@ -166,9 +176,59 @@ TEST_CASE("Pictures of documentation pages")
     {
         CAPTURE(s.name);
         ViewHarness h(s.size, s.scale, s.dark);
+        h.withPictures();
         h.show(english().page(s.page).value().markdown);
         const std::string problem = test::checkPicture(s.name, h.ui.picture(), 3, 200);
         CHECK_MESSAGE(problem.empty(), problem);
+    }
+}
+
+TEST_CASE("Pictures in a page: their size, width of the page, looks and description")
+{
+    const std::string page = "Before.\n\n![The editor](picture:app/run)\n\nAfter.";
+    SUBCASE("wide")
+    {
+        ViewHarness h({1200, 900});
+        h.withPictures();
+        h.show(page);
+        REQUIRE(h.view.pictureCount() == 1);
+        const ImRect wide = h.view.pictureRect(0).value();
+        // It is drawn at 1.5 pixels per unit, and the page is not wider than 860.
+        CHECK(wide.GetWidth() > 700);
+        CHECK(wide.GetWidth() < 860);
+        CHECK(std::abs(wide.GetWidth() / wide.GetHeight() - 1040.0f / 660) < 0.01f);
+        CHECK(h.at("Before.").y < wide.Min.y);
+        CHECK(h.at("After.").y > wide.Max.y);
+        // The middle of the picture is that of the dark one, then of the light one.
+        const auto brightness = [&] {
+            const test::Picture shown = h.ui.picture();
+            const ImRect r = h.view.pictureRect(0).value();
+            const std::uint32_t pixel = shown.at(static_cast<int>(r.GetCenter().x), static_cast<int>(r.GetCenter().y));
+            return (pixel & 0xFF) + (pixel >> 8 & 0xFF) + (pixel >> 16 & 0xFF);
+        };
+        CHECK(brightness() < 200);
+        ui::applyLook(false, 1);
+        h.ui.frames(3);
+        CHECK(brightness() > 500);
+
+        // Copied as what it shows.
+        h.view.selectAll();
+        CHECK(h.view.selection() == "Before.\n\nThe editor\n\nAfter.");
+    }
+    SUBCASE("narrow, and without the file")
+    {
+        ViewHarness narrow({300, 600});
+        narrow.withPictures();
+        narrow.show(page);
+        const ImRect small = narrow.view.pictureRect(0).value();
+        CHECK(small.Min.x >= 0);
+        CHECK(small.Max.x <= 300);
+        CHECK(std::abs(small.GetWidth() / small.GetHeight() - 1040.0f / 660) < 0.02f);
+
+        // Without the file: the description, as text.
+        narrow.show("![The editor](picture:app/nothing)");
+        CHECK(narrow.view.pictureCount() == 0);
+        CHECK(narrow.view.find("The editor"));
     }
 }
 

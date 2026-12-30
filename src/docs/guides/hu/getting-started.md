@@ -15,7 +15,11 @@ hub.led.setColor(255, 0, 0)   # piros fény
 
 Csatlakoztasd a hubot (**Eszközök** → **Csatlakozás**), majd nyomd meg a **Futtatás** gombot a szerkesztő jobb felső sarkában. A fény zöld lesz, aztán piros, és a program véget ér.
 
+![A program a szerkesztőben, alatta a konzollal](picture:app/run)
+
 Inkább blokkokkal dolgoznál? Egy új blokkfájlban van egy **amikor a program elindul** blokk (egyszer fut le) és egy **ismételd örökké** blokk (utána újra és újra lefut). Pattintsd beléjük a blokkokat, és ugyanígy nyomd meg a **Futtatás** gombot.
+
+![Ugyanez a program blokkokból: zöld fény, egy másodperc várakozás, piros fény](picture:blocks/first-program)
 
 ## Két modul (majdnem) mindent elintéz
 

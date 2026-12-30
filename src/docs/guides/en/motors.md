@@ -20,6 +20,8 @@ time.sleep(2)
 hub.ports.A.startPower(0)     # stop
 ```
 
+![The same in blocks: the motor runs forwards, backwards, then stops](picture:blocks/motor-run)
+
 ## Motors with a rotation sensor
 
 Technic and BOOST motors know how far they've turned, so they can do more.
@@ -44,6 +46,8 @@ hub.ports.A.startSpeedForTime(2000, 50)    # 2 seconds at speed 50
 hub.ports.A.startSpeedForDegrees(360, 40)     # one full turn
 hub.ports.A.startSpeedForDegrees(90, -40)     # quarter turn back
 ```
+
+![The same in blocks: one full turn, then a quarter turn back](picture:blocks/motor-turn)
 
 ### Go to a position
 

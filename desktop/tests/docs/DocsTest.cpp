@@ -7,6 +7,7 @@
 #include "docs/Library.h"
 #include "docs/Markdown.h"
 #include "docs/Pages.h"
+#include "docs/Pictures.h"
 #include "docs/Rst.h"
 #include "docs/StubParser.h"
 
@@ -14,6 +15,9 @@
 #include <nlohmann/json.hpp>
 
 #include <chrono>
+#include <filesystem>
+#include <functional>
+#include <set>
 #include <thread>
 
 using namespace b2op;
@@ -283,6 +287,47 @@ TEST_CASE("every guide is the web app's, shows completely, and its links lead so
             }
         }
     }
+}
+
+TEST_CASE("every picture of the guides is there, for both languages and looks")
+{
+    std::set<std::filesystem::path> found;
+    const std::function<void(const std::vector<Block>&, const std::string&)> look = [&](const std::vector<Block>& blocks, const std::string& language) {
+        for (const Block& block : blocks)
+        {
+            look(block.children, language);
+            if (block.kind != Block::Kind::Picture)
+                continue;
+            CAPTURE(block.picture);
+            for (const bool dark : {false, true})
+            {
+                const std::optional<PictureFile> file = findPicture(resources(), block.picture, language, dark);
+                REQUIRE(file);
+                const std::string name = file->path.filename().string();
+                CHECK((block.picture.starts_with("screens/") || name.contains("." + language + ".")));
+                CHECK_FALSE(name.contains(".web."));
+                found.insert(file->path);
+            }
+        }
+    };
+    for (const std::string language : {"en", "hu"})
+    {
+        const Content c = loadContent(resources(), language, content().reference).value();
+        for (const Guide& guide : c.guides)
+            look(parseMarkdown(c.page("guide:" + guide.id)->markdown).blocks, language);
+    }
+    // What is shipped is what is shown.
+    std::set<std::filesystem::path> shipped;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(resources() / "pictures"))
+        if (entry.is_regular_file())
+            shipped.insert(entry.path());
+    CHECK(found == shipped);
+    CHECK(found.size() > 20);
+
+    CHECK(findPicture(resources(), "blocks/motor-run", "xx", false)->path.filename() == "motor-run.en.png");
+    CHECK_FALSE(findPicture(resources(), "blocks/nothing", "en", false));
+    CHECK_FALSE(findPicture(resources(), "../stubs/hub", "en", false));
+    CHECK_FALSE(findPicture(resources(), "blocks/../blocks/motor-run", "en", false));
 }
 
 TEST_CASE("sections for one app")

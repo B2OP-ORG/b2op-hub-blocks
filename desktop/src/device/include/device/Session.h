@@ -109,6 +109,8 @@ class Session
     bool has(Part part) const;
 
     bool isRunning() const { return m_running; }
+    /// How many programs have started since the connection: a short one can start and end between two looks at isRunning().
+    unsigned programStarts() const { return m_programStarts; }
     /// Files are on their way.
     bool isTransferring() const { return m_counters->transfers > 0; }
     /// It is being stopped, renamed or disconnected.
@@ -202,6 +204,7 @@ class Session
     const BoardProfile m_profile;
     std::string m_name;
     bool m_running = false;
+    unsigned m_programStarts = 0;
     bool m_closing = false;
     LiveFrame m_live;
 

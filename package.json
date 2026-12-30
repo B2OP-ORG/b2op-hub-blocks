@@ -1,7 +1,7 @@
 {
   "name": "b2op-hub-blocks",
   "private": true,
-  "version": "2.24.0",
+  "version": "2.25.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "sync-stubs": "node scripts/sync-stubs.mjs",
     "sync-fw-fs": "node scripts/sync-fw-fs.mjs",
     "export-desktop": "node scripts/export-desktop.mjs",
+    "guide-pictures": "node scripts/guide-pictures.mjs",
     "version": "node scripts/export-desktop.mjs"
   },
   "dependencies": {

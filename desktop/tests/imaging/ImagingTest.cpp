@@ -106,6 +106,20 @@ TEST_CASE("crops and scales")
         CHECK(small.width == 1);
         CHECK(at(small, 0, 0)[3] == 255);
     }
+    SUBCASE("smaller by any factor reads nothing past the last pixel")
+    {
+        // 990 rows to 425 were one row too many: 425 * (990.0 / 425) is a little more than 990.
+        for (const int from : {990, 1560, 97})
+        {
+            const Image strip{1, from, std::vector<std::uint8_t>(static_cast<std::size_t>(from) * 4, 255)};
+            for (int to = 1; to <= from; ++to)
+            {
+                const Image out = render(strip, {0, 0, 1, from}, 1, to, Scaling::Smooth);
+                if (at(out, 0, to - 1) != std::array{255, 255, 255, 255})
+                    FAIL_CHECK(from, " to ", to);
+            }
+        }
+    }
     SUBCASE("transparent pixels don't darken their neighbours")
     {
         Image a{2, 1, {255, 255, 255, 255, 0, 0, 0, 0}};

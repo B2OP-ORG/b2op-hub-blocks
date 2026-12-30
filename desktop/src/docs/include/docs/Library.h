@@ -78,6 +78,7 @@ class Library
   public:
     Library(std::filesystem::path resources, base::MainQueue& queue);
 
+    const std::filesystem::path& resources() const { return m_resources; }
     /// Starts reading unless this language is there or on its way. Until it is done, the content
     /// of the language before stays.
     void want(const std::string& language);

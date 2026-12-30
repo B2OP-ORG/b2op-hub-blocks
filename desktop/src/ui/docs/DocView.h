@@ -1,11 +1,17 @@
 #pragma once
 
 #include "docs/Markdown.h"
+#include "docs/Pictures.h"
+#include "imaging/Imaging.h"
 #include "python/Tokenizer.h"
+#include "ui/Textures.h"
 
 #include <imgui.h>
+#include <imgui_internal.h>
 
 #include <cstdint>
+#include <functional>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <optional>
@@ -35,6 +41,9 @@ class DocView
     /// A new document, from the top, from an anchor or from a place position() gave.
     void show(docs::Document document, std::string_view anchor = {}, std::uint32_t position = 0);
     const docs::Document& document() const { return m_document; }
+    /// Finds the pictures of the page, for dark or light looks; without it, or when it has none,
+    /// a picture's description is shown.
+    void setPictures(std::function<std::optional<docs::PictureFile>(const std::string& name, bool dark)> find) { m_findPicture = std::move(find); }
     /// Fills the rest of the window.
     Events draw();
 
@@ -50,6 +59,9 @@ class DocView
     float contentHeight() const { return m_height; }
     /// Everything with text is inside the page or inside something that scrolls.
     bool fits() const;
+    /// Pictures that could be read, in the layout of now.
+    std::size_t pictureCount() const { return m_pictures.size(); }
+    std::optional<ImRect> pictureRect(std::size_t index) const;
 
   private:
     /// A piece of a line with one look.
@@ -109,6 +121,27 @@ class DocView
         ImVec2 min;
         ImVec2 max;
     };
+    /// A picture file, kept while the page is shown.
+    struct Loaded
+    {
+        /// Size on a page at scale 1.
+        ImVec2 size;
+        std::string bytes;
+        /// Decoded when it is first seen.
+        imaging::Image image;
+        /// Scaled to the pixels it takes, so that no renderer has to.
+        std::unique_ptr<Texture> texture;
+        bool damaged = false;
+    };
+    struct Picture
+    {
+        docs::Range range;
+        ImVec2 min;
+        ImVec2 max;
+        Loaded* loaded = nullptr;
+        /// The app itself: without an edge it would melt into the page.
+        bool framed = false;
+    };
     class Layouter;
 
     void layOut(float width);
@@ -121,6 +154,9 @@ class DocView
     docs::Range unitAt(std::uint32_t position, int clicks) const;
     void select(std::uint32_t position, int clicks);
     void drawBoxes(ImVec2 origin, float top, float bottom) const;
+    /// Null when there is no such picture.
+    Loaded* load(const std::string& name);
+    void drawPictures(ImVec2 origin, float top, float bottom);
     void drawLines(ImVec2 origin, float top, float bottom, int hoveredLink) const;
     void drawRegions(ImVec2 origin);
     void drawCodeButtons(ImVec2 origin, Events& events);
@@ -134,6 +170,10 @@ class DocView
     std::vector<Box> m_boxes;
     std::vector<Region> m_regions;
     std::vector<CodeBlock> m_codes;
+    std::vector<Picture> m_pictures;
+    std::function<std::optional<docs::PictureFile>(const std::string& name, bool dark)> m_findPicture;
+    /// By path.
+    std::map<std::filesystem::path, Loaded> m_loaded;
     std::map<std::string, float, std::less<>> m_anchors;
     float m_height = 0;
     /// What the layout was made for.
@@ -142,6 +182,7 @@ class DocView
         float width = -1;
         float fontSize = 0;
         float scale = 0;
+        bool dark = false;
     } m_laidOut;
 
     std::string m_startAnchor;

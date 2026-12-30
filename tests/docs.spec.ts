@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseStub, logicalLines, cleanDoc } from "../src/docs/stubParser";
 import { apiModules, publicMembers, resolveName, resolveQualified, searchIndex, summary } from "../src/docs/apiModel";
 import { rstToMarkdown } from "../src/docs/rst";
+import { findPicture } from "../src/docs/pictures";
 
 const SRC = `"""Module doc.
 
@@ -176,6 +177,49 @@ describe("sections for one app", () => {
   it("are written correctly in every guide of every language", () => {
     expect(Object.keys(guideFiles).length).toBeGreaterThanOrEqual(48);
     for (const [path, text] of Object.entries(guideFiles)) expect(onlyProblems(text), path).toEqual([]);
+  });
+});
+
+describe("pictures of the guides", () => {
+  // Every file, those of the desktop app too.
+  const files = new Set(Object.keys(import.meta.glob("../src/docs/pictures/{blocks,screens,app}/*.png", { query: "?url", import: "default" })).map((f) => f.replace("../src/docs/pictures/", "")));
+  const uses = Object.entries(guideFiles).flatMap(([path, text]) =>
+    [...text.matchAll(/!\[([^\]]*)\]\(([^)]*)\)/g)].map((m) => ({ path, lang: /\/(\w+)\/[^/]+$/.exec(path)![1], alt: m[1], address: m[2] })));
+  const names = [...new Set(uses.map((u) => u.address.replace("picture:", "")))];
+  const languages = ["en", "hu"];
+  const variants = (name: string) =>
+    name.startsWith("screens/") ? [`${name}.png`]
+    : name.startsWith("blocks/") ? languages.map((l) => `${name}.${l}.png`)
+    : languages.flatMap((l) => ["web", "desktop"].flatMap((app) => ["light", "dark"].map((look) => `${name}.${app}.${l}.${look}.png`)));
+
+  it("are named and described, each in a paragraph of its own", () => {
+    expect(uses.length).toBeGreaterThan(30);
+    for (const u of uses) {
+      expect(u.address, u.path).toMatch(/^picture:(blocks|screens|app)\/[a-z0-9-]+$/);
+      expect(u.alt.length, `${u.path}: ${u.address}`).toBeGreaterThan(10);
+      expect(guideFiles[u.path]).toContain(`\n\n![${u.alt}](${u.address})\n\n`.trimEnd());
+    }
+  });
+
+  it("are the same ones in every language", () => {
+    const of = (lang: string) => uses.filter((u) => u.lang === lang).map((u) => `${u.path.replace(/.*\//, "")} ${u.address}`);
+    expect(of("hu")).toEqual(of("en"));
+  });
+
+  it("exist for both apps, languages and themes, and no other files do (npm run guide-pictures)", () => {
+    expect([...files].sort()).toEqual(names.flatMap(variants).sort());
+  });
+
+  it("are found by the web app", () => {
+    for (const name of names) for (const lang of languages) for (const dark of [false, true]) {
+      const url = findPicture(name, lang, dark)?.url;
+      expect(url, name).toContain(`${name}.`);
+      if (name.startsWith("app/")) expect(url).toContain(`.web.${lang}.${dark ? "dark" : "light"}.png`);
+      if (name.startsWith("blocks/")) expect(url).toContain(`.${lang}.png`);
+    }
+    expect(findPicture("blocks/motor-run", "xx", false)?.url).toContain("motor-run.en.png");
+    expect(findPicture("blocks/nothing", "en", false)).toBeNull();
+    expect(findPicture("../guides/en", "en", false)).toBeNull();
   });
 });
 

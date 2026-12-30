@@ -6,6 +6,7 @@ b2op_add_module(docs
         Library.cpp
         Markdown.cpp
         Pages.cpp
+        Pictures.cpp
         Rst.cpp
         Search.cpp
         StubParser.cpp

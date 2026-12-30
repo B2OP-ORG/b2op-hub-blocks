@@ -1,5 +1,6 @@
 #include "DocView.h"
 
+#include "base/Files.h"
 #include "editor/CodeTheme.h"
 #include "i18n/Translations.h"
 #include "ui/Icons.h"
@@ -230,6 +231,7 @@ class DocView::Layouter
             return {px(2), px(2)};
         case Block::Kind::Card:
         case Block::Kind::Rule:
+        case Block::Kind::Picture:
             return {std::round(m_size * 0.9f), std::round(m_size * 0.9f)};
         default:
             return {std::round(m_size * 0.55f), std::round(m_size * 0.55f)};
@@ -299,6 +301,15 @@ class DocView::Layouter
         }
         case Block::Kind::Table:
             return table(b, left, width, y);
+        case Block::Kind::Picture: {
+            Loaded* loaded = v.load(b.picture);
+            if (!loaded)
+                return text(b.inlines, {m_size}, left, width, y);
+            const float share = std::min(1.0f, width / px(loaded->size.x));
+            const ImVec2 size(std::round(px(loaded->size.x) * share), std::round(px(loaded->size.y) * share));
+            v.m_pictures.push_back({b.range, {left, y}, {left + size.x, y + size.y}, loaded, b.picture.starts_with("app/")});
+            return y + size.y;
+        }
         default:
             return text(b.inlines, {m_size}, left, width, y);
         }
@@ -461,6 +472,7 @@ void DocView::layOut(float width)
     m_boxes.clear();
     m_regions.clear();
     m_codes.clear();
+    m_pictures.clear();
     m_anchors.clear();
     const float side = std::max(px(12), std::min(px(28), width * 0.04f));
     const float page = std::floor(std::max(px(120), std::min(width - 2 * side, px(kPageWidth))));
@@ -468,12 +480,14 @@ void DocView::layOut(float width)
     // The same ones scroll at another width more often than not.
     for (std::size_t i = 0; i < std::min(scrolls.size(), m_regions.size()); ++i)
         m_regions[i].scroll = std::clamp(scrolls[i], 0.0f, m_regions[i].content - (m_regions[i].max.x - m_regions[i].min.x));
-    m_laidOut = {width, ImGui::GetFontSize(), scale()};
+    m_laidOut = {width, ImGui::GetFontSize(), scale(), isDark()};
 }
 
 void DocView::show(docs::Document document, std::string_view anchor, std::uint32_t position)
 {
     m_document = std::move(document);
+    m_pictures.clear();
+    m_loaded.clear();
     m_regions.clear();
     m_laidOut.width = -1;
     m_startAnchor = anchor;
@@ -682,6 +696,67 @@ void DocView::drawBoxes(ImVec2 origin, float top, float bottom) const
         }
         if (box.region >= 0)
             draw.PopClipRect();
+    }
+}
+
+DocView::Loaded* DocView::load(const std::string& name)
+{
+    const std::optional<docs::PictureFile> file = m_findPicture ? m_findPicture(name, isDark()) : std::nullopt;
+    if (!file)
+        return nullptr;
+    const auto [entry, isNew] = m_loaded.try_emplace(file->path);
+    Loaded& loaded = entry->second;
+    if (isNew)
+    {
+        loaded.bytes = base::readFile(file->path).value_or("");
+        const std::optional<std::pair<int, int>> size = imageSize(loaded.bytes);
+        loaded.damaged = !size;
+        if (size)
+            loaded.size = {static_cast<float>(size->first) / file->density, static_cast<float>(size->second) / file->density};
+    }
+    return loaded.damaged ? nullptr : &loaded;
+}
+
+std::optional<ImRect> DocView::pictureRect(std::size_t index) const
+{
+    if (index >= m_pictures.size())
+        return std::nullopt;
+    const Picture& p = m_pictures[index];
+    return ImRect({m_origin.x + p.min.x, m_origin.y + p.min.y}, {m_origin.x + p.max.x, m_origin.y + p.max.y});
+}
+
+void DocView::drawPictures(ImVec2 origin, float top, float bottom)
+{
+    ImDrawList& draw = *ImGui::GetWindowDrawList();
+    for (const Picture& picture : m_pictures)
+    {
+        if (picture.max.y < top || picture.min.y > bottom)
+            continue;
+        Loaded& loaded = *picture.loaded;
+        const int width = std::max(1, static_cast<int>(picture.max.x - picture.min.x));
+        const int height = std::max(1, static_cast<int>(picture.max.y - picture.min.y));
+        if (!loaded.bytes.empty())
+        {
+            if (base::Result<imaging::Image> image = imaging::decode(loaded.bytes))
+                loaded.image = std::move(*image);
+            loaded.bytes = {};
+        }
+        // While the size is being dragged, the picture of before is stretched.
+        const bool fitting = loaded.texture && loaded.texture->width() == width && loaded.texture->height() == height;
+        if (!loaded.image.rgba.empty() && !fitting && (!loaded.texture || !ImGui::GetIO().MouseDown[0]))
+        {
+            const imaging::Image shown =
+                imaging::render(loaded.image, {0, 0, loaded.image.width, loaded.image.height}, width, height, imaging::Scaling::Smooth);
+            loaded.texture = std::make_unique<Texture>(shown.rgba.data(), shown.width, shown.height);
+        }
+        const ImVec2 min(origin.x + picture.min.x, origin.y + picture.min.y);
+        const ImVec2 max(min.x + static_cast<float>(width), min.y + static_cast<float>(height));
+        if (loaded.texture)
+            draw.AddImage(loaded.texture->ref(), min, max);
+        if (picture.framed)
+            draw.AddRect(min, max, palette().border, 0, px(1));
+        if (overlaps(picture.range, m_selection))
+            draw.AddRectFilled(min, max, withAlpha(codeTheme().selection, 0.5f));
     }
 }
 
@@ -927,7 +1002,7 @@ DocView::Events DocView::draw()
     }
     const float width = ImGui::GetContentRegionAvail().x;
     const float view = ImGui::GetWindowHeight();
-    if (width != m_laidOut.width || ImGui::GetFontSize() != m_laidOut.fontSize || scale() != m_laidOut.scale)
+    if (width != m_laidOut.width || ImGui::GetFontSize() != m_laidOut.fontSize || scale() != m_laidOut.scale || isDark() != m_laidOut.dark)
     {
         layOut(width);
         // Reading goes on at the same place.
@@ -1007,6 +1082,7 @@ DocView::Events DocView::draw()
 
     const float top = ImGui::GetScrollY();
     drawBoxes(origin, top, top + view);
+    drawPictures(origin, top, top + view);
     drawLines(origin, top, top + view, link);
     drawRegions(origin);
     if (!io.MouseDown[0] || !ImGui::IsMouseDragging(ImGuiMouseButton_Left))

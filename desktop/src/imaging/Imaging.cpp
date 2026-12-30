@@ -107,9 +107,9 @@ std::vector<std::vector<Tap>> taps(int from, int length, int out)
         std::vector<Tap>& t = result[static_cast<std::size_t>(o)];
         if (scale >= 1)
         {
-            // Smaller: the average of what the pixel covers.
+            // Smaller: the average of what the pixel covers. Rounding may not lead past the end.
             const double s0 = from + o * scale;
-            const double s1 = from + (o + 1) * scale;
+            const double s1 = std::min<double>(from + (o + 1) * scale, from + length);
             for (int i = static_cast<int>(std::floor(s0)); i < static_cast<int>(std::ceil(s1)); ++i)
             {
                 const double w = std::min<double>(s1, i + 1) - std::max<double>(s0, i);

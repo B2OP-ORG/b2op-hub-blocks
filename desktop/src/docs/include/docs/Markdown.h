@@ -45,6 +45,8 @@ struct Block
         Heading,
         Code,
         Cell,
+        /// Its text describes it.
+        Picture,
         // Without.
         Rule,
         // With other blocks.
@@ -69,6 +71,8 @@ struct Block
     Align align = Align::Left;
     /// Of code: "python".
     std::string language;
+    /// Of a picture: its name, "blocks/motor" (see docs/Pictures.h).
+    std::string picture;
     /// The text, for blocks with text. A line break in it is one on the screen.
     Range range;
     std::vector<Inline> inlines;
@@ -84,12 +88,14 @@ struct Document
     std::string text;
     std::vector<Block> blocks;
     std::vector<std::string> links;
-    /// What this cannot show: other HTML, images. A test keeps the guides free of it.
+    /// What this cannot show: other HTML, images that are not pictures of the guides or stand
+    /// inside text. A test keeps the guides free of it.
     std::vector<std::string> problems;
 };
 
 /// Markdown as GitHub knows it: with tables, struck-through text and bare web addresses. Of HTML
 /// it takes what the pages use: <a id="…"></a>, <span class="doc-meta">, <div class="doc-card">.
+/// ![what it shows](picture:blocks/motor) alone in a paragraph is a picture.
 /// Headings that are not in a card or quote get "section-1", "section-2", … as their last anchor.
 Document parseMarkdown(std::string_view markdown);
 

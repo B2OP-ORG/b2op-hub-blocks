@@ -9,6 +9,9 @@
 //   ::: api hub.lcd.backlight       embed that function's reference card
 //                                   (docstring comes from the stubs, so the
 //                                   text stays in sync with editor hovers)
+//   ![what it shows](picture:blocks/motor-run)
+//                                   a generated picture (see ../pictures/),
+//                                   in a paragraph of its own
 //   ::: only web … :::              text for this app only, or for the desktop
 //                                   app with `only desktop` (see ../only.ts)
 

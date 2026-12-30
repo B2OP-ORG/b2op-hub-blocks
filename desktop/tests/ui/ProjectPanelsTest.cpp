@@ -1,12 +1,14 @@
 #include "MainUiHarness.h"
 #include "Picture.h"
 #include "base/Files.h"
+#include "base/Process.h"
 #include "base/Strings.h"
 #include "device/MockHub.h"
 #include "editor/CodeEditor.h"
 #include "editor/LanguageUi.h"
 #include "editor/ProjectSearch.h"
 #include "i18n/Translations.h"
+#include "lsp/Stubs.h"
 #include "projects/FileDocument.h"
 #include "projects/ProjectUi.h"
 #include "projects/remote/RemoteEditor.h"
@@ -108,6 +110,48 @@ struct Setup
 };
 
 } // namespace
+
+TEST_CASE("A file added to an open project reaches the language server without an edit")
+{
+    const std::vector<fs::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());
+    if (ty.empty())
+    {
+        MESSAGE("ty is not installed, skipped");
+        return;
+    }
+    const test::TemporaryDirectory cache;
+    test::MainUiHarness h({1280, 800}, 1, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+        base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(base::locatePaths().value().resources.value() / "stubs", cache.path());
+        if (!stubs)
+            return base::fail(stubs.error());
+        return lsp::LanguageService::Setup{{ty.front(), {"server"}, {}}, *stubs, ""};
+    });
+    project::Workbench& bench = h.main.workbench();
+    const fs::path folder = bench.createProject(bench.defaultWorkspace(), "Robot", project::FileMode::Python).value();
+    int id = 0;
+    h.main.projects().openFolder(folder, [&](int opened) { id = opened; });
+    REQUIRE(h.waitFor([&] { return id != 0; }));
+    lsp::LanguageService& service = h.main.language().service();
+    REQUIRE(h.waitFor([&] { return service.status() == lsp::LanguageService::Status::Ready; }));
+
+    // As the examples do it.
+    const auto addAndCheck = [&] {
+        h.main.projects().addFiles(id, {{.path = "example.py", .content = "import hub\n\n\ndef go():\n    pass\n"}});
+        h.ui.frames(3);
+        CHECK_FALSE(fs::exists(folder / "example.py")); // told to the server before it is saved
+        REQUIRE(h.waitFor([&] { return bench.unsaved().empty() && !bench.find(id)->isDirty(); }));
+        std::optional<std::vector<lsp::SemanticToken>> tokens;
+        REQUIRE(service.semanticTokens(folder / "example.py", [&](std::vector<lsp::SemanticToken> t) { tokens = std::move(t); }) != 0);
+        REQUIRE(h.waitFor([&] { return tokens.has_value(); }));
+        CHECK_FALSE(tokens->empty());
+    };
+    addAndCheck();
+
+    // Deleted and added again.
+    bench.deleteFile(id, "example.py");
+    REQUIRE(h.waitFor([&] { return !bench.find(id)->isDirty() && !fs::exists(folder / "example.py"); }));
+    addAndCheck();
+}
 
 TEST_CASE_FIXTURE(Setup, "An opened project shows its files, and edits are saved by themselves")
 {

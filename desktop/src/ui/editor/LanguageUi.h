@@ -127,7 +127,8 @@ class LanguageUi
     std::unique_ptr<lsp::LanguageService> m_service;
     bool m_started = false;
     bool m_noticeShown = false;
-    std::map<int, unsigned> m_synced;
+    /// What the server was told last, by project: the revision, and whether it was still unsaved.
+    std::map<int, std::pair<unsigned, bool>> m_synced;
     /// The firmware's remote.pyi, read once; empty when there is none.
     std::optional<std::string> m_remoteBase;
     std::map<int, std::filesystem::path> m_folders;

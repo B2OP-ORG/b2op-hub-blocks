@@ -225,10 +225,18 @@ void LanguageUi::syncProjects()
     for (const auto& open : m_needs.bench.projects())
     {
         const auto synced = m_synced.find(open->id());
-        if (synced != m_synced.end() && synced->second == open->revision())
+        // Again once saved: a new file is on disk only then, and the server opens it only then.
+        const std::pair state{open->revision(), open->isDirty()};
+        if (synced != m_synced.end() && synced->second == state)
             continue;
-        m_synced[open->id()] = open->revision();
+        m_synced[open->id()] = state;
         m_folders[open->id()] = open->folder();
+        // A file that is gone may come back under the same name, and is not on disk at first.
+        std::erase_if(m_onDisk, [&](const fs::path& path) {
+            const auto [project, name] = fileOf(path);
+            const fs::path relative = path.lexically_relative(open->folder().lexically_normal());
+            return project == 0 && !relative.empty() && *relative.begin() != "..";
+        });
         std::vector<lsp::LanguageService::File> files;
         for (const project::ProjectFile& file : open->project().files)
         {

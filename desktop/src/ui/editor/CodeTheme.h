@@ -8,6 +8,7 @@
 #include <array>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
 
 namespace b2op::ui
@@ -46,5 +47,9 @@ base::Result<> loadCodeThemes(const std::filesystem::path& resources);
 /// For the current look (dark or light).
 const CodeTheme& codeTheme();
 const CodeTheme& codeTheme(bool dark);
+/// Tokens the language server may colour differently: names, not keywords or strings.
+bool takesSemanticColour(python::Token token);
+/// The current look's colour for a semantic token type, if it has one.
+std::optional<ImU32> semanticColour(const std::string& type, bool isReadonly);
 
 } // namespace b2op::ui

@@ -35,6 +35,8 @@ inline constexpr TextSetting kLanguage{"language", "auto"};
 inline constexpr BoolSetting kDarkMode{"darkMode", true};
 /// The user's own zoom on top of the display's scale.
 inline constexpr NumberSetting kZoom{"zoom", 1, 0.5, 3, 0.1};
+/// Only here: of the documentation's pages, on top of the zoom of the window.
+inline constexpr NumberSetting kDocsZoom{"docsZoom", 1, 0.5, 3, 0.1};
 inline constexpr ChoiceSetting kRenderer{"renderer", "auto", values::kRenderer};
 inline constexpr BoolSetting kFirmwareNotifications{"firmwareNotifications", true};
 /// Once a day, the latest release of the app (api.github.com).

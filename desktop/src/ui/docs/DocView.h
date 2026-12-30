@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BlockPicture.h"
 #include "docs/Markdown.h"
 #include "docs/Pictures.h"
 #include "imaging/Imaging.h"
@@ -36,6 +37,18 @@ class DocView
         bool newTab = false;
         /// Code to open as a new file.
         std::optional<std::string> openCode;
+        /// A name in Python code whose definition is asked for: Ctrl and a click, F12, the menu.
+        std::optional<docs::Range> definition;
+        /// One whose documentation is asked for in the menu.
+        std::optional<docs::Range> help;
+    };
+    /// Another colour for a name in Python code, from the language server.
+    struct CodeMark
+    {
+        docs::Range range;
+        /// Semantic token type.
+        std::string type;
+        bool isReadonly = false;
     };
 
     /// A new document, from the top, from an anchor or from a place position() gave.
@@ -44,8 +57,29 @@ class DocView
     /// Finds the pictures of the page, for dark or light looks; without it, or when it has none,
     /// a picture's description is shown.
     void setPictures(std::function<std::optional<docs::PictureFile>(const std::string& name, bool dark)> find) { m_findPicture = std::move(find); }
+    /// Finds pictures of blocks, which are drawn instead of read.
+    void setBlockPictures(std::function<std::shared_ptr<BlockPicture>(const std::string& name)> find) { m_findBlocks = std::move(find); }
+    /// Enlarges everything on the page; reading goes on at the same place.
+    void setZoom(float zoom) { m_zoom = zoom; }
     /// Fills the rest of the window.
     Events draw();
+
+    // ── Python code ──────────────────────────────────────────────────────────────────────
+
+    /// Whether there is help on names in the code block that starts at a place of the text.
+    void setCodeHelp(std::function<bool(std::uint32_t code)> has) { m_hasCodeHelp = std::move(has); }
+    /// The colours for one code block, instead of those it had.
+    void setCodeMarks(std::uint32_t code, std::vector<CodeMark> marks);
+    /// Code blocks seen in the last frame, by the place where they start.
+    const std::vector<std::uint32_t>& visibleCodes() const { return m_visibleCodes; }
+    /// The name in code under the mouse, if there is help on it.
+    std::optional<docs::Range> hoveredName() const { return m_hoveredName; }
+    /// That one, else the one clicked last.
+    std::optional<docs::Range> currentName() const;
+    /// The code block with a place, if it is in one.
+    std::optional<docs::Range> codeOf(std::uint32_t position) const;
+    /// Selects a piece of the text and scrolls to it.
+    void reveal(docs::Range range) { m_reveal = range; }
 
     /// The text at the top of the view: the same place at every width.
     std::uint32_t position() const { return m_position; }
@@ -61,6 +95,8 @@ class DocView
     bool fits() const;
     /// Pictures that could be read, in the layout of now.
     std::size_t pictureCount() const { return m_pictures.size(); }
+    /// The colour a place in code is drawn in, if the language server gave one.
+    std::optional<ImU32> markedColour(std::uint32_t position) const;
     std::optional<ImRect> pictureRect(std::size_t index) const;
 
   private:
@@ -80,6 +116,8 @@ class DocView
         float after = 0;
         /// In code blocks.
         std::optional<python::Token> token;
+        /// Instead of the token's.
+        std::optional<ImU32> colour;
     };
     struct Line
     {
@@ -138,13 +176,22 @@ class DocView
         docs::Range range;
         ImVec2 min;
         ImVec2 max;
+        /// One of the two.
         Loaded* loaded = nullptr;
+        std::shared_ptr<BlockPicture> blocks;
+        /// Index of what it scrolls in, or -1.
+        int region = -1;
         /// The app itself: without an edge it would melt into the page.
         bool framed = false;
     };
     class Layouter;
 
     void layOut(float width);
+    /// Pixels of a size on the page.
+    float units(float size) const;
+    /// A name at a place in code that has help, or nothing.
+    std::optional<docs::Range> nameAt(ImVec2 at) const;
+    std::optional<docs::Range> nameAround(std::uint32_t position) const;
     float shift(int region) const { return region < 0 ? 0 : m_regions[static_cast<std::size_t>(region)].scroll; }
     /// The line and piece of text at or nearest to a place on the page.
     std::uint32_t textAt(ImVec2 at) const;
@@ -157,7 +204,8 @@ class DocView
     /// Null when there is no such picture.
     Loaded* load(const std::string& name);
     void drawPictures(ImVec2 origin, float top, float bottom);
-    void drawLines(ImVec2 origin, float top, float bottom, int hoveredLink) const;
+    void drawFile(Loaded& loaded, ImVec2 min, ImVec2 max) const;
+    void drawLines(ImVec2 origin, float top, float bottom, int hoveredLink, std::optional<docs::Range> hoveredName) const;
     void drawRegions(ImVec2 origin);
     void drawCodeButtons(ImVec2 origin, Events& events);
     void handleKeys(Events& events, float view);
@@ -175,6 +223,16 @@ class DocView
     /// By path.
     std::map<std::filesystem::path, Loaded> m_loaded;
     std::map<std::string, float, std::less<>> m_anchors;
+    std::function<std::shared_ptr<BlockPicture>(const std::string& name)> m_findBlocks;
+    std::function<bool(std::uint32_t code)> m_hasCodeHelp;
+    /// By the start of the code block.
+    std::map<std::uint32_t, std::vector<CodeMark>> m_marks;
+    bool m_marksChanged = false;
+    std::vector<std::uint32_t> m_visibleCodes;
+    std::optional<docs::Range> m_hoveredName;
+    std::optional<docs::Range> m_menuName;
+    std::optional<docs::Range> m_reveal;
+    float m_zoom = 1;
     float m_height = 0;
     /// What the layout was made for.
     struct
@@ -182,6 +240,7 @@ class DocView
         float width = -1;
         float fontSize = 0;
         float scale = 0;
+        float zoom = 0;
         bool dark = false;
     } m_laidOut;
 

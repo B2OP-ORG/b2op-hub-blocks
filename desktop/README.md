@@ -469,12 +469,13 @@ Links to addresses outside show the address and ask first; only `https` and `mai
 ### Pictures in guides
 
 A guide names a picture in a paragraph of its own: `![what it shows](picture:blocks/motor-run)`. The text is
-shown when the file is missing, and is what is copied and searched. The files are in `src/docs/pictures/` of the
+shown when the picture is missing, and is what is copied and searched. This program draws blocks live from their
+source with the block editor's painter (`ui/docs/BlockPicture`), so they are sharp at every zoom. The files are in `src/docs/pictures/` of the
 repository and are generated from `src/docs/pictures/sources/`; never edit them by hand:
 
 | Pictures | Source | Files |
 |---|---|---|
-| `blocks/` | a Python program, turned into blocks | one per language, transparent |
+| `blocks/` | a Python program, turned into blocks | one per language, transparent; only the web app uses them |
 | `screens/` | a scene | one |
 | `app/` | a small project | one per app (`desktop`, `web`), language and theme |
 
@@ -487,6 +488,17 @@ scene stage or the app look, the test `guide_pictures` fails until this is run (
 the app itself). **Nothing checks the pictures of the web app**: run it after changing how that looks. A new
 picture needs its source and, in `app/`, a few lines in `tests/guide-pictures/guidePictures.cpp` and
 `scripts/guide-pictures.mjs`. `tests/docs.spec.ts` of the repository checks that all files exist and are used.
+
+### Zoom, and Python in pages
+
+Ctrl with the wheel, `+`, `-` or `0`, and the buttons above a page change the setting `docsZoom`, one for all pages; a page
+with the focus takes these keys from the zoom of the window. A picture that gets wider than the page scrolls sideways.
+
+`SnippetHelp` gives a code block to the language server when it is first seen: colours, help under the mouse,
+Ctrl and a click or F12 for the definition, F1 for the documentation. `docs::pythonSnippets()` puts the imports and simple
+assignments of the blocks above in front, since many blocks are fragments. The server needs files that exist, so they
+are written to `lsp/docs/` in the cache folder, named after their content. They never have diagnostics
+(`LanguageService::setExample()`), and a missing server is only reported once an editor needs it.
 
 ## Python editor
 

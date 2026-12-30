@@ -42,15 +42,6 @@ constexpr std::array kDynamicSlots{
     Color::customColor7, Color::customColor8, Color::customColor9,
 };
 
-/// Tokens the language server may colour differently: names, not keywords or strings.
-bool takesSemanticColour(python::Token token)
-{
-    using python::Token;
-    return token == Token::Identifier || token == Token::FunctionName || token == Token::ClassName ||
-           token == Token::Self || token == Token::BuiltinFunction || token == Token::BuiltinType ||
-           token == Token::Decorator;
-}
-
 } // namespace
 
 struct CodeEditor::Language

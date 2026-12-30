@@ -68,6 +68,12 @@ class LanguageUi
 
     /// Starts the server the first time a Python file is shown.
     void ensureStarted();
+
+    /// Code of the documentation, to ask the server about. Starts the server too, but says
+    /// nothing when there is none. The file it has there; empty when it cannot be written.
+    std::filesystem::path addSnippet(const std::string& source);
+    /// Once for each addSnippet().
+    void removeSnippet(const std::filesystem::path& file);
     void restart();
     /// Once per frame: tells the server about changed files.
     void update();
@@ -116,6 +122,8 @@ class LanguageUi
     bool statusIsProblem() const;
 
   private:
+    void start();
+    std::filesystem::path snippetFolder() const;
     void syncProjects();
     void syncRemote(const project::OpenProject& open);
     void onServiceChange();
@@ -128,6 +136,11 @@ class LanguageUi
     std::unique_ptr<lsp::LanguageService> m_service;
     bool m_started = false;
     bool m_noticeShown = false;
+    /// Only the documentation needs the server so far.
+    bool m_quiet = false;
+    /// How often each is shown.
+    std::map<std::filesystem::path, int> m_snippets;
+    bool m_hasSnippets = false;
     /// What the server was told last, by project: the revision, and whether it was still unsaved.
     std::map<int, std::pair<unsigned, bool>> m_synced;
     /// The firmware's remote.pyi, read once; empty when there is none.

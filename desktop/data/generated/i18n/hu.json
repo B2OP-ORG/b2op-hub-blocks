@@ -1083,6 +1083,7 @@
   "desktop.docs.selectAll": "Az összes kijelölése",
   "desktop.docs.copyAddress": "Cím másolása",
   "desktop.docs.more": "Bővebben a súgóban",
+  "desktop.docs.codeHint": "F1: súgó · Ctrl + kattintás: definíció",
   "desktop.docs.linkTitle": "Megnyitod ezt a címet a programon kívül?",
   "desktop.docs.linkRefusedTitle": "Ez a hivatkozás nem nyitható meg",
   "desktop.docs.linkRefused": "Innen csak biztonságos webcímek (https) és e-mail-címek nyithatók meg.",

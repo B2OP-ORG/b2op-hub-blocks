@@ -2,12 +2,16 @@
 
 #include "MainUiHarness.h"
 #include "base/Files.h"
+#include "base/Process.h"
+#include "docs/BlockPicture.h"
 #include "docs/DocView.h"
 #include "docs/DocsUi.h"
 #include "docs/Library.h"
 #include "docs/Pages.h"
 #include "docs/Pictures.h"
+#include "editor/LanguageUi.h"
 #include "i18n/Translations.h"
+#include "lsp/Stubs.h"
 #include "project/Workbench.h"
 #include "projects/ProjectUi.h"
 #include "ui/Look.h"
@@ -49,7 +53,8 @@ struct ViewHarness
     /// The pictures of the guides, as in the app.
     void withPictures(std::string language = "en")
     {
-        view.setPictures([language = std::move(language)](const std::string& name, bool dark) {
+        view.setBlockPictures([this, language](const std::string& name) { return blocks.find(name, language); });
+        view.setPictures([language](const std::string& name, bool dark) {
             return docs::findPicture(base::locatePaths().value().resources.value(), name, language, dark);
         });
     }
@@ -75,6 +80,7 @@ struct ViewHarness
     }
 
     test::UiHarness ui;
+    ui::BlockPictures blocks{docs::pictureSources(base::locatePaths().value().resources.value())};
     // After it: the textures of its pictures go before ImGui does.
     DocView view;
     std::vector<std::string> links;
@@ -193,10 +199,10 @@ TEST_CASE("Pictures in a page: their size, width of the page, looks and descript
         h.show(page);
         REQUIRE(h.view.pictureCount() == 1);
         const ImRect wide = h.view.pictureRect(0).value();
-        // It is drawn at 1.5 pixels per unit, and the page is not wider than 860.
+        // As wide as the page: its text has the size it has in the program.
         CHECK(wide.GetWidth() > 700);
         CHECK(wide.GetWidth() < 860);
-        CHECK(std::abs(wide.GetWidth() / wide.GetHeight() - 1040.0f / 660) < 0.01f);
+        CHECK(std::abs(wide.GetWidth() / wide.GetHeight() - 820.0f / 620) < 0.01f);
         CHECK(h.at("Before.").y < wide.Min.y);
         CHECK(h.at("After.").y > wide.Max.y);
         // The middle of the picture is that of the dark one, then of the light one.
@@ -223,13 +229,67 @@ TEST_CASE("Pictures in a page: their size, width of the page, looks and descript
         const ImRect small = narrow.view.pictureRect(0).value();
         CHECK(small.Min.x >= 0);
         CHECK(small.Max.x <= 300);
-        CHECK(std::abs(small.GetWidth() / small.GetHeight() - 1040.0f / 660) < 0.02f);
+        CHECK(std::abs(small.GetWidth() / small.GetHeight() - 820.0f / 620) < 0.02f);
 
         // Without the file: the description, as text.
         narrow.show("![The editor](picture:app/nothing)");
         CHECK(narrow.view.pictureCount() == 0);
         CHECK(narrow.view.find("The editor"));
     }
+}
+
+TEST_CASE("Every picture of blocks is drawn from its source, in both languages")
+{
+    ViewHarness h({1200, 900});
+    const std::filesystem::path sources = docs::pictureSources(base::locatePaths().value().resources.value());
+    int count = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(sources / "blocks"))
+    {
+        const std::string name = "blocks/" + entry.path().stem().string();
+        CAPTURE(name);
+        for (const char* language : {"en", "hu"})
+        {
+            const std::shared_ptr<ui::BlockPicture> picture = h.blocks.find(name, language);
+            REQUIRE(picture);
+            CHECK(picture->size().x > 100);
+            CHECK(picture->size().y > 50);
+            ++count;
+        }
+    }
+    CHECK(count >= 20);
+    CHECK_FALSE(h.blocks.find("blocks/nothing", "en"));
+}
+
+TEST_CASE("The page is enlarged with its blocks and pictures; reading goes on at the same place")
+{
+    ViewHarness h({700, 600});
+    h.withPictures();
+    h.show("Before.\n\n![Blocks](picture:blocks/motor-run)\n\n" + paragraphs(3) + "![The editor](picture:app/run)\n\n" + paragraphs(40));
+    const ImRect blocks = h.view.pictureRect(0).value();
+    const ImRect editor = h.view.pictureRect(1).value();
+    const float height = h.view.contentHeight();
+    h.view.setZoom(1.5f);
+    h.ui.frames(4);
+    CHECK(h.view.pictureRect(0)->GetWidth() == doctest::Approx(blocks.GetWidth() * 1.5f).epsilon(0.01));
+    CHECK(h.view.contentHeight() > height * 1.4f);
+    // Wider than the page now, so it scrolls sideways.
+    CHECK(h.view.pictureRect(1)->GetWidth() == doctest::Approx(editor.GetWidth() * 1.5f).epsilon(0.01));
+    CHECK(h.view.pictureRect(1)->Max.x > 700);
+    CHECK(h.view.fits());
+    h.view.setZoom(0.5f);
+    h.ui.frames(4);
+    CHECK(h.view.pictureRect(0)->GetWidth() == doctest::Approx(blocks.GetWidth() * 0.5f).epsilon(0.02));
+    CHECK(h.view.fits());
+
+    h.view.setZoom(1);
+    h.ui.frames(4);
+    for (int i = 0; i < 4; ++i)
+        h.ui.key(ImGuiKey_PageDown);
+    const std::uint32_t before = h.view.position();
+    REQUIRE(before > 0);
+    h.view.setZoom(2);
+    h.ui.frames(4);
+    CHECK(h.at(h.view.document().text.substr(before, 18)).y < 60);
 }
 
 TEST_CASE("Text is selected across blocks and copied as it reads")
@@ -387,6 +447,135 @@ TEST_CASE("Documentation: one tab with a history, more on request")
 
     openPage(h, "guide:nonsense");
     CHECK(pageIn(h)->title() == i18n::tr("sidebar.tabs.docs"));
+}
+
+TEST_CASE("Documentation: one zoom for all pages, apart from that of the window")
+{
+    test::MainUiHarness h;
+    settings::Settings& settings = h.settings.settings();
+    openPage(h, "guide:motors");
+    h.ui.click({640, 300});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Equal);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Equal);
+    CHECK(settings.get(settings::kDocsZoom) == doctest::Approx(1.2));
+    CHECK(settings.get(settings::kZoom) == 1);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Minus);
+    CHECK(settings.get(settings::kDocsZoom) == doctest::Approx(1.1));
+
+    h.ui.moveMouse({640, 300});
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+    h.ui.wheel(1);
+    h.ui.wheel(0.5f);
+    CHECK(settings.get(settings::kDocsZoom) == doctest::Approx(1.2));
+    h.ui.wheel(0.5f);
+    CHECK(settings.get(settings::kDocsZoom) == doctest::Approx(1.3));
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+    h.ui.frames(3);
+    CHECK(pageIn(h)->view().position() == 0); // it did not scroll
+
+    const float large = pageIn(h)->view().contentHeight();
+    openPage(h, "guide:motors", true);
+    CHECK(pageIn(h)->view().contentHeight() == large);
+    h.ui.click({640, 300});
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_0);
+    CHECK_FALSE(settings.isSet(settings::kDocsZoom.path));
+    CHECK(pageIn(h)->view().contentHeight() < large);
+
+    // Elsewhere the same keys are for the window.
+    h.main.panels().show("explorer");
+    h.ui.frames(5);
+    h.ui.key(ImGuiMod_Ctrl | ImGuiKey_Equal);
+    CHECK(settings.get(settings::kZoom) == doctest::Approx(1.1));
+    CHECK(settings.get(settings::kDocsZoom) == 1);
+}
+
+TEST_CASE("Python in a page: colours, help and definitions from the language server")
+{
+    const std::vector<std::filesystem::path> ty = base::findPrograms("ty", base::Environment::forExternalPrograms());
+    if (ty.empty())
+    {
+        MESSAGE("ty is not installed, skipped");
+        return;
+    }
+    const test::TemporaryDirectory cache;
+    test::MainUiHarness h({1280, 800}, 1, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+        base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(base::locatePaths().value().resources.value() / "stubs", cache.path());
+        if (!stubs)
+            return base::fail(stubs.error());
+        return lsp::LanguageService::Setup{{ty.front(), {"server"}, {}}, *stubs, ""};
+    });
+    openPage(h, "guide:motors");
+    ui::DocDocument* page = pageIn(h);
+    DocView& view = page->view();
+    const std::string& text = view.document().text;
+    const lsp::LanguageService& service = h.main.language().service();
+    REQUIRE(h.waitFor([&] { return service.status() == lsp::LanguageService::Status::Ready; }));
+
+    // The first example of the page.
+    const auto call = static_cast<std::uint32_t>(text.find("hub.ports.A.startPower(60)"));
+    view.reveal({call, call});
+    h.ui.frames(5);
+    CHECK(h.waitFor([&] { return view.markedColour(call).has_value(); }));
+
+    h.ui.moveMouse(view.find("startPower(60)").value());
+    ImVec2 at = view.find("startPower(60)").value();
+    at.x -= 20; // on the name
+    h.ui.moveMouse(at);
+    REQUIRE(view.hoveredName());
+    CHECK(text.substr(view.hoveredName()->begin, view.hoveredName()->end - view.hoveredName()->begin) == "startPower");
+    REQUIRE(h.waitFor([&] { return page->snippets().hover().has_value(); }));
+    CHECK(page->snippets().hover()->text.contains("startPower"));
+
+    // A fragment without imports has help as well.
+    const auto fragment = static_cast<std::uint32_t>(text.find("startSpeedForTime(2000"));
+    view.reveal({fragment, fragment});
+    h.ui.frames(5);
+    ImVec2 there = view.find("startSpeedForTime(2000").value();
+    h.ui.moveMouse({there.x - 30, there.y});
+    REQUIRE(h.waitFor([&] { return page->snippets().hover().has_value(); }));
+    CHECK(page->snippets().hover()->text.contains("startSpeedForTime"));
+
+    // F1: its page, in the same tab.
+    h.ui.key(ImGuiKey_F1);
+    CHECK(h.waitFor([&] { return page->page() != "guide:motors"; }));
+    CHECK(page->page().ends_with("#port.startSpeedForTime"));
+    CHECK(h.main.editors().count() == 1);
+    page->step(-1);
+    h.ui.frames(5);
+
+    // Nothing of it counts as a problem of the user's.
+    CHECK(service.diagnostics().empty());
+
+    // Ctrl and a click: the stub.
+    view.reveal({call, call});
+    h.ui.frames(5);
+    at = view.find("startPower(60)").value();
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+    h.ui.click({at.x - 20, at.y});
+    ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+    CHECK(h.waitFor([&] { return h.main.editors().count() == 2; }));
+    CHECK(h.main.editors().active()->id().starts_with("stub:"));
+
+    // A name of the page itself: the place in the page.
+    h.main.editors().activate(page->id());
+    h.ui.frames(5);
+    const auto use = static_cast<std::uint32_t>(text.find("m.gotoAbsPosition"));
+    view.reveal({use, use});
+    h.ui.frames(5);
+    h.ui.moveMouse({-10, -10});
+    h.ui.key(ImGuiKey_F12);
+    CHECK(h.waitFor([&] { return view.selection() == "m"; }));
+}
+
+TEST_CASE("Without a language server pages say nothing about it")
+{
+    test::MainUiHarness h;
+    openPage(h, "guide:motors");
+    const lsp::LanguageService& service = h.main.language().service();
+    REQUIRE(h.waitFor([&] { return service.status() == lsp::LanguageService::Status::Missing; }));
+    CHECK(h.main.notices().empty());
+    h.main.language().ensureStarted();
+    CHECK_FALSE(h.main.notices().empty());
 }
 
 TEST_CASE("Documentation follows the language")

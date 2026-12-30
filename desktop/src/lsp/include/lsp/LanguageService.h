@@ -88,6 +88,9 @@ class LanguageService
     void setFolders(const std::vector<std::filesystem::path>& folders);
     /// The text of a Python file of a project. `onDisk`: it exists on disk (any content).
     void setFile(const std::filesystem::path& file, std::string_view text, bool onDisk);
+    /// A file to ask about only, such as code in the documentation: without diagnostics. It has to
+    /// exist on disk, in one of the folders.
+    void setExample(const std::filesystem::path& file, std::string_view text);
     /// New text of a known file, e.g. straight from its editor before asking for completion.
     void setText(const std::filesystem::path& file, std::string_view text);
     /// The file is gone from the project (deleted or renamed away).
@@ -144,6 +147,8 @@ class LanguageService
         bool onDisk = false;
         /// Told to the server (didOpen).
         bool open = false;
+        /// See setExample().
+        bool isExample = false;
     };
 
     void setStatus(Status status);

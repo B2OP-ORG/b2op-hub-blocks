@@ -59,6 +59,8 @@ b2op_add_module(ui
         devices/HubFileSteps.cpp
         devices/HubFileSteps.h
         devices/InspectorPanel.cpp
+        docs/BlockPicture.cpp
+        docs/BlockPicture.h
         docs/DocsUi.cpp
         docs/DocsUi.h
         docs/DocView.cpp
@@ -67,6 +69,8 @@ b2op_add_module(ui
         docs/ExamplesUi.h
         docs/SetupPage.cpp
         docs/SetupPage.h
+        docs/SnippetHelp.cpp
+        docs/SnippetHelp.h
         projects/ExplorerPanel.cpp
         projects/FileDocument.cpp
         projects/FileDocument.h

@@ -3,13 +3,16 @@
 #include "base/Files.h"
 #include "base/Strings.h"
 #include "docs/Pages.h"
+#include "docs/Pictures.h"
 #include "i18n/Translations.h"
+#include "settings/Schema.h"
 #include "ui/Icons.h"
 #include "ui/Look.h"
 
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace b2op::ui
@@ -43,6 +46,30 @@ std::string escaped(std::string_view text)
 } // namespace
 
 // ── DocsUi ───────────────────────────────────────────────────────────────────────────────
+
+DocsUi::DocsUi(Needs needs) : m_needs(std::move(needs)), m_blocks(docs::pictureSources(m_needs.library.resources())) {}
+
+std::shared_ptr<BlockPicture> DocsUi::blockPicture(const std::string& name)
+{
+    return m_blocks.find(name, i18n::translations().language());
+}
+
+float DocsUi::zoom() const
+{
+    return static_cast<float>(m_needs.settings.get(settings::kDocsZoom));
+}
+
+void DocsUi::zoomBy(int steps)
+{
+    // Always whole steps: many small additions would leave them.
+    const double now = std::round(m_needs.settings.get(settings::kDocsZoom) / settings::kDocsZoom.step);
+    m_needs.settings.set(settings::kDocsZoom, (now + steps) * settings::kDocsZoom.step);
+}
+
+void DocsUi::resetZoom()
+{
+    m_needs.settings.reset(settings::kDocsZoom.path);
+}
 
 const docs::Content* DocsUi::content()
 {
@@ -193,8 +220,9 @@ std::string DocsUi::currentPage() const
 
 // ── DocDocument ──────────────────────────────────────────────────────────────────────────
 
-DocDocument::DocDocument(DocsUi& ui, int number, std::string page) : m_ui(ui), m_number(number), m_history{{std::move(page), std::nullopt}}
+DocDocument::DocDocument(DocsUi& ui, int number, std::string page) : m_ui(ui), m_number(number), m_history{{std::move(page), std::nullopt}}, m_snippets(ui.language(), m_view)
 {
+    m_view.setBlockPictures([this](const std::string& name) { return m_ui.blockPicture(name); });
     m_view.setPictures([this](const std::string& name, bool dark) { return m_ui.picture(name, dark); });
     update();
 }
@@ -255,6 +283,70 @@ void DocDocument::update()
     m_title = page ? page->title : std::string();
     m_view.show(page ? docs::parseMarkdown(page->markdown) : docs::Document(), page && !visit.position ? page->anchor : std::string(),
                 visit.position.value_or(0));
+    m_snippets.show(m_view.document());
+}
+
+bool DocDocument::help()
+{
+    if (const std::optional<docs::Range> name = m_view.currentName())
+        helpOn(*name);
+    else
+        m_ui.showPanel();
+    return true;
+}
+
+void DocDocument::helpOn(docs::Range name)
+{
+    m_snippets.find(name, [this](const std::string& full, const std::vector<lsp::Location>& definitions) {
+        // Here and not in another tab: the way back is one key.
+        if (const std::string page = m_ui.pageOf(full, definitions); !page.empty())
+            go(page);
+        else
+            m_ui.search(full.substr(full.rfind('.') + 1));
+    });
+}
+
+void DocDocument::handleZoom()
+{
+    // These win over the commands that zoom the whole window while a page has the focus.
+    const auto pressed = [](ImGuiKey key) { return ImGui::Shortcut(ImGuiMod_Ctrl | key, ImGuiInputFlags_Repeat); };
+    if (pressed(ImGuiKey_Equal) || pressed(ImGuiKey_KeypadAdd))
+        m_ui.zoomBy(1);
+    if (pressed(ImGuiKey_Minus) || pressed(ImGuiKey_KeypadSubtract))
+        m_ui.zoomBy(-1);
+    if (pressed(ImGuiKey_0) || pressed(ImGuiKey_Keypad0))
+        m_ui.resetZoom();
+    const ImGuiIO& io = ImGui::GetIO();
+    if (!io.KeyCtrl || !ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
+    {
+        m_wheel = 0;
+        return;
+    }
+    m_wheel += io.MouseWheel;
+    if (const float steps = std::trunc(m_wheel); steps != 0)
+    {
+        m_wheel -= steps;
+        m_ui.zoomBy(static_cast<int>(steps));
+    }
+}
+
+void DocDocument::drawToolbar()
+{
+    const float percentWidth = px(48);
+    toolbarRight(2 * iconButtonWidth() + percentWidth + 2 * ImGui::GetStyle().ItemSpacing.x);
+    const double zoom = m_ui.zoom();
+    if (iconButton("zoomOut", icons::kZoomOut, tr("components.zoom.out"), {.enabled = zoom > settings::kDocsZoom.min + 0.01}))
+        m_ui.zoomBy(-1);
+    ImGui::SameLine();
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {0, px(3)});
+    if (ImGui::Button((std::to_string(std::lround(zoom * 100)) + "%###zoomReset").c_str(), {percentWidth, px(24)}))
+        m_ui.resetZoom();
+    ImGui::PopStyleVar(2);
+    tooltip(tr("components.zoom.reset"));
+    ImGui::SameLine();
+    if (iconButton("zoomIn", icons::kZoomIn, tr("components.zoom.in"), {.enabled = zoom < settings::kDocsZoom.max - 0.01}))
+        m_ui.zoomBy(1);
 }
 
 void DocDocument::draw()
@@ -262,12 +354,14 @@ void DocDocument::draw()
     const bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     if (focused)
         m_ui.used(id());
+    handleZoom();
     beginToolbar("tools");
     int direction = 0;
     if (iconButton("back", icons::kArrowLeft, tr("docs.back"), {.enabled = canStep(-1)}))
         direction = -1;
     if (iconButton("forward", icons::kArrowRight, tr("desktop.docs.forward"), {.enabled = canStep(1)}))
         direction = 1;
+    drawToolbar();
     endToolbar();
     const bool hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
     if ((focused && ImGui::IsKeyChordPressed(ImGuiMod_Alt | ImGuiKey_LeftArrow)) || (hovered && ImGui::IsMouseClicked(3)))
@@ -287,7 +381,13 @@ void DocDocument::draw()
         emptyNote(tr("docs.missingPage"), icons::kInfo);
         return;
     }
+    m_view.setZoom(m_ui.zoom());
     const DocView::Events events = m_view.draw();
+    m_snippets.update();
+    if (events.definition)
+        m_snippets.goToDefinition(*events.definition);
+    if (events.help)
+        helpOn(*events.help);
     if (events.openCode)
         m_ui.openCode(*events.openCode);
     if (!events.link.empty() && !m_ui.openOutside(events.link))

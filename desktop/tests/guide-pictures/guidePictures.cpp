@@ -1,4 +1,5 @@
-// Draws the pictures of the guides (src/docs/pictures/ of the repository) from the sources beside
+// Draws the pictures of the guides (src/docs/pictures/ of the repository; those of blocks are for
+// the web app, this program draws blocks live with the same code) from the sources beside
 // them: blocks from Python, the hub's screen from scenes, and this program itself. The web app's
 // own pictures come from scripts/guide-pictures.mjs, which also starts this.
 //
@@ -9,18 +10,13 @@
 #include "base/Files.h"
 #include "base/Process.h"
 #include "base/Strings.h"
-#include "blocks/BlockPainter.h"
-#include "blocks/Layout.h"
-#include "blocks/Library.h"
-#include "blocks/PythonToBlocks.h"
-#include "blocks/Serialize.h"
 #include "device/MockHub.h"
+#include "docs/BlockPicture.h"
 #include "editor/LanguageUi.h"
 #include "i18n/Translations.h"
 #include "imaging/Imaging.h"
 #include "lsp/Stubs.h"
 #include "preview/LvglStage.h"
-#include "programs/Programs.h"
 #include "project/Workbench.h"
 #include "projects/ProjectUi.h"
 #include "scene/Codegen.h"
@@ -156,65 +152,28 @@ Image transparent(const test::Picture& black, const test::Picture& white)
     return image;
 }
 
-/// The project that the blocks belong to: the scenes and the controller of the pictures.
-project::Project surroundings()
-{
-    project::Project project = project::newProject("Guides", project::FileMode::Python);
-    for (const auto& [name, json] : sources("screens"))
-    {
-        const base::Result<scene::SceneDoc> doc = scene::parseScene(json);
-        if (!doc)
-            fail("Not a scene: " + name);
-        project.files.push_back({name + ".py", scene::withSceneHeader(*doc, "")});
-    }
-    project.files.push_back({"controller.remote", read(kPictures / "sources" / "app" / "controller.remote")});
-    return project;
-}
-
 void drawBlocks(Output& output)
 {
-    const blocks::CodegenContext context = programs::codegenContext(surroundings());
     constexpr float kDensity = 2;
-    constexpr float kZoom = 0.75f;
-    constexpr double kMargin = 4;
+    // The web app shows them at 75 %.
+    constexpr float kScale = 0.75f * kDensity;
     test::UiHarness ui({200, 100}, kDensity, false);
+    ui::BlockPictures pictures(kPictures / "sources");
     for (const std::string& language : kLanguages)
     {
         i18n::translations().setLanguage(language);
-        const auto library = blocks::Library::load(base::locatePaths().value().resources.value() / "generated" / "blocks", language).value();
-        const auto text = std::make_shared<ui::BlockTextMeasurer>(library->theme().fontSize);
         for (const auto& [name, python] : sources("blocks"))
         {
-            blocks::TranslationCheck translated = blocks::checkTranslation(python, context, library);
-            if (translated.hasRaw)
-                fail("blocks/" + name + ".py has parts without a block. As blocks:\n" + translated.regen);
-            // The translation always starts with one of these, also when nothing is in it.
-            blocks::Json& stacks = translated.workspace["blocks"]["blocks"];
-            std::erase_if(stacks.get_ref<blocks::Json::array_t&>(), [](const blocks::Json& block) {
-                return block.value("type", "") == "when_program_starts" && !block.contains("inputs");
-            });
-            blocks::Workspace workspace(library);
-            workspace.providers().scenes = [&] { return context.scenes; };
-            workspace.providers().remotes = [&] { return context.remotes; };
-            blocks::loadWorkspace(workspace, translated.workspace);
-            blocks::LayoutCache layouts(blocks::Constants::make(library->theme(), *text), text);
-            // One stack below the other, whatever place they were given.
-            blocks::Point size;
-            for (blocks::Block* block : workspace.topBlocks())
-            {
-                const blocks::Point stack = layouts.stackSize(*block);
-                block->setPosition({0, size.y > 0 ? size.y + 16 : 0});
-                size = {std::max(size.x, stack.x), block->position().y + stack.y};
-            }
-            ui::BlockPainter painter;
-            ui::BlockView view{.origin = {static_cast<float>(kMargin) * kDensity, static_cast<float>(kMargin) * kDensity}, .scale = kZoom * kDensity};
-            ui.resize({std::ceil(static_cast<float>(size.x * kZoom + 2 * kMargin) * kDensity), std::ceil(static_cast<float>(size.y * kZoom + 2 * kMargin) * kDensity)});
+            const std::shared_ptr<ui::BlockPicture> picture = pictures.find("blocks/" + name, language);
+            if (!picture)
+                fail("blocks/" + name + ".py cannot be drawn, see above");
+            ui.resize({std::ceil(picture->size().x * kScale), std::ceil(picture->size().y * kScale)});
             ImU32 background = 0;
             ui.content = [&] {
                 const ImRect all({0, 0}, ImGui::GetIO().DisplaySize);
                 ImDrawList& draw = *ImGui::GetBackgroundDrawList();
                 draw.AddRectFilled(all.Min, all.Max, background);
-                painter.draw(draw, workspace, layouts, view, all, ui::blockAreaColours(library->theme(), false));
+                picture->draw(draw, {0, 0}, kScale, all, false);
             };
             background = IM_COL32_BLACK;
             const test::Picture black = ui.picture();
@@ -259,10 +218,12 @@ void drawScreens(Output& output)
 
 void drawProgram(Output& output, const fs::path& ty, const std::string& language, bool dark)
 {
-    constexpr float kDensity = 1.5f;
+    // As wide as a page, so that its text is as large there as in the program itself. The density is
+    // that of docs::findPicture(): sharp on every display, also enlarged.
+    constexpr float kDensity = 3;
     const std::string look = ".desktop." + language + (dark ? ".dark" : ".light");
     const test::TemporaryDirectory cache;
-    test::MainUiHarness h({1040 * kDensity, 660 * kDensity}, kDensity, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
+    test::MainUiHarness h({820 * kDensity, 620 * kDensity}, kDensity, false, [&]() -> base::Result<lsp::LanguageService::Setup> {
         base::Result<lsp::StubLayout> stubs = lsp::prepareStubs(*base::locatePaths().value().resources / "stubs", cache.path());
         if (!stubs)
             return base::fail(stubs.error());
@@ -311,16 +272,15 @@ void drawProgram(Output& output, const fs::path& ty, const std::string& language
         h.ui.frames(60);
         output.picture(std::string("app/") + name + look, opaque(h.ui.picture()));
     };
+    // The window is small: only what the picture is about.
+    for (const char* panel : {"devices", "inspector", "deviceFiles", "outline"})
+        h.main.panels().setOpen(panel, false);
     shoot("run");
-    // The rest is about one editor.
-    for (const char* panel : {"devices", "inspector", "deviceFiles", "console", "problems", "outline"})
+    for (const char* panel : {"console", "problems", "explorer", "projects", "search", "docs", "examples"})
         h.main.panels().setOpen(panel, false);
     h.main.projects().openFile(id, "menu.py");
     h.ui.frames(10);
     shoot("scene-editor");
-    // All of the left side: the controls need the room.
-    for (const char* panel : {"explorer", "projects", "search", "docs", "examples"})
-        h.main.panels().setOpen(panel, false);
     h.main.projects().openFile(id, "controller.remote");
     h.ui.frames(10);
     shoot("remote-controller");

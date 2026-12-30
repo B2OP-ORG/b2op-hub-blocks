@@ -1,8 +1,11 @@
 #pragma once
 
+#include "BlockPicture.h"
 #include "DocView.h"
+#include "SnippetHelp.h"
 #include "docs/Library.h"
 #include "lsp/Protocol.h"
+#include "settings/Settings.h"
 #include "ui/Dialogs.h"
 #include "ui/EditorHost.h"
 #include "ui/Panels.h"
@@ -27,6 +30,9 @@ class DocsUi
         docs::Library& library;
         EditorHost& editors;
         Dialogs& dialogs;
+        settings::Settings& settings;
+        /// For help on the Python in pages.
+        LanguageUi& language;
         /// Opens an address outside of the program.
         std::function<void(const std::string& url)> openUrl;
         /// Opens an example as a new file.
@@ -34,7 +40,7 @@ class DocsUi
         /// Brings the documentation panel to the front.
         std::function<void()> showPanel;
     };
-    explicit DocsUi(Needs needs) : m_needs(std::move(needs)) {}
+    explicit DocsUi(Needs needs);
 
     /// Shows a page: in the documentation tab used last, or in a new one.
     void open(const std::string& page, bool newTab = false, bool takeFocus = true);
@@ -67,6 +73,16 @@ class DocsUi
     const docs::Content* content();
     /// A picture of a page, in the language in use.
     std::optional<docs::PictureFile> picture(const std::string& name, bool dark) const;
+    /// The blocks of "blocks/motor-run", in the language in use; null when there are none.
+    std::shared_ptr<BlockPicture> blockPicture(const std::string& name);
+    LanguageUi& language() { return m_needs.language; }
+
+    /// Of all pages, remembered in the settings.
+    float zoom() const;
+    /// One step larger or smaller for each.
+    void zoomBy(int steps);
+    void resetZoom();
+
     /// Says why there is no content yet.
     void drawMissing();
     unsigned revision() const { return m_needs.library.revision(); }
@@ -84,6 +100,7 @@ class DocsUi
     void whenRead(std::function<void(const docs::Content& content)> then);
 
     Needs m_needs;
+    BlockPictures m_blocks;
     std::function<void(const docs::Content& content)> m_later;
     std::optional<std::string> m_search;
     /// The tab that help() has put beside the program.
@@ -102,12 +119,8 @@ class DocDocument final : public Document
     std::string title() const override;
     const char* icon() const override;
     bool isModified() const override { return false; }
-    /// The panel, with the other pages.
-    bool help() override
-    {
-        m_ui.showPanel();
-        return true;
-    }
+    /// The page about the name at the mouse, or the panel with the other pages.
+    bool help() override;
     void draw() override;
 
     void go(const std::string& page);
@@ -116,6 +129,7 @@ class DocDocument final : public Document
     bool canStep(int direction) const;
     const std::string& page() const { return m_history[m_at].page; }
     DocView& view() { return m_view; }
+    const SnippetHelp& snippets() const { return m_snippets; }
 
   private:
     struct Visit
@@ -126,6 +140,9 @@ class DocDocument final : public Document
     };
     /// Makes the page again when it or the language changed.
     void update();
+    void drawToolbar();
+    void handleZoom();
+    void helpOn(docs::Range name);
 
     DocsUi& m_ui;
     int m_number;
@@ -137,6 +154,9 @@ class DocDocument final : public Document
     std::string m_title;
     bool m_missing = false;
     DocView m_view;
+    SnippetHelp m_snippets;
+    /// Turns of the wheel that are no whole step yet, as touchpads send them.
+    float m_wheel = 0;
 };
 
 /// The guides and the modules of the reference.

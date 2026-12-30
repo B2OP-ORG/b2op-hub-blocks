@@ -9,6 +9,7 @@ b2op_add_module(docs
         Pictures.cpp
         Rst.cpp
         Search.cpp
+        Snippets.cpp
         StubParser.cpp
         Text.h
     DEPENDS b2op_base

@@ -236,6 +236,8 @@ MainUi::MainUi(Needs needs)
         .library = *m_library,
         .editors = m_editors,
         .dialogs = m_dialogs,
+        .settings = m_needs.settings.settings(),
+        .language = *m_language,
         .openUrl = [](const std::string& url) { SDL_OpenURL(url.c_str()); },
         .openCode =
             [this](const std::string& code) {

@@ -117,4 +117,21 @@ const CodeTheme& codeTheme()
     return codeTheme(isDark());
 }
 
+bool takesSemanticColour(python::Token token)
+{
+    using python::Token;
+    return token == Token::Identifier || token == Token::FunctionName || token == Token::ClassName ||
+           token == Token::Self || token == Token::BuiltinFunction || token == Token::BuiltinType ||
+           token == Token::Decorator;
+}
+
+std::optional<ImU32> semanticColour(const std::string& type, bool isReadonly)
+{
+    const std::map<std::string, ImU32>& colours = codeTheme().semantic;
+    auto found = isReadonly ? colours.find(type + ".readonly") : colours.end();
+    if (found == colours.end())
+        found = colours.find(type);
+    return found == colours.end() ? std::nullopt : std::optional(found->second);
+}
+
 } // namespace b2op::ui

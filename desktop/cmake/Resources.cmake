@@ -14,11 +14,14 @@ install(DIRECTORY "${_web}/src/lsp/stubs/files/"
 install(DIRECTORY "${_web}/src/docs/guides/"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/guides" COMPONENT resources
     FILES_MATCHING PATTERN "*.md")
-install(DIRECTORY "${_web}/src/docs/pictures/"
+# Blocks are drawn from their sources; the files of them are for the web app.
+install(DIRECTORY "${_web}/src/docs/pictures/screens" "${_web}/src/docs/pictures/app"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/pictures" COMPONENT resources
     FILES_MATCHING PATTERN "*.png"
-    PATTERN "*.web.*" EXCLUDE
-    PATTERN "sources" EXCLUDE)
+    PATTERN "*.web.*" EXCLUDE)
+install(DIRECTORY "${_web}/src/docs/pictures/sources/"
+    DESTINATION "${B2OP_INSTALL_RESOURCES}/pictures/sources" COMPONENT resources
+    PATTERN "__pycache__" EXCLUDE)
 install(DIRECTORY "${_web}/public/examples/"
     DESTINATION "${B2OP_INSTALL_RESOURCES}/examples" COMPONENT resources
     PATTERN "__pycache__" EXCLUDE

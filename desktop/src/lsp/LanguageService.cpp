@@ -416,6 +416,12 @@ void LanguageService::setFile(const fs::path& path, std::string_view text, bool 
     openDocument(file, document);
 }
 
+void LanguageService::setExample(const fs::path& path, std::string_view text)
+{
+    m_documents.try_emplace(path.lexically_normal()).first->second.isExample = true;
+    setFile(path, text, true);
+}
+
 void LanguageService::setText(const fs::path& path, std::string_view text)
 {
     const auto it = m_documents.find(path.lexically_normal());
@@ -430,7 +436,8 @@ void LanguageService::removeFile(const fs::path& path)
     if (it == m_documents.end())
         return;
     closeDocument(file, it->second);
-    if (m_client && m_client->state() == Client::State::Running)
+    // Examples stay on disk.
+    if (!it->second.isExample && m_client && m_client->state() == Client::State::Running)
         m_client->notify("workspace/didChangeWatchedFiles", {{"changes", {{{"uri", pathToUri(file)}, {"type", 3}}}}});
     m_documents.erase(it);
     if (m_diagnostics.erase(file) > 0)
@@ -531,7 +538,7 @@ void LanguageService::onNotification(const std::string& method, const Json& para
     if (!file)
         return;
     const auto document = m_documents.find(file->lexically_normal());
-    if (document == m_documents.end())
+    if (document == m_documents.end() || document->second.isExample)
         return;
     if (params.contains("version") && params["version"].is_number_integer() &&
         params["version"].get<int>() != document->second.version)
@@ -581,7 +588,7 @@ void LanguageService::pullDiagnostics()
         return;
     for (auto& [file, document] : m_documents)
     {
-        if (!document.open)
+        if (!document.open || document.isExample)
             continue;
         if (const auto running = m_pulling.find(file); running != m_pulling.end())
             m_client->cancel(running->second);

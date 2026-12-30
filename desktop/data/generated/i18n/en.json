@@ -1083,6 +1083,7 @@
   "desktop.docs.selectAll": "Select all",
   "desktop.docs.copyAddress": "Copy address",
   "desktop.docs.more": "More in the documentation",
+  "desktop.docs.codeHint": "F1: documentation · Ctrl + click: definition",
   "desktop.docs.linkTitle": "Open this address outside the program?",
   "desktop.docs.linkRefusedTitle": "This link cannot be opened",
   "desktop.docs.linkRefused": "Only secure web addresses (https) and e-mail addresses are opened from here.",

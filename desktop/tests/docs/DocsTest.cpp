@@ -8,6 +8,7 @@
 #include "docs/Markdown.h"
 #include "docs/Pages.h"
 #include "docs/Pictures.h"
+#include "docs/Snippets.h"
 #include "docs/Rst.h"
 #include "docs/StubParser.h"
 
@@ -299,6 +300,13 @@ TEST_CASE("every picture of the guides is there, for both languages and looks")
             if (block.kind != Block::Kind::Picture)
                 continue;
             CAPTURE(block.picture);
+            if (block.picture.starts_with("blocks/"))
+            {
+                const std::optional<std::filesystem::path> source = findBlocksSource(pictureSources(resources()), block.picture);
+                REQUIRE(source);
+                found.insert(*source);
+                continue;
+            }
             for (const bool dark : {false, true})
             {
                 const std::optional<PictureFile> file = findPicture(resources(), block.picture, language, dark);
@@ -316,18 +324,39 @@ TEST_CASE("every picture of the guides is there, for both languages and looks")
         for (const Guide& guide : c.guides)
             look(parseMarkdown(c.page("guide:" + guide.id)->markdown).blocks, language);
     }
-    // What is shipped is what is shown.
+    // What is shipped is what is shown, or what blocks on it are about.
     std::set<std::filesystem::path> shipped;
     for (const auto& entry : std::filesystem::recursive_directory_iterator(resources() / "pictures"))
-        if (entry.is_regular_file())
+        if (entry.is_regular_file() && !entry.path().string().contains("sources/screens") && !entry.path().string().contains("sources/app"))
             shipped.insert(entry.path());
     CHECK(found == shipped);
     CHECK(found.size() > 20);
 
-    CHECK(findPicture(resources(), "blocks/motor-run", "xx", false)->path.filename() == "motor-run.en.png");
-    CHECK_FALSE(findPicture(resources(), "blocks/nothing", "en", false));
+    CHECK(findPicture(resources(), "app/run", "xx", false)->path.filename() == "run.desktop.en.light.png");
+    CHECK_FALSE(findPicture(resources(), "app/nothing", "en", false));
     CHECK_FALSE(findPicture(resources(), "../stubs/hub", "en", false));
-    CHECK_FALSE(findPicture(resources(), "blocks/../blocks/motor-run", "en", false));
+    CHECK_FALSE(findPicture(resources(), "screens/../screens/menu", "en", false));
+    CHECK_FALSE(findBlocksSource(pictureSources(resources()), "blocks/nothing"));
+    CHECK_FALSE(findBlocksSource(pictureSources(resources()), "blocks/../blocks/motor-run"));
+    CHECK_FALSE(findBlocksSource(pictureSources(resources()), "app/main"));
+}
+
+TEST_CASE("code of a page as files: with the names of the blocks above")
+{
+    const Document d = parseMarkdown("```python\nfrom lpf2 import color\nport = hub.ports.A\nwhile True:\n    x = 1\n```\n\n"
+                                     "```text\ny = 2\n```\n\n> ```python\n> z = [\n>     1]\n> a == port\n> ```\n\n"
+                                     "```python\nport.startPower(pw: int) -> None\n```\n\n```python\nport.name()\n```\n");
+    const std::vector<Snippet> all = pythonSnippets(d);
+    REQUIRE(all.size() == 3);
+    CHECK(all[0].headerLines == 1);
+    CHECK(all[0].source.ends_with("time\nfrom lpf2 import color\nport = hub.ports.A\nwhile True:\n    x = 1\n"));
+    // Nothing that is indented, goes on in the next line or is no assignment.
+    CHECK(all[2].headerLines == 3);
+    CHECK(all[2].source.ends_with("time\nfrom lpf2 import color\nport = hub.ports.A\nport.name()\n"));
+    CHECK(d.text.substr(all[2].range.begin, all[2].range.end - all[2].range.begin) == "port.name()");
+    REQUIRE(all[2].origins.size() == 3);
+    CHECK_FALSE(all[2].origins[0]);
+    CHECK(d.text.substr(*all[2].origins[2]).starts_with("port = hub"));
 }
 
 TEST_CASE("sections for one app")

@@ -5,6 +5,7 @@
 #include "base/Files.h"
 #include "docs/DocsUi.h"
 #include "base/Log.h"
+#include "base/Sha256.h"
 #include "base/Strings.h"
 #include "base/ToolLocator.h"
 #include "i18n/Translations.h"
@@ -18,6 +19,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace b2op::ui
 {
@@ -126,6 +128,48 @@ LanguageUi::~LanguageUi()
 
 void LanguageUi::ensureStarted()
 {
+    if (std::exchange(m_quiet, false))
+        onServiceChange();
+    start();
+}
+
+fs::path LanguageUi::snippetFolder() const
+{
+    return (m_needs.paths.cache / "lsp" / "docs").lexically_normal();
+}
+
+fs::path LanguageUi::addSnippet(const std::string& source)
+{
+    // The server sees files only that exist. The same code is the same file, in every window.
+    const fs::path file = snippetFolder() / (base::sha256Hex(source).substr(0, 16) + ".py");
+    if (const auto known = m_snippets.find(file); known != m_snippets.end())
+    {
+        ++known->second;
+        return file;
+    }
+    if (base::readFile(file).value_or("") != source && !base::writeFile(file, source))
+        return {};
+    m_snippets[file] = 1;
+    m_hasSnippets = true;
+    if (!m_started)
+        m_quiet = true;
+    syncProjects();
+    m_service->setExample(file, source);
+    start();
+    return file;
+}
+
+void LanguageUi::removeSnippet(const fs::path& file)
+{
+    const auto known = m_snippets.find(file);
+    if (known == m_snippets.end() || --known->second > 0)
+        return;
+    m_snippets.erase(known);
+    m_service->removeFile(file);
+}
+
+void LanguageUi::start()
+{
     if (m_started)
         return;
     m_started = true;
@@ -136,12 +180,15 @@ void LanguageUi::ensureStarted()
 void LanguageUi::restart()
 {
     m_started = true;
+    m_quiet = false;
     m_noticeShown = false;
     m_service->restart();
 }
 
 void LanguageUi::onServiceChange()
 {
+    if (m_quiet)
+        return;
     const Status status = m_service->status();
     if ((status == Status::Missing || status == Status::Failed) && !m_noticeShown)
     {
@@ -221,6 +268,8 @@ void LanguageUi::syncProjects()
         else
             ++it;
     }
+    if (m_hasSnippets)
+        folders.push_back(snippetFolder());
     m_service->setFolders(folders);
     for (const auto& open : m_needs.bench.projects())
     {

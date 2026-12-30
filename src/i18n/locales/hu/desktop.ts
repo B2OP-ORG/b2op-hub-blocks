@@ -940,6 +940,7 @@ export const desktop: Section<"desktop"> = {
     selectAll: "Az összes kijelölése",
     copyAddress: "Cím másolása",
     more: "Bővebben a súgóban",
+    codeHint: "F1: súgó · Ctrl + kattintás: definíció",
     linkTitle: "Megnyitod ezt a címet a programon kívül?",
     linkRefusedTitle: "Ez a hivatkozás nem nyitható meg",
     linkRefused: "Innen csak biztonságos webcímek (https) és e-mail-címek nyithatók meg.",

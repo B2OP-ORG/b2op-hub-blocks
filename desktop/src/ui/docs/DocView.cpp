@@ -56,9 +56,14 @@ bool overlaps(Range a, Range b)
 class DocView::Layouter
 {
   public:
-    explicit Layouter(DocView& view) : v(view), m_text(view.m_document.text), m_size(ImGui::GetFontSize()) {}
+    explicit Layouter(DocView& view) : v(view), m_text(view.m_document.text), m_size(std::round(ImGui::GetFontSize() * view.m_zoom)) {}
 
-    float run(float left, float width) { return blocks(v.m_document.blocks, left, width, px(14)); }
+    /// `pictures`: the width pictures have at most, before the zoom.
+    float run(float left, float width, float pictures)
+    {
+        m_pictureWidth = pictures;
+        return blocks(v.m_document.blocks, left, width, v.units(14));
+    }
 
   private:
     /// A part of a word with one look.
@@ -129,8 +134,8 @@ class DocView::Layouter
                 Piece piece{{at, end}, &i};
                 if (i.style & Inline::Code)
                 {
-                    piece.before = at == i.range.begin ? px(3) : 0;
-                    piece.after = end == i.range.end ? px(3) : 0;
+                    piece.before = at == i.range.begin ? v.units(3) : 0;
+                    piece.after = end == i.range.end ? v.units(3) : 0;
                 }
                 piece.width = widthOf(piece.range, i, look) + piece.before + piece.after;
                 word.width += piece.width;
@@ -173,7 +178,7 @@ class DocView::Layouter
             else
             {
                 v.m_runs.push_back({p.range, left + x, p.width, fontOf(*p.look, look), sizeOf(*p.look, look), p.look->style, p.look->link,
-                                    p.before, p.after, std::nullopt});
+                                    p.before, p.after, std::nullopt, std::nullopt});
             }
             m_last = p.look;
             x += p.width;
@@ -228,7 +233,7 @@ class DocView::Layouter
         case Block::Kind::Heading:
             return {std::round(m_size * (block.level <= 1 ? 0.2f : 1.3f)), std::round(m_size * 0.4f)};
         case Block::Kind::Item:
-            return {px(2), px(2)};
+            return {v.units(2), v.units(2)};
         case Block::Kind::Card:
         case Block::Kind::Rule:
         case Block::Kind::Picture:
@@ -266,23 +271,23 @@ class DocView::Layouter
             y = text(b.inlines, {headingSize(b.level), true}, left, width, y);
             if (b.level == 2)
             {
-                y += px(3);
-                box(Box::Kind::Rule, {left, y}, {left + width, y + px(1)});
-                y += px(1);
+                y += v.units(3);
+                box(Box::Kind::Rule, {left, y}, {left + width, y + v.units(1)});
+                y += v.units(1);
             }
             return y;
         case Block::Kind::Code:
             return code(b, left, width, y);
         case Block::Kind::Rule:
-            box(Box::Kind::Rule, {left, y}, {left + width, y + px(1)});
-            return y + px(1);
+            box(Box::Kind::Rule, {left, y}, {left + width, y + v.units(1)});
+            return y + v.units(1);
         case Block::Kind::Quote:
         case Block::Kind::Card: {
             const bool card = b.kind == Block::Kind::Card;
-            const ImVec2 pad = card ? ImVec2(px(14), px(10)) : ImVec2(px(12), px(6));
+            const ImVec2 pad = card ? ImVec2(v.units(14), v.units(10)) : ImVec2(v.units(12), v.units(6));
             const std::size_t at = v.m_boxes.size();
             box(card ? Box::Kind::Card : Box::Kind::Quote, {left, y}, {left + width, y});
-            y = blocks(b.children, left + pad.x, std::max(width - 2 * pad.x, px(40)), y + pad.y) + pad.y;
+            y = blocks(b.children, left + pad.x, std::max(width - 2 * pad.x, v.units(40)), y + pad.y) + pad.y;
             v.m_boxes[at].max.y = y;
             return y;
         }
@@ -291,24 +296,31 @@ class DocView::Layouter
         case Block::Kind::Item: {
             const std::size_t line = v.m_lines.size();
             const std::string_view sign = m_text.substr(b.marker.begin, b.marker.end - b.marker.begin);
-            const float indent = std::max(px(20), std::ceil(textWidth(fonts().regular, m_size, sign)) + px(7));
-            const float end = blocks(b.children, left + indent, std::max(width - indent, px(40)), y);
+            const float indent = std::max(v.units(20), std::ceil(textWidth(fonts().regular, m_size, sign)) + v.units(7));
+            const float end = blocks(b.children, left + indent, std::max(width - indent, v.units(40)), y);
             // Beside its first line. With lines in the order of the text, it comes first.
             const std::size_t run = v.m_runs.size();
-            v.m_runs.push_back({b.marker, left + (sign == "•" ? px(6) : 0), textWidth(fonts().regular, m_size, sign), fonts().regular, m_size, 0, -1, 0, 0, std::nullopt});
+            v.m_runs.push_back({b.marker, left + (sign == "•" ? v.units(6) : 0), textWidth(fonts().regular, m_size, sign), fonts().regular, m_size, 0, -1, 0, 0, std::nullopt, std::nullopt});
             v.m_lines.insert(v.m_lines.begin() + static_cast<std::ptrdiff_t>(line), {y, std::round(m_size * 1.5f), run, run + 1, m_region});
             return std::max(end, y + std::round(m_size * 1.5f));
         }
         case Block::Kind::Table:
             return table(b, left, width, y);
         case Block::Kind::Picture: {
-            Loaded* loaded = v.load(b.picture);
-            if (!loaded)
+            const std::shared_ptr<BlockPicture> drawn = v.m_findBlocks && b.picture.starts_with("blocks/") ? v.m_findBlocks(b.picture) : nullptr;
+            Loaded* loaded = drawn ? nullptr : v.load(b.picture);
+            if (!drawn && !loaded)
                 return text(b.inlines, {m_size}, left, width, y);
-            const float share = std::min(1.0f, width / px(loaded->size.x));
-            const ImVec2 size(std::round(px(loaded->size.x) * share), std::round(px(loaded->size.y) * share));
-            v.m_pictures.push_back({b.range, {left, y}, {left + size.x, y + size.y}, loaded, b.picture.starts_with("app/")});
-            return y + size.y;
+            const ImVec2 natural = drawn ? drawn->size() : loaded->size;
+            // It fits before the zoom, and grows with it: wider than the page, it scrolls.
+            const float factor = scale() * std::min(1.0f, m_pictureWidth / px(natural.x)) * v.m_zoom;
+            ImVec2 size(std::round(natural.x * factor), std::round(natural.y * factor));
+            if (size.x > width && size.x < width + v.units(4))
+                size = {width, std::round(size.y * width / size.x)};
+            return scrolling(left, width, size.x, y, [&] {
+                v.m_pictures.push_back({b.range, {left, y}, {left + size.x, y + size.y}, loaded, drawn, m_region, b.picture.starts_with("app/")});
+                return y + size.y;
+            });
         }
         default:
             return text(b.inlines, {m_size}, left, width, y);
@@ -334,7 +346,7 @@ class DocView::Layouter
     {
         const float size = std::round(m_size * 0.9f);
         const float height = std::round(size * 1.4f);
-        const ImVec2 pad(px(12), px(9));
+        const ImVec2 pad(v.units(12), v.units(9));
         ImFont* font = fonts().code;
         const std::string_view source = m_text.substr(b.range.begin, b.range.end - b.range.begin);
         float widest = 0;
@@ -375,6 +387,14 @@ class DocView::Layouter
             tokens.resize(std::max(points.size(), tokens.size()));
             state = python::tokenizeLine(points, state, std::span(tokens).first(points.size()));
         }
+        const auto base = static_cast<std::uint32_t>(b.range.begin + begin);
+        const auto marks = v.m_marks.find(b.range.begin);
+        const auto colourAt = [&](std::uint32_t place) -> std::optional<ImU32> {
+            if (marks == v.m_marks.end())
+                return std::nullopt;
+            const auto mark = std::ranges::find_if(marks->second, [&](const CodeMark& m) { return place >= m.range.begin && place < m.range.end; });
+            return mark == marks->second.end() ? std::nullopt : semanticColour(mark->type, mark->isReadonly);
+        };
         std::uint32_t at = 0;
         std::size_t point = 0;
         // An empty line is a place in the text as well.
@@ -382,21 +402,21 @@ class DocView::Layouter
         {
             const python::Token token = tokens[point];
             const std::uint32_t from = at;
-            while (at < line.size() && tokens[point] == token)
+            const std::optional<ImU32> colour = takesSemanticColour(token) ? colourAt(base + from) : std::nullopt;
+            while (at < line.size() && tokens[point] == token && (!takesSemanticColour(token) || colourAt(base + at) == colour))
             {
                 at += characterLength(line, at);
                 ++point;
             }
             const float width = textWidth(fonts().code, size, line.substr(from, at - from));
-            const auto base = static_cast<std::uint32_t>(b.range.begin + begin);
-            v.m_runs.push_back({{base + from, base + at}, x, width, fonts().code, size, 0, -1, 0, 0, token});
+            v.m_runs.push_back({{base + from, base + at}, x, width, fonts().code, size, 0, -1, 0, 0, token, colour});
             x += width;
         } while (at < line.size());
     }
 
     float table(const Block& b, float left, float width, float y)
     {
-        const ImVec2 pad(px(8), px(4));
+        const ImVec2 pad(v.units(8), v.units(4));
         std::vector<float> least;
         std::vector<float> wanted;
         for (const Block& row : b.children)
@@ -410,7 +430,7 @@ class DocView::Layouter
                 {
                     line = word.newLine ? 0 : line + (word.space && line > 0 ? word.space->width : 0);
                     line += word.width;
-                    least[c] = std::max(least[c], std::min(std::ceil(word.width), px(320)));
+                    least[c] = std::max(least[c], std::min(std::ceil(word.width), v.units(320)));
                     wanted[c] = std::max(wanted[c], std::ceil(line));
                 }
             }
@@ -450,13 +470,14 @@ class DocView::Layouter
                 }
                 y = bottom;
             }
-            return y + px(1);
+            return y + v.units(1);
         });
     }
 
     DocView& v;
     std::string_view m_text;
     float m_size;
+    float m_pictureWidth = 0;
     int m_region = -1;
     /// Of the run placed last.
     const Inline* m_last = nullptr;
@@ -475,12 +496,18 @@ void DocView::layOut(float width)
     m_pictures.clear();
     m_anchors.clear();
     const float side = std::max(px(12), std::min(px(28), width * 0.04f));
-    const float page = std::floor(std::max(px(120), std::min(width - 2 * side, px(kPageWidth))));
-    m_height = Layouter(*this).run(std::floor(side), page) + px(40);
+    const float room = std::max(px(120), width - 2 * side);
+    m_height = Layouter(*this).run(std::floor(side), std::floor(std::min(room, units(kPageWidth))), std::floor(std::min(room, px(kPageWidth)))) + units(40);
     // The same ones scroll at another width more often than not.
     for (std::size_t i = 0; i < std::min(scrolls.size(), m_regions.size()); ++i)
         m_regions[i].scroll = std::clamp(scrolls[i], 0.0f, m_regions[i].content - (m_regions[i].max.x - m_regions[i].min.x));
-    m_laidOut = {width, ImGui::GetFontSize(), scale(), isDark()};
+    m_laidOut = {width, ImGui::GetFontSize(), scale(), m_zoom, isDark()};
+    m_marksChanged = false;
+}
+
+float DocView::units(float size) const
+{
+    return std::round(size * scale() * m_zoom);
 }
 
 void DocView::show(docs::Document document, std::string_view anchor, std::uint32_t position)
@@ -489,6 +516,12 @@ void DocView::show(docs::Document document, std::string_view anchor, std::uint32
     m_pictures.clear();
     m_loaded.clear();
     m_regions.clear();
+    m_codes.clear();
+    m_marks.clear();
+    m_visibleCodes.clear();
+    m_hoveredName.reset();
+    m_menuName.reset();
+    m_reveal.reset();
     m_laidOut.width = -1;
     m_startAnchor = anchor;
     m_position = position;
@@ -569,6 +602,82 @@ int DocView::linkAt(ImVec2 at) const
         }
     }
     return -1;
+}
+
+std::optional<Range> DocView::codeOf(std::uint32_t position) const
+{
+    const auto code = std::ranges::find_if(m_codes, [&](const CodeBlock& c) { return position >= c.range.begin && position < c.range.end; });
+    return code == m_codes.end() ? std::nullopt : std::optional(code->range);
+}
+
+std::optional<Range> DocView::nameAround(std::uint32_t position) const
+{
+    const std::optional<Range> code = codeOf(position);
+    if (!code || !m_hasCodeHelp || !m_hasCodeHelp(code->begin))
+        return std::nullopt;
+    const auto run = std::ranges::find_if(m_runs, [&](const Run& r) { return r.token && position >= r.range.begin && position < r.range.end; });
+    if (run == m_runs.end() || !takesSemanticColour(*run->token))
+        return std::nullopt;
+    const auto isLetter = [&](std::uint32_t at) {
+        const auto c = static_cast<unsigned char>(m_document.text[at]);
+        return c >= 0x80 || std::isalnum(c) != 0 || c == '_';
+    };
+    if (!isLetter(position))
+        return std::nullopt;
+    Range name{position, position};
+    while (name.begin > code->begin && isLetter(name.begin - 1))
+        --name.begin;
+    while (name.end < code->end && isLetter(name.end))
+        ++name.end;
+    return name;
+}
+
+std::optional<Range> DocView::nameAt(ImVec2 at) const
+{
+    for (const Line& line : m_lines)
+    {
+        if (at.y < line.y || at.y >= line.y + line.height)
+            continue;
+        const float x = at.x + shift(line.region);
+        for (std::size_t i = line.firstRun; i < line.endRun; ++i)
+        {
+            const Run& run = m_runs[i];
+            if (!run.token || x < run.x || x >= run.x + run.width)
+                continue;
+            float left = run.x;
+            for (std::uint32_t c = run.range.begin; c < run.range.end;)
+            {
+                const std::uint32_t n = characterLength(m_document.text, c);
+                left += textWidth(run.font, run.size, std::string_view(m_document.text).substr(c, n));
+                if (x < left)
+                    return nameAround(c);
+                c += n;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Range> DocView::currentName() const
+{
+    if (m_hoveredName)
+        return m_hoveredName;
+    if (const std::optional<Range> name = nameAround(m_selection.begin))
+        return name;
+    // Behind a word counts too.
+    return m_selection.begin > 0 ? nameAround(m_selection.begin - 1) : std::nullopt;
+}
+
+void DocView::setCodeMarks(std::uint32_t code, std::vector<CodeMark> marks)
+{
+    m_marks[code] = std::move(marks);
+    m_marksChanged = true;
+}
+
+std::optional<ImU32> DocView::markedColour(std::uint32_t position) const
+{
+    const auto run = std::ranges::find_if(m_runs, [&](const Run& r) { return r.token && position >= r.range.begin && position < r.range.end; });
+    return run == m_runs.end() ? std::nullopt : run->colour;
 }
 
 std::optional<ImVec2> DocView::find(std::string_view text) const
@@ -672,16 +781,16 @@ void DocView::drawBoxes(ImVec2 origin, float top, float bottom) const
         switch (box.kind)
         {
         case Box::Kind::Code:
-            draw.AddRectFilled(min, max, codeTheme().background, px(5));
-            draw.AddRect(min, max, p.border, px(5));
+            draw.AddRectFilled(min, max, codeTheme().background, units(5));
+            draw.AddRect(min, max, p.border, units(5));
             break;
         case Box::Kind::Card:
-            draw.AddRectFilled(min, max, mix(p.surface, p.hoverBg | IM_COL32_A_MASK, 0.35f), px(7));
-            draw.AddRect(min, max, p.border, px(7));
+            draw.AddRectFilled(min, max, mix(p.surface, p.hoverBg | IM_COL32_A_MASK, 0.35f), units(7));
+            draw.AddRect(min, max, p.border, units(7));
             break;
         case Box::Kind::Quote:
-            draw.AddRectFilled(min, max, p.hoverBg, px(4));
-            draw.AddRectFilled(min, {min.x + px(3), max.y}, p.accent);
+            draw.AddRectFilled(min, max, p.hoverBg, units(4));
+            draw.AddRectFilled(min, {min.x + units(3), max.y}, p.accent);
             break;
         case Box::Kind::Rule:
             draw.AddRectFilled(min, max, p.border);
@@ -722,7 +831,8 @@ std::optional<ImRect> DocView::pictureRect(std::size_t index) const
     if (index >= m_pictures.size())
         return std::nullopt;
     const Picture& p = m_pictures[index];
-    return ImRect({m_origin.x + p.min.x, m_origin.y + p.min.y}, {m_origin.x + p.max.x, m_origin.y + p.max.y});
+    const float x = m_origin.x - shift(p.region);
+    return ImRect({x + p.min.x, m_origin.y + p.min.y}, {x + p.max.x, m_origin.y + p.max.y});
 }
 
 void DocView::drawPictures(ImVec2 origin, float top, float bottom)
@@ -732,35 +842,57 @@ void DocView::drawPictures(ImVec2 origin, float top, float bottom)
     {
         if (picture.max.y < top || picture.min.y > bottom)
             continue;
-        Loaded& loaded = *picture.loaded;
+        // Whole pixels, or a picture of the right size is blurred again.
+        const ImVec2 min(std::floor(origin.x + picture.min.x - shift(picture.region)), std::floor(origin.y + picture.min.y));
+        if (picture.region >= 0)
+        {
+            const Region& r = m_regions[static_cast<std::size_t>(picture.region)];
+            draw.PushClipRect({origin.x + r.min.x, origin.y + r.min.y}, {origin.x + r.max.x, origin.y + r.max.y}, true);
+        }
         const int width = std::max(1, static_cast<int>(picture.max.x - picture.min.x));
         const int height = std::max(1, static_cast<int>(picture.max.y - picture.min.y));
-        if (!loaded.bytes.empty())
-        {
-            if (base::Result<imaging::Image> image = imaging::decode(loaded.bytes))
-                loaded.image = std::move(*image);
-            loaded.bytes = {};
-        }
-        // While the size is being dragged, the picture of before is stretched.
-        const bool fitting = loaded.texture && loaded.texture->width() == width && loaded.texture->height() == height;
-        if (!loaded.image.rgba.empty() && !fitting && (!loaded.texture || !ImGui::GetIO().MouseDown[0]))
-        {
-            const imaging::Image shown =
-                imaging::render(loaded.image, {0, 0, loaded.image.width, loaded.image.height}, width, height, imaging::Scaling::Smooth);
-            loaded.texture = std::make_unique<Texture>(shown.rgba.data(), shown.width, shown.height);
-        }
-        const ImVec2 min(origin.x + picture.min.x, origin.y + picture.min.y);
         const ImVec2 max(min.x + static_cast<float>(width), min.y + static_cast<float>(height));
-        if (loaded.texture)
-            draw.AddImage(loaded.texture->ref(), min, max);
+        if (picture.blocks)
+        {
+            const ImVec4& clip = draw._CmdHeader.ClipRect;
+            picture.blocks->draw(draw, min, static_cast<float>(width) / picture.blocks->size().x, {clip.x, clip.y, clip.z, clip.w}, isDark());
+        }
+        else
+        {
+            drawFile(*picture.loaded, min, max);
+        }
         if (picture.framed)
             draw.AddRect(min, max, palette().border, 0, px(1));
         if (overlaps(picture.range, m_selection))
             draw.AddRectFilled(min, max, withAlpha(codeTheme().selection, 0.5f));
+        if (picture.region >= 0)
+            draw.PopClipRect();
     }
 }
 
-void DocView::drawLines(ImVec2 origin, float top, float bottom, int hoveredLink) const
+void DocView::drawFile(Loaded& loaded, ImVec2 min, ImVec2 max) const
+{
+    const auto width = static_cast<int>(max.x - min.x);
+    const auto height = static_cast<int>(max.y - min.y);
+    if (!loaded.bytes.empty())
+    {
+        if (base::Result<imaging::Image> image = imaging::decode(loaded.bytes))
+            loaded.image = std::move(*image);
+        loaded.bytes = {};
+    }
+    // While the size is being dragged, the picture of before is stretched.
+    const bool fitting = loaded.texture && loaded.texture->width() == width && loaded.texture->height() == height;
+    if (!loaded.image.rgba.empty() && !fitting && (!loaded.texture || !ImGui::GetIO().MouseDown[0]))
+    {
+        const imaging::Image shown =
+            imaging::render(loaded.image, {0, 0, loaded.image.width, loaded.image.height}, width, height, imaging::Scaling::Smooth);
+        loaded.texture = std::make_unique<Texture>(shown.rgba.data(), shown.width, shown.height);
+    }
+    if (loaded.texture)
+        ImGui::GetWindowDrawList()->AddImage(loaded.texture->ref(), min, max);
+}
+
+void DocView::drawLines(ImVec2 origin, float top, float bottom, int hoveredLink, std::optional<Range> hoveredName) const
 {
     const Palette& p = palette();
     const CodeTheme& theme = codeTheme();
@@ -782,7 +914,7 @@ void DocView::drawLines(ImVec2 origin, float top, float bottom, int hoveredLink)
             const Run& run = m_runs[i];
             const float x = left + run.x;
             if ((run.style & Inline::Code) && !run.token)
-                draw.AddRectFilled({x, y + px(2)}, {x + run.width, y + line.height - px(2)}, p.inputBg, px(3));
+                draw.AddRectFilled({x, y + units(2)}, {x + run.width, y + line.height - units(2)}, p.inputBg, units(3));
             if (overlaps(run.range, m_selection))
             {
                 const std::uint32_t begin = std::max(run.range.begin, m_selection.begin);
@@ -800,6 +932,7 @@ void DocView::drawLines(ImVec2 origin, float top, float bottom, int hoveredLink)
             const Run& run = m_runs[i];
             const ImVec2 at(left + run.x + run.before, std::floor(y + (line.height - run.size) / 2));
             const ImU32 colour = run.link >= 0                ? p.link
+                                 : run.colour                 ? *run.colour
                                  : run.token                  ? theme.tokens[static_cast<std::size_t>(*run.token)]
                                  : run.style & Inline::Meta   ? p.dimText
                                                               : p.text;
@@ -816,10 +949,16 @@ void DocView::drawLines(ImVec2 origin, float top, float bottom, int hoveredLink)
             const float right = at.x + run.width - run.before - run.after;
             if (run.style & Inline::Struck)
                 draw.AddRectFilled({at.x, at.y + run.size * 0.55f}, {right, at.y + run.size * 0.55f + px(1)}, colour);
+            if (hoveredName && run.token && overlaps(run.range, *hoveredName))
+            {
+                const auto xAt = [&](std::uint32_t place) { return at.x + textWidth(run.font, run.size, text.substr(run.range.begin, place - run.range.begin)); };
+                draw.AddRectFilled({xAt(std::max(run.range.begin, hoveredName->begin)), at.y + run.size + px(1)},
+                                   {xAt(std::min(run.range.end, hoveredName->end)), at.y + run.size + px(2)}, colour);
+            }
             if (run.link >= 0 && (run.link == hoveredLink || run.link == m_focusedLink))
-                draw.AddRectFilled({at.x, at.y + run.size + px(1)}, {right, at.y + run.size + px(2)}, colour);
+                draw.AddRectFilled({at.x, at.y + run.size + px(1)}, {right, at.y + run.size + units(2)}, colour);
             if (run.link >= 0 && run.link == m_focusedLink)
-                draw.AddRect({at.x - px(2), y + px(1)}, {right + px(2), y + line.height - px(1)}, p.accent, px(3));
+                draw.AddRect({at.x - units(2), y + px(1)}, {right + units(2), y + line.height - px(1)}, p.accent, units(3));
         }
         if (line.region >= 0)
             draw.PopClipRect();
@@ -905,6 +1044,8 @@ void DocView::handleKeys(Events& events, float view)
         m_selection = {};
         m_focusedLink = -1;
     }
+    if (ImGui::IsKeyChordPressed(ImGuiKey_F12))
+        events.definition = currentName();
     const float scroll = ImGui::GetScrollY();
     const float step = ImGui::GetFontSize() * 3;
     if (pressed(ImGuiKey_DownArrow))
@@ -970,6 +1111,14 @@ void DocView::drawMenu(Events& events)
             ImGui::SetClipboardText(link.c_str());
         ImGui::Separator();
     }
+    if (m_menuName)
+    {
+        if (ImGui::MenuItem(tr("desktop.docs.command").c_str(), "F1"))
+            events.help = m_menuName;
+        if (ImGui::MenuItem(tr("desktop.editor.goToDefinition").c_str(), "F12"))
+            events.definition = m_menuName;
+        ImGui::Separator();
+    }
     if (ImGui::MenuItem(tr("docs.copy").c_str(), nullptr, false, !m_selection.empty()))
         ImGui::SetClipboardText(selection().c_str());
     if (ImGui::MenuItem(tr("desktop.docs.selectAll").c_str()))
@@ -1002,7 +1151,8 @@ DocView::Events DocView::draw()
     }
     const float width = ImGui::GetContentRegionAvail().x;
     const float view = ImGui::GetWindowHeight();
-    if (width != m_laidOut.width || ImGui::GetFontSize() != m_laidOut.fontSize || scale() != m_laidOut.scale || isDark() != m_laidOut.dark)
+    if (width != m_laidOut.width || ImGui::GetFontSize() != m_laidOut.fontSize || scale() != m_laidOut.scale || m_zoom != m_laidOut.zoom ||
+        isDark() != m_laidOut.dark)
     {
         layOut(width);
         // Reading goes on at the same place.
@@ -1013,11 +1163,25 @@ DocView::Events DocView::draw()
             m_position = textAt({0, anchor->second + px(4)});
         m_startAnchor.clear();
     }
+    else if (m_marksChanged)
+    {
+        // Only colours: nothing moves.
+        layOut(width);
+    }
     else if (!std::exchange(m_scrolling, false))
     {
         const float scroll = ImGui::GetScrollY();
         const auto top = std::ranges::find_if(m_lines, [&](const Line& line) { return line.y + line.height / 2 >= scroll; });
         m_position = scroll < px(20) || top == m_lines.end() ? 0 : m_runs[top->firstRun].range.begin;
+    }
+
+    if (m_reveal)
+    {
+        m_selection = m_anchorUnit = *m_reveal;
+        const float y = lineOf(m_reveal->begin);
+        if (y < ImGui::GetScrollY() || y + units(24) > ImGui::GetScrollY() + view)
+            ImGui::SetScrollY(std::max(0.0f, y - view * 0.3f));
+        m_reveal.reset();
     }
 
     const ImVec2 origin = m_origin = ImGui::GetCursorScreenPos();
@@ -1032,6 +1196,7 @@ DocView::Events DocView::draw()
     const bool hovered = ImGui::IsItemHovered();
     const bool released = ImGui::IsItemDeactivated();
     const int link = hovered ? linkAt(mouse) : -1;
+    m_hoveredName = hovered && !ImGui::IsMouseDragging(ImGuiMouseButton_Left) ? nameAt(mouse) : std::nullopt;
     if (ImGui::IsItemActivated())
     {
         m_focusedLink = -1;
@@ -1064,6 +1229,12 @@ DocView::Events DocView::draw()
             events.newTab = !clicked || io.KeyCtrl;
         }
     }
+    else if (m_hoveredName && io.KeyCtrl)
+    {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        if (released && m_selection.empty())
+            events.definition = m_hoveredName;
+    }
     else if (hovered && !m_lines.empty())
     {
         ImGui::SetMouseCursor(ImGuiMouseCursor_TextInput);
@@ -1071,6 +1242,7 @@ DocView::Events DocView::draw()
     if (hovered && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
     {
         m_menuLink = link;
+        m_menuName = m_hoveredName;
         m_menuCode.reset();
         for (const CodeBlock& code : m_codes)
         {
@@ -1083,8 +1255,14 @@ DocView::Events DocView::draw()
     const float top = ImGui::GetScrollY();
     drawBoxes(origin, top, top + view);
     drawPictures(origin, top, top + view);
-    drawLines(origin, top, top + view, link);
+    drawLines(origin, top, top + view, link, io.KeyCtrl ? m_hoveredName : std::nullopt);
     drawRegions(origin);
+    m_visibleCodes.clear();
+    for (const CodeBlock& code : m_codes)
+    {
+        if (code.max.y >= top && code.min.y <= top + view)
+            m_visibleCodes.push_back(code.range.begin);
+    }
     if (!io.MouseDown[0] || !ImGui::IsMouseDragging(ImGuiMouseButton_Left))
         drawCodeButtons(origin, events);
     drawMenu(events);

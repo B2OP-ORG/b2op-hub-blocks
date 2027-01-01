@@ -1,10 +1,8 @@
 #include "ui/Panels.h"
 
 #include "base/Strings.h"
-#include "i18n/Translations.h"
 #include "settings/Schema.h"
 #include "ui/Look.h"
-#include "ui/Widgets.h"
 
 #include <imgui_internal.h>
 
@@ -15,15 +13,13 @@
 namespace b2op::ui
 {
 
-using i18n::tr;
-
 namespace
 {
 
 /// Raise this when the default layout or the panels change so much that an old layout makes no
 /// sense any more.
-constexpr std::string_view kLayoutHeader = "; b2op-layout 2";
-constexpr std::string_view kClosedPrefix = "; closed ";
+constexpr std::string_view kLayoutHeader = "; b2op-layout 3";
+constexpr std::string_view kShellPrefix = "; shell ";
 
 ImGuiID dockspaceId()
 {
@@ -54,57 +50,88 @@ void PanelRegistry::add(std::unique_ptr<Panel> panel)
     if (find(panel->id()))
         throw std::logic_error("two panels are called " + panel->id());
     m_entries.push_back({std::move(panel)});
+    m_model.normalise(knownViews());
 }
 
-PanelRegistry::Entry* PanelRegistry::find(std::string_view id)
+PanelRegistry::Entry* PanelRegistry::entry(std::string_view id)
 {
     const auto found = std::ranges::find_if(m_entries, [&](const Entry& e) { return e.panel->id() == id; });
     return found == m_entries.end() ? nullptr : &*found;
 }
 
+const Panel* PanelRegistry::find(std::string_view id) const
+{
+    const auto found = std::ranges::find_if(m_entries, [&](const Entry& e) { return e.panel->id() == id; });
+    return found == m_entries.end() ? nullptr : found->panel.get();
+}
+
+std::vector<KnownView> PanelRegistry::knownViews() const
+{
+    std::vector<KnownView> views;
+    for (const Entry& e : m_entries)
+        views.push_back({.id = e.panel->id(), .area = e.panel->place(), .joins = e.panel->joins()});
+    return views;
+}
+
 bool PanelRegistry::isOpen(std::string_view id) const
 {
-    return std::ranges::any_of(m_entries, [&](const Entry& e) { return e.open && e.panel->id() == id; });
+    return m_model.isShown(id);
 }
 
 void PanelRegistry::setOpen(std::string_view id, bool open)
 {
-    Entry* entry = find(id);
-    if (!entry || entry->open == open || (!open && !entry->panel->canClose()))
+    const Panel* panel = find(id);
+    if (!panel || isOpen(id) == open || (!open && !panel->canClose()))
         return;
-    entry->open = open;
-    entry->focus = open;
+    if (open)
+        show(id);
+    else
+        m_model.setOpen(id, false);
     ImGui::MarkIniSettingsDirty();
 }
 
 void PanelRegistry::show(std::string_view id)
 {
-    setOpen(id, true);
-    if (Entry* entry = find(id))
-        entry->focus = true;
+    Entry* e = entry(id);
+    if (!e)
+        return;
+    m_model.reveal(id);
+    e->focus = true;
+    ImGui::MarkIniSettingsDirty();
 }
 
-void PanelRegistry::openAll()
+void PanelRegistry::reset()
 {
-    for (Entry& entry : m_entries)
-        entry.open = true;
+    m_model = ShellModel::defaults(knownViews());
+    ImGui::MarkIniSettingsDirty();
 }
 
-void PanelRegistry::placeNewPanels()
+void PanelRegistry::toggleArea(ShellArea area)
 {
-    const auto saved = [](const Entry& entry) { return ImGui::FindWindowSettingsByID(ImHashStr(windowId(*entry.panel).c_str())); };
-    for (Entry& entry : m_entries)
+    ShellAreaState& state = m_model.area(area);
+    state.visible = !m_model.isAreaShown(area);
+    if (state.visible && !m_model.activeContainer(area))
     {
-        entry.dock = 0;
-        if (saved(entry))
-            continue;
-        for (const Entry& other : m_entries)
-        {
-            const ImGuiWindowSettings* settings = saved(other);
-            if (settings && settings->DockId != 0 && other.panel->place() == entry.panel->place() && entry.dock == 0)
-                entry.dock = settings->DockId;
-        }
+        const std::vector<const ShellContainer*> bar = m_model.barContainers(area);
+        if (!bar.empty())
+            state.active = bar.front()->id;
     }
+    ImGui::MarkIniSettingsDirty();
+}
+
+void PanelRegistry::toggleMaximised()
+{
+    ShellAreaState& panel = m_model.area(ShellArea::Panel);
+    panel.maximised = !panel.maximised;
+    if (panel.maximised && !m_model.isAreaShown(ShellArea::Panel))
+        toggleArea(ShellArea::Panel);
+    ImGui::MarkIniSettingsDirty();
+}
+
+void PanelRegistry::switchSide()
+{
+    const bool left = m_settings.get(settings::kSidebarSide) == "left";
+    m_settings.set(settings::kSidebarSide, left ? "right" : "left");
 }
 
 PanelLabel PanelRegistry::label(std::string_view id) const
@@ -135,106 +162,17 @@ void PanelRegistry::setLabel(std::string_view id, PanelLabel label)
     }
 }
 
-bool PanelRegistry::showsIconOnly(const Panel& panel) const
-{
-    switch (label(panel.id()))
-    {
-    case PanelLabel::IconOnly:
-        return true;
-    case PanelLabel::Name:
-        return false;
-    case PanelLabel::Auto:
-        break;
-    }
-    // As the tab bar was in the last frame: ImGui takes windows that are gone out of it.
-    const ImGuiWindow* window = ImGui::FindWindowByID(ImHashStr(windowId(panel).c_str()));
-    return window && window->DockIsActive && window->DockNode && window->DockNode->Windows.Size > 1;
-}
-
 std::string PanelRegistry::windowName(const Panel& panel)
 {
     return std::string(panel.icon()) + "  " + panel.title() + windowId(panel);
 }
 
-void PanelRegistry::drawTabExtras(const Panel& panel, bool iconOnly)
-{
-    if (iconOnly)
-        tooltip(panel.title());
-    // ImGui's own context menu helpers ignore the tab of a panel that is behind another.
-    if (ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
-        ImGui::OpenPopup("tab-menu");
-    if (!ImGui::BeginPopup("tab-menu"))
-        return;
-    const PanelLabel current = label(panel.id());
-    const auto choice = [&](PanelLabel value, std::string_view key) {
-        if (ImGui::MenuItem(tr(key).c_str(), nullptr, current == value))
-            setLabel(panel.id(), value);
-    };
-    ImGui::TextDisabled("%s", tr("desktop.panels.label").c_str());
-    choice(PanelLabel::Auto, "desktop.panels.labelAuto");
-    choice(PanelLabel::IconOnly, "desktop.panels.labelIcon");
-    choice(PanelLabel::Name, "desktop.panels.labelName");
-    if (panel.canClose())
-    {
-        ImGui::Separator();
-        if (ImGui::MenuItem(tr("desktop.panels.close").c_str()))
-            setOpen(panel.id(), false);
-    }
-    ImGui::EndPopup();
-}
-
-void PanelRegistry::draw()
-{
-    const auto setVisible = [](Entry& entry, bool visible) {
-        if (entry.visible && !visible)
-            entry.panel->hidden();
-        entry.visible = visible;
-    };
-    for (Entry& entry : m_entries)
-    {
-        if (!entry.open)
-        {
-            setVisible(entry, false);
-            continue;
-        }
-        if (entry.focus)
-            ImGui::SetNextWindowFocus();
-        entry.focus = false;
-        ImGui::SetNextWindowSizeConstraints({px(140), px(90)}, {FLT_MAX, FLT_MAX});
-        useTabCloseButtonsOnly();
-        bool open = true;
-        const Panel& panel = *entry.panel;
-        const bool iconOnly = showsIconOnly(panel);
-        const std::string name = iconOnly ? panel.icon() + windowId(panel) : windowName(panel);
-        const bool closeButton = panel.canClose() && m_settings.get(settings::kPanelCloseButtons);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
-        if (entry.dock)
-            ImGui::SetNextWindowDockID(std::exchange(entry.dock, 0), ImGuiCond_Always);
-        // Focus would bring the last panel to the front of its tab bar; show() focuses on purpose.
-        const bool visible = ImGui::Begin(name.c_str(), closeButton ? &open : nullptr,
-                                          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoFocusOnAppearing);
-        ImGui::PopStyleVar();
-        drawTabExtras(panel, iconOnly);
-        setVisible(entry, visible);
-        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows))
-            m_undo.focus(entry.panel->undoScope());
-        if (visible)
-            entry.panel->draw();
-        ImGui::End();
-        if (!open)
-        {
-            entry.open = false;
-            ImGui::MarkIniSettingsDirty();
-        }
-    }
-}
-
 void PanelRegistry::hideAll()
 {
-    for (Entry& entry : m_entries)
+    for (Entry& e : m_entries)
     {
-        if (std::exchange(entry.visible, false))
-            entry.panel->hidden();
+        if (std::exchange(e.visible, false))
+            e.panel->hidden();
     }
 }
 
@@ -256,17 +194,24 @@ bool DockLayout::load(std::string_view text)
     const std::vector<std::string_view> lines = base::splitLines(text);
     if (lines.empty() || lines.front() != kLayoutHeader)
         return false;
+    std::optional<ShellModel> model;
     for (const std::string_view line : lines)
     {
-        if (!line.starts_with(kClosedPrefix))
+        if (!line.starts_with(kShellPrefix))
             continue;
-        for (const std::string_view id : base::split(line.substr(kClosedPrefix.size()), ' '))
-            m_panels.setOpen(id, false);
+        const base::Json json = base::Json::parse(line.substr(kShellPrefix.size()), nullptr, false);
+        model = ShellModel::fromJson(json);
     }
+    if (model)
+    {
+        model->normalise(m_panels.knownViews());
+        m_panels.model() = std::move(*model);
+    }
+    else
+        m_panels.reset();
     // Otherwise a window that the text does not know keeps its place from before.
     ImGui::ClearIniSettings();
     ImGui::LoadIniSettingsFromMemory(text.data(), text.size());
-    m_panels.placeNewPanels();
     m_build = false;
     return true;
 }
@@ -275,20 +220,13 @@ std::string DockLayout::save() const
 {
     std::string text(kLayoutHeader);
     text += '\n';
-    std::string closed;
-    for (const PanelRegistry::Entry& entry : m_panels.all())
-    {
-        if (!entry.open)
-            closed += (closed.empty() ? "" : " ") + entry.panel->id();
-    }
-    if (!closed.empty())
-        text.append(kClosedPrefix).append(closed) += '\n';
+    text.append(kShellPrefix).append(m_panels.model().toJson().dump()) += '\n';
     return text + '\n' + ImGui::SaveIniSettingsToMemory();
 }
 
 void DockLayout::reset()
 {
-    m_panels.openAll();
+    m_panels.reset();
     m_build = true;
     ImGui::MarkIniSettingsDirty();
 }
@@ -296,12 +234,28 @@ void DockLayout::reset()
 void DockLayout::draw()
 {
     const ImGuiID dockspace = dockspaceId();
+    const ShellBox& box = m_panels.rects().editors;
+    // A maximised panel covers the editors: they stay docked, but nothing of them is drawn.
+    const bool covered = box.width() < 1 || box.height() < 1;
+    ImGui::SetNextWindowPos({box.x0, box.y0});
+    ImGui::SetNextWindowSize({std::max(box.width(), 1.0f), std::max(box.height(), 1.0f)});
+    ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0);
+    ImGui::Begin("###shell:editors", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoBringToFrontOnFocus |
+                     ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoBackground);
+    ImGui::PopStyleVar(3);
     // A layout file without our dockspace is as good as none.
     if (m_build || !ImGui::DockBuilderGetNode(dockspace))
         buildDefault(dockspace);
     m_build = false;
     // Where nothing is docked, the window's background shows.
-    ImGui::DockSpaceOverViewport(dockspace, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    ImGui::DockSpace(dockspace, {0, 0},
+                     ImGuiDockNodeFlags_PassthruCentralNode | (covered ? ImGuiDockNodeFlags_KeepAliveOnly : 0));
+    ImGui::End();
 }
 
 unsigned DockLayout::centralNode() const
@@ -312,44 +266,10 @@ unsigned DockLayout::centralNode() const
 
 void DockLayout::buildDefault(unsigned dockspace)
 {
-    const ImVec2 size = ImGui::GetMainViewport()->WorkSize;
+    const ShellBox& box = m_panels.rects().editors;
     ImGui::DockBuilderRemoveNode(dockspace);
     ImGui::DockBuilderAddNode(dockspace, ImGuiDockNodeFlags_DockSpace);
-    ImGui::DockBuilderSetNodeSize(dockspace, size);
-
-    // Fixed sizes in ordinary windows, and a share of it in small ones.
-    const auto share = [](float wanted, float whole) { return std::clamp(wanted / std::max(whole, 1.0f), 0.1f, 0.3f); };
-    const float side = share(px(270), size.x);
-    ImGuiID centre = dockspace;
-    ImGuiID leftBottom = 0;
-    ImGuiID left = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Left, side, nullptr, &centre);
-    ImGuiID right = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Right, side / (1 - side), nullptr, &centre);
-    const ImGuiID bottom = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Down, share(px(190), size.y), nullptr, &centre);
-    leftBottom = ImGui::DockBuilderSplitNode(left, ImGuiDir_Down, 0.31f, nullptr, &left);
-
-    for (const PanelRegistry::Entry& entry : m_panels.all())
-    {
-        ImGuiID node = left;
-        switch (entry.panel->place())
-        {
-        case PanelPlace::Left:
-            break;
-        case PanelPlace::LeftBottom:
-            node = leftBottom;
-            break;
-        case PanelPlace::Bottom:
-            node = bottom;
-            break;
-        case PanelPlace::Right:
-            node = right;
-            break;
-        }
-        const std::string name = PanelRegistry::windowName(*entry.panel);
-        ImGui::DockBuilderDockWindow(name.c_str(), node);
-        // The panel added first is in front, also when the others appear before it.
-        if (ImGuiDockNode* dock = ImGui::DockBuilderGetNode(node); dock && dock->SelectedTabId == 0)
-            dock->SelectedTabId = ImHashStr("#TAB", 0, ImHashStr(name.c_str()));
-    }
+    ImGui::DockBuilderSetNodeSize(dockspace, {std::max(box.width(), 1.0f), std::max(box.height(), 1.0f)});
     ImGui::DockBuilderFinish(dockspace);
 }
 

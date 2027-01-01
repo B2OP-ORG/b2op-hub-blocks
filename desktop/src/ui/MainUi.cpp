@@ -271,8 +271,8 @@ MainUi::~MainUi()
 
 void MainUi::addPanels()
 {
-    // The first panel of a dock node is in front on the first start (DockLayout), and the last
-    // panel of all gets the focus: it stays one that is alone in its node.
+    // In each area of the shell the containers and their panels keep the order they are added
+    // in; a panel that joins another's container must come after it.
     DeviceUi& devices = m_devices->ui;
     m_panels.add(std::make_unique<ExplorerPanel>(*m_projects));
     m_panels.add(std::make_unique<ProjectsPanel>(*m_projects));
@@ -494,6 +494,7 @@ void MainUi::addCommands()
                     .icon = icons::kSettings,
                     .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_Comma},
                     .run = [this] { m_settingsWindow.open(); }});
+    m_panels.openSettings = [this] { m_settingsWindow.open(); };
     m_commands.add({.id = "app.quit",
                     .title = text("desktop.commands.quit"),
                     .icon = icons::kLogOut,
@@ -514,6 +515,52 @@ void MainUi::addCommands()
                         .run = [this, id = panel.id()] { m_panels.setOpen(id, !m_panels.isOpen(id)); },
                         .checked = [this, id = panel.id()] { return m_panels.isOpen(id); }});
     }
+    // As in VSCode, where the keys are free here: Ctrl+0 resets the zoom and Ctrl+Shift+D connects.
+    for (const PanelRegistry::Entry& entry : m_panels.all())
+    {
+        const Panel& panel = *entry.panel;
+        std::vector<Shortcut> keys;
+        if (panel.id() == "explorer")
+            keys = {ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_E};
+        else if (panel.id() == "console")
+            keys = {ImGuiMod_Ctrl | ImGuiKey_GraveAccent};
+        m_commands.add({.id = "view.focus." + panel.id(),
+                        .title = [&panel] { return tr("desktop.commands.focusPanel", {{"panel", panel.title()}}); },
+                        .icon = panel.icon(),
+                        .shortcuts = std::move(keys),
+                        .run = [this, id = panel.id()] { m_panels.show(id); }});
+    }
+    m_commands.add({.id = "view.focusPrimary",
+                    .title = text("desktop.shell.focusPrimary"),
+                    .icon = icons::kPanelLeft,
+                    .run = [this] { m_panels.focusArea(ShellArea::Primary); }});
+    m_commands.add({.id = "view.togglePrimary",
+                    .title = text("desktop.shell.primary"),
+                    .icon = icons::kPanelLeft,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_B},
+                    .run = [this] { m_panels.toggleArea(ShellArea::Primary); },
+                    .checked = [this] { return m_panels.isAreaShown(ShellArea::Primary); }});
+    m_commands.add({.id = "view.toggleSecondary",
+                    .title = text("desktop.shell.secondary"),
+                    .icon = icons::kPanelRight,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_B},
+                    .run = [this] { m_panels.toggleArea(ShellArea::Secondary); },
+                    .checked = [this] { return m_panels.isAreaShown(ShellArea::Secondary); }});
+    m_commands.add({.id = "view.togglePanel",
+                    .title = text("desktop.shell.panel"),
+                    .icon = icons::kPanelBottom,
+                    .shortcuts = {ImGuiMod_Ctrl | ImGuiKey_J},
+                    .run = [this] { m_panels.toggleArea(ShellArea::Panel); },
+                    .checked = [this] { return m_panels.isAreaShown(ShellArea::Panel); }});
+    m_commands.add({.id = "view.maximisePanel",
+                    .title = text("desktop.shell.maximisePanel"),
+                    .icon = icons::kMaximize2,
+                    .run = [this] { m_panels.toggleMaximised(); },
+                    .checked = [this] { return m_panels.model().area(ShellArea::Panel).maximised; }});
+    m_commands.add({.id = "view.switchSidebarSide",
+                    .title = text("desktop.shell.switchSide"),
+                    .icon = icons::kArrowLeftRight,
+                    .run = [this] { m_panels.switchSide(); }});
     m_commands.add({.id = "view.resetLayout",
                     .title = text("desktop.commands.resetLayout"),
                     .icon = icons::kPanelsTopLeft,
@@ -903,6 +950,7 @@ void MainUi::draw()
     collectTextures();
     drawMenuBar();
     m_editors.arrange();
+    m_panels.layout();
     m_layout.draw();
     if (m_editors.count() == 0)
         drawStartPage(*m_projects, m_layout.centralNode(),
@@ -970,11 +1018,40 @@ void MainUi::drawMenuBar()
             {
                 const Panel& panel = *entry.panel;
                 const std::string label = std::string(panel.icon()) + "  " + panel.title() + "###" + panel.id();
-                if (ImGui::MenuItem(label.c_str(), nullptr, entry.open))
+                if (ImGui::MenuItem(label.c_str(), nullptr, m_panels.isOpen(panel.id())))
                     m_commands.run("view.panel." + panel.id());
             }
         });
-        item("view.resetLayout");
+        menu("desktop.shell.layout", [&] {
+            item("view.togglePrimary");
+            item("view.toggleSecondary");
+            item("view.togglePanel");
+            item("view.maximisePanel");
+            ImGui::Separator();
+            item("view.switchSidebarSide");
+            settings::Settings& s = m_needs.settings.settings();
+            const auto choices = [&](const char* key, const settings::ChoiceSetting& setting,
+                                     std::span<const char* const> labels, bool enabled) {
+                if (!ImGui::BeginMenu((tr(key) + "###" + key).c_str(), enabled))
+                    return;
+                for (std::size_t i = 0; i < setting.values.size(); ++i)
+                {
+                    if (ImGui::MenuItem(tr(labels[i]).c_str(), nullptr, s.get(setting) == setting.values[i]))
+                        s.set(setting, setting.values[i]);
+                }
+                ImGui::EndMenu();
+            };
+            constexpr std::array kPositions{"desktop.shell.bottom", "desktop.shell.top", "desktop.shell.left",
+                                            "desktop.shell.right"};
+            constexpr std::array kAlignments{"desktop.shell.center", "desktop.shell.justify", "desktop.shell.left",
+                                             "desktop.shell.right"};
+            const std::string_view position = s.get(settings::kPanelPosition);
+            choices("desktop.shell.position", settings::kPanelPosition, kPositions, true);
+            choices("desktop.shell.alignment", settings::kPanelAlignment, kAlignments,
+                    position == "bottom" || position == "top");
+            ImGui::Separator();
+            item("view.resetLayout");
+        });
         ImGui::Separator();
         item("editor.next");
         item("editor.previous");

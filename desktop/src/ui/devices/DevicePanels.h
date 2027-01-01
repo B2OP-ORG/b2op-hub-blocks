@@ -43,7 +43,7 @@ class DevicesPanel final : public Panel
     std::string id() const override { return "devices"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Right; }
+    ShellArea place() const override { return ShellArea::Secondary; }
     void draw() override;
 
   private:
@@ -61,7 +61,7 @@ class ConsolePanel final : public Panel
     std::string id() const override { return "console"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Bottom; }
+    ShellArea place() const override { return ShellArea::Panel; }
     void draw() override;
 
   private:
@@ -96,7 +96,7 @@ class InspectorPanel final : public Panel
     std::string id() const override { return "inspector"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Right; }
+    ShellArea place() const override { return ShellArea::Secondary; }
     void draw() override;
     void hidden() override;
 
@@ -115,7 +115,8 @@ class DeviceFilesPanel final : public Panel
     std::string id() const override { return "deviceFiles"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Right; }
+    ShellArea place() const override { return ShellArea::Secondary; }
+    std::string joins() const override { return "devices"; }
     void draw() override;
     std::shared_ptr<undo::Scope> undoScope() override;
 

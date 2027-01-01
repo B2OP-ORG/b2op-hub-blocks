@@ -169,7 +169,7 @@ class DocsPanel final : public Panel
     std::string id() const override { return "docs"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Left; }
+    ShellArea place() const override { return ShellArea::Primary; }
     void draw() override;
 
   private:

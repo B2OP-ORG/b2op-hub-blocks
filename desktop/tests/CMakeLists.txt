@@ -137,6 +137,7 @@ b2op_add_test(ui
         ui/MainWindowTest.cpp
         ui/ProjectPanelsTest.cpp
         ui/RasterizerTest.cpp
+        ui/ShellModelTest.cpp
         ui/WidgetsTest.cpp
     DEPENDS b2op_ui b2op_ui_test_support)
 target_include_directories(b2op_test_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/src/ui")

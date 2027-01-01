@@ -151,7 +151,9 @@ TEST_CASE("Layout, window size and settings survive a restart")
     f.settings->settings().set(settings::kZoom, 1.2);
     f.run(300ms);
     f.window.reset();
-    CHECK(base::readFile(f.paths.state / "layout.ini").value().starts_with("; b2op-layout 2\n; closed console\n"));
+    const std::string layout = base::readFile(f.paths.state / "layout.ini").value();
+    CHECK(layout.starts_with("; b2op-layout 3\n; shell {"));
+    CHECK(layout.contains(R"({"id":"console","open":false)"));
 
     f.settings.emplace(f.paths.config / "settings.json");
     f.open();

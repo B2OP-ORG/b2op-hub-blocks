@@ -20,7 +20,7 @@ class ExplorerPanel final : public Panel
     std::shared_ptr<undo::Scope> undoScope() override { return m_ui.bench().fileActions(); }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Left; }
+    ShellArea place() const override { return ShellArea::Primary; }
     void draw() override;
 
   private:
@@ -56,7 +56,7 @@ class ProjectsPanel final : public Panel
     std::shared_ptr<undo::Scope> undoScope() override { return m_ui.bench().projectActions(); }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Left; }
+    ShellArea place() const override { return ShellArea::Primary; }
     void draw() override;
 
   private:

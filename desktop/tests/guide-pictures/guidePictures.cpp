@@ -273,11 +273,11 @@ void drawProgram(Output& output, const fs::path& ty, const std::string& language
         output.picture(std::string("app/") + name + look, opaque(h.ui.picture()));
     };
     // The window is small: only what the picture is about.
-    for (const char* panel : {"devices", "inspector", "deviceFiles", "outline"})
-        h.main.panels().setOpen(panel, false);
+    h.main.panels().toggleArea(ui::ShellArea::Secondary);
+    h.main.panels().setOpen("outline", false);
     shoot("run");
-    for (const char* panel : {"console", "problems", "explorer", "projects", "search", "docs", "examples"})
-        h.main.panels().setOpen(panel, false);
+    h.main.panels().toggleArea(ui::ShellArea::Primary);
+    h.main.panels().toggleArea(ui::ShellArea::Panel);
     h.main.projects().openFile(id, "menu.py");
     h.ui.frames(10);
     shoot("scene-editor");

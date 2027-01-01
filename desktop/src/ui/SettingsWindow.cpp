@@ -442,6 +442,14 @@ void SettingsWindow::drawGeneral()
         endRow();
     }
 
+    group(tr("desktop.shell.layout"), {kSidebarSide.path, kPanelPosition.path, kPanelAlignment.path});
+    row(kSidebarSide, "desktop.settings.sidebarSide", "desktop.settings.sidebarSideHelp",
+        {"desktop.shell.left", "desktop.shell.right"});
+    row(kPanelPosition, "desktop.shell.position", "desktop.settings.panelPositionHelp",
+        {"desktop.shell.bottom", "desktop.shell.top", "desktop.shell.left", "desktop.shell.right"});
+    row(kPanelAlignment, "desktop.shell.alignment", "desktop.settings.panelAlignmentHelp",
+        {"desktop.shell.center", "desktop.shell.justify", "desktop.shell.left", "desktop.shell.right"});
+
     drawPanelLabels();
 
     group(tr("desktop.settings.drawing"));

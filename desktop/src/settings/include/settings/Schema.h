@@ -5,8 +5,8 @@
 #include <array>
 
 // All settings. Names, defaults and ranges are those of src/settings/editorSettings.ts in the
-// web app, without what only makes sense in a browser (sidebar, language server address) or
-// is replaced by docking (panelLayout). "monaco" is called "codeEditor" here.
+// web app, without what only makes sense in a browser (language server address) or is
+// replaced by the shell's own layout file (panelLayout). "monaco" is called "codeEditor" here.
 namespace b2op::settings
 {
 
@@ -28,6 +28,9 @@ inline constexpr std::array<std::string_view, 3> kAcceptOnEnter{"on", "smart", "
 inline constexpr std::array<std::string_view, 3> kPanelLabel{"auto", "icon", "name"};
 inline constexpr std::array<std::string_view, 3> kBlockArea{"auto", "light", "dark"};
 inline constexpr std::array<std::string_view, 2> kBlockWheel{"zoom", "scroll"};
+inline constexpr std::array<std::string_view, 2> kSidebarSide{"left", "right"};
+inline constexpr std::array<std::string_view, 4> kPanelPosition{"bottom", "top", "left", "right"};
+inline constexpr std::array<std::string_view, 4> kPanelAlignment{"center", "justify", "left", "right"};
 } // namespace values
 
 /// A language code, or "auto" for the system's.
@@ -48,6 +51,12 @@ inline constexpr TextSetting kFirmwareCatalogUrl{"firmware.catalogUrl", ""};
 inline constexpr std::string_view kPanelLabels = "panelLabels";
 /// The × on the tab of each panel that can close. Without it, the tab menu still closes the panel.
 inline constexpr BoolSetting kPanelCloseButtons{"panelCloseButtons", false};
+/// Only here: the side of the primary sidebar and its activity bar, like the web app's sidebar side.
+inline constexpr ChoiceSetting kSidebarSide{"layout.sidebarSide", "left", values::kSidebarSide};
+/// Only here: where the panel (console, problems) is, and for bottom and top how far it reaches:
+/// "center" between the sidebars, "justify" the whole width, "left" / "right" under that sidebar.
+inline constexpr ChoiceSetting kPanelPosition{"layout.panelPosition", "bottom", values::kPanelPosition};
+inline constexpr ChoiceSetting kPanelAlignment{"layout.panelAlignment", "center", values::kPanelAlignment};
 /// Only here: the title bar of the system instead of the window buttons in the menu bar.
 inline constexpr BoolSetting kSystemTitleBar{"systemTitleBar", false};
 

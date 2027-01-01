@@ -17,6 +17,8 @@ b2op_add_module(ui
         MainWindow.cpp
         Notices.cpp
         Panels.cpp
+        Shell.cpp
+        ShellModel.cpp
         RichText.cpp
         SettingsWindow.cpp
         Shortcut.cpp

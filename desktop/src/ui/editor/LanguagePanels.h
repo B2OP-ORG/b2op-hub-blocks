@@ -25,7 +25,7 @@ class ProblemsPanel final : public Panel
     std::string id() const override { return "problems"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Bottom; }
+    ShellArea place() const override { return ShellArea::Panel; }
     void draw() override;
 
   private:
@@ -42,7 +42,8 @@ class OutlinePanel final : public Panel
     std::string id() const override { return "outline"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::LeftBottom; }
+    ShellArea place() const override { return ShellArea::Primary; }
+    std::string joins() const override { return "explorer"; }
     void draw() override;
     const std::vector<lsp::Symbol>& symbols() const { return m_symbols; }
 
@@ -67,7 +68,7 @@ class SearchPanel final : public Panel
     std::string id() const override { return "search"; }
     std::string title() const override;
     const char* icon() const override;
-    PanelPlace place() const override { return PanelPlace::Left; }
+    ShellArea place() const override { return ShellArea::Primary; }
     void draw() override;
 
     /// To the search field, with the text selected in the editor if there is one; `replace`

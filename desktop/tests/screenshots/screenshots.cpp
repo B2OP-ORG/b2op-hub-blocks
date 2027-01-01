@@ -113,6 +113,29 @@ int main(int argc, char** argv)
     {
         MainUiHarness h;
         save(h, "main");
+        // A panel dragged into the explorer's sidebar, then the same with the secondary hidden.
+        {
+            const ImGuiWindow* outline = ImGui::FindWindowByID(ImHashStr("###panel:outline"));
+            const ui::ShellBox panel = h.main.panels().rects().panel;
+            h.ui.moveMouse({panel.x0 + 20, panel.y0 + 19});
+            h.ui.press();
+            for (int i = 1; i <= 8; ++i)
+                h.ui.moveMouse({panel.x0 + 20 + (outline->Pos.x + 60 - panel.x0 - 20) * i / 8.0f,
+                                panel.y0 + 19 + (outline->Pos.y + 5 - panel.y0 - 19) * i / 8.0f});
+            save(h, "shell-drag");
+            h.main.commands().run("view.toggleSecondary");
+            h.ui.moveMouse({1270, 300});
+            save(h, "shell-drag-edge");
+            h.ui.key(ImGuiKey_Escape);
+            h.ui.release();
+            h.main.commands().run("view.toggleSecondary");
+            h.ui.frames(3);
+            h.main.panels().floatView("outline");
+            h.ui.frames(3);
+            save(h, "shell-floating");
+            h.main.panels().dockView("outline");
+            h.ui.frames(3);
+        }
         h.main.commands().run("file.newText");
         h.ui.frames(5);
         h.ui.type("from hub import ports\n\nprint(\"Árvíztűrő\")\n");

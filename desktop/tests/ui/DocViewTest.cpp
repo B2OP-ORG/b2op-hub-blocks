@@ -722,25 +722,35 @@ TEST_CASE("Code of a page opens as a file, with and without a project")
     CHECK(base::readFile(folder / "example.py").value_or("<missing>") == "print(2)\n");
 }
 
-TEST_CASE("A layout saved before the documentation panel existed gets it beside the explorer")
+TEST_CASE("A layout saved before the documentation panel existed gets it in the primary sidebar")
 {
     std::string saved;
     {
         test::MainUiHarness h;
         saved = h.main.layout().save();
     }
-    // Without the section of the panel, as an older version wrote it.
-    const std::size_t begin = saved.find("[panel:docs]");
-    REQUIRE(begin != std::string::npos);
-    const std::size_t from = saved.rfind("[Window]", begin);
-    saved.erase(from, saved.find("\n\n", begin) + 2 - from);
-    REQUIRE_FALSE(saved.contains("[panel:docs]"));
+    // Without the container of the panel, as an older version wrote it.
+    const std::size_t begin = saved.find("; shell ") + 8;
+    const std::size_t end = saved.find('\n', begin);
+    base::Json shell = base::Json::parse(saved.substr(begin, end - begin));
+    base::Json& containers = shell["areas"]["primary"]["containers"];
+    const auto before = containers.size();
+    containers.erase(std::remove_if(containers.begin(), containers.end(),
+                                    [](const base::Json& c) { return c["id"] == "docs"; }),
+                     containers.end());
+    REQUIRE(containers.size() + 1 == before);
+    saved.replace(begin, end - begin, shell.dump());
 
     test::MainUiHarness h;
     REQUIRE(h.main.layout().load(saved));
+    const auto place = h.main.panels().model().findContainer("docs");
+    REQUIRE(place);
+    CHECK(place->first == ui::ShellArea::Primary);
+    CHECK(h.main.panels().isOpen("docs"));
+    h.main.panels().show("docs");
     h.ui.frames(5);
-    const auto window = [](const char* name) { return ImGui::FindWindowByID(ImHashStr(name)); };
-    REQUIRE(window("###panel:docs"));
-    CHECK(window("###panel:docs")->DockNode != nullptr);
-    CHECK(window("###panel:docs")->DockNode == window("###panel:explorer")->DockNode);
+    const ImGuiWindow* docs = ImGui::FindWindowByID(ImHashStr("###panel:docs"));
+    REQUIRE(docs);
+    CHECK(docs->Active);
+    CHECK(docs->Pos.x < 100);
 }

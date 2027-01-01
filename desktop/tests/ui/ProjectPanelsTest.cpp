@@ -1453,7 +1453,7 @@ TEST_CASE_FIXTURE(Setup, "Live mode: a project from elsewhere asks once; input()
             log = w;
     REQUIRE(log);
     REQUIRE(document()->path() == "lib/blocks.py");
-    h.ui.click({log->Pos.x + 8 + 6 * 9, log->Pos.y + 4 + 19 * (row + 0.5f)});
+    h.ui.click({log->Pos.x + 8 + 6 * 9, log->Pos.y + 4 + 19 * (row + 0.5f) - log->Scroll.y});
     h.ui.frames(3);
     CHECK(document()->path() == "main.py");
 

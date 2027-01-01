@@ -2,6 +2,8 @@
 
 Your hub can connect to another LEGO hub over Bluetooth — a Powered Up hub, a Technic Control+ hub, a BOOST Move hub and more — and use its motors and sensors as if they were plugged into your own hub.
 
+> Only want to run motors and react to buttons and sensors? [The easy way](doc:guide:simple-hub) needs less code.
+
 ## Connect
 
 ```python
@@ -33,6 +35,8 @@ if port is not None:
 ::: api lpf2.hub.getPort
 
 Port numbers depend on the kind of hub — see [Port numbers](doc:api:lpf2.port_num).
+
+The hub does all the Bluetooth work in the background: you don't need to call `update()`.
 
 ## If the connection drops
 

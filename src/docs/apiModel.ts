@@ -154,10 +154,17 @@ export function memberAt(t: ApiTarget, mods = apiModules()): ApiMember | undefin
   return mod && t.member ? findMember(mod.members, t.member.split(".")) : undefined;
 }
 
+/** What the reference shows. Also classes like hub.imu._vec3: a program can't make one, but gets objects of them. */
 export const publicMembers = (members: ApiMember[]) =>
-  members.filter((m) => isPublic(m.name) && !(m.kind === "function" && m.name.startsWith("__")));
+  members.filter((m) => isPublic(m.name) || m.kind === "class");
 
-/** Classes in a module, public members only. */
+/**
+ * Names as the reference shows them: "_button.isPressed" → "button.isPressed". The `_` only says that
+ * a program can't import the type. Page ids and anchors keep it.
+ */
+export const shownName = (text: string) => text.replace(/(?<!\w)_(?=[A-Za-z])/g, "");
+
+/** Classes in a module that the reference shows. */
 export const classesOf = (mod: ApiModule) => publicMembers(mod.members).filter((m): m is ApiClass => m.kind === "class");
 
 /** First sentence of a docstring, for list summaries. */
@@ -173,13 +180,13 @@ export interface SearchHit {
   detail: string;
 }
 
-/** Flat list of every public symbol, for search. */
+/** Flat list of every symbol in the reference, for search. */
 export function searchIndex(mods = apiModules()): SearchHit[] {
   const out: SearchHit[] = [];
   const walk = (module: string, members: ApiMember[], prefix: string) => {
     for (const m of publicMembers(members)) {
       const path = prefix ? `${prefix}.${m.name}` : m.name;
-      out.push({ id: targetId({ module, member: path }), label: `${module}.${path}${m.kind === "function" ? "()" : ""}`, detail: summary(m.doc) });
+      out.push({ id: targetId({ module, member: path }), label: `${module}.${shownName(path)}${m.kind === "function" ? "()" : ""}`, detail: summary(m.doc) });
       if (m.kind === "class") walk(module, m.members, path);
     }
   };

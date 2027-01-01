@@ -281,9 +281,8 @@ TEST_CASE("every guide is the web app's, shows completely, and its links lead so
                 }
                 const std::optional<Page> target = c.page(std::string_view(link).substr(4));
                 REQUIRE(target);
-                // The page has the anchor. Annotations also link private types (hub.imu._vec3), as in
-                // the web app; those lead to the page only.
-                if (!target->anchor.empty() && !link.contains("#_"))
+                // The page has the anchor, also for types like hub.imu._vec3, which annotations link.
+                if (!target->anchor.empty())
                     CHECK(target->markdown.contains("<a id=\"" + target->anchor + "\"></a>"));
             }
         }

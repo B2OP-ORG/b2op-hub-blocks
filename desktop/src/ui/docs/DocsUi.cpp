@@ -442,12 +442,12 @@ void DocsPanel::addModule(std::vector<TreeView::Row>& rows, const docs::Module& 
         addModule(rows, *reference.module(child), reference, depth + 1);
     for (const docs::Member* cls : classes)
         rows.push_back({.id = docs::Target{module.name, cls->name}.id(),
-                        .label = cls->name,
+                        .label = docs::shownName(cls->name),
                         .icon = icons::kBox,
                         .depth = depth + 1,
                         .draggable = false,
                         .renamable = false,
-                        .tooltip = module.name + "." + cls->name});
+                        .tooltip = module.name + "." + docs::shownName(cls->name)});
 }
 
 void DocsPanel::drawResults(const docs::Content& content)

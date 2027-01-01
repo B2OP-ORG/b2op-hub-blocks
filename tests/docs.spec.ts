@@ -123,6 +123,19 @@ describe("apiModel (real stubs)", () => {
     expect(hits.some((h) => h.label === "hub.lcd.on()")).toBe(true);
   });
 
+  it("shows the classes that a program only gets objects of", () => {
+    const hits = searchIndex().map((h) => h.label);
+    for (const name of ["lpf2.button", "lpf2.remote_buttons", "lpf2.motor_settings", "hub.imu.vec3"]) expect(hits).toContain(name);
+    expect(hits).toContain("lpf2.button.onPressed()");
+    expect(hits.some((h) => /[._]_/.test(h))).toBe(false);
+    expect(pageContent("api:lpf2#_button.onPressed")!.markdown).toContain('<a id="api-_button-onPressed"></a>');
+    for (const name of apiModules().keys()) {
+      // Without the anchors and links; __init__ and __version__ are real names
+      const shown = pageContent(`api:${name}`)!.markdown.replace(/<a id="[^"]*">|\(doc:[^)]*\)/g, "");
+      expect(shown.match(/(?<![\w*])_[a-z]\w*/g) ?? [], name).toEqual([]);
+    }
+  });
+
   it("summarises first sentence", () => {
     expect(summary("Turn it on. Then more.\n\nDetails.")).toBe("Turn it on.");
   });

@@ -5,7 +5,7 @@
 
 import { guideById } from "./guides";
 import {
-  apiModules, classesOf, parseApiId, publicMembers, resolveName, resolveQualified, summary, targetId,
+  apiModules, classesOf, isPublic, parseApiId, publicMembers, resolveName, resolveQualified, shownName, summary, targetId,
   type ApiModule,
 } from "./apiModel";
 import { rstToMarkdown } from "./rst";
@@ -32,7 +32,7 @@ function typeText(type: string, module: string): string {
   return type.replace(/[A-Za-z_][\w.]*/g, (name) => {
     if (["int", "float", "str", "bool", "bytes", "None", "list", "tuple", "dict", "Optional", "Union", "Sequence", "Callable", "Any", "NoReturn"].includes(name)) return name;
     const t = resolveName(name, module);
-    return t ? `[${t.member.split(".").pop() || t.module}](doc:${targetId(t)})` : name.replace(/^_/, "");
+    return t ? `[${shownName(t.member.split(".").pop() || t.module)}](doc:${targetId(t)})` : shownName(name);
   });
 }
 
@@ -41,8 +41,8 @@ function docBody(doc: string, module: string, cls?: string): string {
 }
 
 function fnCard(fn: ApiFunction, module: string, owner: string, anchorPath: string, level: number): string {
-  const call = `${owner}.${fn.name}`;
-  const sigs = [fn.signature, ...fn.overloads].map((s) => call + s).join("\n");
+  const call = `${shownName(owner)}.${fn.name}`;
+  const sigs = [fn.signature, ...fn.overloads].map((s) => call + shownName(s)).join("\n");
   const heading = `${"#".repeat(level)} ${fn.name === "__init__" ? `Create a ${owner}` : `${fn.name}()`}`;
   const code = fn.name === "__init__" ? sigs.replace(`${call}(`, `${owner}(`) : sigs;
   return `<a id="${anchorFor(anchorPath)}"></a>\n\n${heading}\n\n\`\`\`python\n${code}\n\`\`\`\n\n${docBody(fn.doc, module, owner === module ? undefined : owner)}\n`;
@@ -51,7 +51,7 @@ function fnCard(fn: ApiFunction, module: string, owner: string, anchorPath: stri
 function attrCard(a: ApiAttribute, module: string, owner: string, anchorPath: string, level: number): string {
   const typ = a.type ? ` — ${typeText(a.type, module)}` : "";
   const val = a.value !== undefined ? ` = \`${a.value}\`` : "";
-  return `<a id="${anchorFor(anchorPath)}"></a>\n\n${"#".repeat(level)} ${owner}.${a.name}\n\n<span class="doc-meta">${val ? `value${val}` : ""}${typ}</span>\n\n${a.doc ? rstToMarkdown(a.doc, linker(module, owner === module ? undefined : owner)) : ""}\n`;
+  return `<a id="${anchorFor(anchorPath)}"></a>\n\n${"#".repeat(level)} ${shownName(owner)}.${a.name}\n\n<span class="doc-meta">${val ? `value${val}` : ""}${typ}</span>\n\n${a.doc ? rstToMarkdown(a.doc, linker(module, owner === module ? undefined : owner)) : ""}\n`;
 }
 
 /** Compact table for groups of constants (colors, port numbers…). */
@@ -61,10 +61,11 @@ function constTable(attrs: ApiAttribute[], module: string, owner: string): strin
 }
 
 function classSection(cls: ApiClass, module: string, level: number): string {
-  const parts = [`<a id="${anchorFor(cls.name)}"></a>\n\n${"#".repeat(level)} ${cls.name}\n\n${docBody(cls.doc, module, cls.name)}\n`];
+  const parts = [`<a id="${anchorFor(cls.name)}"></a>\n\n${"#".repeat(level)} ${shownName(cls.name)}\n\n${docBody(cls.doc, module, cls.name)}\n`];
   const bases = cls.bases.map((b) => resolveName(b, module)).filter((t) => t !== null);
-  if (bases.length) parts.push(`_Also has everything from ${bases.map((t) => `[${t.member || t.module}](doc:${targetId(t)})`).join(", ")}._\n`);
-  for (const m of cls.members.filter((m) => m.name === "__init__").concat(publicMembers(cls.members))) {
+  if (bases.length) parts.push(`_Also has everything from ${bases.map((t) => `[${shownName(t.member || t.module)}](doc:${targetId(t)})`).join(", ")}._\n`);
+  // A program can't create the types with a _
+  for (const m of cls.members.filter((m) => m.name === "__init__" && isPublic(cls.name)).concat(publicMembers(cls.members))) {
     if (m.kind === "function") parts.push(fnCard(m, module, cls.name, `${cls.name}.${m.name}`, level + 1));
     else if (m.kind === "attribute") parts.push(attrCard(m, module, cls.name, `${cls.name}.${m.name}`, level + 1));
     else parts.push(classSection(m, module, level + 1));
@@ -115,7 +116,7 @@ export function symbolCard(qualified: string): string {
   if (!found) return `> Unknown reference: \`${qualified}\``;
   const body = found.kind === "function" ? fnCard(found, t.module, owner, t.member, 4)
     : found.kind === "attribute" ? attrCard(found, t.module, owner, t.member, 4)
-    : `#### ${found.name}\n\n${docBody(found.doc, t.module)}`;
+    : `#### ${shownName(found.name)}\n\n${docBody(found.doc, t.module)}`;
   const link = `[More in the reference →](doc:${targetId(t)})`;
   // Anchors inside embedded cards would clash with reference pages.
   return `<div class="doc-card">\n\n${body.replace(/<a id="[^"]*"><\/a>\n\n/g, "")}\n${link}\n\n</div>`;

@@ -78,7 +78,7 @@ class Reference
     /// path with '/', in whatever folder; `line` and `column` from 0, in bytes.
     std::optional<Target> definedAt(std::string_view file, std::string_view source, std::size_t line, std::size_t column) const;
 
-    /// Every public name, by page id.
+    /// Every name in the reference, by page id.
     std::vector<SearchHit> searchIndex() const;
 
   private:
@@ -86,9 +86,12 @@ class Reference
     std::vector<std::string> m_roots;
 };
 
-/// Those a user should see.
+/// What the reference shows. Also classes like hub.imu._vec3: a program can't make one, but gets objects of them.
 std::vector<const Member*> publicMembers(const std::vector<Member>& members);
 std::vector<const Member*> classesOf(const Module& module);
+/// Names as the reference shows them: "_button.isPressed" becomes "button.isPressed". The _ only says that
+/// a program can't import the type. Page ids and anchors keep it.
+std::string shownName(std::string_view text);
 /// The first sentence of a docstring.
 std::string summary(std::string_view doc);
 

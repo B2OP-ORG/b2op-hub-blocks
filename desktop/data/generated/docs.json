@@ -33,7 +33,9 @@
         "motors",
         "sensors",
         "colors-and-constants",
+        "simple-hub",
         "remote-control",
+        "power-functions",
         "port-expander",
         "virtual-ports",
         "pretend-to-be-a-hub"

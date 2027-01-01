@@ -67,9 +67,14 @@ TEST_CASE("every example that is shipped")
         {"neopixel.py", {"lpf2", "buttons"}}, // the strip is on pins of port D,
         {"portA_sensor_lcd.py", {"lpf2", "lcd", "buttons"}},
         {"port_active_modes.py", {"lpf2", "buttons"}},
+        {"power_functions.py", {"lpf2", "buttons"}},
         {"project_demo", {}},
         {"remote.py", {"lpf2", "lcd", "buttons"}},
         {"remote_control.py", {"lpf2", "buttons", "rgb_led"}},
+        {"simple_button_motor.py", {"lpf2", "buttons"}},
+        {"simple_local_motor.py", {"lpf2"}},
+        {"simple_sensors.py", {"lpf2"}},
+        {"simple_train_remote.py", {"lpf2"}},
         {"typed_device_handle.py", {"lpf2", "buttons"}},
     };
     std::map<std::string, Needs> found;

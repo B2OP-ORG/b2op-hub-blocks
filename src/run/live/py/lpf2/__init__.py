@@ -262,6 +262,6 @@ def __getattr__(name):
         return v
     if name in _ENUMS:
         return _enum(name)
-    if name in ("hub", "hub_emulation", "battery", "version", "device_descriptor", "remote"):
+    if name in ("hub", "simple_hub", "hub_emulation", "power_functions", "battery", "version", "device_descriptor", "remote"):
         raise NotImplementedError("lpf2.%s is not available in live mode" % name)
     raise AttributeError("module 'lpf2' has no attribute %r" % name)

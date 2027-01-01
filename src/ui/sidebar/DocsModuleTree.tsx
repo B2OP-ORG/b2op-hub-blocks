@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { classesOf, type ApiModule } from "../../docs/apiModel";
+import { classesOf, shownName, type ApiModule } from "../../docs/apiModel";
 import { ListRow, RowIcon, RowLabel } from "../components/ListRow";
 
 /** A docs tree row: optional expand chevron, optional icon, wrapping label. */
@@ -60,7 +60,7 @@ export function ModuleTree({ mod, mods, depth, expanded, toggle, go }: {
         open={open}
       />
       {open && mod.children.map((c) => <ModuleTree key={c} mod={mods.get(c)!} mods={mods} depth={depth + 1} expanded={expanded} toggle={toggle} go={go} />)}
-      {open && classes.map((c) => <DocRow key={c.name} depth={depth + 1} label={c.name} detail={`${mod.name}.${c.name}`} onClick={() => go(`api:${mod.name}#${c.name}`)} />)}
+      {open && classes.map((c) => <DocRow key={c.name} depth={depth + 1} label={shownName(c.name)} detail={`${mod.name}.${shownName(c.name)}`} onClick={() => go(`api:${mod.name}#${c.name}`)} />)}
     </>
   );
 }

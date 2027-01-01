@@ -42,6 +42,7 @@ Az **Élő** gombbal kapcsolhatod be a **Futtatás** mellett. A projekttel együ
 
 - **A jelenetek és az `lvgl` képernyőkönyvtár** — a képernyőt a hub rajzolja. Jeleneteket használó programoknál kapcsold ki az élő módot.
 - Lábmegszakítások (`Pin.irq`) és `machine.Timer` visszahívások: használj helyettük `time.sleep_ms`-et tartalmazó ciklust.
+- Más LEGO-hubok és távirányítók (`lpf2.simple_hub`, `lpf2.hub`), a [LEGO-hub utánzása](doc:guide:pretend-to-be-a-hub) és az `lpf2.power_functions`.
 - Az `lpf2.virtual` (kitalált eszközök), a portbővítők, a `network`, az `espnow` és a `bluetooth`.
 
 Ezek használatakor a konzolon érthető hibaüzenet jelenik meg. Kapcsold ki az élő módot, és a program a hubon fut.

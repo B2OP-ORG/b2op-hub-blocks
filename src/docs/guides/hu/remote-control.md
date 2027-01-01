@@ -2,6 +2,8 @@
 
 A hubod Bluetooth-on csatlakozhat egy másik LEGO-hubhoz — Powered Up hubhoz, Technic Control+ hubhoz, BOOST Move hubhoz és másokhoz —, és úgy használhatja a motorjait és szenzorait, mintha a saját hubjába lennének dugva.
 
+> Csak motorokat hajtanál, és gombokra meg szenzorokra reagálnál? [Az egyszerű módhoz](doc:guide:simple-hub) kevesebb kód kell.
+
 ## Csatlakozás
 
 ```python
@@ -33,6 +35,8 @@ if port is not None:
 ::: api lpf2.hub.getPort
 
 A portszámok a hub fajtájától függenek — lásd: [Portszámok](doc:api:lpf2.port_num).
+
+A hub minden Bluetooth-munkát a háttérben végez: nem kell `update()`-et hívnod.
 
 ## Ha megszakad a kapcsolat
 

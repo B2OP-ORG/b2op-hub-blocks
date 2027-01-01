@@ -184,7 +184,7 @@ std::vector<SearchHit> Reference::searchIndex() const
         for (const Member* m : publicMembers(members))
         {
             const std::string path = prefix.empty() ? m->name : prefix + "." + m->name;
-            hits.push_back({Target{module, path}.id(), module + "." + path + (m->kind == Member::Kind::Function ? "()" : ""), summary(m->doc)});
+            hits.push_back({Target{module, path}.id(), module + "." + shownName(path) + (m->kind == Member::Kind::Function ? "()" : ""), summary(m->doc)});
             if (m->kind == Member::Kind::Class)
                 self(self, module, m->members, path);
         }
@@ -202,7 +202,7 @@ std::vector<const Member*> publicMembers(const std::vector<Member>& members)
     std::vector<const Member*> out;
     for (const Member& m : members)
     {
-        if (!m.name.starts_with('_'))
+        if (!m.name.starts_with('_') || m.kind == Member::Kind::Class)
             out.push_back(&m);
     }
     return out;
@@ -212,6 +212,19 @@ std::vector<const Member*> classesOf(const Module& module)
 {
     std::vector<const Member*> out = publicMembers(module.members);
     std::erase_if(out, [](const Member* m) { return m->kind != Member::Kind::Class; });
+    return out;
+}
+
+std::string shownName(std::string_view text)
+{
+    const auto isLetter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    std::string out;
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        const bool inWord = i > 0 && (isLetter(text[i - 1]) || text[i - 1] == '_' || (text[i - 1] >= '0' && text[i - 1] <= '9'));
+        if (text[i] != '_' || inWord || i + 1 == text.size() || !isLetter(text[i + 1]))
+            out += text[i];
+    }
     return out;
 }
 

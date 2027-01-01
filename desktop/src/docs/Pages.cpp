@@ -111,7 +111,7 @@ class Writer
         else if (found->kind == Kind::Attribute)
             text = attribute(*found, target->module, owner, target->member, 4);
         else
-            text = "#### " + found->name + "\n\n" + body(found->doc, target->module);
+            text = "#### " + shownName(found->name) + "\n\n" + body(found->doc, target->module);
         // Without the anchor, which belongs to the reference's page.
         replaceAll(text, "<a id=\"" + anchorFor(target->member) + "\"></a>\n\n", "");
         return "<div class=\"doc-card\">\n\n" + text + "\n[More in the reference →](" + link(*target) + ")\n\n</div>";
@@ -160,9 +160,9 @@ class Writer
             if (std::ranges::contains(known, name))
                 out += name;
             else if (target)
-                out += "[" + lastPart(*target) + "](" + link(*target) + ")";
+                out += "[" + shownName(lastPart(*target)) + "](" + link(*target) + ")";
             else
-                out += name.starts_with('_') ? name.substr(1) : name;
+                out += shownName(name);
         }
         return out;
     }
@@ -175,10 +175,10 @@ class Writer
     std::string function(const Member& f, const std::string& module, const std::string& owner, const std::string& anchorPath, int level) const
     {
         const bool init = f.name == "__init__";
-        const std::string call = init ? owner : owner + "." + f.name;
-        std::string code = call + f.signature;
+        const std::string call = init ? owner : shownName(owner) + "." + f.name;
+        std::string code = call + shownName(f.signature);
         for (const std::string& overload : f.overloads)
-            code += "\n" + call + overload;
+            code += "\n" + call + shownName(overload);
         return heading(anchorPath, level, init ? "Create a " + owner : f.name + "()") + "```python\n" + code + "\n```\n\n" +
                body(f.doc, module, owner == module ? "" : owner) + "\n";
     }
@@ -187,7 +187,7 @@ class Writer
     {
         const std::string type = a.type && !a.type->empty() ? " — " + typeText(*a.type, module) : "";
         const std::string value = a.value ? "value = `" + *a.value + "`" : "";
-        return heading(anchorPath, level, owner + "." + a.name) + "<span class=\"doc-meta\">" + value + type + "</span>\n\n" +
+        return heading(anchorPath, level, shownName(owner) + "." + a.name) + "<span class=\"doc-meta\">" + value + type + "</span>\n\n" +
                (a.doc.empty() ? "" : markdown(a.doc, module, owner == module ? "" : owner)) + "\n";
     }
 
@@ -206,19 +206,19 @@ class Writer
 
     std::string classSection(const Member& cls, const std::string& module, int level) const
     {
-        std::vector<std::string> parts{heading(cls.name, level, cls.name) + body(cls.doc, module, cls.name) + "\n"};
+        std::vector<std::string> parts{heading(cls.name, level, shownName(cls.name)) + body(cls.doc, module, cls.name) + "\n"};
         std::vector<std::string> bases;
         for (const std::string& base : cls.bases)
         {
             if (const std::optional<Target> target = m_reference.resolveName(base, module))
-                bases.push_back("[" + (target->member.empty() ? target->module : target->member) + "](" + link(*target) + ")");
+                bases.push_back("[" + shownName(target->member.empty() ? target->module : target->member) + "](" + link(*target) + ")");
         }
         if (!bases.empty())
             parts.push_back("_Also has everything from " + join(bases, ", ") + "._\n");
         std::vector<const Member*> members;
         for (const Member& m : cls.members)
         {
-            if (m.name == "__init__")
+            if (m.name == "__init__" && !cls.name.starts_with('_')) // a program can't create those
                 members.push_back(&m);
         }
         std::ranges::copy(publicMembers(cls.members), std::back_inserter(members));

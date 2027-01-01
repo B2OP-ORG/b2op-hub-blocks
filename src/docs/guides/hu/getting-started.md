@@ -24,7 +24,7 @@ Inkább blokkokkal dolgoznál? Egy új blokkfájlban van egy **amikor a program 
 ## Két modul (majdnem) mindent elintéz
 
 - **`hub`** — minden, ami a hubba be van építve: [portok](doc:guide:ports), [fény](doc:guide:light), [gombok](doc:guide:buttons), [mozgásérzékelő](doc:guide:motion-sensor), [képernyő](doc:guide:screen), [hang](doc:guide:sound) és [akkumulátor](doc:guide:battery).
-- **`lpf2`** — a LEGO-oldal: [motorok](doc:guide:motors), [szenzorok](doc:guide:sensors), [színek](doc:guide:colors-and-constants), sőt [más LEGO-hubok](doc:guide:remote-control) is.
+- **`lpf2`** — a LEGO-oldal: [motorok](doc:guide:motors), [szenzorok](doc:guide:sensors), [színek](doc:guide:colors-and-constants), sőt [más LEGO-hubok](doc:guide:simple-hub) is.
 
 ## Nézd meg, mi van bedugva
 

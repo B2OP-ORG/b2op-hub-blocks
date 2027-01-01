@@ -24,7 +24,7 @@ Prefer blocks? A new blocks file has a **when program starts** block (runs once)
 ## Two modules do (almost) everything
 
 - **`hub`** — everything built into the hub: [ports](doc:guide:ports), [light](doc:guide:light), [buttons](doc:guide:buttons), [motion sensor](doc:guide:motion-sensor), [screen](doc:guide:screen), [sound](doc:guide:sound) and [battery](doc:guide:battery).
-- **`lpf2`** — the LEGO side: [motors](doc:guide:motors), [sensors](doc:guide:sensors), [colors](doc:guide:colors-and-constants) and even [other LEGO hubs](doc:guide:remote-control).
+- **`lpf2`** — the LEGO side: [motors](doc:guide:motors), [sensors](doc:guide:sensors), [colors](doc:guide:colors-and-constants) and even [other LEGO hubs](doc:guide:simple-hub).
 
 ## Check what's plugged in
 

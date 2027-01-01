@@ -42,6 +42,7 @@ Turn it on with the **Live** button next to **Run**. It is saved with the projec
 
 - **Scenes and the `lvgl` screen library** — the screen is drawn by the hub. Turn live mode off for programs with scenes.
 - Pin interrupts (`Pin.irq`) and `machine.Timer` callbacks: use a loop with `time.sleep_ms` instead.
+- Other LEGO hubs and remotes (`lpf2.simple_hub`, `lpf2.hub`), [pretending to be a LEGO hub](doc:guide:pretend-to-be-a-hub) and `lpf2.power_functions`.
 - `lpf2.virtual` (pretend devices), port expanders, `network`, `espnow` and `bluetooth`.
 
 Using one of these shows a clear error in the console. Turn live mode off to run that program on the hub.
